@@ -488,7 +488,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261129-v6.1.1-rc.1';
+const BASE_VERSION = '20261129-v6.1.1-rc.2';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -875,6 +875,7 @@ function syncUpdateDiskStateIfChanged() {
   const curSig = computeUpdateDiskSig();
   if (curSig === lastObservedUpdateDiskSig) return false;
   readUpdateCacheFromDisk();
+  cachedBundleSig = '';
   if (activeConfig?.enabled && activeConfig?.modules?.updateCheck !== false && attachedTargets.size > 0) {
     broadcastUpdateStatusToTargets(getPublicUpdateStatus());
   }
@@ -888,7 +889,7 @@ function getInstalledCurrentVersion() {
   }
   const cleaned = String(BASE_VERSION || '').replace(/-(?:en|stable|insiders|disabled)(?:-.*)?$/i, '');
   const m = cleaned.match(/(\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)/);
-  return m ? m[1] : '6.1.1-rc.1';
+  return m ? m[1] : '6.1.1-rc.2';
 }
 
 function formatCliPathArg(filePath) {
@@ -2656,9 +2657,11 @@ function rebuildBundleIfNeeded(opts = {}) {
 
   const hostThemeMode = readHostThemeMode();
   const editorsState = getExternalEditorsBundleState();
+  const updPreloadSig = !SAFE_MODE ? getUpdateStatusPreloadSig() : 'safe';
+  const preserveUpdateUiDuringCommit = Boolean(RUN_ONCE && !SAFE_MODE && readActiveUpgradeLock().active);
   const sig =
     [...coreFiles, ...userFiles].map(getFileMtimeSig).join('|') +
-    `|hostTheme:${hostThemeMode || ''}|safe:${SAFE_MODE}|cli:${CLI_CHANNEL || ''}|editors:${editorsState.sig}`;
+    `|hostTheme:${hostThemeMode || ''}|safe:${SAFE_MODE}|cli:${CLI_CHANNEL || ''}|editors:${editorsState.sig}|upd:${updPreloadSig}|keepUpd:${preserveUpdateUiDuringCommit ? 1 : 0}`;
   if (sig === cachedBundleSig && cachedInjectScript) {
     return false;
   }
@@ -2932,6 +2935,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     i18nOverrideKeys,
     modules,
     installedEditors,
+    preserveUpdateUiDuringCommit,
     updateStatus: modules.updateCheck !== false && !SAFE_MODE ? getPublicUpdateStatus() : null,
     selectors: activeConfig.selectors,
     config: {

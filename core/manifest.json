@@ -1,6 +1,6 @@
 {
   "name": "chuanban-antigravity-theme-patch",
-  "version": "6.1.1-rc.1",
+  "version": "6.1.1-rc.2",
   "minNodeVersion": "22.0.0",
   "minAntigravityVersion": "2.34.0",
   "fullMetricsNodeVersion": "22.13.0",
@@ -11,12 +11,12 @@
   },
   "files": {
     "daemon.mjs": {
-      "sha256": "7978c4df8b721ff4c7fcace5d254593837f8710800c5aae3748cc2d7d49284a3",
-      "bytes": 399456
+      "sha256": "62856e97ac64948416fef669b63c082b91aa1824ec322b432a755c9c2806c71f",
+      "bytes": 399764
     },
     "runtime.js": {
-      "sha256": "9ab491a29bfc8b56a0a7bb7cf3aa182b5d367b24adbda320bc913873c4d689e8",
-      "bytes": 509326
+      "sha256": "68bb9ed4b244317c0894f1d0c25ecc6eec7b7dd559e2dde6ebd0fc8bfb8bc7ac",
+      "bytes": 509756
     },
     "theme.css": {
       "sha256": "253500197e7e00f1c71c89a66a4ec7e224c7bb87f8aca1f4e3376c6acb271b3b",

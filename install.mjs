@@ -312,7 +312,7 @@ function buildManifest(baseDir = __dirname) {
       bytes: stat.size
     };
   }
-  const targetVersion = '6.1.1-rc.1';
+  const targetVersion = '6.1.1-rc.2';
   const daemonSrc = fs.readFileSync(path.join(coreDir, 'daemon.mjs'), 'utf8');
   const escapedTargetVer = targetVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!new RegExp(`-v${escapedTargetVer}(?:-en)?['"]`).test(daemonSrc)) {
@@ -375,6 +375,7 @@ function packAndVerifyZip(baseDir, zipPath, entriesToPack, manifest) {
     try {
       const psScript = [
         '$ErrorActionPreference = "Stop"',
+        '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8',
         'Add-Type -AssemblyName System.IO.Compression',
         'Add-Type -AssemblyName System.IO.Compression.FileSystem',
         `$zipPath = '${zipPath.replace(/'/g, "''")}'`,
@@ -385,8 +386,15 @@ function packAndVerifyZip(baseDir, zipPath, entriesToPack, manifest) {
         '$zip = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)',
         'try {',
         '  foreach ($it in $items) {',
-        '    $ze = [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, [string]$it.abs, [string]$it.entry, [System.IO.Compression.CompressionLevel]::Optimal)',
+        '    $ze = $zip.CreateEntry([string]$it.entry, [System.IO.Compression.CompressionLevel]::Optimal)',
         '    $ze.LastWriteTime = $fixedTime',
+        '    $inStream = [System.IO.File]::Open([string]$it.abs, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)',
+        '    try {',
+        '      $outStream = $ze.Open()',
+        '      try { $inStream.CopyTo($outStream) } finally { $outStream.Dispose() }',
+        '    } finally {',
+        '      $inStream.Dispose()',
+        '    }',
         '  }',
         '} finally {',
         '  $zip.Dispose()',
@@ -4933,20 +4941,13 @@ async function runUpgrade() {
         installedNow !== fromVersion ||
         (preUpgradeManifestSha && postManifestSha !== preUpgradeManifestSha);
       if (!coreWasModified) return true;
-      lock.setPhase?.('service_handoff');
       const rbTarget = path.join(targetDir, 'install.mjs');
       const rbArgs = [rbTarget, 'rollback', '--target-dir', targetDir];
       if (!isCustomSandboxTarget) {
-        rbArgs.push('--register-service');
-        if (process.platform !== 'win32') {
-          rbArgs.push('--skip-service-restart');
-        }
+        rbArgs.push('--register-service', '--skip-service-restart');
       }
       const rbRes = spawnSync(process.execPath, rbArgs, { encoding: 'utf8', windowsHide: true });
       rollbackOk = rbRes.status === 0;
-      if (rollbackOk && process.platform === 'win32') {
-        winDaemonStopped = false;
-      }
     } catch {}
     return rollbackOk;
   };
@@ -5198,10 +5199,9 @@ async function runUpgrade() {
         rolledBack: rollbackOk,
         error: String(failSummary).slice(0, 180)
       });
-      lock.setPhase?.('service_handoff');
-      restoreWindowsDaemonIfNeeded();
       cleanupStaging();
       releaseLockOnce();
+      restoreWindowsDaemonIfNeeded();
       console.error(
         JSON.stringify(
           {
@@ -5301,12 +5301,11 @@ async function runUpgrade() {
       rolledBack,
       error: errMsg.slice(0, 180)
     });
-    try {
-      lock.setPhase?.('service_handoff');
-      restoreWindowsDaemonIfNeeded();
-    } catch {}
     cleanupStaging();
     releaseLockOnce();
+    try {
+      restoreWindowsDaemonIfNeeded();
+    } catch {}
     console.error(JSON.stringify({ ok: false, rolledBack, error: errMsg }, null, 2));
     process.exit(1);
   }
