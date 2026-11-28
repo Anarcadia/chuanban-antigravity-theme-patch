@@ -488,7 +488,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261128-v6.1.0';
+const BASE_VERSION = '20261129-v6.1.1-rc.1';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -498,6 +498,7 @@ const UPDATE_CACHE_FILE = path.join(CACHE_DIR, 'update-check.json');
 const UPDATE_LOCK_FILE = path.join(CACHE_DIR, 'upgrade.lock');
 const UPDATE_LAST_RESULT_FILE = path.join(CACHE_DIR, 'last-upgrade-result.json');
 const UPDATE_UPGRADE_LOG_FILE = path.join(CACHE_DIR, 'last-upgrade.log');
+const UPDATE_LOOPBACK_TEST_FILE = path.join(CACHE_DIR, 'loopback-update-test.json');
 
 function readActiveUpgradeLock() {
   try {
@@ -553,9 +554,80 @@ let updateCheckState = {
   releaseUrl: UPDATE_OFFICIAL_GH_LATEST_URL
 };
 
-function isAllowedOfficialUpdateUrl(urlStr) {
+function isDaemonLoopbackHttpUrl(urlStr) {
   try {
     const u = new URL(String(urlStr || '').trim());
+    return (
+      u.protocol === 'http:' &&
+      (u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '[::1]')
+    );
+  } catch {
+    return false;
+  }
+}
+
+function withDaemonManifestCacheBust(urlStr) {
+  try {
+    const u = new URL(String(urlStr || '').trim());
+    if (u.protocol !== 'https:') return urlStr;
+    u.searchParams.set('_cb', String(Math.floor(Date.now() / 60000)));
+    return u.toString();
+  } catch {
+    return urlStr;
+  }
+}
+
+function readActiveDaemonLoopbackUpdateConfig() {
+  const validateOrigin = (raw) => {
+    const s = String(raw || '').trim().replace(/\/+$/, '');
+    const m = s.match(/^http:\/\/127\.0\.0\.1:(\d{4,5})$/);
+    if (!m) return null;
+    const port = Number(m[1]);
+    if (!Number.isInteger(port) || port < 1024 || port > 65535) return null;
+    return `http://127.0.0.1:${port}`;
+  };
+  const envOrigin = validateOrigin(process.env.AG_LOOPBACK_UPDATE_ORIGIN);
+  if (envOrigin) {
+    return {
+      origin: envOrigin,
+      r2Url: `${envOrigin}/r2/latest.json`,
+      ghUrl: `${envOrigin}/gh/latest.json`,
+      ghLatestUrl: `${envOrigin}/gh/releases/latest`
+    };
+  }
+  try {
+    if (!fs.existsSync(UPDATE_LOOPBACK_TEST_FILE)) return null;
+    const parsed = JSON.parse(fs.readFileSync(UPDATE_LOOPBACK_TEST_FILE, 'utf8'));
+    const fileOrigin = validateOrigin(parsed?.origin);
+    if (!fileOrigin) return null;
+    const now = Date.now();
+    const exp = Number(parsed?.expiresAt || 0);
+    if (!Number.isFinite(exp) || exp <= now || exp - now > 3600 * 1000) return null;
+    const srvPid = Number(parsed?.serverPid || 0);
+    if (srvPid > 0) {
+      try {
+        process.kill(srvPid, 0);
+      } catch (e) {
+        if (!e || e.code !== 'EPERM') return null;
+      }
+    }
+    return {
+      origin: fileOrigin,
+      r2Url: `${fileOrigin}/r2/latest.json`,
+      ghUrl: `${fileOrigin}/gh/latest.json`,
+      ghLatestUrl: `${fileOrigin}/gh/releases/latest`
+    };
+  } catch {
+    return null;
+  }
+}
+
+function isAllowedOfficialUpdateUrl(urlStr, { allowLoopbackOrigin = null } = {}) {
+  try {
+    const u = new URL(String(urlStr || '').trim());
+    if (allowLoopbackOrigin && u.origin === allowLoopbackOrigin && isDaemonLoopbackHttpUrl(u.href)) {
+      return true;
+    }
     if (u.protocol !== 'https:') return false;
     if (u.hostname === 'img.chuanban.cc' && u.pathname.startsWith('/themes/chuanban-antigravity/')) return true;
     if (
@@ -601,11 +673,57 @@ function compareUpdateSemverTuples(a, b) {
   return 0;
 }
 
+function parseUpdateFullSemver(verStr) {
+  const cleaned = String(verStr || '')
+    .trim()
+    .replace(/-(?:en|stable|insiders|disabled)(?:-.*)?$/i, '')
+    .replace(/\+[0-9A-Za-z.-]+$/, '');
+  const m = cleaned.match(/(?:^|v)(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/i);
+  if (!m) return null;
+  return {
+    major: Number(m[1]),
+    minor: Number(m[2]),
+    patch: Number(m[3]),
+    prerelease: m[4] ? m[4].split('.') : []
+  };
+}
+
+function compareUpdateFullSemver(aStr, bStr) {
+  const a = parseUpdateFullSemver(aStr);
+  const b = parseUpdateFullSemver(bStr);
+  if (!a || !b) return 0;
+  if (a.major !== b.major) return a.major - b.major;
+  if (a.minor !== b.minor) return a.minor - b.minor;
+  if (a.patch !== b.patch) return a.patch - b.patch;
+  const preA = a.prerelease;
+  const preB = b.prerelease;
+  if (preA.length === 0 && preB.length === 0) return 0;
+  if (preA.length === 0) return 1;
+  if (preB.length === 0) return -1;
+  const len = Math.min(preA.length, preB.length);
+  for (let i = 0; i < len; i++) {
+    const sa = preA[i];
+    const sb = preB[i];
+    if (sa === sb) continue;
+    const numA = /^\d+$/.test(sa);
+    const numB = /^\d+$/.test(sb);
+    if (numA && numB) {
+      const diff = Number(sa) - Number(sb);
+      if (diff !== 0) return diff;
+    } else if (numA !== numB) {
+      return numA ? -1 : 1;
+    } else {
+      return sa > sb ? 1 : -1;
+    }
+  }
+  return preA.length - preB.length;
+}
+
 function isPatchUpdateNewer(currentVer, candidateVer) {
-  const cur = extractUpdateSemverTuple(currentVer);
-  const cand = extractUpdateSemverTuple(candidateVer);
+  const cur = parseUpdateFullSemver(currentVer);
+  const cand = parseUpdateFullSemver(candidateVer);
   if (!cur || !cand) return false;
-  return compareUpdateSemverTuples(cand, cur) > 0;
+  return compareUpdateFullSemver(candidateVer, currentVer) > 0;
 }
 
 function isPatchMinVersionSatisfied(currentVer, minVer) {
@@ -690,7 +808,7 @@ async function resolveHostAppVersionAsync({ force = false } = {}) {
 let lastObservedUpdateDiskSig = '';
 
 function computeUpdateDiskSig() {
-  return `${getFileMtimeSig(UPDATE_CACHE_FILE)}|${getFileMtimeSig(UPDATE_LAST_RESULT_FILE)}|${getFileMtimeSig(path.join(CORE_DIR, 'manifest.json'))}`;
+  return `${getFileMtimeSig(UPDATE_CACHE_FILE)}|${getFileMtimeSig(UPDATE_LAST_RESULT_FILE)}|${getFileMtimeSig(path.join(CORE_DIR, 'manifest.json'))}|${getFileMtimeSig(UPDATE_LOOPBACK_TEST_FILE)}`;
 }
 
 function readUpdateCacheFromDisk() {
@@ -768,8 +886,9 @@ function getInstalledCurrentVersion() {
   if (manifest && typeof manifest.version === 'string' && manifest.version.trim()) {
     return manifest.version.trim().replace(/^v/i, '');
   }
-  const m = String(BASE_VERSION || '').match(/(\d+\.\d+\.\d+)/);
-  return m ? m[1] : '6.1.0';
+  const cleaned = String(BASE_VERSION || '').replace(/-(?:en|stable|insiders|disabled)(?:-.*)?$/i, '');
+  const m = cleaned.match(/(\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)/);
+  return m ? m[1] : '6.1.1-rc.1';
 }
 
 function formatCliPathArg(filePath) {
@@ -961,19 +1080,21 @@ function firstTruthyAsync(promises) {
   });
 }
 
-async function fetchUpdateTextAsync(urlStr, timeoutMs = 6000, signal = null, proxyInfo = null) {
-  if (!isAllowedOfficialUpdateUrl(urlStr) || signal?.aborted) return null;
+async function fetchUpdateTextAsync(urlStr, timeoutMs = 6000, signal = null, proxyInfo = null, allowLoopbackOrigin = null) {
+  if (!isAllowedOfficialUpdateUrl(urlStr, { allowLoopbackOrigin }) || signal?.aborted) return null;
+  const isLoopback = isDaemonLoopbackHttpUrl(urlStr);
   const resolvedProxy = proxyInfo || (await resolveDaemonUpdateProxyAsync());
   if (signal?.aborted) return null;
   const curlBin = process.platform === 'win32' ? 'curl.exe' : 'curl';
   const curlArgs = ['-fsSL', '--connect-timeout', '4', '--max-time', String(Math.ceil(timeoutMs / 1000)), '--max-filesize', '262144'];
-  if (resolvedProxy.proxyUrl) curlArgs.push('--proxy', resolvedProxy.proxyUrl);
+  if (isLoopback) curlArgs.push('--noproxy', '*');
+  else if (resolvedProxy.proxyUrl) curlArgs.push('--proxy', resolvedProxy.proxyUrl);
   curlArgs.push(urlStr);
   const cr = await execFileAsync(curlBin, curlArgs, timeoutMs + 1500, signal);
   if (cr.ok && cr.stdout.trim()) return cr.stdout;
   if (cr.aborted || signal?.aborted) return null;
   // curl 返回 22（远端 HTTP 4xx/5xx）或已配置系统/环境变量代理且非 ENOENT 时，不再回退无代理 fetch 死等超时
-  if (cr.code === 22 || (resolvedProxy.hasEffectiveProxy && cr.code !== 'ENOENT')) {
+  if (cr.code === 22 || (!isLoopback && resolvedProxy.hasEffectiveProxy && cr.code !== 'ENOENT')) {
     return null;
   }
   try {
@@ -987,8 +1108,10 @@ async function fetchUpdateTextAsync(urlStr, timeoutMs = 6000, signal = null, pro
   }
 }
 
-async function resolveGithubLatestTagAsync(timeoutMs = 6000, signal = null, proxyInfo = null) {
+async function resolveGithubLatestTagAsync(timeoutMs = 6000, signal = null, proxyInfo = null, redirectUrlOverride = null) {
   if (signal?.aborted) return null;
+  const targetUrl = redirectUrlOverride || UPDATE_OFFICIAL_GH_LATEST_URL;
+  const isLoopback = isDaemonLoopbackHttpUrl(targetUrl);
   const resolvedProxy = proxyInfo || (await resolveDaemonUpdateProxyAsync());
   if (signal?.aborted) return null;
   const curlBin = process.platform === 'win32' ? 'curl.exe' : 'curl';
@@ -999,21 +1122,22 @@ async function resolveGithubLatestTagAsync(timeoutMs = 6000, signal = null, prox
     '--max-time',
     String(Math.ceil(timeoutMs / 1000))
   ];
-  if (resolvedProxy.proxyUrl) curlArgs.push('--proxy', resolvedProxy.proxyUrl);
-  curlArgs.push(UPDATE_OFFICIAL_GH_LATEST_URL);
+  if (isLoopback) curlArgs.push('--noproxy', '*');
+  else if (resolvedProxy.proxyUrl) curlArgs.push('--proxy', resolvedProxy.proxyUrl);
+  curlArgs.push(targetUrl);
   const cr = await execFileAsync(curlBin, curlArgs, timeoutMs + 1500, signal);
   if (cr.aborted || signal?.aborted) return null;
   let headerTarget = cr.ok ? cr.stdout : '';
-  let match = String(headerTarget).match(/\/releases\/tag\/(v?\d+\.\d+\.\d+)/i);
-  if (!match && (!resolvedProxy.hasEffectiveProxy || cr.code === 'ENOENT')) {
+  let match = String(headerTarget).match(/\/releases\/tag\/(v?\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)/i);
+  if (!match && (isLoopback || !resolvedProxy.hasEffectiveProxy || cr.code === 'ENOENT')) {
     try {
-      const res = await fetch(UPDATE_OFFICIAL_GH_LATEST_URL, {
+      const res = await fetch(targetUrl, {
         method: 'GET',
         redirect: 'manual',
         signal: combineAbortSignals(timeoutMs, signal)
       });
       headerTarget = res.headers?.get?.('location') || res.url || '';
-      match = String(headerTarget).match(/\/releases\/tag\/(v?\d+\.\d+\.\d+)/i);
+      match = String(headerTarget).match(/\/releases\/tag\/(v?\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)/i);
     } catch {}
   }
   if (!match) return null;
@@ -1021,10 +1145,29 @@ async function resolveGithubLatestTagAsync(timeoutMs = 6000, signal = null, prox
   return {
     source: 'github-releases-redirect',
     latestVersion: cleanVer,
+    releasedAtMs: 0,
     changelog: [],
     bundleBytes: null,
     releaseUrl: `${UPDATE_REPO_URL}/releases/tag/v${cleanVer}`
   };
+}
+
+function pickBestDaemonUpdateCandidate(candidates) {
+  let best = null;
+  for (const item of candidates) {
+    if (!item || !item.latestVersion) continue;
+    if (!best) {
+      best = item;
+      continue;
+    }
+    const cmp = compareUpdateFullSemver(item.latestVersion, best.latestVersion);
+    if (cmp > 0) {
+      best = item;
+    } else if (cmp === 0 && (item.releasedAtMs || 0) > (best.releasedAtMs || 0)) {
+      best = item;
+    }
+  }
+  return best;
 }
 
 async function checkForPatchUpdateAsync({ force = false } = {}) {
@@ -1050,10 +1193,15 @@ async function checkForPatchUpdateAsync({ force = false } = {}) {
     broadcastUpdateStatusToTargets(getPublicUpdateStatus());
   }
   const ac = new AbortController();
+  let graceTimer = null;
   try {
+    const loopbackCfg = readActiveDaemonLoopbackUpdateConfig();
+    const allowLoopbackOrigin = loopbackCfg?.origin || null;
+    const currentVersion = getInstalledCurrentVersion();
     const proxyInfo = await resolveDaemonUpdateProxyAsync();
     const fetchManifestCandidate = async (candidate) => {
-      const txt = await fetchUpdateTextAsync(candidate.url, 6000, ac.signal, proxyInfo);
+      const targetUrl = withDaemonManifestCacheBust(candidate.url);
+      const txt = await fetchUpdateTextAsync(targetUrl, 6000, ac.signal, proxyInfo, allowLoopbackOrigin);
       if (!txt) return null;
       try {
         const parsed = JSON.parse(txt.replace(/^\uFEFF/, ''));
@@ -1072,6 +1220,7 @@ async function checkForPatchUpdateAsync({ force = false } = {}) {
           return {
             source: candidate.id,
             latestVersion: cleanVer,
+            releasedAtMs: Date.parse(parsed.releasedAt || '') || 0,
             minAntigravityVersion:
               typeof parsed.minAntigravityVersion === 'string' && parsed.minAntigravityVersion.trim()
                 ? parsed.minAntigravityVersion.trim()
@@ -1089,16 +1238,41 @@ async function checkForPatchUpdateAsync({ force = false } = {}) {
       return null;
     };
 
-    const r2Promise = fetchManifestCandidate({ id: 'cloudflare-r2', url: UPDATE_OFFICIAL_R2_URL });
-    const ghManifestPromise = fetchManifestCandidate({ id: 'github-release', url: UPDATE_OFFICIAL_GH_URL });
-    const ghRedirectPromise = resolveGithubLatestTagAsync(6000, ac.signal, proxyInfo).catch(() => null);
+    const r2Url = loopbackCfg ? loopbackCfg.r2Url : UPDATE_OFFICIAL_R2_URL;
+    const ghUrl = loopbackCfg ? loopbackCfg.ghUrl : UPDATE_OFFICIAL_GH_URL;
     const hostVersionPromise = resolveHostAppVersionAsync().catch(() => null);
 
-    let resolved = await firstTruthyAsync([r2Promise, ghManifestPromise]);
-    if (resolved) {
-      ac.abort();
-    } else {
-      resolved = await ghRedirectPromise;
+    const collected = [];
+    const mirrorPromises = [
+      { id: 'cloudflare-r2', url: r2Url },
+      { id: 'github-release', url: ghUrl }
+    ].map((cand) =>
+      fetchManifestCandidate(cand).then((res) => {
+        if (res) {
+          collected.push(res);
+          if (!graceTimer && isPatchUpdateNewer(currentVersion, res.latestVersion)) {
+            graceTimer = setTimeout(() => ac.abort(), 800);
+            if (typeof graceTimer.unref === 'function') graceTimer.unref();
+          }
+        }
+        return res;
+      })
+    );
+
+    await Promise.allSettled(mirrorPromises);
+    if (graceTimer) {
+      clearTimeout(graceTimer);
+      graceTimer = null;
+    }
+
+    let resolved = pickBestDaemonUpdateCandidate(collected);
+    if (!resolved) {
+      resolved = await resolveGithubLatestTagAsync(
+        6000,
+        null,
+        proxyInfo,
+        loopbackCfg?.ghLatestUrl || null
+      ).catch(() => null);
     }
 
     if (!resolved) {
@@ -1107,7 +1281,6 @@ async function checkForPatchUpdateAsync({ force = false } = {}) {
     }
 
     const hostAppVersion = await hostVersionPromise;
-    const currentVersion = getInstalledCurrentVersion();
     const checkedAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     const prevDismissed = updateCheckState.dismissedVersion || null;
     const minAntigravityVersion = resolved.minAntigravityVersion || null;
@@ -1139,6 +1312,7 @@ async function checkForPatchUpdateAsync({ force = false } = {}) {
     lastUpdateErrorAt = 0;
     return true;
   } finally {
+    if (graceTimer) clearTimeout(graceTimer);
     ac.abort();
     updateCheckInFlight = false;
     broadcastUpdateStatusToTargets(getPublicUpdateStatus());
@@ -1326,6 +1500,8 @@ function triggerInPlaceHotUpgradeAsync() {
       lastUpgradeError = '';
       readUpdateCacheFromDisk();
     } else {
+      // 升级失败已完整收敛后仅保留 1.5s 防连击消抖，避免用户排障重试点击按钮无响应
+      lastUpgradeTriggerAt = Math.min(lastUpgradeTriggerAt, Date.now() - UPDATE_UPGRADE_COOLDOWN_MS + 1500);
       const detail = errMsg || readUpgradeLogTailSummary(UPDATE_UPGRADE_LOG_FILE) || `Exit code ${code}`;
       lastUpgradeError = String(detail).slice(0, 140);
     }
@@ -8691,7 +8867,7 @@ function attachTarget(target, endpoint) {
             } else if (act === 'dismiss') {
               lastUpgradeError = '';
               const rawVer = String(req?.version || '').trim().replace(/^v/i, '');
-              if (/^\d+\.\d+\.\d+$/.test(rawVer)) {
+              if (/^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(rawVer)) {
                 if (!updateCheckState.loaded) readUpdateCacheFromDisk();
                 const statusBefore = getPublicUpdateStatus();
                 const nextCache = {

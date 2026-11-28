@@ -2716,6 +2716,21 @@ html[data-ag-preset="absolutely"] [data-ag-patch-update-row="1"][data-ag-update-
   color: var(--muted-foreground, #686259);
 }
 
+.ag-patch-ver-badge.is-prerelease,
+html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) .ag-patch-ver-badge.is-prerelease {
+  border-color: rgba(180, 105, 28, 0.34);
+  background: rgba(217, 130, 43, 0.11);
+  color: #8F4B0A;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-patch-ver-badge.is-prerelease,
+html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] .ag-patch-ver-badge.is-prerelease,
+html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark .ag-patch-ver-badge.is-prerelease {
+  border-color: rgba(240, 168, 75, 0.36);
+  background: rgba(240, 168, 75, 0.14);
+  color: #F6C47B;
+}
+
 html[data-ag-preset="absolutely"] .ag-patch-ver-badge.is-available {
   border-color: rgba(217, 119, 87, 0.32);
   background: rgba(217, 119, 87, 0.11);

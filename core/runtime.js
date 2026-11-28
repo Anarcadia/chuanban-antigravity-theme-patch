@@ -176,6 +176,7 @@
       followSystemTooltip: '随操作系统自动切换浅色与深色预设（点击反极性预设将立即切换预览并退出跟随）',
       updateRowLabel: '主题补丁版本',
       updateUpToDate: '已是最新',
+      updatePrereleaseBadge: 'RC 测试版',
       updateDismissedSuffix: '（已忽略）',
       updateNeedHostSuffix: '（需升级客户端）',
       updateNeedNodeSuffix: '（需升级 Node）',
@@ -226,6 +227,7 @@
       followSystemTooltip: 'OSの設定に合わせてライト／ダークを自動切替（反対極性のプリセットを選ぶと追従を解除して即時切替）',
       updateRowLabel: 'パッチバージョン',
       updateUpToDate: '最新',
+      updatePrereleaseBadge: 'RC テスト版',
       updateDismissedSuffix: '（非表示中）',
       updateNeedHostSuffix: '（クライアント更新必要）',
       updateNeedNodeSuffix: '（Node 更新必要）',
@@ -275,6 +277,7 @@
     followSystemTooltip: 'Auto-switch light/dark presets with OS (clicking an opposite-polarity preset previews immediately and exits follow mode)',
     updateRowLabel: 'Patch Version',
     updateUpToDate: 'Up to date',
+    updatePrereleaseBadge: 'Pre-release',
     updateDismissedSuffix: ' (Ignored)',
     updateNeedHostSuffix: ' (Host update required)',
     updateNeedNodeSuffix: ' (Node update required)',
@@ -3823,8 +3826,16 @@
       drawer.innerHTML = '';
       drawer.hidden = !(hasActiveUpdate && hasChangelog && updateChangelogOpen);
 
-      const curVer = st.currentVersion || '6.1.0';
+      const curVer = st.currentVersion || '6.1.1-rc.1';
       const latVer = st.latestVersion || curVer;
+      const isCurPrerelease = /-(?:rc|beta|alpha)(?:[0-9A-Za-z.-]*)/i.test(curVer);
+      const appendPrereleasePill = (container) => {
+        if (!isCurPrerelease) return;
+        const prePill = document.createElement('span');
+        prePill.className = 'ag-patch-ver-badge is-prerelease';
+        prePill.textContent = uiStr.updatePrereleaseBadge || 'RC';
+        container.appendChild(prePill);
+      };
       const checkedTime = formatUpdateCheckedTime(st.checkedAt);
       const sizeText = formatUpdateBundleBytes(st.bundleBytes);
 
@@ -3843,6 +3854,7 @@
         badge.textContent = `v${curVer} → v${latVer}`;
         titleWrap.appendChild(lbl);
         titleWrap.appendChild(badge);
+        appendPrereleasePill(titleWrap);
         head.appendChild(titleWrap);
 
         const dismissBtn = document.createElement('button');
@@ -3998,6 +4010,7 @@
         }
         titleWrap.appendChild(lbl);
         titleWrap.appendChild(badge);
+        appendPrereleasePill(titleWrap);
         leftCol.appendChild(titleWrap);
 
         const desc = document.createElement('div');
@@ -4018,6 +4031,13 @@
           desc.textContent = checkedTime ? `${uiStr.updateCheckedPrefix}${checkedTime}` : uiStr.updateNotChecked;
         }
         leftCol.appendChild(desc);
+
+        if (st.upgradeError) {
+          const errLine = document.createElement('div');
+          errLine.className = 'ag-patch-update-error';
+          errLine.textContent = `${uiStr.updateErrorPrefix}${st.upgradeError}`;
+          leftCol.appendChild(errLine);
+        }
 
         const rightCol = document.createElement('div');
         rightCol.className = 'ag-patch-update-right shrink-0 flex items-center gap-1.5';
