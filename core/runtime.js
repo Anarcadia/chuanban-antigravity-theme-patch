@@ -106,7 +106,7 @@
     }
   }
 
-  const PATCH_VERSION = boot.version || '20261129-v6.1.2';
+  const PATCH_VERSION = boot.version || '20261129-v6.1.3-rc.2';
   const DETECTED_OS =
     boot.platform || (/Win/i.test(navigator.platform || '') ? 'win32' : /Mac/i.test(navigator.platform || '') ? 'darwin' : 'linux');
   const ENABLED = boot.enabled !== false;
@@ -1322,7 +1322,12 @@
     mountOrUpdateStyleTag('ag-font-faces', FONT_FACES_ONLY_CSS, false);
   }
 
-  const SETTINGS_SURFACE_SEL = '[role="dialog"], .settings-modal-container, #ag-token-analytics-panel';
+  const SETTINGS_OPEN_MODAL_SEL =
+    '.settings-modal-container:not([data-closed]):not([data-ending-style]):not([inert]):not([aria-hidden="true"]):not([hidden])';
+  const SETTINGS_SURFACE_SEL =
+    '[role="dialog"]:not([data-closed]):not([data-ending-style]):not([inert]):not([aria-hidden="true"]):not([hidden]), ' +
+    SETTINGS_OPEN_MODAL_SEL +
+    ', #ag-token-analytics-panel:not([hidden])';
   const initialIsNative =
     document.documentElement.getAttribute('data-ag-preset') === 'native' ||
     String(boot.preset || '').trim().toLowerCase() === 'native';
@@ -1346,6 +1351,35 @@
   mountOrUpdateStyleTag('ag-ui-widgets-ctxmenu', WIDGETS_CTXMENU_CSS, !initialHasCtxMenu);
 
   let settingsStyleOffTimer = 0;
+  const observedSettingsSurfaceEls = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+  const settingsSurfaceAttrObs =
+    !IS_SWARM_PLUGIN_FRAME && typeof MutationObserver !== 'undefined'
+      ? new MutationObserver(() => {
+          if (
+            typeof window.__ag_set_settings_style_active === 'function' &&
+            !document.querySelector(SETTINGS_SURFACE_SEL)
+          ) {
+            window.__ag_set_settings_style_active(false);
+          }
+        })
+      : null;
+  function observeSettingsSurfaceCloseAttrs() {
+    if (!settingsSurfaceAttrObs || !observedSettingsSurfaceEls) return;
+    const els = document.querySelectorAll('[role="dialog"], .settings-modal-container, .settings-modal-backdrop');
+    for (let i = 0; i < els.length; i++) {
+      const targetEl = els[i];
+      if (!observedSettingsSurfaceEls.has(targetEl)) {
+        observedSettingsSurfaceEls.add(targetEl);
+        settingsSurfaceAttrObs.observe(targetEl, {
+          attributes: true,
+          attributeFilter: ['data-open', 'data-closed', 'data-ending-style', 'inert', 'aria-hidden', 'hidden']
+        });
+      }
+    }
+  }
+  if (initialHasSettingsModal) {
+    observeSettingsSurfaceCloseAttrs();
+  }
   window.__ag_set_settings_style_active = (active) => {
     if (IS_SWARM_PLUGIN_FRAME) return;
     if (settingsStyleOffTimer) {
@@ -1356,6 +1390,7 @@
     if (!el) return;
     if (active) {
       setStyleSheetDisabledState(el, false);
+      observeSettingsSurfaceCloseAttrs();
     } else {
       settingsStyleOffTimer = setTimeout(() => {
         settingsStyleOffTimer = 0;
@@ -1395,6 +1430,11 @@
     if (ctxMenuStyleOffTimer) {
       clearTimeout(ctxMenuStyleOffTimer);
       ctxMenuStyleOffTimer = 0;
+    }
+    if (settingsSurfaceAttrObs) {
+      try {
+        settingsSurfaceAttrObs.disconnect();
+      } catch (e) {}
     }
     window.__ag_set_settings_style_active = null;
     window.__ag_set_ctxmenu_style_active = null;
@@ -3956,7 +3996,7 @@
 
     function syncSettingsAppearanceUpdateDot() {
       if (IS_SWARM_PLUGIN_FRAME) return;
-      const modal = document.querySelector('.settings-modal-container');
+      const modal = document.querySelector(SETTINGS_OPEN_MODAL_SEL);
       if (!modal) return;
       const showDot = Boolean(
         MODULES.updateCheck !== false &&
@@ -4057,7 +4097,7 @@
       drawer.innerHTML = '';
       drawer.hidden = !(hasActiveUpdate && hasChangelog && updateChangelogOpen);
 
-      const curVer = st.currentVersion || '6.1.2';
+      const curVer = st.currentVersion || '6.1.3-rc.2';
       const latVer = st.latestVersion || curVer;
       const isCurPrerelease = /-(?:rc|beta|alpha)(?:[0-9A-Za-z.-]*)/i.test(curVer);
       const appendPrereleasePill = (container) => {
@@ -9195,13 +9235,51 @@
         }
       }
 
+      function isModalContainerClosed(container) {
+        if (!container || !container.isConnected) return true;
+        if (
+          container.hasAttribute('data-closed') ||
+          container.hasAttribute('data-ending-style') ||
+          container.hasAttribute('inert') ||
+          container.hasAttribute('hidden') ||
+          container.getAttribute('aria-hidden') === 'true' ||
+          container.classList.contains('animate-modalScaleOut')
+        ) {
+          return true;
+        }
+        const backdrop = container.closest('.settings-modal-backdrop');
+        if (
+          backdrop &&
+          (backdrop.hasAttribute('data-closed') ||
+            backdrop.hasAttribute('data-ending-style') ||
+            backdrop.hasAttribute('inert') ||
+            backdrop.hasAttribute('hidden') ||
+            backdrop.getAttribute('aria-hidden') === 'true' ||
+            backdrop.classList.contains('animate-modalFadeOut'))
+        ) {
+          return true;
+        }
+        return false;
+      }
+
+      function findMobileSettingsDrawer(el) {
+        const drawer = el?.closest?.('.surface-opaque.absolute.bg-sidebar');
+        return drawer && drawer.querySelector('[data-testid="settings-sidebar"]') ? drawer : null;
+      }
+
+      function closeMobileSettingsDrawerDeferred(drawer) {
+        if (!drawer) return;
+        queueMicrotask(() => {
+          if (drawer.isConnected) {
+            drawer.firstElementChild?.querySelector('button')?.click();
+          }
+        });
+      }
+
       function findActiveSettingsModal() {
         const containers = document.querySelectorAll('.settings-modal-container');
         for (const container of containers) {
-          const backdrop = container.closest('.settings-modal-backdrop');
-          if (backdrop && backdrop.getAttribute('aria-hidden') === 'true') continue;
-          if (backdrop && backdrop.classList.contains('animate-modalFadeOut')) continue;
-          if (container.classList.contains('animate-modalScaleOut')) continue;
+          if (isModalContainerClosed(container)) continue;
           const r = container.getBoundingClientRect();
           if (r.width > 200 && r.height > 200) return container;
         }
@@ -10305,16 +10383,34 @@
         scheduleTaFadeSync(panel);
       }
 
+      function clearPendingOpenTokenTab() {
+        pendingOpenTokenTab = false;
+        if (pendingOpenTimer) {
+          clearTimeout(pendingOpenTimer);
+          pendingOpenTimer = null;
+        }
+      }
+
       function setTokenTabActive(modal, active) {
-        if (!modal) return;
+        clearPendingOpenTokenTab();
+        if (!modal) {
+          if (!active) {
+            tabActive = false;
+            clearWarmupPollTimer();
+            hideHmTooltip();
+          }
+          return;
+        }
         tabActive = Boolean(active);
         if (tabActive) {
           modal.setAttribute('data-ag-token-tab-active', '1');
-          modal.__ag_ta_prev_active_nav =
-            modal.querySelector('[data-testid^="settings-nav-item-"].bg-sidebar-secondary')?.getAttribute('data-testid') || '';
+          const hasSidebarNow = Boolean(modal.querySelector('[data-testid="settings-sidebar"]'));
+          modal.__ag_ta_prev_active_nav = hasSidebarNow
+            ? modal.querySelector('[data-testid^="settings-nav-item-"].bg-sidebar-secondary')?.getAttribute('data-testid') || ''
+            : null;
         } else {
           modal.removeAttribute('data-ag-token-tab-active');
-          modal.__ag_ta_prev_active_nav = '';
+          delete modal.__ag_ta_prev_active_nav;
           clearWarmupPollTimer();
           hideHmTooltip();
         }
@@ -10332,6 +10428,7 @@
 
       function syncSettingsModal() {
         if (disposed || !document.body) return;
+        document.querySelectorAll('.settings-modal-container').forEach(observeModalStateAttrs);
         const modal = findActiveSettingsModal();
         if (!modal) {
           clearWarmupPollTimer();
@@ -10339,6 +10436,17 @@
           if (dataState.fetchedAt > 0) dataState.modalClosedSinceFetch = true;
           if (tabActive) {
             tabActive = false;
+          }
+          document.querySelectorAll('.settings-modal-container[data-ag-token-tab-active]').forEach((el) => {
+            el.removeAttribute('data-ag-token-tab-active');
+            delete el.__ag_ta_prev_active_nav;
+          });
+          const stalePanel = document.getElementById(PANEL_ID);
+          if (stalePanel && !stalePanel.hidden) stalePanel.hidden = true;
+          const staleBtn = document.getElementById(NAV_BTN_ID);
+          if (staleBtn && staleBtn.getAttribute('data-active') !== '0') staleBtn.setAttribute('data-active', '0');
+          if (typeof window.__ag_set_settings_style_active === 'function') {
+            window.__ag_set_settings_style_active(false);
           }
           if (fadeSyncRaf) {
             cancelAnimationFrame(fadeSyncRaf);
@@ -10362,45 +10470,69 @@
         observeModalStateAttrs(modal);
         const navTarget = findNavMountTarget(modal);
         const contentTarget = findRightContentMountTarget(modal, navTarget?.sidebar);
-        if (!navTarget || !contentTarget) return;
+        if (!contentTarget) {
+          if (tabActive || modal.hasAttribute('data-ag-token-tab-active')) {
+            tabActive = false;
+            modal.removeAttribute('data-ag-token-tab-active');
+            delete modal.__ag_ta_prev_active_nav;
+            clearWarmupPollTimer();
+            hideHmTooltip();
+          }
+          if (pendingOpenTokenTab && !navTarget && modal.querySelector('.overflow-y-auto')) {
+            clearPendingOpenTokenTab();
+          }
+          return;
+        }
 
-        const { sidebar, container: navContainer } = navTarget;
         const { nativeScroll, hostParent } = contentTarget;
 
         if (nativeScroll.getAttribute('data-ag-native-settings-scroll') !== '1') {
           nativeScroll.setAttribute('data-ag-native-settings-scroll', '1');
         }
 
-        let navSection = document.getElementById(NAV_SECTION_ID);
-        if (!navSection) {
-          const uiStr = getSelfUiStrings();
-          navSection = document.createElement('div');
-          navSection.id = NAV_SECTION_ID;
-          navSection.setAttribute('data-ag-token-ui', '1');
-          navSection.innerHTML =
-            `<div class="ag-ta-nav-divider"></div>` +
-            `<div class="ag-ta-nav-heading" data-ag-ta-nav-heading="1">${uiStr.extHeading}</div>` +
-            `<div class="relative mx-2">` +
-            `  <button type="button" id="${NAV_BTN_ID}" data-ag-token-tab="1" data-active="0">` +
-            `    <svg class="ag-ta-nav-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">` +
-            `      <path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7" rx="1"/>` +
-            `      <rect x="12" y="6" width="3" height="11" rx="1"/><rect x="17" y="13" width="3" height="4" rx="1"/>` +
-            `    </svg>` +
-            `    <span data-ag-ta-nav-btn-label="1">${uiStr.tokenTab}</span>` +
-            `  </button>` +
-            `</div>`;
-          navSection.querySelector(`#${NAV_BTN_ID}`)?.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (tabActive && modal.getAttribute('data-ag-token-tab-active') === '1') return;
-            setTokenTabActive(modal, true);
-          });
-        } else {
-          const uiStr = getSelfUiStrings();
-          const hEl = navSection.querySelector('[data-ag-ta-nav-heading="1"], .ag-ta-nav-heading');
-          const bEl = navSection.querySelector('[data-ag-ta-nav-btn-label="1"], #ag-token-nav-btn span');
-          if (hEl && hEl.textContent !== uiStr.extHeading) hEl.textContent = uiStr.extHeading;
-          if (bEl && bEl.textContent !== uiStr.tokenTab) bEl.textContent = uiStr.tokenTab;
+        if (navTarget) {
+          const { container: navContainer } = navTarget;
+          let navSection = document.getElementById(NAV_SECTION_ID);
+          if (!navSection) {
+            const uiStr = getSelfUiStrings();
+            navSection = document.createElement('div');
+            navSection.id = NAV_SECTION_ID;
+            navSection.setAttribute('data-ag-token-ui', '1');
+            navSection.innerHTML =
+              `<div class="ag-ta-nav-divider"></div>` +
+              `<div class="ag-ta-nav-heading" data-ag-ta-nav-heading="1">${uiStr.extHeading}</div>` +
+              `<div class="relative mx-2">` +
+              `  <button type="button" id="${NAV_BTN_ID}" data-ag-token-tab="1" data-active="0">` +
+              `    <svg class="ag-ta-nav-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">` +
+              `      <path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7" rx="1"/>` +
+              `      <rect x="12" y="6" width="3" height="11" rx="1"/><rect x="17" y="13" width="3" height="4" rx="1"/>` +
+              `    </svg>` +
+              `    <span data-ag-ta-nav-btn-label="1">${uiStr.tokenTab}</span>` +
+              `  </button>` +
+              `</div>`;
+            navSection.querySelector(`#${NAV_BTN_ID}`)?.addEventListener('click', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const curModal = navSection.closest('.settings-modal-container') || findActiveSettingsModal();
+              if (!curModal) return;
+              if (!tabActive || curModal.getAttribute('data-ag-token-tab-active') !== '1') {
+                setTokenTabActive(curModal, true);
+              }
+              const mobileDrawer = findMobileSettingsDrawer(navSection);
+              if (mobileDrawer) {
+                mobileDrawer.firstElementChild?.querySelector('button')?.click();
+              }
+            });
+          } else {
+            const uiStr = getSelfUiStrings();
+            const hEl = navSection.querySelector('[data-ag-ta-nav-heading="1"], .ag-ta-nav-heading');
+            const bEl = navSection.querySelector('[data-ag-ta-nav-btn-label="1"], #ag-token-nav-btn span');
+            if (hEl && hEl.textContent !== uiStr.extHeading) hEl.textContent = uiStr.extHeading;
+            if (bEl && bEl.textContent !== uiStr.tokenTab) bEl.textContent = uiStr.tokenTab;
+          }
+          if (navSection.parentElement !== navContainer) {
+            navContainer.appendChild(navSection);
+          }
         }
         window.__ag_rerender_token_analytics_lang = () => {
           const sec = document.getElementById(NAV_SECTION_ID);
@@ -10423,9 +10555,6 @@
             }
           }
         };
-        if (navSection.parentElement !== navContainer) {
-          navContainer.appendChild(navSection);
-        }
 
         let panel = document.getElementById(PANEL_ID);
         if (!panel) {
@@ -10456,18 +10585,25 @@
               if (!(t instanceof Element) || t.closest('[data-ag-token-ui]')) return;
               if (
                 t.closest(
-                  '[data-testid="settings-search-input"], button[aria-label="Clear search"], button[aria-label="清除搜索"], button[aria-label="清空搜索"], button[data-ag-orig-aria-label="Clear search"], [data-testid="settings-app-version-copy"], [data-testid="settings-app-version-caption"], [data-testid="settings-upload-debug-bundle-button"]'
+                  '[data-testid="settings-search-input"], button[aria-label="Clear search"], button[aria-label="清除搜索"], button[aria-label="清空搜索"], button[data-ag-orig-aria-label="Clear search"], [data-testid="settings-app-version-copy"], [data-testid="settings-app-version-caption"], [data-testid="settings-upload-debug-bundle-button"], [data-testid="settings-sidebar"] button.hover\\:underline'
                 )
               ) {
                 return;
               }
+              const liveSidebar = modal.querySelector('[data-testid="settings-sidebar"]');
               const clickedSearchOption = t.closest('[data-testid="settings-search-results"] [role="option"]');
               const clickedNav =
                 clickedSearchOption ||
                 t.closest('[data-testid^="settings-nav-item-"]') ||
-                (sidebar && sidebar.contains(t) && t.closest('.group\\/nav-item, button'));
-              if (clickedNav && modal.getAttribute('data-ag-token-tab-active') === '1') {
-                setTokenTabActive(modal, false);
+                (liveSidebar && liveSidebar.contains(t) && t.closest('.group\\/nav-item, button'));
+              if (clickedNav) {
+                const wasTokenActive = tabActive || modal.getAttribute('data-ag-token-tab-active') === '1';
+                const mobileDrawer = wasTokenActive ? findMobileSettingsDrawer(t) : null;
+                clearPendingOpenTokenTab();
+                if (wasTokenActive) {
+                  setTokenTabActive(modal, false);
+                  closeMobileSettingsDrawerDeferred(mobileDrawer);
+                }
               }
             },
             true
@@ -10479,8 +10615,14 @@
               const t = e.target;
               if (!(t instanceof Element) || !t.matches('[data-testid="settings-search-input"]')) return;
               const hasOption = modal.querySelector('[data-testid="settings-search-results"]:not([hidden]) [role="option"]');
-              if (hasOption && modal.getAttribute('data-ag-token-tab-active') === '1') {
-                setTokenTabActive(modal, false);
+              if (hasOption) {
+                const wasTokenActive = tabActive || modal.getAttribute('data-ag-token-tab-active') === '1';
+                const mobileDrawer = wasTokenActive ? findMobileSettingsDrawer(t) : null;
+                clearPendingOpenTokenTab();
+                if (wasTokenActive) {
+                  setTokenTabActive(modal, false);
+                  closeMobileSettingsDrawerDeferred(mobileDrawer);
+                }
               }
             },
             true
@@ -10488,26 +10630,37 @@
         }
 
         if (pendingOpenTokenTab) {
-          pendingOpenTokenTab = false;
-          if (pendingOpenTimer) {
-            clearTimeout(pendingOpenTimer);
-            pendingOpenTimer = null;
-          }
+          clearPendingOpenTokenTab();
           setTokenTabActive(modal, true);
         } else {
-          if (tabActive && modal.__ag_ta_prev_active_nav !== undefined) {
-            const curNativeActive =
-              modal.querySelector('[data-testid^="settings-nav-item-"].bg-sidebar-secondary')?.getAttribute('data-testid') || '';
-            if (curNativeActive && modal.__ag_ta_prev_active_nav && curNativeActive !== modal.__ag_ta_prev_active_nav) {
+          const domTabActive = modal.getAttribute('data-ag-token-tab-active') === '1';
+          if (!domTabActive) {
+            if (tabActive) {
+              tabActive = false;
+              clearWarmupPollTimer();
+              hideHmTooltip();
+            }
+          } else {
+            if (modal.__ag_ta_prev_active_nav === undefined) {
               setTokenTabActive(modal, false);
               return;
+            }
+            tabActive = true;
+            if (modal.__ag_ta_prev_active_nav === null && modal.querySelector('[data-testid="settings-sidebar"]')) {
+              modal.__ag_ta_prev_active_nav =
+                modal.querySelector('[data-testid^="settings-nav-item-"].bg-sidebar-secondary')?.getAttribute('data-testid') || '';
+            } else if (typeof modal.__ag_ta_prev_active_nav === 'string') {
+              const curNativeActive =
+                modal.querySelector('[data-testid^="settings-nav-item-"].bg-sidebar-secondary')?.getAttribute('data-testid') || '';
+              if (curNativeActive && curNativeActive !== modal.__ag_ta_prev_active_nav) {
+                setTokenTabActive(modal, false);
+                return;
+              }
             }
           }
           const btn = document.getElementById(NAV_BTN_ID);
           if (btn) btn.setAttribute('data-active', tabActive ? '1' : '0');
           panel.hidden = !tabActive;
-          if (tabActive) modal.setAttribute('data-ag-token-tab-active', '1');
-          else modal.removeAttribute('data-ag-token-tab-active');
         }
       }
 
@@ -10515,7 +10668,16 @@
         const modal = findActiveSettingsModal();
         if (modal) {
           syncSettingsModal();
-          setTokenTabActive(modal, true);
+          if (findRightContentMountTarget(modal, findNavMountTarget(modal)?.sidebar)) {
+            setTokenTabActive(modal, true);
+          } else {
+            clearPendingOpenTokenTab();
+          }
+          return;
+        }
+        const settingsBtn = document.querySelector('[data-testid="settings-button"]');
+        if (!settingsBtn) {
+          clearPendingOpenTokenTab();
           return;
         }
         pendingOpenTokenTab = true;
@@ -10523,9 +10685,8 @@
         pendingOpenTimer = setTimeout(() => {
           pendingOpenTokenTab = false;
           pendingOpenTimer = null;
-        }, 3500);
-        const settingsBtn = document.querySelector('[data-testid="settings-button"]');
-        if (settingsBtn) settingsBtn.click();
+        }, 1200);
+        settingsBtn.click();
       };
 
       const OWN_TOKEN_SEL = '[data-ag-token-ui], [data-ag-metrics-pill], #ag-live-metrics-pill, #ag-live-metrics-tooltip, [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui]';
@@ -10555,8 +10716,19 @@
         return false;
       }
 
+      let syncIsTimeout = false;
       function scheduleModalSync() {
         if (disposed || syncRaf) return;
+        if (document.hidden) {
+          syncIsTimeout = true;
+          syncRaf = setTimeout(() => {
+            syncRaf = null;
+            syncIsTimeout = false;
+            syncSettingsModal();
+          }, 16);
+          return;
+        }
+        syncIsTimeout = false;
         syncRaf = requestAnimationFrame(() => {
           syncRaf = null;
           syncSettingsModal();
@@ -10564,9 +10736,10 @@
       }
 
       const MODAL_FAST_SKIP_SEL =
-        '[data-markdown-root], [data-testid="conversation-view"], [id="antigravity.agentSidePanelInputBox"], .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, [data-ag-token-ui], [data-ag-metrics-pill], #ag-live-metrics-pill, #ag-live-metrics-tooltip, [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui]';
+        '[data-ag-native-settings-scroll="1"], [data-markdown-root], [data-testid="conversation-view"], [id="antigravity.agentSidePanelInputBox"], .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, [data-ag-token-ui], [data-ag-metrics-pill], #ag-live-metrics-pill, #ag-live-metrics-tooltip, [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui]';
       const MODAL_RELEVANT_SEL =
         '.settings-modal-container, .settings-modal-backdrop, [data-testid="settings-sidebar"], [role="dialog"]';
+      const MODAL_STATE_ATTRS = ['aria-hidden', 'class', 'data-open', 'data-closed', 'data-ending-style', 'inert', 'hidden'];
       const observedModalEls = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
       const backdropObs =
         typeof MutationObserver !== 'undefined'
@@ -10579,12 +10752,12 @@
         if (!backdropObs || !observedModalEls || !modal) return;
         if (!observedModalEls.has(modal)) {
           observedModalEls.add(modal);
-          backdropObs.observe(modal, { attributes: true, attributeFilter: ['aria-hidden', 'class'] });
+          backdropObs.observe(modal, { attributes: true, attributeFilter: MODAL_STATE_ATTRS });
         }
         const backdrop = modal.closest?.('.settings-modal-backdrop');
         if (backdrop && !observedModalEls.has(backdrop)) {
           observedModalEls.add(backdrop);
-          backdropObs.observe(backdrop, { attributes: true, attributeFilter: ['aria-hidden', 'class'] });
+          backdropObs.observe(backdrop, { attributes: true, attributeFilter: MODAL_STATE_ATTRS });
         }
       }
 
@@ -10596,9 +10769,10 @@
 
       function isSettingsModalRelevantMutation(m) {
         const t = m.target;
-        if (t instanceof Element && t.closest?.(MODAL_FAST_SKIP_SEL)) return false;
+        const needsUrgentSync = pendingOpenTokenTab || (tabActive && !document.getElementById(PANEL_ID)?.isConnected);
+        if (!needsUrgentSync && t instanceof Element && t.closest?.(MODAL_FAST_SKIP_SEL)) return false;
         if (isOwnTokenMutation(m)) return false;
-        if (pendingOpenTokenTab || (tabActive && !document.getElementById(PANEL_ID)?.isConnected)) return true;
+        if (needsUrgentSync) return true;
         if (t instanceof Element && t.closest?.(MODAL_RELEVANT_SEL)) return true;
         if (m.type === 'childList') {
           for (let i = 0; i < m.addedNodes.length; i++) {
@@ -10664,7 +10838,11 @@
           cancelAnimationFrame(fadeSyncRaf);
           fadeSyncRaf = null;
         }
-        if (syncRaf) cancelAnimationFrame(syncRaf);
+        if (syncRaf) {
+          if (syncIsTimeout) clearTimeout(syncRaf);
+          else cancelAnimationFrame(syncRaf);
+          syncRaf = null;
+        }
         if (pendingOpenTimer) clearTimeout(pendingOpenTimer);
         if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
         for (const entry of pendingRequests.values()) {

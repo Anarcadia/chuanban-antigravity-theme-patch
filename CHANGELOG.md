@@ -4,6 +4,20 @@
 
 ---
 
+## [v6.1.3-rc.2] - 2026-11-29
+
+> **适用版本**：Antigravity `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.36.0` & Insiders × Windows 11 `2.36.0+` × Linux）
+
+### Fixed & Hardened
+- **根治系统设置「对话管理 → 展开明细」偶发误跳至「Token 统计」的跨层级状态机抢占与 `2.36.0` Base UI 弹窗驻留缺陷（`core/runtime.js` / `core/theme.css`）**：
+  - **确立 DOM 单一事实源（Single Source of Truth）**：移除 `syncSettingsModal()` 末尾用闭包变量 `tabActive` 反向覆写 `modal[data-ag-token-tab-active="1"]` 的危险路径，仅允许显式导航动作（`setTokenTabActive(modal, true)` 或消费单次 `pendingOpenTokenTab`）开启面板；当 DOM 未挂载激活属性时自动回收悬空 `tabActive`，彻底阻断脏标志在后续任意局部重渲染中劫持设置页；
+  - **将原生设置右侧滚动容器 `[data-ag-native-settings-scroll="1"]` 纳入 `MODAL_FAST_SKIP_SEL` O(1) 快筛**：在非紧急挂载期直接跳过设置正文内部的局部节点增删（如「对话管理 → 自定义项 → 展开 N 项明细」树展开、表单折叠等），消除无意义的 `syncSettingsModal()` 重入；
+  - **修复 Antigravity `2.36.0` Base UI 弹窗 `data-closed` / `data-ending-style` / `inert` 驻留态漏判与全开关冷样式表休眠**：`findActiveSettingsModal()`、`syncSettingsAppearanceUpdateDot()` 与 `SETTINGS_SURFACE_SEL` 对齐 Base UI `Kcb()` 关闭态断言（排除 `[data-closed]` / `[data-ending-style]` / `[inert]` / `[hidden]`），`backdropObs` 与全局 `settingsSurfaceAttrObs` 同步监听关闭属性（含 `modules.tokenAnalytics: false` 纯外观模式），弹窗关闭时立即剥离残留 `[data-ag-token-tab-active]` 并回收 `#ag-ui-widgets-settings` 冷样式表，同时为后台隐藏窗口（`document.hidden`）补齐 `16ms` 定时器降级同步；
+  - **解耦全屏抽屉模式（`modalFullScreen`）与 `< 640px` 窄屏（`mobileLayout`）挂载生命周期**：允许在侧栏抽屉尚未展开时独立挂载 `#ag-token-analytics-panel` 并在侧栏挂载后补采基准导航项，点击抽屉内「Token 统计」或从「Token 统计」切回原 Redux 选中页（如 `Conversations -> Token 统计 -> Conversations`）时均自动精准收起 `.surface-opaque.absolute.bg-sidebar` 侧滑抽屉与黑底遮罩；当窗口处于窄屏栈式视图时自动清理悬空 `tabActive` 与 `pendingOpenTokenTab`；
+  - **消除陈旧 DOM 闭包引用、搜索过滤空基准盲区与无入口盲等窗口**：动态查询实时 `[data-testid="settings-sidebar"]` 与当前活动 `.settings-modal-container`（排除侧栏「展开全部」折叠按钮误退页；点击任意原生导航项无论 DOM 属性是否存在均强制归零 `tabActive`），修复搜索过滤态下 `__ag_ta_prev_active_nav === ''` 无法感知原生 Tab 切换的盲区，并在 `window.__ag_open_token_analytics_tab()` 中前置校验 `[data-testid="settings-button"]` 可达性（超时窗口由 `3500ms` 收紧至 `1200ms`）。
+
+---
+
 ## [v6.1.2] - 2026-11-29
 
 > **适用版本**：Antigravity `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.36.0` & Insiders × Windows 11 `2.36.0+` × Linux）
