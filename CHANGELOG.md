@@ -9,8 +9,8 @@
 > **适用版本**：Antigravity `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.36.0` & Insiders × Windows 11 `2.36.0+` × Linux）
 
 ### Fixed & Hardened
-- **根治热升级发行包时间戳漂移（#55）、CDN 旧缓存抢答与全量包自动回退（`install.mjs` / `core/daemon.mjs`）**：`buildManifest()` 改为内容无变更不改写磁盘 `mtime`，双平台 `packAndVerifyZip()` 统一归一化归档时间戳（`2026-01-01T00:00:00Z` + `-X` 剥离扩展属性）并新增 `dist/latest.json` 落盘自检门禁，确保 `README.md`/`assets/` 更新重打时 `core-update` SHA-256 100% 比特级恒定；拉取 `latest.json` 追加分钟级防缓存参数并将 `firstTruthyAsync` 升级为双源 SemVer 2.0 最高版本择优仲裁（严格尊重 `--mirror`）；当增量包 `coreUpdateBundle` 校验失败时自动降级尝试 `fullBundle`，并在全部前置失败路径补齐 `last-upgrade-result.json` 落盘、具体失败原因透传及 Windows 回滚先写结果后拉起守护时序修正。
-- **支持 SemVer 2.0 预发布版本号（`-rc.N`）严格隔离、外观面板 `RC 测试版` 标识与阶段 B 精确边界验活（`install.mjs` / `core/daemon.mjs` / `core/runtime.js` / `core/theme.css`）**：全链路升级版本解析与比较器支持 `6.1.1-rc.1 < 6.1.1-rc.2 < 6.1.1-rc.10 < 6.1.1`，测试候选包显式携带 `-rc.N` 后缀并在外观面板渲染琥珀色 `RC 测试版` 胶囊徽标，正式发版后无需 `--force` 即可自动激活 UI 热升级横幅；阶段 B 实机窗口验活收紧为精确正则边界 `-v<ver>-(stable|insiders)-<hash>[-disabled]`，彻底封堵 `rc -> 正式版` 前缀子串假阳性漏洞。
+- **根治热升级发行包时间戳漂移（#55）、CDN 旧缓存抢答与全量包自动回退（`install.mjs` / `core/daemon.mjs`）**：`buildManifest()` 改为内容无变更不改写磁盘 `mtime`，双平台 `packAndVerifyZip()` 统一归一化归档时间戳（`2026-01-01T00:00:00Z`，macOS/Linux `-X` 剥离扩展属性，Windows `.NET 4.8` `ZipArchiveMode::Create` 先设 `LastWriteTime` 再写流）并新增 `dist/latest.json` 落盘自检门禁，确保 `README.md`/`assets/` 更新重打时 `core-update` SHA-256 100% 比特级恒定；拉取 `latest.json` 追加分钟级防缓存参数并将 `firstTruthyAsync` 升级为双源 SemVer 2.0 最高版本择优仲裁（严格尊重 `--mirror`）；当增量包 `coreUpdateBundle` 校验失败时自动降级尝试 `fullBundle`。
+- **支持 SemVer 2.0 预发布版本号（`-rc.N`）严格隔离、热升级状态机防闪跳与回滚首帧报错加固（`install.mjs` / `core/daemon.mjs` / `core/runtime.js` / `core/theme.css`）**：全链路版本比较器支持 `6.1.1-rc.1 < 6.1.1-rc.2 < 6.1.1-rc.10 < 6.1.1`，测试候选包显式携带 `-rc.N` 后缀并在外观面板渲染琥珀色 `RC 测试版` 胶囊徽标，正式发版后自动激活 UI 热升级；阶段 B 实机窗口验活收紧为精确正则边界 `-v<ver>-(stable|insiders)-<hash>[-disabled]`；阶段 A `--once` 提交期锁定保持「正在热升级…」防假闪「已是最新」；全平台 `rollback` 补传 `--skip-service-restart`（先写 `last-upgrade-result.json` 后恢复守护）并将更新预载签名纳入 Bundle 缓存签名，确保失败回滚首帧即时呈现具体红字原因。
 
 ---
 
