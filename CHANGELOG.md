@@ -4,6 +4,20 @@
 
 ---
 
+## [v6.1.2-rc.1] - 2026-11-29
+
+> **适用版本**：Antigravity `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.36.0` & Insiders × Windows 11 `2.36.0+` × Linux）
+
+### Optimized & Fixed
+- **双端（macOS × Windows）渲染管线减税重构：Blink 哈希分桶等价解包、跨平台死分支裁剪与六样式表冷热分片（`core/daemon.mjs` / `core/theme.css` / `core/runtime.js` / `install.mjs`）**：
+  - **Blink 哈希桶特异性恒等解包与平台专属裁剪**：新增 `optimizeCssForBlinkBuckets()` 构建期优化器（含前缀 `:where()` 特异性借位、`:is(*, ag-s#__ag_s.__ag_s)` 精确补位、展开后特异性恒等硬断言与组合器/伪元素守卫），将末尾无外层锚点的 `:is(...)` 安全展开至 `tag_rules_` / `class_rules_` / `attr_rules_` 哈希桶，并在 `darwin` / `win32` 自动剔除对侧 OS 专属分支；清理 `theme.css` 中 `:is(*, ...)` 通配写法（1.6 万节点会话下砍掉约 `38%~41%` 补丁样式重算税）；
+  - **修复 7 处 `html[data-ag-os="..."] :is(html[...])` 失效嵌套选择器与 `applyThemeVars` 变量覆盖**：修复 Windows 下 `meadow`（草墨石砚）/ `forest-night`（幽林深色）正文粗体 `600` 视觉字重规则与 macOS `forest-night` 微润光变量因 `html html` 死选择器未生效的缺陷，并移除 `[data-markdown-root] *` 全子树通配遍历；
+  - **六样式表生命周期冷热分片与回滚无残留清理**：将样式拆分为 `#ag-font-faces`、`#ag-custom-fonts`（浅色核心，`native` 模式首帧直接禁用防闪烁）、`#ag-custom-fonts-dark`（浅色态 `disabled = true`，暗色态微任务同步激活）、`#ag-ui-widgets`（热路径胶囊）、`#ag-ui-widgets-settings`（外观与 Token 统计 275 条冷规则，仅在 `[role="dialog"]` / `.settings-modal-container` 打开期激活）与 `#ag-ui-widgets-ctxmenu`（仅右键菜单打开期激活），并在 `install.mjs rollback` 前自动执行 `--cleanup-only` 清除新增样式标签；
+  - **零强制回流指标胶囊观测与路由/焦点优化**：`syncMetricsResizeObserver` 统一使用 border-box 口径缓存（`borderBoxSize[0].inlineSize` ↔ `offsetWidth`）与胶囊文本宽度缓存（随语言/预设/`themeVars` 切换自动失效），消除同步强制回流；`scheduleRouteCheck` 同帧同步更新 `data-ag-page-type`，`focusin` 采用 `WeakRef` + 会话/Tab 复合键短路过滤。
+- **新增 `modules.perfShield` 原版渲染瓶颈轻量护盾（默认开启，支持 `user/config.json` 关闭；实验性 `contain` 独立为默认关闭的 `modules.perfShieldContain: false`）**：隔离 `status-loading-spinner`（`contain: layout style`，不裁切光晕）并在隐藏窗口（`document.hidden`）暂停无限动画；在 `@media (prefers-reduced-motion: no-preference)` 下仅将右侧分支副栏 `aux-pane-split` 与 `margin-right` 的 `500ms` 逐帧宽度重排收敛为 `180ms`（严格保留左侧栏 `margin-left` `500ms` 同步开合、不加菜单常驻 `will-change` 以保护 Windows ClearType 亚像素锐度、不摘除 `meadow` 纸纹防闪断），滑动期通过纯 JS 标志冻结胶囊搬移并在过渡结束后单帧补齐。
+
+---
+
 ## [v6.1.1] - 2026-11-29
 
 > **适用版本**：Antigravity `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.36.0` & Insiders × Windows 11 `2.36.0+` × Linux）

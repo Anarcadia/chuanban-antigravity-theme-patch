@@ -312,7 +312,7 @@ function buildManifest(baseDir = __dirname) {
       bytes: stat.size
     };
   }
-  const targetVersion = '6.1.1';
+  const targetVersion = '6.1.2-rc.1';
   const daemonSrc = fs.readFileSync(path.join(coreDir, 'daemon.mjs'), 'utf8');
   const escapedTargetVer = targetVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!new RegExp(`-v${escapedTargetVer}(?:-en)?['"]`).test(daemonSrc)) {
@@ -2844,6 +2844,8 @@ async function runInstall() {
   for (const modKey of [
     'i18n',
     'metrics',
+    'tokenAnalytics',
+    'perfShield',
     'composerWaxSeal',
     'contextMenu',
     'updateCheck',
@@ -3683,13 +3685,28 @@ async function runRollback() {
     process.exit(1);
   }
 
+  const skipServiceRestart = hasFlag('--skip-service-restart');
+  if (!isCustomSandboxTarget) {
+    if (!skipServiceRestart) {
+      stopRunningDaemonProcesses();
+    }
+    const outgoingDaemon = path.join(targetCore, 'daemon.mjs');
+    if (fs.existsSync(outgoingDaemon)) {
+      try {
+        spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', outgoingDaemon, '--cleanup-only'], {
+          stdio: 'ignore',
+          windowsHide: true,
+          timeout: 8000
+        });
+      } catch {}
+    }
+  }
   fs.rmSync(targetCore, { recursive: true, force: true });
   copyDirRecursive(restoreSource, targetCore);
 
   // 重启守护进程并立即执行一次 --once 重新注入（沙箱 --target-dir 隔离模式下跳过全局服务干预）
   const realDaemon = path.join(targetCore, 'daemon.mjs');
   const wrapperDaemon = path.join(os.homedir(), '.gemini', 'antigravity', 'scripts', 'antigravity-font-daemon.mjs');
-  const skipServiceRestart = hasFlag('--skip-service-restart');
   if (!isCustomSandboxTarget) {
     if (!skipServiceRestart) {
       if (process.platform === 'darwin') {

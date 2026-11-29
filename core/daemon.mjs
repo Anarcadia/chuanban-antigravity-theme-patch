@@ -58,7 +58,8 @@ function getArg(flag, fallback = null) {
 }
 
 const SAFE_MODE = hasFlag('--safe-mode');
-const RUN_ONCE = hasFlag('--once');
+const FORCE_CLEANUP = hasFlag('--cleanup-only');
+const RUN_ONCE = hasFlag('--once') || FORCE_CLEANUP;
 const KEEP_ALIVE_ONLY = hasFlag('--keep-alive') || hasFlag('--if-not-running');
 const CLI_CHANNEL = getArg('--channel', null);
 
@@ -488,7 +489,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261129-v6.1.1';
+const BASE_VERSION = '20261129-v6.1.2-rc.1';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -1623,6 +1624,8 @@ let activeConfig = {
     metrics: true,
     tokenAnalytics: true,
     composerWaxSeal: true,
+    perfShield: true,
+    perfShieldContain: false,
     contextMenu: true,
     updateCheck: true,
     deadlockHealer: true,
@@ -2639,6 +2642,616 @@ function readHostThemeMode() {
   return cachedHostThemeMode;
 }
 
+// ============================================================================
+// 2.5 Blink CSS 选择器分桶编译器（消除右端裸 :is() 退化入 universal_rules_ 全局桶 + 静态裁剪异构 OS 分支）
+// ============================================================================
+function splitCssTopLevel(str, sepChar) {
+  const out = [];
+  let cur = '';
+  let p = 0;
+  let b = 0;
+  let q = '';
+  for (let i = 0; i < str.length; i++) {
+    const c = str[i];
+    if (q) {
+      cur += c;
+      if (c === '\\' && i + 1 < str.length) cur += str[++i];
+      else if (c === q) q = '';
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      q = c;
+      cur += c;
+      continue;
+    }
+    if (c === '(') p++;
+    else if (c === ')') p = Math.max(0, p - 1);
+    else if (c === '[') b++;
+    else if (c === ']') b = Math.max(0, b - 1);
+    if (c === sepChar && p === 0 && b === 0) {
+      if (cur.trim()) out.push(cur.trim());
+      cur = '';
+      continue;
+    }
+    cur += c;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+function consumeCssEscapedIdent(sel, startIdx, allowSlash = false) {
+  let i = startIdx;
+  const n = sel.length;
+  while (i < n) {
+    const ch = sel[i];
+    if (ch === '\\') {
+      i++;
+      if (i < n && /[0-9a-fA-F]/.test(sel[i])) {
+        let hexCount = 0;
+        while (i < n && hexCount < 6 && /[0-9a-fA-F]/.test(sel[i])) {
+          i++;
+          hexCount++;
+        }
+        if (i < n && /\s/.test(sel[i])) i++;
+      } else if (i < n) {
+        i++;
+      }
+      continue;
+    }
+    const code = sel.charCodeAt(i);
+    if (
+      code >= 128 ||
+      /[a-zA-Z0-9_-]/.test(ch) ||
+      (allowSlash && ch === '/')
+    ) {
+      i++;
+      continue;
+    }
+    break;
+  }
+  return i;
+}
+
+function maxSpecificityOfSelectorList(listText) {
+  const subs = splitCssTopLevel(listText, ',');
+  let maxS = [0, 0, 0];
+  for (const sub of subs) {
+    const sp = calcCssSpecificity(sub);
+    if (
+      sp[0] > maxS[0] ||
+      (sp[0] === maxS[0] && sp[1] > maxS[1]) ||
+      (sp[0] === maxS[0] && sp[1] === maxS[1] && sp[2] > maxS[2])
+    ) {
+      maxS = sp;
+    }
+  }
+  return maxS;
+}
+
+function calcCssSpecificity(sel) {
+  let a = 0;
+  let b = 0;
+  let c = 0;
+  let i = 0;
+  const n = sel.length;
+  while (i < n) {
+    const ch = sel[i];
+    if (/\s|>|\+|~|\*/.test(ch)) {
+      i++;
+      continue;
+    }
+    if (ch === '#') {
+      a++;
+      i = consumeCssEscapedIdent(sel, i + 1, false);
+      continue;
+    }
+    if (ch === '.') {
+      b++;
+      i = consumeCssEscapedIdent(sel, i + 1, true);
+      continue;
+    }
+    if (ch === '[') {
+      b++;
+      i++;
+      let q = '';
+      while (i < n) {
+        if (q) {
+          if (sel[i] === '\\') i += 2;
+          else {
+            if (sel[i] === q) q = '';
+            i++;
+          }
+          continue;
+        }
+        if (sel[i] === '"' || sel[i] === "'") {
+          q = sel[i];
+          i++;
+          continue;
+        }
+        if (sel[i] === ']') {
+          i++;
+          break;
+        }
+        i++;
+      }
+      continue;
+    }
+    if (ch === ':' && sel[i + 1] === ':') {
+      c++;
+      i += 2;
+      let peName = '';
+      while (i < n && /[a-zA-Z0-9_-]/.test(sel[i])) peName += sel[i++];
+      if (sel[i] === '(') {
+        let depth = 1;
+        i++;
+        let inner = '';
+        let q = '';
+        while (i < n && depth > 0) {
+          const cc = sel[i];
+          if (q) {
+            inner += cc;
+            if (cc === '\\' && i + 1 < n) inner += sel[++i];
+            else if (cc === q) q = '';
+            i++;
+            continue;
+          }
+          if (cc === '"' || cc === "'") {
+            q = cc;
+            inner += cc;
+            i++;
+            continue;
+          }
+          if (cc === '(') depth++;
+          else if (cc === ')') {
+            depth--;
+            if (depth === 0) {
+              i++;
+              break;
+            }
+          }
+          inner += cc;
+          i++;
+        }
+        if (peName.toLowerCase() === 'slotted') {
+          const sp = calcCssSpecificity(inner);
+          a += sp[0];
+          b += sp[1];
+          c += sp[2];
+        }
+      }
+      continue;
+    }
+    if (ch === ':') {
+      i++;
+      let name = '';
+      while (i < n && /[a-zA-Z0-9_-]/.test(sel[i])) name += sel[i++];
+      const lname = name.toLowerCase();
+      if (sel[i] === '(') {
+        let depth = 1;
+        i++;
+        let inner = '';
+        let q = '';
+        while (i < n && depth > 0) {
+          const cc = sel[i];
+          if (q) {
+            inner += cc;
+            if (cc === '\\' && i + 1 < n) inner += sel[++i];
+            else if (cc === q) q = '';
+            i++;
+            continue;
+          }
+          if (cc === '"' || cc === "'") {
+            q = cc;
+            inner += cc;
+            i++;
+            continue;
+          }
+          if (cc === '(') depth++;
+          else if (cc === ')') {
+            depth--;
+            if (depth === 0) {
+              i++;
+              break;
+            }
+          }
+          inner += cc;
+          i++;
+        }
+        if (lname === 'where') {
+          // 0 specificity
+        } else if (lname === 'is' || lname === 'not' || lname === 'has') {
+          const maxS = maxSpecificityOfSelectorList(inner);
+          a += maxS[0];
+          b += maxS[1];
+          c += maxS[2];
+        } else if (lname === 'nth-child' || lname === 'nth-last-child') {
+          b++;
+          const ofMatch = inner.match(/^[\s\S]*?\bof\s+([\s\S]+)$/i);
+          if (ofMatch && ofMatch[1]) {
+            const maxS = maxSpecificityOfSelectorList(ofMatch[1]);
+            a += maxS[0];
+            b += maxS[1];
+            c += maxS[2];
+          }
+        } else {
+          b++;
+        }
+      } else if (
+        lname === 'before' ||
+        lname === 'after' ||
+        lname === 'first-line' ||
+        lname === 'first-letter'
+      ) {
+        c++;
+      } else {
+        b++;
+      }
+      continue;
+    }
+    if (/[a-zA-Z]/.test(ch) || sel.charCodeAt(i) >= 128 || ch === '\\') {
+      c++;
+      i = consumeCssEscapedIdent(sel, i, false);
+      continue;
+    }
+    i++;
+  }
+  return [a, b, c];
+}
+
+function cmpCssSpecificity(s1, s2) {
+  return s1[0] - s2[0] || s1[1] - s2[1] || s1[2] - s2[2];
+}
+
+function splitRightmostCompound(sel) {
+  let lastBreak = -1;
+  let p = 0;
+  let b = 0;
+  let q = '';
+  for (let i = 0; i < sel.length; i++) {
+    const c = sel[i];
+    if (q) {
+      if (c === '\\') i++;
+      else if (c === q) q = '';
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      q = c;
+      continue;
+    }
+    if (c === '(') p++;
+    else if (c === ')') p = Math.max(0, p - 1);
+    else if (c === '[') b++;
+    else if (c === ']') b = Math.max(0, b - 1);
+    else if (p === 0 && b === 0 && (/\s/.test(c) || c === '>' || c === '+' || c === '~')) lastBreak = i;
+  }
+  if (lastBreak < 0) return { prefix: '', rightmost: sel.trim() };
+  return { prefix: sel.slice(0, lastBreak + 1), rightmost: sel.slice(lastBreak + 1).trim() };
+}
+
+function hasOuterBlinkBucketAnchor(rm) {
+  let stripped = '';
+  let p = 0;
+  let q = '';
+  for (let i = 0; i < rm.length; i++) {
+    const c = rm[i];
+    if (q) {
+      if (p === 0) stripped += c;
+      if (c === '\\' && i + 1 < rm.length) {
+        const nx = rm[++i];
+        if (p === 0) stripped += nx;
+      } else if (c === q) q = '';
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      q = c;
+      if (p === 0) stripped += c;
+      continue;
+    }
+    if (c === '(') {
+      p++;
+      continue;
+    }
+    if (c === ')') {
+      p = Math.max(0, p - 1);
+      continue;
+    }
+    if (p === 0) stripped += c;
+  }
+  const base = stripped.replace(/::?[a-zA-Z0-9_-]+/g, '').trim();
+  if (!base || base === '*') return false;
+  if (/#[a-zA-Z0-9_\\-]+/.test(base)) return true;
+  if (/\.[a-zA-Z0-9_\\/-]+/.test(base)) return true;
+  if (/^[a-zA-Z][a-zA-Z0-9-]*/.test(base)) return true;
+  const attrs = base.match(/\[[^\]]+\]/g) || [];
+  if (attrs.some((attr) => !/^\[class\*=/.test(attr))) return true;
+  return false;
+}
+
+function hasTopLevelCssCombinator(sel) {
+  const s = sel.trim();
+  let p = 0;
+  let b = 0;
+  let q = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) {
+      if (c === '\\') i++;
+      else if (c === q) q = '';
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      q = c;
+      continue;
+    }
+    if (c === '(') p++;
+    else if (c === ')') p = Math.max(0, p - 1);
+    else if (c === '[') b++;
+    else if (c === ']') b = Math.max(0, b - 1);
+    else if (p === 0 && b === 0 && (/\s/.test(c) || c === '>' || c === '+' || c === '~')) return true;
+  }
+  return false;
+}
+
+function makeCssSpecificityPad(da, db, dc) {
+  if (da === 0 && db === 0 && dc === 0) return '';
+  const tagPad = dc > 0 ? Array(dc).fill('ag-s').join(' ') : '';
+  const attrPad = '#__ag_s'.repeat(da) + '.__ag_s'.repeat(db);
+  return `:is(*, ${tagPad + attrPad})`;
+}
+
+function unwrapRightmostIsSelector(sel) {
+  const { prefix, rightmost } = splitRightmostCompound(sel);
+  if (hasOuterBlinkBucketAnchor(rightmost)) return [sel];
+  if (!rightmost.startsWith(':is(')) return [sel];
+  let depth = 0;
+  let q = '';
+  let closeIdx = -1;
+  for (let i = 3; i < rightmost.length; i++) {
+    const c = rightmost[i];
+    if (q) {
+      if (c === '\\') i++;
+      else if (c === q) q = '';
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      q = c;
+      continue;
+    }
+    if (c === '(') depth++;
+    else if (c === ')') {
+      depth--;
+      if (depth === 0) {
+        closeIdx = i;
+        break;
+      }
+    }
+  }
+  if (closeIdx < 0) return [sel];
+  const inner = rightmost.slice(4, closeIdx);
+  const suffix = rightmost.slice(closeIdx + 1);
+  const branches = splitCssTopLevel(inner, ',');
+  const origInnerSpec = calcCssSpecificity(`:is(${inner})`);
+  const fullOrigSpec = calcCssSpecificity(sel);
+  const trimmedPrefix = prefix.trim();
+  const prefixSplitMatch = trimmedPrefix ? prefix.match(/^([\s\S]*?)(\s*[>+~]\s*|\s+)$/) : null;
+
+  const expanded = [];
+  const leftoverMixed = [];
+  for (const br of branches) {
+    // 1) 防 P :is(A B) -> P A B 组合器语义不等价；防伪元素分支后跟垫片语法非法
+    if (
+      (trimmedPrefix && hasTopLevelCssCombinator(br)) ||
+      /::|(?:^|:)(?:before|after|first-line|first-letter)\b/i.test(br)
+    ) {
+      leftoverMixed.push(br);
+      continue;
+    }
+    // 2) 优先直接垫权（保留原前缀）
+    const directBase = `${prefix}${br}${suffix}`;
+    const directSpec = calcCssSpecificity(directBase);
+    const da1 = fullOrigSpec[0] - directSpec[0];
+    const db1 = fullOrigSpec[1] - directSpec[1];
+    const dc1 = fullOrigSpec[2] - directSpec[2];
+    if (da1 >= 0 && db1 >= 0 && dc1 >= 0) {
+      const candidate = `${prefix}${br}${makeCssSpecificityPad(da1, db1, dc1)}${suffix}`;
+      if (cmpCssSpecificity(calcCssSpecificity(candidate), fullOrigSpec) === 0) {
+        for (const sub of unwrapRightmostIsSelector(candidate)) expanded.push(sub);
+        continue;
+      }
+    }
+    // 3) 前缀 :where() 特异性借位法（解决 tag 分支在 .class/:id 混合 :is 中 c 列借位展开，100% 保持原总特异性与匹配语义）
+    if (prefixSplitMatch && prefixSplitMatch[1] && prefixSplitMatch[1].trim()) {
+      const borrowedPrefix = `:where(${prefixSplitMatch[1].trim()})${prefixSplitMatch[2]}`;
+      const borrowedBase = `${borrowedPrefix}${br}${suffix}`;
+      const borrowedSpec = calcCssSpecificity(borrowedBase);
+      const da2 = fullOrigSpec[0] - borrowedSpec[0];
+      const db2 = fullOrigSpec[1] - borrowedSpec[1];
+      const dc2 = fullOrigSpec[2] - borrowedSpec[2];
+      if (da2 >= 0 && db2 >= 0 && dc2 >= 0) {
+        const candidate = `${borrowedPrefix}${br}${makeCssSpecificityPad(da2, db2, dc2)}${suffix}`;
+        if (cmpCssSpecificity(calcCssSpecificity(candidate), fullOrigSpec) === 0) {
+          for (const sub of unwrapRightmostIsSelector(candidate)) expanded.push(sub);
+          continue;
+        }
+      }
+    }
+    leftoverMixed.push(br);
+  }
+  if (leftoverMixed.length > 0) {
+    const tagPad = origInnerSpec[2] > 0 ? Array(origInnerSpec[2]).fill('ag-s').join(' ') : '';
+    const attrPad = '#__ag_s'.repeat(origInnerSpec[0]) + '.__ag_s'.repeat(origInnerSpec[1]);
+    const dummy = tagPad + attrPad;
+    const groupInner = dummy ? [...leftoverMixed, dummy].join(', ') : leftoverMixed.join(', ');
+    expanded.push(`${prefix}:is(${groupInner})${suffix}`);
+  }
+  return expanded;
+}
+
+function optimizeCssForBlinkBuckets(src, targetPlatform = process.platform) {
+  if (!src) return '';
+  const excludeOsList =
+    targetPlatform === 'win32'
+      ? ['darwin']
+      : targetPlatform === 'darwin'
+        ? ['win32']
+        : ['darwin', 'win32'];
+
+  let out = '';
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    if (/\s/.test(src[i])) {
+      out += src[i++];
+      continue;
+    }
+    if (src[i] === '/' && src[i + 1] === '*') {
+      const end = src.indexOf('*/', i + 2);
+      if (end < 0) {
+        out += src.slice(i);
+        break;
+      }
+      out += src.slice(i, end + 2);
+      i = end + 2;
+      continue;
+    }
+    let p = 0;
+    let b = 0;
+    let q = '';
+    const start = i;
+    while (i < n) {
+      const ch = src[i];
+      if (q) {
+        if (ch === '\\') i += 2;
+        else {
+          if (ch === q) q = '';
+          i++;
+        }
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        q = ch;
+        i++;
+        continue;
+      }
+      if (ch === '/' && src[i + 1] === '*') {
+        const end = src.indexOf('*/', i + 2);
+        i = end < 0 ? n : end + 2;
+        continue;
+      }
+      if (ch === '(') p++;
+      else if (ch === ')') p = Math.max(0, p - 1);
+      else if (ch === '[') b++;
+      else if (ch === ']') b = Math.max(0, b - 1);
+      else if (p === 0 && b === 0 && (ch === '{' || ch === ';')) break;
+      i++;
+    }
+    const header = src.slice(start, i).trim();
+    if (i >= n) {
+      out += src.slice(start);
+      break;
+    }
+    if (src[i] === ';') {
+      out += src.slice(start, i + 1);
+      i++;
+      continue;
+    }
+    const bodyStart = i;
+    let cDepth = 0;
+    while (i < n) {
+      const ch = src[i];
+      if (q) {
+        if (ch === '\\') i += 2;
+        else {
+          if (ch === q) q = '';
+          i++;
+        }
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        q = ch;
+        i++;
+        continue;
+      }
+      if (ch === '/' && src[i + 1] === '*') {
+        const end = src.indexOf('*/', i + 2);
+        i = end < 0 ? n : end + 2;
+        continue;
+      }
+      if (ch === '{') cDepth++;
+      else if (ch === '}') {
+        cDepth--;
+        if (cDepth === 0) {
+          i++;
+          break;
+        }
+      }
+      i++;
+    }
+    const body = src.slice(bodyStart, i);
+    if (header.startsWith('@media') || header.startsWith('@supports')) {
+      const innerBody = body.slice(1, -1);
+      out += `${header} {${optimizeCssForBlinkBuckets(innerBody, targetPlatform)}}`;
+    } else if (header.startsWith('@') || header === ':root') {
+      out += `${header} ${body}`;
+    } else {
+      const cleanHeader = header.replace(/\/\*[\s\S]*?\*\//g, '');
+      const subs = splitCssTopLevel(cleanHeader, ',');
+      const isExclusivelyExcludedOs = (selectorBranch) => {
+        const t = selectorBranch.trim();
+        for (let k = 0; k < excludeOsList.length; k++) {
+          const tag = `html[data-ag-os="${excludeOsList[k]}"]`;
+          if (t.startsWith(tag)) return true;
+        }
+        if (t.startsWith(':is(')) {
+          let depth = 0;
+          let q = '';
+          let closeIdx = -1;
+          for (let x = 3; x < t.length; x++) {
+            const ch = t[x];
+            if (q) {
+              if (ch === '\\') x++;
+              else if (ch === q) q = '';
+              continue;
+            }
+            if (ch === '"' || ch === "'") {
+              q = ch;
+              continue;
+            }
+            if (ch === '(') depth++;
+            else if (ch === ')') {
+              depth--;
+              if (depth === 0) {
+                closeIdx = x;
+                break;
+              }
+            }
+          }
+          if (closeIdx > 4) {
+            const innerBranches = splitCssTopLevel(t.slice(4, closeIdx), ',');
+            if (
+              innerBranches.length > 0 &&
+              innerBranches.every((ib) =>
+                excludeOsList.some((osName) => ib.trim().startsWith(`html[data-ag-os="${osName}"]`))
+              )
+            ) {
+              return true;
+            }
+          }
+        }
+        return false;
+      };
+      const osFiltered = subs.filter((sub) => !isExclusivelyExcludedOs(sub));
+      if (osFiltered.length === 0) continue;
+      const nextSubs = [];
+      for (const sub of osFiltered) {
+        for (const u of unwrapRightmostIsSelector(sub)) nextSubs.push(u);
+      }
+      out += `${nextSubs.join(',\n')} ${body}`;
+    }
+  }
+  return out;
+}
+
 function rebuildBundleIfNeeded(opts = {}) {
   const fromUiPersist = !!(opts && opts.fromUiPersist);
   const coreFiles = [
@@ -2661,13 +3274,13 @@ function rebuildBundleIfNeeded(opts = {}) {
   const preserveUpdateUiDuringCommit = Boolean(RUN_ONCE && !SAFE_MODE && readActiveUpgradeLock().active);
   const sig =
     [...coreFiles, ...userFiles].map(getFileMtimeSig).join('|') +
-    `|hostTheme:${hostThemeMode || ''}|safe:${SAFE_MODE}|cli:${CLI_CHANNEL || ''}|editors:${editorsState.sig}|upd:${updPreloadSig}|keepUpd:${preserveUpdateUiDuringCommit ? 1 : 0}`;
+    `|hostTheme:${hostThemeMode || ''}|safe:${SAFE_MODE}|cleanup:${FORCE_CLEANUP ? 1 : 0}|cli:${CLI_CHANNEL || ''}|editors:${editorsState.sig}|upd:${updPreloadSig}|keepUpd:${preserveUpdateUiDuringCommit ? 1 : 0}`;
   if (sig === cachedBundleSig && cachedInjectScript) {
     return false;
   }
 
   const userCfg = SAFE_MODE ? {} : readJsonSafe(path.join(USER_DIR, 'config.json'), {});
-  const enabled = SAFE_MODE ? true : userCfg.enabled !== false;
+  const enabled = FORCE_CLEANUP ? false : SAFE_MODE ? true : userCfg.enabled !== false;
   const channel = CLI_CHANNEL || userCfg.channel || 'auto';
   const preset = SAFE_MODE && activeConfig ? activeConfig.preset : normalizeLightPresetValue(userCfg.preset);
   const darkPreset =
@@ -2711,6 +3324,8 @@ function rebuildBundleIfNeeded(opts = {}) {
       metrics: true,
       tokenAnalytics: true,
       composerWaxSeal: true,
+      perfShield: true,
+      perfShieldContain: false,
       contextMenu: true,
       updateCheck: true,
       deadlockHealer: true,
@@ -2909,8 +3524,17 @@ function rebuildBundleIfNeeded(opts = {}) {
   const RE_STRIP_TA_JS = /\/\* __AG_TOKEN_ANALYTICS_JS_START__ \*\/[\s\S]*?\/\* __AG_TOKEN_ANALYTICS_JS_END__ \*\//g;
   const RE_STRIP_CM_CSS = /\/\* __AG_CONTEXT_MENU_CSS_START__ \*\/[\s\S]*?\/\* __AG_CONTEXT_MENU_CSS_END__ \*\//g;
   const RE_STRIP_CM_JS = /\/\* __AG_CONTEXT_MENU_JS_START__ \*\/[\s\S]*?\/\* __AG_CONTEXT_MENU_JS_END__ \*\//g;
+  const RE_STRIP_PERF_SHIELD_CSS = /\/\* __AG_PERF_SHIELD_CSS_START__ \*\/[\s\S]*?\/\* __AG_PERF_SHIELD_CSS_END__ \*\//g;
+  const RE_STRIP_PERF_SHIELD_CONTAIN_CSS =
+    /\/\* __AG_PERF_SHIELD_CONTAIN_START__ \*\/[\s\S]*?\/\* __AG_PERF_SHIELD_CONTAIN_END__ \*\//g;
 
-  let pageCss = modules.tokenAnalytics ? baseCss : baseCss.replace(RE_STRIP_TA_CSS, '');
+  let cssPrePerf = modules.perfShield === false ? baseCss.replace(RE_STRIP_PERF_SHIELD_CSS, '') : baseCss;
+  if (modules.perfShield === false || modules.perfShieldContain !== true) {
+    cssPrePerf = cssPrePerf.replace(RE_STRIP_PERF_SHIELD_CONTAIN_CSS, '');
+  }
+  const optimizedBaseCss = optimizeCssForBlinkBuckets(cssPrePerf, process.platform);
+
+  let pageCss = modules.tokenAnalytics ? optimizedBaseCss : optimizedBaseCss.replace(RE_STRIP_TA_CSS, '');
   let pageRuntime = modules.tokenAnalytics
     ? runtimeTemplate
     : runtimeTemplate.replace(RE_STRIP_TA_JS, '  cleanupTokenAnalyticsDom();');
@@ -2956,7 +3580,7 @@ function rebuildBundleIfNeeded(opts = {}) {
   cachedInjectScript = pageRuntime.replace('})(__AG_BOOT_PAYLOAD__);', () => `})(${JSON.stringify(bootPayload)});`);
 
   // Swarm 等跨进程子 iframe 永不承载设置弹窗或顶层右键菜单，固定裁剪对应 CSS+JS 载荷并保持同一 version 哈希
-  const iframeCss = baseCss.replace(RE_STRIP_TA_CSS, '').replace(RE_STRIP_CM_CSS, '');
+  const iframeCss = optimizedBaseCss.replace(RE_STRIP_TA_CSS, '').replace(RE_STRIP_CM_CSS, '');
   const iframeRuntime = runtimeTemplate.replace(RE_STRIP_TA_JS, '').replace(RE_STRIP_CM_JS, '');
   const iframeModules = Object.assign({}, modules, { tokenAnalytics: false, contextMenu: false, updateCheck: false });
   const iframePayload = Object.assign({}, bootPayload, {
