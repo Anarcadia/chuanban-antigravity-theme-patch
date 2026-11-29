@@ -1748,7 +1748,7 @@ html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) body:not(.dark) :
 /* __AG_PERF_SHIELD_CSS_START__ */
 /* 双端渲染性能加速护盾（可通过 user/config.json modules.perfShield: false 关闭）：
  * 1) 状态加载脉冲点提升独立合成层（不加 paint 以免裁切圆点外扩光晕），并在窗口最小化/后台隐藏时冻结无限动画省电；
- * 2) 仅对右侧分支对话抽屉（aux-pane-split）与 margin-right 将官方 CPU 重排型 500ms 过渡收敛为 180ms（严格保留左侧栏 margin-left 500ms 与系统减少动画设置，不加菜单常驻 will-change 以保护 Windows ClearType 亚像素抗锯齿，不摘除纸纹防闪断）；
+ * 2) 仅对右侧分支对话抽屉（aux-pane-split）与 margin-right 将官方 CPU 重排型 500ms 过渡收敛为 var(--ag-aux-slide-duration, 200ms)（严格保留左侧栏 margin-left 500ms 与系统减少动画设置，不加菜单常驻 will-change 以保护 Windows ClearType 亚像素抗锯齿，不摘除纸纹防闪断）；
  * 3) 实验性 contain 隔离默认关闭（仅在 modules.perfShieldContain: true 时保留下方子块，杜绝 fixed 包含块与跨轮次层叠上下文隐患）。 */
 /* __AG_PERF_SHIELD_CONTAIN_START__ */
 html:not([data-ag-perf-shield="off"]) [data-testid="agent-response"],
