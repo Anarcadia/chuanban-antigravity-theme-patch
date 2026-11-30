@@ -4,6 +4,26 @@
 
 ---
 
+## [v6.1.4] - 2026-11-30
+
+> **适用版本**：Antigravity `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.36.0` & Insiders × Windows 11 `2.36.0+` × Linux）
+
+### Added & Refined
+- **「Token 消耗分析」新增官方 API 参考估价（方案 A）、竖长双行对齐胶囊、零特效实时跟随气泡与零网络被动统计说明（`core/runtime.js` / `core/theme.css` / `core/daemon.mjs`）**：
+  - **100% 离线官方 API 参考估价（`折算约 / $xxx`）**：内置 2026 年 Anthropic Claude（Opus 5.5/4.6、Sonnet 5.5/4.6、Haiku 5.5/4.5）、Google Gemini（Gemini 3 Pro / 2.5 Pro、3.8/3.5 Flash、Flash-Lite 及 Carbon/Neon/Argon/Hydrogen 同档公开参考费率）与 GPT-OSS 120B/20B（Vertex MaaS）单价映射表，支持通过 `user/config.json` 的 `tokenPricing` 自定义覆盖；首张主指标 KPI 卡片右上角采用双行竖长胶囊（`56×47px`，上沿与「等效成本」标题平齐、下沿与大号 Token 数字平齐，零悬停形变特效），并在「按模型统计 / 配额池」每行右侧（CSS `subgrid` 5/4 列对齐，`13:7` 黄金栏宽比兼顾双端 `1022px` 弹窗下全部长模型名与右侧中文场景名双侧零截断）及按日热力图同步展示估价明细，随时间窗与跨维筛选实时联动；
+  - **无特效零延迟实时跟随说明气泡（`#ag-ta-cursor-tip`）**：彻底替代偶发吞提示的 Electron 原生 `title`，采用灰黑底低透明极简气泡（`rgba(28, 29, 32, 0.94)`，零投影、零过渡动画、`display` 瞬显瞬隐 + 纯 `translate3d` 跟手移动，兼容面板 DOM 局部刷新不掉气泡）；
+  - **四栏指标切换通俗化改名与低风险被动统计副标题**：指标切换统一更新为 **`等效成本 ｜ 总 Token 数 ｜ 净增消耗 ｜ 调用次数`**（英文：`Equiv. Cost ｜ Total Tokens ｜ Net New ｜ Calls`），顶部副标题更新为面向普通用户的直白说明（`不主动查询官方接口，仅识别本地数据库进行离线被动计算，降低违规风险`）；
+  - **可选 `Amark` 插件零耦合静默联动（`core/daemon.mjs` / `core/runtime.js`）**：按需探测 `~/.gemini/config/plugins/amark/plugin.json`——仅当用户已安装 Amark 右侧栏插件时，在 `.md/.markdown` 文件胶囊右键菜单显示 `用 Amark 打开`（英文 `Open in Amark`）并监听 `_activated_chat.json` 完成会话反向聚焦（关闭/热卸载补丁时完整回收全局路由钩子）；未安装 Amark 的设备保持零监听、零全局变量、零菜单项。
+
+### Optimized & Fixed
+- **主页发起对话 / 开启分支对话弹出零迟滞优化 + CSS 选择器二期深挖减税（`core/theme.css` / `core/runtime.js`）**：
+  - **消除主页跳入对话页时的根级 `<html data-ag-page-type>` 翻转全树重算（弹出补丁开销 `-99.2%`）**：将主页输入框顶栏去分界线选择器由 `html[data-ag-page-type="home"]` 改为直接锚定 `div.agy-home`（保持 `(0,1,1)` 等价特异性并消除异步属性写入竞态），移除主窗口路由切换时对根级 `<html>` 的 `data-ag-page-type="home|chat"` 同步属性翻转；macOS `2.36.0` ABBA 实测主页发起对话弹出帧补丁额外耗时由 **`+17.23ms` 骤降至 `+0.13ms`**；
+  - **清零全部 `33` 处 `.select-text:not([role="dialog"] *)` 全祖先链回溯与 `29/32` 处 `[class*=]` 子串扫描（全树重算税再降 `-67.1%`）**：日常聊天态恢复纯 `.select-text`（激活 Blink 64-bit `SelectorFilter` 布隆过滤器快速剪枝），将 `[role="dialog"] .select-text` 的无衬线继承重置移入冷样式表 `#ag-ui-widgets-settings`（仅弹窗打开期激活）；将全表 Tailwind/UI `[class*=]` 子串匹配（仅保留 `3` 处限定 `code/pre[class*="language-"]`）精准替换为 `class_rules_` O(1) 原子类，并将输入框底栏 `:is(.agy-composer-footer, ...)` 拆分为独立正祖先选择器（Quarter 1 重算增量由 `+4.79ms` 降至 `+0.63ms`），`640` 项跨预设样式断言零意外回归；
+  - **分支对话滑出期让出动画帧与 `2.36.0` `[data-peek-surface]` 二段停顿轻量收敛（`modules.perfShield`）**：扩展 `isAuxSplitEl` 覆盖 `2.36.0` 新增 `[data-split-sized]` 与 `[data-peek-surface]` 过渡（`checkRouteAndMountMetrics` 在滑出动画期自动挂起、结束后单次补齐，`DEFAULT_EXCLUDE_I18N` 清除子串选择器并补齐 `FAST_EXCL_TAGS` O(1) 快筛）；在 `perfShield` 下将官方原版 `.agy-inset-shell [data-peek-surface] > *` 硬编码的 `330ms` 延迟空白期（导致 `200ms` 外框滑完后内容再停顿 `130ms` 才显现）平滑收敛为 `90ms / 65ms`，并将 `.agy-sidebar-row` 的 `transition: all` 收窄为纯色彩/阴影属性，零侵入消除新建会话插行引发的侧栏几何过渡；
+  - **修复 `🌱 草墨石砚 / 🌲 幽林深色` 输入 `/` 斜杠指令或 `@` 引用时输入框内光标下方出现空白方框的缺陷（`core/theme.css`）**：精准收窄实色菜单护盾选择器，将泛化的 `[role="listbox"]` 替换为 `[data-select-popup]` 与 `[data-mention-menu]:where([role="listbox"])` / `[data-chat-mention-menu]:where([role="listbox"])`，避免 Lexical `LexicalTypeaheadMenuPlugin` 挂载在光标下方的透明定位锚点 `#typeahead-menu[role="listbox"]`（以及下拉框内部滚动列表）被误赋予实色背景与 `1px` 边框。
+
+---
+
 ## [v6.1.3] - 2026-11-30
 
 > **适用版本**：Antigravity `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.36.0` & Insiders × Windows 11 `2.36.0+` × Linux）

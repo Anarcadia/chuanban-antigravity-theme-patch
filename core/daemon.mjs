@@ -489,7 +489,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261130-v6.1.3';
+const BASE_VERSION = '20261130-v6.1.4';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -890,7 +890,7 @@ function getInstalledCurrentVersion() {
   }
   const cleaned = String(BASE_VERSION || '').replace(/-(?:en|stable|insiders|disabled)(?:-.*)?$/i, '');
   const m = cleaned.match(/(\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)/);
-  return m ? m[1] : '6.1.3';
+  return m ? m[1] : '6.1.4';
 }
 
 function formatCliPathArg(filePath) {
@@ -2643,6 +2643,195 @@ function readHostThemeMode() {
 }
 
 // ============================================================================
+// 2.45 Amark 插件按需零耦合联动探针（未安装 Amark 时 0 监听、0 界面痕迹、0 性能开销）
+// ============================================================================
+let cachedAmarkPluginState = { sig: '', installed: false, pluginDataDirs: [] };
+const amarkFocusWatchers = new Map();
+let lastDispatchedAmarkCid = '';
+let lastDispatchedAmarkAt = 0;
+
+function broadcastAmarkConversationNav(conversationId, workspaceRoot = '') {
+  const cid = String(conversationId || '').trim();
+  if (!/^[A-Za-z0-9._-]{6,128}$/.test(cid)) return;
+  const now = Date.now();
+  if (cid === lastDispatchedAmarkCid && now - lastDispatchedAmarkAt < 2000) return;
+  lastDispatchedAmarkCid = cid;
+  lastDispatchedAmarkAt = now;
+  const wsName = workspaceRoot
+    ? path.basename(String(workspaceRoot).replace(/[\\/]+$/, ''))
+    : '';
+  const pageEntries = [];
+  for (const [, entry] of attachedTargets.entries()) {
+    if (entry?.hostConfirmed && entry.type === 'page' && entry.send) {
+      pageEntries.push(entry);
+    }
+  }
+  if (pageEntries.length === 0) return;
+  const navOpts = JSON.stringify({
+    workspaceName: wsName,
+    multiWindow: pageEntries.length > 1
+  });
+  const expr = `if (typeof window.__ag_navigate_to_conversation === 'function') { window.__ag_navigate_to_conversation(${JSON.stringify(cid)}, ${navOpts}); }`;
+  const tasks = pageEntries.map((entry) =>
+    entry.send('Runtime.evaluate', { expression: expr, returnByValue: false }).catch(() => {})
+  );
+  void Promise.allSettled(tasks);
+}
+
+function consumeAmarkActivatedChatSignal(focusDir) {
+  const sigPath = path.join(focusDir, '_activated_chat.json');
+  try {
+    if (!fs.existsSync(sigPath)) return;
+    const raw = fs.readFileSync(sigPath, 'utf8');
+    try {
+      fs.unlinkSync(sigPath);
+    } catch {}
+    const rec = raw ? JSON.parse(raw) : null;
+    if (!rec || typeof rec !== 'object') return;
+    const ageMs = rec.createdAt ? Date.now() - Date.parse(rec.createdAt) : Infinity;
+    if (ageMs >= -2000 && ageMs <= 12000 && rec.conversationId) {
+      broadcastAmarkConversationNav(rec.conversationId, rec.workspaceRoot || '');
+    }
+  } catch {}
+}
+
+function syncAmarkFocusWatchers(pluginDataDirs) {
+  const desiredFocusDirs = new Set();
+  for (const baseDir of pluginDataDirs) {
+    const fDir = path.join(baseDir, 'focus');
+    try {
+      if (fs.existsSync(fDir) && fs.statSync(fDir).isDirectory()) {
+        desiredFocusDirs.add(fDir);
+      }
+    } catch {}
+  }
+  for (const [fDir, watcher] of amarkFocusWatchers.entries()) {
+    if (!desiredFocusDirs.has(fDir)) {
+      try {
+        watcher.close();
+      } catch {}
+      amarkFocusWatchers.delete(fDir);
+    }
+  }
+  for (const fDir of desiredFocusDirs) {
+    consumeAmarkActivatedChatSignal(fDir);
+    if (amarkFocusWatchers.has(fDir)) continue;
+    try {
+      const w = fs.watch(fDir, (_evt, fname) => {
+        if (!fname || fname === '_activated_chat.json') {
+          consumeAmarkActivatedChatSignal(fDir);
+        }
+      });
+      w.on?.('error', () => {
+        try {
+          w.close();
+        } catch {}
+        amarkFocusWatchers.delete(fDir);
+      });
+      w.unref?.();
+      amarkFocusWatchers.set(fDir, w);
+    } catch {}
+  }
+}
+
+function getAmarkPluginBundleState() {
+  const home = os.homedir();
+  const pluginManifest = path.join(home, '.gemini', 'config', 'plugins', 'amark', 'plugin.json');
+  const mSig = getFileMtimeSig(pluginManifest);
+  const cSig = getFileMtimeSig(HOST_CONFIG_PATH);
+  const sig = `${mSig}|${cSig}`;
+  if (sig === cachedAmarkPluginState.sig) {
+    if (!RUN_ONCE && !SAFE_MODE && cachedAmarkPluginState.installed) {
+      syncAmarkFocusWatchers(cachedAmarkPluginState.pluginDataDirs);
+    }
+    return cachedAmarkPluginState;
+  }
+  if (mSig === '0:0') {
+    cachedAmarkPluginState = { sig, installed: false, pluginDataDirs: [] };
+    syncAmarkFocusWatchers([]);
+    return cachedAmarkPluginState;
+  }
+  let enabled = true;
+  try {
+    const hostCfg = readJsonSafe(HOST_CONFIG_PATH, {});
+    if (hostCfg?.plugins?.amark?.enabled === false) {
+      enabled = false;
+    }
+  } catch {}
+  const pluginDataDirs = enabled
+    ? [
+        path.join(home, '.gemini', 'antigravity', 'plugin_data', 'amark'),
+        path.join(home, '.gemini', 'antigravity-insiders', 'plugin_data', 'amark')
+      ]
+    : [];
+  cachedAmarkPluginState = { sig, installed: enabled, pluginDataDirs };
+  if (!RUN_ONCE && !SAFE_MODE) {
+    syncAmarkFocusWatchers(pluginDataDirs);
+  }
+  return cachedAmarkPluginState;
+}
+
+function preloadSafeFileInAmark(rawPayload, endpoint = null) {
+  if (typeof rawPayload !== 'string' || rawPayload.length > 4608) {
+    return { ok: false, reason: 'invalid_payload' };
+  }
+  let req;
+  try {
+    req = JSON.parse(rawPayload);
+  } catch {
+    return { ok: false, reason: 'invalid_json' };
+  }
+  const amarkState = getAmarkPluginBundleState();
+  if (!amarkState.installed) {
+    return { ok: false, reason: 'amark_not_installed' };
+  }
+  const fileRes = resolveSafeLocalFileFromUrl(req?.fileUrl, endpoint);
+  if (!fileRes.ok) return fileRes;
+  if (!/\.(?:md|markdown|mdown|mkd|mdx|txt)$/i.test(fileRes.realPath)) {
+    return { ok: false, reason: 'unsupported_extension' };
+  }
+  const rawCid = String(req?.conversationId || '').trim();
+  const validCid = /^[A-Za-z0-9._-]{1,128}$/.test(rawCid) ? rawCid : '';
+  const targetSids = validCid && validCid !== 'default' ? [validCid, 'default'] : ['default'];
+  const payloadStr = JSON.stringify({
+    filePath: fileRes.realPath,
+    forceReplace: true
+  });
+  let wroteAny = false;
+  for (const pDir of amarkState.pluginDataDirs) {
+    const sessionsDir = path.join(pDir, 'sessions');
+    try {
+      if (!fs.existsSync(sessionsDir)) continue;
+      for (const sid of targetSids) {
+        const tmp = path.join(
+          sessionsDir,
+          `${sid}.preload.json.tmp.${process.pid}.${Date.now().toString(36)}`
+        );
+        const dst = path.join(sessionsDir, `${sid}.preload.json`);
+        fs.writeFileSync(tmp, payloadStr, 'utf8');
+        try {
+          fs.renameSync(tmp, dst);
+        } catch (err) {
+          if (err && (err.code === 'EPERM' || err.code === 'EACCES' || err.code === 'EBUSY')) {
+            fs.copyFileSync(tmp, dst);
+            try {
+              fs.unlinkSync(tmp);
+            } catch {}
+          } else {
+            try {
+              fs.unlinkSync(tmp);
+            } catch {}
+            throw err;
+          }
+        }
+        wroteAny = true;
+      }
+    } catch {}
+  }
+  return wroteAny ? { ok: true } : { ok: false, reason: 'write_failed' };
+}
+
+// ============================================================================
 // 2.5 Blink CSS 选择器分桶编译器（消除右端裸 :is() 退化入 universal_rules_ 全局桶 + 静态裁剪异构 OS 分支）
 // ============================================================================
 function splitCssTopLevel(str, sepChar) {
@@ -3270,11 +3459,12 @@ function rebuildBundleIfNeeded(opts = {}) {
 
   const hostThemeMode = readHostThemeMode();
   const editorsState = getExternalEditorsBundleState();
+  const amarkState = getAmarkPluginBundleState();
   const updPreloadSig = !SAFE_MODE ? getUpdateStatusPreloadSig() : 'safe';
   const preserveUpdateUiDuringCommit = Boolean(RUN_ONCE && !SAFE_MODE && readActiveUpgradeLock().active);
   const sig =
     [...coreFiles, ...userFiles].map(getFileMtimeSig).join('|') +
-    `|hostTheme:${hostThemeMode || ''}|safe:${SAFE_MODE}|cleanup:${FORCE_CLEANUP ? 1 : 0}|cli:${CLI_CHANNEL || ''}|editors:${editorsState.sig}|upd:${updPreloadSig}|keepUpd:${preserveUpdateUiDuringCommit ? 1 : 0}`;
+    `|hostTheme:${hostThemeMode || ''}|safe:${SAFE_MODE}|cleanup:${FORCE_CLEANUP ? 1 : 0}|cli:${CLI_CHANNEL || ''}|editors:${editorsState.sig}|amark:${amarkState.installed ? 1 : 0}|upd:${updPreloadSig}|keepUpd:${preserveUpdateUiDuringCommit ? 1 : 0}`;
   if (sig === cachedBundleSig && cachedInjectScript) {
     return false;
   }
@@ -3443,6 +3633,11 @@ function rebuildBundleIfNeeded(opts = {}) {
     'plugin://swarm--'
   ];
 
+  const tokenPricing =
+    !SAFE_MODE && userCfg.tokenPricing && typeof userCfg.tokenPricing === 'object' && !Array.isArray(userCfg.tokenPricing)
+      ? userCfg.tokenPricing
+      : null;
+
   activeConfig = {
     enabled,
     channel,
@@ -3452,6 +3647,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     metricsMode,
     contextLimit,
     contextLimitOverride,
+    tokenPricing,
     modules,
     themeVars,
     darkThemeVars,
@@ -3494,12 +3690,14 @@ function rebuildBundleIfNeeded(opts = {}) {
         installedLocale,
         i18nOverrideKeys,
         metricsMode,
+        tokenPricing,
         modules: hashModules,
         themeVars,
         darkThemeVars,
         selectors: activeConfig.selectors,
         hostThemeMode,
-        installedEditors
+        installedEditors,
+        amarkInstalled: amarkState.installed
       })
     )
     .digest('hex')
@@ -3559,8 +3757,10 @@ function rebuildBundleIfNeeded(opts = {}) {
     i18nOverrideKeys,
     modules,
     installedEditors,
+    amarkInstalled: amarkState.installed,
     preserveUpdateUiDuringCommit,
     updateStatus: modules.updateCheck !== false && !SAFE_MODE ? getPublicUpdateStatus() : null,
+    tokenPricing,
     selectors: activeConfig.selectors,
     config: {
       enabled,
@@ -9126,6 +9326,7 @@ function attachTarget(target, endpoint) {
             await send('Runtime.addBinding', { name: '__agRequestTokenAnalytics' });
             await send('Runtime.addBinding', { name: '__agOpenInBrowser' });
             await send('Runtime.addBinding', { name: '__agOpenInEditor' });
+            await send('Runtime.addBinding', { name: '__agOpenInAmark' });
             await send('Runtime.addBinding', { name: '__agUpdateAction' });
           }
         }
@@ -9443,7 +9644,9 @@ function attachTarget(target, endpoint) {
           }
           if (
             msg.method === 'Runtime.bindingCalled' &&
-            (msg.params?.name === '__agOpenInBrowser' || msg.params?.name === '__agOpenInEditor')
+            (msg.params?.name === '__agOpenInBrowser' ||
+              msg.params?.name === '__agOpenInEditor' ||
+              msg.params?.name === '__agOpenInAmark')
           ) {
             if (
               RUN_ONCE ||
@@ -9455,7 +9658,7 @@ function attachTarget(target, endpoint) {
               return;
             }
             const now = Date.now();
-            if (now - lastOpenExternalActionAt < 500) {
+            if (now - lastOpenExternalActionAt < 350) {
               return;
             }
             lastOpenExternalActionAt = now;
@@ -9464,6 +9667,8 @@ function attachTarget(target, endpoint) {
               if (resolved.ok) {
                 launchSafeFileUrlInDefaultBrowser(resolved.safeFileUrl);
               }
+            } else if (msg.params.name === '__agOpenInAmark') {
+              preloadSafeFileInAmark(msg.params.payload, endpoint);
             } else {
               launchSafeFileInDetectedEditor(msg.params.payload, endpoint);
             }

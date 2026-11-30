@@ -296,15 +296,15 @@ html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.
   text-shadow: var(--ag-ink-shadow-sm);
 }
 
-/* 2. 对话正文与 Markdown 内容：Anthropic Serif + 更纱粗衬线/黑体，并局部隔离外层 Google Sans Flex 可变轴污染 */
+/* 2. 对话正文与 Markdown 内容：Anthropic Serif + 更纱粗衬线/黑体，并局部隔离外层 Google Sans Flex 可变轴污染（弹窗内 [role="dialog"] .select-text 由冷样式表 #ag-ui-widgets-settings 按需还原，日常聊天态零祖先链回溯） */
 [data-markdown-root],
 [data-testid="user-message-content"],
 .agy-user-bubble,
-.select-text:not([role="dialog"] *),
+.select-text,
 .prose,
 .markdown,
 article,
-:is([data-markdown-root], .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th) {
+:is([data-markdown-root], .select-text, .prose, .markdown, article) :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th) {
   --font-weight-light: 300;
   --font-weight-normal: 400;
   --font-weight-medium: 500;
@@ -323,12 +323,16 @@ article,
 }
 
 /* macOS 专属对话正文、用户消息气泡与 Markdown 全元素（段落/列表/引用/表格/标题/加粗/行内代码）活字墨感增浓（Windows 保持零改动） */
-html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *):not(.monaco-editor *):not(.xterm *), .prose, .markdown, article),
+html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article),
 html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, article) :is(p, li, blockquote, td, a, em, i) {
   text-shadow: var(--ag-ink-shadow-prose);
 }
 
-html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold) {
+html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) :is(.monaco-editor, .xterm) .select-text {
+  text-shadow: none;
+}
+
+html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold) {
   text-shadow: var(--ag-ink-shadow-prose-bold);
 }
 
@@ -336,54 +340,54 @@ html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.
   text-shadow: var(--ag-ink-shadow-xs);
 }
 
-html :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold) {
+html :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold) {
   font-weight: 600;
   font-variation-settings: normal;
 }
 
-:is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(i, em, .italic):not(.codicon, .google-symbols) {
+:is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(i, em, .italic):not(.codicon, .google-symbols) {
   font-style: italic !important;
   font-variation-settings: normal;
 }
 
-:is([data-markdown-root], .select-text:not([role="dialog"] *), .prose, .markdown) :is(p, li, blockquote) {
+:is([data-markdown-root], .select-text, .prose, .markdown) :is(p, li, blockquote) {
   line-height: 1.62;
 }
 
 /* Windows DirectWrite 可变字体命名实例修正：Windows 版 AnthropicSerif TTF 仅暴露 TextLight (wght=300) 实例名，显式驱动 wght 轴还原 400 正文/斜体、500 中黑与 600 粗体/粗斜体（覆盖 p/li/blockquote/td 子节点以防被上方 font-variation-settings: normal 截断回落 300 Display Light），并收敛更纱回退为单族名防缺字多重穿透 */
-html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article),
-html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th) {
+html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article),
+html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th) {
   font-family: 'Anthropic Serif', 'Anthropic Serif Web Display Light', 'Anthropic Serif Web', 'Anthropic Serif Web Text Light', 'anthropic-serif', 'Tiempos Text', 'Tiempos', 'Sarasa Mono Slab SC', Georgia, Cambria, 'Times New Roman', 'Microsoft YaHei UI', serif;
 }
 
-html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article),
-html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(p, li, blockquote, td, i, em, .italic) {
+html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article),
+html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(p, li, blockquote, td, i, em, .italic) {
   font-variation-settings: 'wght' 400, 'opsz' 16 !important;
 }
 
-html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) .font-medium,
-html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) .font-medium :is(p, li, blockquote, td, i, em, .italic) {
+html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) .font-medium,
+html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) .font-medium :is(p, li, blockquote, td, i, em, .italic) {
   font-weight: 500 !important;
   font-variation-settings: 'wght' 500, 'opsz' 16 !important;
 }
 
-html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold),
-html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold) :is(p, li, blockquote, td, i, em, .italic) {
+html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold),
+html[data-ag-os="win32"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold) :is(p, li, blockquote, td, i, em, .italic) {
   font-weight: 600 !important;
   font-variation-settings: 'wght' 600, 'opsz' 16 !important;
 }
 
-html[data-ag-os="win32"] :is(code, pre, kbd, samp, .font-mono, [class*="language-"], .monaco-editor, .xterm, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-uri^="file:"] .select-text, [data-uri^="vscode-"] .select-text, a.inline-pill[href^="file:"] .select-text, a.inline-pill[href^="vscode-"] .select-text),
+html[data-ag-os="win32"] :is(code, pre, kbd, samp, .font-mono, code[class*="language-"], pre[class*="language-"], .monaco-editor, .xterm, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-uri^="file:"] .select-text, [data-uri^="vscode-"] .select-text, a.inline-pill[href^="file:"] .select-text, a.inline-pill[href^="vscode-"] .select-text),
 html[data-ag-os="win32"] :is(code, pre, kbd, samp, .font-mono, .monaco-editor, .xterm) :is(span, i, em, .italic, strong, b, .font-semibold, .font-bold) {
   font-variation-settings: normal !important;
 }
 
-html[data-ag-custom-font-size="true"] :is([data-markdown-root], [data-testid="user-message-content"], [data-testid="user-message-content"] .select-text, .agy-user-bubble, .prose, .markdown, [class*="chat-message"]) {
+html[data-ag-custom-font-size="true"] :is([data-markdown-root], [data-testid="user-message-content"], [data-testid="user-message-content"] .select-text, .agy-user-bubble, .prose, .markdown) {
   font-size: var(--ag-chat-font-size) !important;
 }
 
-/* 3. 代码、终端、diff 查看器、文件名与 2.33.0+/2.34.0+ 行内文件胶囊（.inline-pill[data-uri]）：Anthropic Mono + Sarasa Mono（无末尾 * 通配符，隔离 wdth:92 与 .select-text 衬线误覆写） */
-code, pre, kbd, samp, .font-mono, [class*="language-"], .monaco-editor, .xterm, pre .select-text, [class*="group/file-title"], [class*="group/file-title"] .select-text, [class*="file-title"], [class*="file-path"], [data-path], [data-file-path], [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], :is([data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"]) .select-text, :is([data-markdown-root], .select-text) :is(code, pre, kbd, samp, .font-mono) {
+/* 3. 代码、终端、diff 查看器、文件名与 2.33.0+/2.34.0+ 行内文件胶囊（.inline-pill[data-uri]）：Anthropic Mono + Sarasa Mono（无末尾 * 通配符，精确命中 class/tag/attr 哈希桶） */
+code, pre, kbd, samp, .font-mono, code[class*="language-"], pre[class*="language-"], .monaco-editor, .xterm, pre .select-text, .group\/file-title, .group\/file-title .select-text, [data-path], [data-file-path], [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], :is([data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"]) .select-text, :is([data-markdown-root], .select-text) :is(code, pre, kbd, samp, .font-mono) {
   font-family: var(--font-mono) !important;
   font-variation-settings: normal !important;
 }
@@ -528,8 +532,8 @@ body[data-agy-theme][data-newux-theme="onyx"] .surface-composer:focus-within > .
   border-radius: calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) 0 0 !important;
 }
 
-/* 新建对话主界面（项目/环境/分支选择顶栏）：保留上部托盘深色底，仅消除中间 1px 水平分界线（依托 runtime.js 维护的 data-ag-page-type="home"，彻底避免全局 :nth-child():has() 桶拖慢虚拟滚动） */
-html[data-ag-page-type="home"] :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:empty):not([hidden])) {
+/* 新建对话主界面（项目/环境/分支选择顶栏）：直接锚定 .agy-home 消除中间 1px 分界线，彻底免除路由切换时翻转根级 <html data-ag-page-type> 引发的全树样式重算 */
+div.agy-home :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:empty):not([hidden])) {
   border-bottom: 0 solid transparent !important;
 }
 
@@ -543,17 +547,28 @@ html[data-ag-page-type="home"] :is(#antigravity\.agentSidePanelInputBox, [id="an
   color: var(--ag-composer-top-hover-fg, #1F1E1D) !important;
 }
 
-:is(.agy-composer-footer, [data-testid="input-box-bottom-toolbar"], #antigravity\.agentSidePanelInputBox > :not(.surface-composer-card), [id="antigravity.agentSidePanelInputBox"] > :not(.surface-composer-card), #antigravity\.agentSidePanelInputBox .surface-composer-card .border-b, [id="antigravity.agentSidePanelInputBox"] .surface-composer-card .border-b) :is(span, div, button, a)[class*="text-secondary-foreground"]:not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *),
-:is(.agy-composer-footer, [data-testid="input-box-bottom-toolbar"], #antigravity\.agentSidePanelInputBox > :not(.surface-composer-card), [id="antigravity.agentSidePanelInputBox"] > :not(.surface-composer-card), #antigravity\.agentSidePanelInputBox .surface-composer-card .border-b, [id="antigravity.agentSidePanelInputBox"] .surface-composer-card .border-b) button:not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *),
-:is(.agy-composer-footer, [data-testid="input-box-bottom-toolbar"], #antigravity\.agentSidePanelInputBox > :not(.surface-composer-card), [id="antigravity.agentSidePanelInputBox"] > :not(.surface-composer-card), #antigravity\.agentSidePanelInputBox .surface-composer-card .border-b, [id="antigravity.agentSidePanelInputBox"] .surface-composer-card .border-b) span:not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *) {
+.agy-composer-footer :is(.text-secondary-foreground, .text-secondary-foreground\/50, .text-secondary-foreground\/60, .text-secondary-foreground\/70, .text-secondary-foreground\/80):not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *),
+.surface-composer [data-testid="input-box-bottom-toolbar"] :is(.text-secondary-foreground, .text-secondary-foreground\/50, .text-secondary-foreground\/60, .text-secondary-foreground\/70, .text-secondary-foreground\/80):not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *),
+#antigravity\.agentSidePanelInputBox :is(> :not(.surface-composer-card), .surface-composer-card .border-b) :is(.text-secondary-foreground, .text-secondary-foreground\/50, .text-secondary-foreground\/60, .text-secondary-foreground\/70, .text-secondary-foreground\/80):not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *),
+.agy-composer-footer :is(button, span:not(.ag-live-metrics-text)):not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *),
+.surface-composer [data-testid="input-box-bottom-toolbar"] :is(button, span:not(.ag-live-metrics-text)):not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *),
+#antigravity\.agentSidePanelInputBox :is(> :not(.surface-composer-card), .surface-composer-card .border-b) :is(button, span:not(.ag-live-metrics-text)):not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *) {
   font-weight: var(--ag-ui-w-ctrl, 500) !important;
   text-shadow: var(--ag-ink-shadow-sm);
 }
 
-:is(.agy-composer-footer, [data-testid="input-box-bottom-toolbar"], #antigravity\.agentSidePanelInputBox > :not(.surface-composer-card), [id="antigravity.agentSidePanelInputBox"] > :not(.surface-composer-card), #antigravity\.agentSidePanelInputBox .surface-composer-card .border-b, [id="antigravity.agentSidePanelInputBox"] .surface-composer-card .border-b) :is(span, div, button, a)[class*="text-secondary-foreground"]:not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *),
-:is(.agy-composer-footer, [data-testid="input-box-bottom-toolbar"], #antigravity\.agentSidePanelInputBox > :not(.surface-composer-card), [id="antigravity.agentSidePanelInputBox"] > :not(.surface-composer-card), #antigravity\.agentSidePanelInputBox .surface-composer-card .border-b, [id="antigravity.agentSidePanelInputBox"] .surface-composer-card .border-b) button:not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]):not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *),
-:is(.agy-composer-footer, [data-testid="input-box-bottom-toolbar"], #antigravity\.agentSidePanelInputBox > :not(.surface-composer-card), [id="antigravity.agentSidePanelInputBox"] > :not(.surface-composer-card), #antigravity\.agentSidePanelInputBox .surface-composer-card .border-b, [id="antigravity.agentSidePanelInputBox"] .surface-composer-card .border-b) span:not([data-testid="voice-live-pill"]):not([data-testid="voice-live-pill"] *):not(.agy-send-button):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *),
-:is(.agy-composer-footer, [data-testid="input-box-bottom-toolbar"], #antigravity\.agentSidePanelInputBox > :not(.surface-composer-card), [id="antigravity.agentSidePanelInputBox"] > :not(.surface-composer-card), #antigravity\.agentSidePanelInputBox .surface-composer-card .border-b, [id="antigravity.agentSidePanelInputBox"] .surface-composer-card .border-b) svg:not([data-testid="voice-live-pill"] *):not([data-testid="send-button"] *):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill *) {
+.agy-composer-footer :is(.text-secondary-foreground, .text-secondary-foreground\/50, .text-secondary-foreground\/60, .text-secondary-foreground\/70, .text-secondary-foreground\/80):not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *),
+.surface-composer [data-testid="input-box-bottom-toolbar"] :is(.text-secondary-foreground, .text-secondary-foreground\/50, .text-secondary-foreground\/60, .text-secondary-foreground\/70, .text-secondary-foreground\/80):not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *),
+#antigravity\.agentSidePanelInputBox :is(> :not(.surface-composer-card), .surface-composer-card .border-b) :is(.text-secondary-foreground, .text-secondary-foreground\/50, .text-secondary-foreground\/60, .text-secondary-foreground\/70, .text-secondary-foreground\/80):not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *),
+.agy-composer-footer button:not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]):not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *),
+.surface-composer [data-testid="input-box-bottom-toolbar"] button:not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]):not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *),
+#antigravity\.agentSidePanelInputBox :is(> :not(.surface-composer-card), .surface-composer-card .border-b) button:not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]):not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *),
+.agy-composer-footer span:not([data-testid="voice-live-pill"]):not([data-testid="voice-live-pill"] *):not(.agy-send-button):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *),
+.surface-composer [data-testid="input-box-bottom-toolbar"] span:not([data-testid="voice-live-pill"]):not([data-testid="voice-live-pill"] *):not(.agy-send-button):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *),
+#antigravity\.agentSidePanelInputBox :is(> :not(.surface-composer-card), .surface-composer-card .border-b) span:not([data-testid="voice-live-pill"]):not([data-testid="voice-live-pill"] *):not(.agy-send-button):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *),
+.agy-composer-footer svg:not([data-testid="voice-live-pill"] *):not([data-testid="send-button"] *):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill *),
+.surface-composer [data-testid="input-box-bottom-toolbar"] svg:not([data-testid="voice-live-pill"] *):not([data-testid="send-button"] *):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill *),
+#antigravity\.agentSidePanelInputBox :is(> :not(.surface-composer-card), .surface-composer-card .border-b) svg:not([data-testid="voice-live-pill"] *):not([data-testid="send-button"] *):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill *) {
   color: var(--ag-composer-ctrl-fg, #0A0A0A) !important;
   opacity: 1 !important;
 }
@@ -603,16 +618,14 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) #antigrav
 input[placeholder*="Search"],
 input[data-ag-orig-placeholder*="Search"],
 [data-testid="new-tab-search-input"],
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"])[class*="focus:border-primary"],
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"])[class*="focus:border-ring"] {
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):is(.focus\:border-primary, .focus\:border-ring) {
   --nux-focus-ring: transparent !important;
 }
 
 input[placeholder*="Search"]:is(:focus, :focus-visible),
 input[data-ag-orig-placeholder*="Search"]:is(:focus, :focus-visible),
 [data-testid="new-tab-search-input"]:is(:focus, :focus-visible),
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"])[class*="focus:border-primary"]:is(:focus, :focus-visible),
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"])[class*="focus:border-ring"]:is(:focus, :focus-visible) {
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):is(.focus\:border-primary, .focus\:border-ring):is(:focus, :focus-visible) {
   outline: none !important;
   outline-offset: 0 !important;
   border-color: var(--primary, #D97757) !important;
@@ -642,22 +655,22 @@ body[data-agy-theme] :is([data-testid="model-selector-trigger"], [data-testid="w
 }
 
 /* 保护 voice-live-pill 内部状态显隐 */
-html[data-ag-preset] #antigravity\.agentSidePanelInputBox [data-testid="voice-live-pill"] :is(.opacity-0, [class*="opacity-0"]),
-[data-testid="voice-live-pill"] :is(.opacity-0, [class*="opacity-0"]) {
+html[data-ag-preset] #antigravity\.agentSidePanelInputBox [data-testid="voice-live-pill"] .opacity-0,
+[data-testid="voice-live-pill"] .opacity-0 {
   opacity: 0 !important;
   visibility: hidden !important;
   display: none !important;
 }
 
-html[data-ag-preset] #antigravity\.agentSidePanelInputBox [data-testid="voice-live-pill"] :is(.opacity-100, [class*="opacity-100"]),
-[data-testid="voice-live-pill"] :is(.opacity-100, [class*="opacity-100"]) {
+html[data-ag-preset] #antigravity\.agentSidePanelInputBox [data-testid="voice-live-pill"] .opacity-100,
+[data-testid="voice-live-pill"] .opacity-100 {
   opacity: 1 !important;
   visibility: visible !important;
   display: flex !important;
 }
 
 /* 6. 侧边栏、对话列表、下拉菜单与设置弹窗统一排版与色彩变量绑定（交还原生 Google Sans Flex 字距，避免与 wdth:92 叠加过紧） */
-.bg-sidebar :is(a, button, [class*="truncate"], [class*="text-sm"], [class*="text-xs"]),
+.bg-sidebar :is(a, button, .truncate, .text-sm, .text-xs),
 aside :is(a, button) {
   font-weight: var(--ag-ui-w-mid, 450) !important;
   color: var(--ag-sidebar-fg, #262422) !important;
@@ -666,7 +679,7 @@ aside :is(a, button) {
 
 [data-testid="conversation-row-sidebar"]:not([data-selected="true"]) span.truncate,
 [data-testid="conversation-row-history"]:not([data-selected="true"]) span.truncate,
-.bg-sidebar [data-testid="conversation-row-sidebar"]:not([data-selected="true"]) [class*="truncate"],
+.bg-sidebar [data-testid="conversation-row-sidebar"]:not([data-selected="true"]) .truncate,
 .agy-sidebar-row:not([data-selected="true"]) span.truncate,
 aside [data-testid="conversation-row-sidebar"]:not([data-selected="true"]) span {
   font-weight: var(--ag-ui-w-row, 400) !important;
@@ -674,14 +687,14 @@ aside [data-testid="conversation-row-sidebar"]:not([data-selected="true"]) span 
   text-shadow: none !important;
 }
 
-html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], .agy-sidebar-row):not([data-selected="true"]) :is(span, [class*="truncate"]) {
+html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], .agy-sidebar-row):not([data-selected="true"]) :is(span, .truncate) {
   text-shadow: var(--ag-ink-shadow-xs) !important;
 }
 
 button[data-testid="project-header"],
 button[data-project-card="true"],
 [data-project-label],
-[data-subtext] span[class*="text-muted"] {
+[data-subtext] span:is(.text-muted, .text-muted-foreground, .\!text-muted-foreground, .text-muted-foreground\/40, .text-muted-foreground\/60, .text-muted-foreground\/70) {
   font-weight: var(--ag-ui-w-mid, 450) !important;
   color: var(--ag-sidebar-header-fg, #383533) !important;
   text-shadow: var(--ag-ink-shadow-xs) !important;
@@ -698,7 +711,7 @@ button[data-project-card="true"] span {
 [data-testid="conversation-row-sidebar"][data-selected="true"] span,
 [data-testid="conversation-row-history"][data-selected="true"],
 [data-testid="conversation-row-history"][data-selected="true"] span,
-.bg-sidebar [data-testid="conversation-row-sidebar"][data-selected="true"] [class*="truncate"],
+.bg-sidebar [data-testid="conversation-row-sidebar"][data-selected="true"] .truncate,
 .bg-sidebar :is([data-active="true"], [data-active=""]),
 .bg-sidebar :is([data-active="true"], [data-active=""]) span,
 .bg-sidebar [aria-selected="true"] {
@@ -707,7 +720,7 @@ button[data-project-card="true"] span {
   text-shadow: var(--ag-ink-shadow-md) !important;
 }
 
-.bg-sidebar :is([class*="text-muted"], [class*="text-[11px]"], [class*="uppercase"]) {
+.bg-sidebar :is(.text-muted, .text-muted-foreground, .\!text-muted-foreground, .text-muted-foreground\/40, .text-muted-foreground\/60, .text-muted-foreground\/70, .text-\[11px\], .uppercase) {
   font-weight: var(--ag-ui-w-ctrl, 500) !important;
   color: var(--ag-sidebar-muted-fg, #7A7670) !important;
 }
@@ -722,22 +735,22 @@ button[data-project-card="true"] span {
   color: var(--ag-menu-item-fg, #1F1E1D) !important;
 }
 
-[role="menu"] :is([role="menuitem"], .agy-overlay-item, [class*="truncate"], [class*="text-xs"], [class*="text-[13px]"], span),
+[role="menu"] :is([role="menuitem"], .agy-overlay-item, .truncate, .text-xs, .text-\[13px\], span),
 .agy-overlay .agy-overlay-item {
   font-weight: var(--ag-ui-w-row, 400) !important;
   color: var(--ag-menu-item-fg, #1F1E1D) !important;
 }
 
 [role="menu"] :is([role="menuitem"], .agy-overlay-item) > span,
-[role="menu"] :is([role="menuitem"], .agy-overlay-item) :is(span[class*="flex-1"], span.truncate),
+[role="menu"] :is([role="menuitem"], .agy-overlay-item) span:is(.flex-1, .\!flex-1, .truncate),
 .agy-overlay .agy-overlay-item > span,
-.agy-overlay .agy-overlay-item :is(span[class*="flex-1"], span.truncate) {
+.agy-overlay .agy-overlay-item span:is(.flex-1, .\!flex-1, .truncate) {
   font-weight: var(--ag-ui-w-mid, 450) !important;
   color: var(--ag-menu-item-fg, #1F1E1D) !important;
 }
 
-[role="menu"] :is([class*="font-medium"], [class*="text-muted-foreground"], h2, h3, h4),
-.agy-overlay :is([class*="font-medium"], [class*="text-muted-foreground"]) {
+[role="menu"] :is(.font-medium, .text-muted-foreground, .\!text-muted-foreground, .text-muted-foreground\/60, .text-muted-foreground\/70, h2, h3, h4),
+.agy-overlay :is(.font-medium, .text-muted-foreground, .\!text-muted-foreground, .text-muted-foreground\/60, .text-muted-foreground\/70) {
   font-weight: var(--ag-ui-w-ctrl, 500) !important;
   color: var(--ag-menu-header-fg, #1A1A1A) !important;
 }
@@ -751,7 +764,7 @@ button[data-project-card="true"] span {
   color: var(--ag-dialog-title-fg, #1F1E1D) !important;
 }
 
-[role="dialog"] :is(.agy-card, [class*="agy-card"], [class*="divide-border"]) span.text-sm {
+[role="dialog"] :is(.agy-card, .divide-border, .divide-border\/40, .divide-border\/50, .divide-border\/60) span.text-sm {
   font-weight: var(--ag-ui-w-mid, 450) !important;
   color: var(--ag-dialog-item-fg, #1F1E1D) !important;
   text-shadow: var(--ag-ink-shadow-xs) !important;
@@ -1060,7 +1073,7 @@ html:not([data-ag-preset="absolutely"]):not([data-ag-preset="meadow"]):not([data
   box-shadow: inset 2px 0 0 rgba(63, 110, 122, 0.55) !important;
 }
 
-html:is([data-ag-preset="morandi"], [data-ag-preset="high-contrast"]):not([data-ag-theme-mode="dark"]) body:not(.dark) :is(a[class*="inline-flex items-center"], .bg-sidebar a, .bg-sidebar button) {
+html:is([data-ag-preset="morandi"], [data-ag-preset="high-contrast"]):not([data-ag-theme-mode="dark"]) body:not(.dark) :is(a.inline-flex:where(.items-center), .bg-sidebar a, .bg-sidebar button) {
   border-color: rgba(54, 49, 43, 0.22) !important;
 }
 
@@ -1233,7 +1246,7 @@ html[data-ag-preset="absolutely"]:not([data-ag-theme-mode="dark"]) body:not(.dar
   --code-foreground: #262422 !important;
 }
 
-html[data-ag-preset="absolutely"]:not([data-ag-theme-mode="dark"]) body:not(.dark) :is(a[class*="inline-flex items-center"], .bg-sidebar a, .bg-sidebar button) {
+html[data-ag-preset="absolutely"]:not([data-ag-theme-mode="dark"]) body:not(.dark) :is(a.inline-flex:where(.items-center), .bg-sidebar a, .bg-sidebar button) {
   border-color: rgba(0, 0, 0, 0.32) !important;
 }
 
@@ -1296,7 +1309,7 @@ html[data-ag-page-type="plugin"][data-ag-preset="vintage-deep"]:not([data-ag-the
   html[data-ag-os="darwin"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
   html[data-ag-os="darwin"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark,
   html[data-ag-os="darwin"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *):not(.monaco-editor *):not(.xterm *), .prose, .markdown, article) {
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) {
   text-shadow: var(--ag-ink-shadow-prose);
 }
 
@@ -1304,7 +1317,15 @@ html[data-ag-page-type="plugin"][data-ag-preset="vintage-deep"]:not([data-ag-the
   html[data-ag-os="darwin"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
   html[data-ag-os="darwin"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark,
   html[data-ag-os="darwin"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold) {
+) :is(.monaco-editor, .xterm) .select-text {
+  text-shadow: none;
+}
+
+:is(
+  html[data-ag-os="darwin"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
+  html[data-ag-os="darwin"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark,
+  html[data-ag-os="darwin"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold) {
   text-shadow: var(--ag-ink-shadow-prose-bold);
 }
 
@@ -1337,13 +1358,13 @@ html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dar
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article),
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article),
 :is(
   html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark),
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th) {
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th) {
   font-family: var(--font-sans) !important;
   font-weight: 400;
   font-variation-settings: "ROND" 0, "slnt" 0, "wdth" 100 !important;
@@ -1355,13 +1376,13 @@ html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dar
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body[data-agy-font="inter"],
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body[data-agy-font="inter"].dark,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body[data-agy-font="inter"].theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article),
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article),
 :is(
   html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) body[data-agy-font="inter"]:not(.dark):not(.theme-dark),
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body[data-agy-font="inter"],
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body[data-agy-font="inter"].dark,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body[data-agy-font="inter"].theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th) {
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th) {
   font-variation-settings: normal !important;
 }
 
@@ -1370,13 +1391,13 @@ html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dar
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) .font-medium,
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) .font-medium,
 :is(
   html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark),
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) .font-medium :is(p, li, blockquote, td, i, em, .italic) {
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) .font-medium :is(p, li, blockquote, td, i, em, .italic) {
   font-weight: 500 !important;
   font-variation-settings: "ROND" 0, "slnt" 0, "wdth" 100, "wght" 500 !important;
 }
@@ -1386,13 +1407,13 @@ html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dar
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold),
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold),
 :is(
   html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark),
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold) :is(p, li, blockquote, td) {
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold) :is(p, li, blockquote, td) {
   font-weight: 575 !important;
   font-variation-settings: "ROND" 0, "slnt" 0, "wdth" 100, "wght" 575 !important;
 }
@@ -1403,7 +1424,7 @@ html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dar
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(i, em, .italic):not(.codicon, .google-symbols) {
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(i, em, .italic):not(.codicon, .google-symbols) {
   font-style: italic !important;
   font-variation-settings: "ROND" 0, "slnt" -10, "wdth" 100 !important;
 }
@@ -1413,7 +1434,7 @@ html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dar
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(strong :is(i, em, .italic), b :is(i, em, .italic), :is(i, em, .italic) :is(strong, b, .font-semibold, .font-bold)) {
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(strong :is(i, em, .italic), b :is(i, em, .italic), :is(i, em, .italic) :is(strong, b, .font-semibold, .font-bold)) {
   font-weight: 575 !important;
   font-style: italic !important;
   font-variation-settings: "ROND" 0, "slnt" -10, "wdth" 100, "wght" 575 !important;
@@ -1424,7 +1445,7 @@ html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dar
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body[data-agy-font="inter"],
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body[data-agy-font="inter"].dark,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body[data-agy-font="inter"].theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(i, em, .italic, strong, b, h1, h2, h3, h4, h5, h6, th, .font-medium, .font-semibold, .font-bold) {
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(i, em, .italic, strong, b, h1, h2, h3, h4, h5, h6, th, .font-medium, .font-semibold, .font-bold) {
   font-variation-settings: normal !important;
 }
 
@@ -1434,13 +1455,13 @@ html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dar
   html[data-ag-os="win32"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body:not([data-agy-font="inter"]),
   html[data-ag-os="win32"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body:not([data-agy-font="inter"]).dark,
   html[data-ag-os="win32"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body:not([data-agy-font="inter"]).theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold),
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold),
 :is(
   html[data-ag-os="win32"][data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) body:not([data-agy-font="inter"]):not(.dark):not(.theme-dark),
   html[data-ag-os="win32"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body:not([data-agy-font="inter"]),
   html[data-ag-os="win32"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body:not([data-agy-font="inter"]).dark,
   html[data-ag-os="win32"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body:not([data-agy-font="inter"]).theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold) :is(p, li, blockquote, td) {
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold) :is(p, li, blockquote, td) {
   font-weight: 600 !important;
   font-variation-settings: "ROND" 0, "slnt" 0, "wdth" 100, "wght" 600 !important;
 }
@@ -1450,7 +1471,7 @@ html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dar
   html[data-ag-os="win32"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body:not([data-agy-font="inter"]),
   html[data-ag-os="win32"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body:not([data-agy-font="inter"]).dark,
   html[data-ag-os="win32"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body:not([data-agy-font="inter"]).theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(strong :is(i, em, .italic), b :is(i, em, .italic), :is(i, em, .italic) :is(strong, b, .font-semibold, .font-bold)) {
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(strong :is(i, em, .italic), b :is(i, em, .italic), :is(i, em, .italic) :is(strong, b, .font-semibold, .font-bold)) {
   font-weight: 600 !important;
   font-style: italic !important;
   font-variation-settings: "ROND" 0, "slnt" -10, "wdth" 100, "wght" 600 !important;
@@ -1461,7 +1482,7 @@ html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dar
   html[data-ag-os="win32"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body[data-agy-font="inter"],
   html[data-ag-os="win32"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body[data-agy-font="inter"].dark,
   html[data-ag-os="win32"][data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body[data-agy-font="inter"].theme-dark
-) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold) {
+) :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text, .prose, .markdown, article) :is(strong, b, h1, h2, h3, h4, h5, h6, th, .font-semibold, .font-bold) {
   font-weight: 600 !important;
   font-variation-settings: normal !important;
 }
@@ -1471,7 +1492,7 @@ html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dar
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark
-) :is([data-markdown-root], .select-text:not([role="dialog"] *), .prose, .markdown) :is(p, li, blockquote) {
+) :is([data-markdown-root], .select-text, .prose, .markdown) :is(p, li, blockquote) {
   line-height: 1.65;
 }
 
@@ -1481,7 +1502,7 @@ html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dar
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark
-) :is(code, pre, kbd, samp, .font-mono, [class*="language-"], .monaco-editor, .xterm, pre .select-text, [class*="group/file-title"], [class*="group/file-title"] .select-text, [class*="file-title"], [class*="file-path"], [data-path], [data-file-path], [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], :is([data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"]) .select-text) {
+) :is(code, pre, kbd, samp, .font-mono, code[class*="language-"], pre[class*="language-"], .monaco-editor, .xterm, pre .select-text, .group\/file-title, .group\/file-title .select-text, [data-path], [data-file-path], [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], :is([data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"]) .select-text) {
   font-family: var(--font-mono) !important;
   font-variation-settings: normal !important;
 }
@@ -1522,7 +1543,7 @@ html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dar
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark,
   html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark
-) :is([role="menu"], [role="listbox"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"]) {
+) :is([role="menu"], [data-select-popup], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"], [data-mention-menu]:where([role="listbox"]), [data-chat-mention-menu]:where([role="listbox"])) {
   background-color: var(--card) !important;
   border: 1px solid var(--card-border) !important;
 }
@@ -1672,7 +1693,7 @@ html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) body:not(.dark):n
   --syntax-punctuation: #5E665F !important;
 }
 
-html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) body:not(.dark) :is(a[class*="inline-flex items-center"], .bg-sidebar a, .bg-sidebar button) {
+html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) body:not(.dark) :is(a.inline-flex:where(.items-center), .bg-sidebar a, .bg-sidebar button) {
   border-color: #CFD8CF !important;
 }
 
@@ -1772,9 +1793,22 @@ html:not([data-ag-perf-shield="off"])[data-ag-window-hidden="1"] .shimmer-text-c
   animation-play-state: paused !important;
 }
 
+html:not([data-ag-perf-shield="off"]) .agy-sidebar-row {
+  transition-property: background-color, color, border-color, box-shadow, opacity !important;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-ag-perf-shield="off"]) [data-testid="aux-pane-split"] > div[style*="500ms"] {
+  html:not([data-ag-perf-shield="off"]) [data-testid="aux-pane-split"] > div[style*="500ms"],
+  html:not([data-ag-perf-shield="off"]) [data-split-sized][style*="500ms"],
+  html:not([data-ag-perf-shield="off"]) .agy-inset-shell [data-peek-surface]:not([data-peek-surface="open"]):not([data-peek-surface="closed"])::before,
+  html:not([data-ag-perf-shield="off"]) .agy-inset-shell [data-peek-surface]:not([data-peek-surface="open"]):not([data-peek-surface="closed"])::after {
     transition-duration: var(--ag-aux-slide-duration, 200ms) !important;
+  }
+
+  html:not([data-ag-perf-shield="off"]) .agy-inset-shell [data-peek-surface]:not([data-peek-surface="open"]):not([data-peek-surface="closed"]) > *,
+  html:not([data-ag-perf-shield="off"]) .agy-inset-shell [data-peek-surface]:not([data-peek-surface="open"]):not([data-peek-surface="closed"])::after {
+    transition-duration: 90ms !important;
+    transition-delay: 65ms !important;
   }
 
   html:not([data-ag-perf-shield="off"]) .agy-sheet[data-sheet-inset] [data-main-content-body] {
@@ -1981,7 +2015,7 @@ body[data-agy-theme][data-newux-theme="onyx"].dark .agy-sidebar-row[data-selecte
   color: #F2F6F7 !important;
 }
 
-:is(html[data-ag-theme-mode="dark"] body, body.dark) :is(.bg-sidebar a[class*="border"], .bg-sidebar button[class*="border"], a[class*="inline-flex items-center"][class*="border"]) {
+:is(html[data-ag-theme-mode="dark"] body, body.dark) :is(.bg-sidebar a:is(.border, .border-border), .bg-sidebar button:is(.border, .border-border), a.inline-flex:where(.items-center):is(.border, .border-border)) {
   border-color: rgba(220, 230, 233, 0.12) !important;
 }
 
@@ -2127,7 +2161,7 @@ html[data-ag-dark-preset="claude-warm"] body[data-agy-theme][data-newux-theme="o
   color: #F8F5EA !important;
 }
 
-:is(html[data-ag-dark-preset="claude-warm"][data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"] body.dark) :is(.bg-sidebar a[class*="border"], .bg-sidebar button[class*="border"], a[class*="inline-flex items-center"][class*="border"]) {
+:is(html[data-ag-dark-preset="claude-warm"][data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"] body.dark) :is(.bg-sidebar a:is(.border, .border-border), .bg-sidebar button:is(.border, .border-border), a.inline-flex:where(.items-center):is(.border, .border-border)) {
   border-color: rgba(243, 240, 228, 0.12) !important;
 }
 
@@ -2331,7 +2365,7 @@ html[data-ag-dark-preset="forest-night"] body[data-agy-theme][data-newux-theme="
   color: #F5FAF5 !important;
 }
 
-:is(html[data-ag-dark-preset="forest-night"][data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="forest-night"] body.dark) :is(.bg-sidebar a[class*="border"], .bg-sidebar button[class*="border"], a[class*="inline-flex items-center"][class*="border"]) {
+:is(html[data-ag-dark-preset="forest-night"][data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="forest-night"] body.dark) :is(.bg-sidebar a:is(.border, .border-border), .bg-sidebar button:is(.border, .border-border), a.inline-flex:where(.items-center):is(.border, .border-border)) {
   border-color: #2F3830 !important;
 }
 
@@ -2387,6 +2421,33 @@ html[data-ag-dark-preset="forest-night"] body[data-agy-theme][data-newux-theme="
 }
 
 /* __AG_WIDGETS_CSS_START__ */
+/* 冷样式表（仅在 [role="dialog"] 弹窗打开期激活）：还原弹窗内 .select-text 的 UI 无衬线继承，使日常聊天态彻底免除 33 处 :not([role="dialog"] *) 祖先链回溯 */
+html:not([data-ag-preset="native"]) body [role="dialog"][role="dialog"][role="dialog"][role="dialog"][role="dialog"][role="dialog"] .select-text {
+  text-shadow: inherit;
+  letter-spacing: inherit;
+}
+
+html:not([data-ag-preset="native"]) body [role="dialog"][role="dialog"][role="dialog"][role="dialog"][role="dialog"][role="dialog"] .select-text:not(code):not(pre):not(kbd):not(samp):not(.font-mono) {
+  --font-weight-light: inherit;
+  --font-weight-normal: inherit;
+  --font-weight-medium: inherit;
+  --font-weight-semibold: inherit;
+  --font-weight-bold: inherit;
+  --font-weight-black: inherit;
+  font-family: inherit !important;
+  font-weight: inherit;
+  font-variation-settings: inherit !important;
+  font-variant-ligatures: inherit;
+  font-variant-numeric: inherit;
+}
+
+html:not([data-ag-preset="native"]) body [role="dialog"][role="dialog"][role="dialog"][role="dialog"][role="dialog"][role="dialog"] .select-text:not(code):not(pre):not(kbd):not(samp):not(.font-mono) :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th) {
+  font-family: inherit !important;
+  font-variation-settings: inherit !important;
+  line-height: inherit;
+  text-shadow: inherit;
+}
+
 /* 外观界面「主题模式」七段式胶囊：[Antigravity 原版配色(1)] [✳️ Absolutely！(2)] [MO 莫兰迪色(3·默认激活)] [🌱 草墨石砚(4)] [🌲 幽林深色(5)] [📖 暖纸深色(6)] [🌙 深色(7)] */
 [data-slot="toggle-group"][data-ag-theme-toggle-group="1"] > button[data-ag-native-theme-slot="system"] {
   order: 1;
@@ -4635,9 +4696,63 @@ html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.the
   padding: 12px 14px;
 }
 
+#ag-token-analytics-panel .ag-ta-kpi-top {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 7px;
+  min-width: 0;
+}
+
+#ag-token-analytics-panel .ag-ta-kpi-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
 #ag-token-analytics-panel .ag-ta-kpi-lbl {
   font-size: 12px;
   color: var(--ag-ta-muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#ag-token-analytics-panel .ag-ta-cost-pill {
+  flex-shrink: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 48px;
+  padding: 3px 6.5px;
+  margin-bottom: 1px;
+  border-radius: 9px;
+  border: 1px solid var(--ag-ta-border);
+  background-color: var(--ag-ta-tint);
+  color: var(--ag-ta-primary);
+  cursor: help;
+  user-select: none;
+}
+
+#ag-token-analytics-panel .ag-ta-cost-pill-lbl {
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  opacity: 0.82;
+  white-space: nowrap;
+}
+
+#ag-token-analytics-panel .ag-ta-cost-pill-val {
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 #ag-token-analytics-panel .ag-ta-kpi-val {
@@ -4891,14 +5006,18 @@ html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.the
   color: var(--ag-ta-muted);
 }
 
-/* 模型与场景双栏（左侧模型栏与右侧场景栏固定 4:3 宽比） */
+/* 模型与场景双栏（左侧模型栏承载 6 列明细，与右侧场景栏采用 13:7 黄金宽比，兼顾双端 1022px 弹窗下全部长模型名与右侧四类中文场景名双侧零截断） */
 #ag-token-analytics-panel .ag-ta-split {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 3fr);
-  gap: 12px;
+  grid-template-columns: minmax(0, 13fr) minmax(0, 7fr);
+  gap: 10px;
 }
 
-@container (max-width: 720px) {
+#ag-token-analytics-panel .ag-ta-split .ag-ta-card-col {
+  padding: 12px 9px;
+}
+
+@container (max-width: 740px) {
   #ag-token-analytics-panel .ag-ta-split {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -4927,15 +5046,18 @@ html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.the
 }
 
 #ag-token-analytics-panel .ag-ta-list--model {
-  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+  grid-template-columns: minmax(0, 1fr) repeat(5, auto);
+  column-gap: 4px;
 }
 
 #ag-token-analytics-panel .ag-ta-list--pool {
-  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+  column-gap: 6px;
 }
 
 #ag-token-analytics-panel .ag-ta-list--scen {
   grid-template-columns: minmax(0, 1fr) repeat(2, auto);
+  column-gap: 5px;
 }
 
 #ag-token-analytics-panel .ag-ta-list > .ag-ta-empty {
@@ -4948,7 +5070,7 @@ html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.the
   grid-template-columns: subgrid;
   align-items: center;
   row-gap: 0;
-  padding: 7px 8px;
+  padding: 7px 6px;
   border-radius: 8px;
   border: 1px solid transparent;
   cursor: pointer;
@@ -4973,16 +5095,17 @@ html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.the
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 5px;
   min-width: 0;
 }
 
 #ag-token-analytics-panel .ag-ta-row-name {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex: 1 1 auto;
   min-width: 0;
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--ag-ta-fg);
 }
@@ -5013,7 +5136,7 @@ html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.the
   justify-self: end;
   text-align: right;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
 }
@@ -5027,13 +5150,20 @@ html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.the
   font-weight: 600;
 }
 
+#ag-token-analytics-panel .ag-ta-cost-cell {
+  color: var(--ag-ta-primary);
+  font-weight: 500;
+  cursor: help;
+}
+
 #ag-token-analytics-panel .ag-ta-pool-badge {
   justify-self: stretch;
   justify-content: center;
   width: auto;
   min-width: 0;
-  padding: 1px 7px;
-  font-size: 10.5px;
+  padding: 1px 4px;
+  font-size: 9.5px;
+  letter-spacing: -0.02em;
 }
 
 #ag-token-analytics-panel .ag-ta-row-btn .ag-ta-track {
@@ -5427,8 +5557,8 @@ html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.the
   position: fixed;
   z-index: 2147483647;
   pointer-events: none;
-  min-width: 210px;
-  max-width: 260px;
+  min-width: 215px;
+  max-width: 300px;
   padding: 9px 11px;
   border-radius: 8px;
   background-color: var(--ag-ta-card);
@@ -5470,6 +5600,35 @@ html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.the
 #ag-ta-tooltip .ag-ta-tt-row strong {
   color: var(--ag-ta-fg);
   font-weight: 500;
+}
+
+#ag-ta-tooltip .ag-ta-tt-note {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--ag-ta-border);
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--ag-ta-muted);
+}
+
+#ag-ta-cursor-tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2147483647;
+  display: none;
+  pointer-events: none;
+  max-width: 300px;
+  padding: 6px 9px;
+  border-radius: 5px;
+  background-color: rgba(28, 29, 32, 0.94);
+  color: #F2F3F5;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  line-height: 1.48;
+  white-space: pre-wrap;
+  word-break: break-word;
+  contain: layout style paint;
 }
 /* __AG_TOKEN_ANALYTICS_CSS_END__ */
 
