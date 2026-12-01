@@ -4,11 +4,14 @@
 
 ---
 
-## [v6.1.5-rc.1] - 2026-12-01 (Staged Next Release)
+## [v6.1.5] - 2026-12-01
 
 > **适用版本**：Antigravity `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.36.0` & Insiders × Windows 11 `2.36.0+` × Linux）
 
-### Fixed & Optimized
+### Added & Fixed
+- **补齐 `Amark` 插件前半程一键新建对话桥接与实时能力信标（`core/daemon.mjs` / `core/runtime.js`）**：
+  - 在现有零耦合 `amarkFocusWatchers` 中维护 `focus/_theme_bridge_caps.json` 实时能力信标（含 `pid` 存活校验，主题禁用/卸载或守护进程退出时自动清理）并顺带监听 `focus/_create_chat_request.json`（零额外 watcher）；
+  - 新增 `window.__ag_amark_create_conversation` 及 `amark:create-conversation` `postMessage` 双通道（按 `requestId` 强去重，严防误写入老对话 `/c/...` 输入框），使全屏 Amark（`global` 视图）在开启主题时即可一键定位对应工作区新建对话并填入/发送首轮指令，配合 Amark Hook 自动接力挂载文档。
 - **修复最大化副栏展开态悬浮输入框 / 语音听写框顶部直角白边刺出、多余分割线、扁平贴底及副栏底部状态栏压线问题（`core/theme.css`）**：
   - **展开态与语音听写外包状态架 `0fr` 精确豁免**：针对展开态 `.agy-floating-composer-expanded` 内 `Evb` 将收起态状态架包裹在 `<div class="relative z-[1]"><div class="agy-floating-composer-shelf-wrap" data-open="false">` 内的 DOM 结构，补齐 `:not(:has(> .agy-floating-composer-shelf-wrap:not([data-open="true"])))` 守卫并显式锁定外框 `21px` 同心圆角，根治状态架未展开时 `.surface-composer-card` 顶部被削成 `0px` 直角刺破圆角边框及顶部出现多余分割线的渲染缺陷（展开状态栏时仍平滑衔接托盘）；同时为输入框 `.border-b` 语音录制条豁免 `.text-red-500`，保留录音红标原色；
   - **恢复悬浮高程立体投影与 `36px` 底部安全避让**：为昼夜全预设下的 `.agy-floating-composer-pill` 与 `.agy-floating-composer-expanded` 叠加悬浮层立体阴影（兼容聚焦环），并将 `.agy-floating-composer-host` 底部基准统一微抬至 `36px`（高于 `Amark` 等副栏插件 `27px` 底部状态栏 `9px` 呼吸间距）。
