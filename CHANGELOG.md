@@ -4,6 +4,17 @@
 
 ---
 
+## [v6.1.6] - 2026-12-01
+
+> **适用版本**：Antigravity `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.36.0` & Insiders × Windows 11 `2.36.0+` × Linux）
+
+### Fixed & Optimized
+- **修复 `Amark` 全屏发起新对话提示词双次注入竞态，并支持全屏新建对话后自动退居右侧辅助分屏（`core/runtime.js` / `core/daemon.mjs`）**：
+  - **根治 Lexical 输入框提示词双次拼接**：`injectTextIntoEditable()` 改为先清空草稿选区、首选派发同步 `ClipboardEvent('paste')` 并以 `ev.defaultPrevented` 即时判定消费状态，彻底消除 `execCommand('insertText')` 返回 `false` 与异步 DOM 刷新导致的二次 `beforeinput` 重复写入；
+  - **全屏新建对话自动滑出右侧 `aux_pane` 继续工作（能力信标升级 `version: 2` / `openAuxPane: true`）**：新增 `ensureAmarkOpenInAuxPane()`（全链路基于 `data-testid` 零语言耦合，兼容 `2.36.0` `new-tab-search-input` 启动面板与经典扩展菜单），在全屏或反向激活新会话切入 `/c/<newCid>`（及空提示词新建对话页）时自动展开右侧栏并激活 `Amark` 标签页。
+
+---
+
 ## [v6.1.5] - 2026-12-01
 
 > **适用版本**：Antigravity `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.36.0` & Insiders × Windows 11 `2.36.0+` × Linux）
