@@ -312,7 +312,7 @@ function buildManifest(baseDir = __dirname) {
       bytes: stat.size
     };
   }
-  const targetVersion = '6.1.6';
+  const targetVersion = '6.1.7';
   const daemonSrc = fs.readFileSync(path.join(coreDir, 'daemon.mjs'), 'utf8');
   const escapedTargetVer = targetVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!new RegExp(`-v${escapedTargetVer}(?:-en)?['"]`).test(daemonSrc)) {
@@ -3473,19 +3473,35 @@ async function runRelaunch() {
   const procsToStop = hostBefore.runningProcesses;
   const home = os.homedir();
 
-  // 写入防重入冷却锁，告知后台守护进程 M2 本次为主动接力重启
+  // 写入防重入冷却锁，告知后台守护进程 M2 本次为主动接力重启（按通道隔离且保留其他通道及历史熔断状态）
   const guardFile = path.join(os.tmpdir(), 'ag-cdp-relaunch-guard.json');
   try {
     const prevGuard = fs.existsSync(guardFile) ? JSON.parse(fs.readFileSync(guardFile, 'utf8')) : {};
     const prevHandled = Array.isArray(prevGuard.handledPids) ? prevGuard.handledPids : [];
+    const relaunchNowMs = Date.now();
+    const targetCh = procsToStop[0]?.channel || (channel === 'insiders' ? 'insiders' : 'stable');
+    const prevByChannel =
+      prevGuard && typeof prevGuard.byChannel === 'object' && !Array.isArray(prevGuard.byChannel)
+        ? { ...prevGuard.byChannel }
+        : {};
+    const prevChEntry =
+      prevByChannel[targetCh] && typeof prevByChannel[targetCh] === 'object' ? prevByChannel[targetCh] : {};
+    prevByChannel[targetCh] = {
+      ...prevChEntry,
+      lastRelaunchAtMs: relaunchNowMs,
+      lastOldPid: procsToStop[0]?.pid || 0,
+      cdpConfirmedAtMs: 0,
+      reason: 'manual-cli-relaunch'
+    };
     fs.writeFileSync(
       guardFile,
       JSON.stringify(
         {
-          lastRelaunchAtMs: Date.now(),
-          lastChannel: channel,
+          lastRelaunchAtMs: relaunchNowMs,
+          lastChannel: targetCh,
           reason: 'manual-cli-relaunch',
-          handledPids: Array.from(new Set([...prevHandled.slice(-15), ...procsToStop.map((p) => p.pid)]))
+          handledPids: Array.from(new Set([...prevHandled.slice(-15), ...procsToStop.map((p) => p.pid)])),
+          byChannel: prevByChannel
         },
         null,
         2

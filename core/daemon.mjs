@@ -489,7 +489,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261201-v6.1.6';
+const BASE_VERSION = '20261201-v6.1.7';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -890,7 +890,7 @@ function getInstalledCurrentVersion() {
   }
   const cleaned = String(BASE_VERSION || '').replace(/-(?:en|stable|insiders|disabled)(?:-.*)?$/i, '');
   const m = cleaned.match(/(\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)/);
-  return m ? m[1] : '6.1.6';
+  return m ? m[1] : '6.1.7';
 }
 
 function formatCliPathArg(filePath) {
@@ -6050,7 +6050,7 @@ const TA_SLUG_LABELS = {
   'gpt-oss-20b-maas': 'GPT-OSS 20B'
 };
 
-const TA_CACHE_SCHEMA_REV = 5;
+const TA_CACHE_SCHEMA_REV = 6;
 const TA_CACHE_FILE = path.join(CACHE_DIR, 'token-analytics-index.json');
 const TA_CACHE_SALT = crypto
   .createHash('sha1')
@@ -6447,7 +6447,23 @@ function taLoadSummariesCached(summariesDbPath, force) {
   return cached ? cached.map : new Map();
 }
 
-function taParseGenMetadataRowToCall(row, { lookupTs, lookupPlanState, stepByIdx, compactionStepIndices, trajParentId, state }) {
+function taExtractUserStepPromptSnippet(payloadBuf, maxChars = 40) {
+  if (!payloadBuf) return '';
+  try {
+    const top = taParseProtoAll(payloadBuf);
+    for (const f19 of taGetAllFields(top, 19)) {
+      if (!f19?.buf) continue;
+      const sub = taParseProtoAll(f19.buf);
+      const txt = taFieldToStr(taGetField(sub, 2)).replace(/\s+/g, ' ').trim();
+      if (txt) {
+        return txt.length > maxChars ? `${txt.slice(0, maxChars - 1)}…` : txt;
+      }
+    }
+  } catch {}
+  return '';
+}
+
+function taParseGenMetadataRowToCall(row, { dbId = '', isSideQuestion = false, lookupTs, lookupPlanState, stepByIdx, compactionStepIndices, trajParentId, state }) {
   const top = taParseProtoAll(row.data);
   const chatField = taGetField(top, 1);
   if (!chatField?.buf) return null;
@@ -6461,6 +6477,13 @@ function taParseGenMetadataRowToCall(row, { lookupTs, lookupPlanState, stepByIdx
     const pair = taParseProtoAll(entry.buf);
     const k = taFieldToStr(taGetField(pair, 1));
     if (k) kv[k] = taFieldToStr(taGetField(pair, 2));
+  }
+
+  const cascadeId = String(kv.cascade_id || '').trim();
+  const reqId = String(kv.request_id || '').trim();
+  if (cascadeId && dbId && cascadeId !== dbId) {
+    if (!state.firstForeignCascadeId) state.firstForeignCascadeId = cascadeId;
+    return null;
   }
 
   const stepIndicesField = taGetField(top, 2);
@@ -6552,12 +6575,14 @@ function taParseGenMetadataRowToCall(row, { lookupTs, lookupPlanState, stepByIdx
   if (!state.firstSubagentType && subagentType) state.firstSubagentType = subagentType;
   if (inTok === 0 && cacheRead === 0 && outTok === 0) return null;
 
-  const isSubagentCall = Boolean(trajParentId || state.firstParentCascadeId || subagentType);
+  const isSubagentCall =
+    !isSideQuestion && Boolean(trajParentId || state.firstParentCascadeId || subagentType);
   const finalModelLabel =
     isOrchestratorPlanning && !isSubagentCall ? taFormatOrchestratorModelLabel(baseLabel) : baseLabel;
 
   return {
     gIdx: row.idx,
+    reqId,
     ts,
     model: finalModelLabel,
     pool,
@@ -6626,6 +6651,32 @@ function taParseConversationDetailDb(dbPath, statInfo, prevCacheEntry = null) {
         }
       } catch {}
 
+      let trajectoryType = 0;
+      try {
+        const tmRow = db.prepare('SELECT trajectory_type FROM trajectory_meta LIMIT 1').get();
+        if (tmRow && tmRow.trajectory_type != null) {
+          trajectoryType = Number(tmRow.trajectory_type) || 0;
+        }
+      } catch {}
+
+      let forkParentId = '';
+      let forkStepIdx = -1;
+      try {
+        const prefRows = db.prepare('SELECT idx, data FROM parent_references ORDER BY idx DESC').all();
+        for (const pr of prefRows) {
+          if (!pr?.data) continue;
+          const pf = taParseProtoAll(pr.data);
+          const pCid = taFieldToStr(taGetField(pf, 6)).trim();
+          if (pCid && pCid !== dbId) {
+            forkParentId = pCid;
+            forkStepIdx = Number(taGetField(pf, 2)?.v ?? -1);
+            break;
+          }
+        }
+      } catch {}
+
+      const isSideQuestion = trajectoryType === 22;
+
       const gmStat = db.prepare('SELECT COUNT(*) AS cnt, COALESCE(MAX(idx), -1) AS maxIdx FROM gen_metadata').get();
       const genCount = Number(gmStat?.cnt || 0);
       const maxGenIdx = Number(gmStat?.maxIdx ?? -1);
@@ -6635,6 +6686,10 @@ function taParseConversationDetailDb(dbPath, statInfo, prevCacheEntry = null) {
           dbId,
           mtimeSec: fallbackSec,
           trajMeta: {
+            trajectoryType,
+            forkParentId,
+            firstForeignCascadeId: '',
+            sideQuestionTitle: '',
             parentId: trajParentId,
             rootId: trajRootId,
             subagentType: '',
@@ -6724,18 +6779,25 @@ function taParseConversationDetailDb(dbPath, statInfo, prevCacheEntry = null) {
             };
           }
           const planCursor = { cur: seedCur };
+          let sideQuestionTitle = prevInc.sideQuestionTitle || prevParsed?.trajMeta?.sideQuestionTitle || '';
           for (const row of deltaSteps) {
             taIngestStepRow(row, stepTs, stepByIdx, compactionStepIndices, planTimeline, planCursor);
+            if (isSideQuestion && !sideQuestionTitle && row.step_type === 14 && row.idx > forkStepIdx && row.step_payload) {
+              sideQuestionTitle = taExtractUserStepPromptSnippet(row.step_payload);
+            }
           }
           const lookupTs = taResolveStepLookup(stepTs, fallbackSec);
           const lookupPlanState = taResolvePlanStateLookup(planTimeline);
           const lineageState = {
             firstParentCascadeId: prevInc.firstParentCascadeId || '',
             firstRootCascadeId: prevInc.firstRootCascadeId || '',
-            firstSubagentType: prevInc.firstSubagentType || ''
+            firstSubagentType: prevInc.firstSubagentType || '',
+            firstForeignCascadeId: prevInc.firstForeignCascadeId || ''
           };
           for (const row of deltaGenRows) {
             const c = taParseGenMetadataRowToCall(row, {
+              dbId,
+              isSideQuestion,
               lookupTs,
               lookupPlanState,
               stepByIdx,
@@ -6759,6 +6821,10 @@ function taParseConversationDetailDb(dbPath, statInfo, prevCacheEntry = null) {
             dbId,
             mtimeSec: fallbackSec,
             trajMeta: {
+              trajectoryType,
+              forkParentId,
+              firstForeignCascadeId: lineageState.firstForeignCascadeId,
+              sideQuestionTitle,
               parentId: trajParentId || lineageState.firstParentCascadeId,
               rootId: trajRootId || lineageState.firstRootCascadeId,
               subagentType: lineageState.firstSubagentType,
@@ -6779,9 +6845,11 @@ function taParseConversationDetailDb(dbPath, statInfo, prevCacheEntry = null) {
               stepByIdx,
               compactionStepIndices,
               planTimeline,
+              sideQuestionTitle,
               firstParentCascadeId: lineageState.firstParentCascadeId,
               firstRootCascadeId: lineageState.firstRootCascadeId,
-              firstSubagentType: lineageState.firstSubagentType
+              firstSubagentType: lineageState.firstSubagentType,
+              firstForeignCascadeId: lineageState.firstForeignCascadeId
             }
           };
         }
@@ -6792,6 +6860,7 @@ function taParseConversationDetailDb(dbPath, statInfo, prevCacheEntry = null) {
       const compactionStepIndices = new Set();
       const planTimeline = [];
       const planCursor = { cur: { orchestrator: false, plannerEnum: 0, execEnum: 0, inPlanPhase: false } };
+      let sideQuestionTitle = '';
 
       // 整列读取 metadata（保障 100% exit_plan_mode 与长工具参数零截断丢失），CASE 跳过占全库 92% 体积的 step_type=132 step_payload 溢出页；
       // 使用 .all() 避免 Node 22.13~22.14 StatementSync.iterate() 链式临时对象在循环内遭 V8 GC 提前析构触发 ERR_INVALID_STATE / 0xC0000005
@@ -6808,6 +6877,9 @@ function taParseConversationDetailDb(dbPath, statInfo, prevCacheEntry = null) {
         )
         .all()) {
         taIngestStepRow(row, stepTs, stepByIdx, compactionStepIndices, planTimeline, planCursor);
+        if (isSideQuestion && !sideQuestionTitle && row.step_type === 14 && row.idx > forkStepIdx && row.step_payload) {
+          sideQuestionTitle = taExtractUserStepPromptSnippet(row.step_payload);
+        }
       }
       const lookupTs = taResolveStepLookup(stepTs, fallbackSec);
       const lookupPlanState = taResolvePlanStateLookup(planTimeline);
@@ -6816,12 +6888,15 @@ function taParseConversationDetailDb(dbPath, statInfo, prevCacheEntry = null) {
       const lineageState = {
         firstParentCascadeId: '',
         firstRootCascadeId: '',
-        firstSubagentType: ''
+        firstSubagentType: '',
+        firstForeignCascadeId: ''
       };
 
       const allGenRows = db.prepare('SELECT idx, data FROM gen_metadata ORDER BY idx ASC').all();
       for (const row of allGenRows) {
         const c = taParseGenMetadataRowToCall(row, {
+          dbId,
+          isSideQuestion,
           lookupTs,
           lookupPlanState,
           stepByIdx,
@@ -6855,6 +6930,10 @@ function taParseConversationDetailDb(dbPath, statInfo, prevCacheEntry = null) {
         dbId,
         mtimeSec: fallbackSec,
         trajMeta: {
+          trajectoryType,
+          forkParentId,
+          firstForeignCascadeId: lineageState.firstForeignCascadeId,
+          sideQuestionTitle,
           parentId: trajParentId || lineageState.firstParentCascadeId,
           rootId: trajRootId || lineageState.firstRootCascadeId,
           subagentType: lineageState.firstSubagentType,
@@ -6875,9 +6954,11 @@ function taParseConversationDetailDb(dbPath, statInfo, prevCacheEntry = null) {
           stepByIdx,
           compactionStepIndices,
           planTimeline,
+          sideQuestionTitle,
           firstParentCascadeId: lineageState.firstParentCascadeId,
           firstRootCascadeId: lineageState.firstRootCascadeId,
-          firstSubagentType: lineageState.firstSubagentType
+          firstSubagentType: lineageState.firstSubagentType,
+          firstForeignCascadeId: lineageState.firstForeignCascadeId
         }
       };
     }, { bypassStagingLru: true });
@@ -7319,16 +7400,21 @@ async function queryTokenAnalytics(
   for (const parsed of parsedDbs) {
     const id = parsed.dbId;
     const sum = summaries.get(id);
-
-    const parentId = sum?.parentId || parsed.trajMeta.parentId || '';
+    const trajectoryType = Number(parsed.trajMeta.trajectoryType || 0);
+    const isSideQuestion = trajectoryType === 22;
+    const forkParentId = parsed.trajMeta.forkParentId || parsed.trajMeta.firstForeignCascadeId || '';
+    const baseParentId = sum?.parentId || parsed.trajMeta.parentId || '';
+    const parentId = baseParentId || (isSideQuestion ? forkParentId : '');
     const rawRoot = parsed.trajMeta.rootId || '';
     const agentName = sum?.agentName || parsed.trajMeta.subagentType || '';
-    const isSubagent = Boolean(
-      (sum && sum.nestingDepth > 0) ||
-        parentId ||
-        agentName ||
-        (rawRoot && rawRoot !== id)
-    );
+    const isSubagent =
+      !isSideQuestion &&
+      Boolean(
+        (sum && sum.nestingDepth > 0) ||
+          baseParentId ||
+          agentName ||
+          (rawRoot && rawRoot !== id)
+      );
     const source = sum?.source || 'desktop';
     const workspaceUris = sum?.workspaceUris || parsed.trajMeta.workspaceUri || '';
     const projectId = sum?.projectId || parsed.trajMeta.projectId || '';
@@ -7337,11 +7423,13 @@ async function queryTokenAnalytics(
     rawMetaById.set(id, {
       id,
       title: sum?.title || '',
+      sideQuestionTitle: parsed.trajMeta.sideQuestionTitle || '',
       source,
       agentName,
       parentId,
       rawRoot,
       isSubagent,
+      isSideQuestion,
       proj,
       parsed
     });
@@ -7389,18 +7477,23 @@ async function queryTokenAnalytics(
     reg.votes.set(proj.rawBasename, (reg.votes.get(proj.rawBasename) || 0) + 1);
     if (!reg.path && proj.path) reg.path = proj.path;
 
-    const fallbackTitle = m.isSubagent
-      ? `${m.agentName || 'subagent'} 子任务 (${id.slice(0, 8)})`
-      : `会话 ${id.slice(0, 8)}`;
+    let fallbackTitle = `会话 ${id.slice(0, 8)}`;
+    if (m.isSideQuestion) {
+      const sqText = m.sideQuestionTitle || `支线提问 (${id.slice(0, 8)})`;
+      fallbackTitle = rootId === id ? `[/btw] ${sqText}` : sqText;
+    } else if (m.isSubagent) {
+      fallbackTitle = `${m.agentName || 'subagent'} 子任务 (${id.slice(0, 8)})`;
+    }
 
     resolvedMetaById.set(id, {
       id,
       title: m.title || fallbackTitle,
       source: m.source,
       agentName: m.agentName,
-      parentId: m.parentId || (m.isSubagent && rootId !== id ? rootId : ''),
+      parentId: m.parentId || ((m.isSubagent || m.isSideQuestion) && rootId !== id ? rootId : ''),
       rootId,
       isSubagent: m.isSubagent,
+      isSideQuestion: m.isSideQuestion,
       projectKey: proj.key,
       parsed: m.parsed
     });
@@ -7422,10 +7515,23 @@ async function queryTokenAnalytics(
   const factsMap = new Map();
   const conversations = {};
   const dailyMap = new Map();
+  const seenRequestIds = new Set();
+  const metaPriority = (m) => (m.isSideQuestion ? 2 : m.isSubagent ? 1 : 0);
+  const orderedMetas = [...resolvedMetaById.values()].sort(
+    (a, b) => metaPriority(a) - metaPriority(b) || a.id.localeCompare(b.id)
+  );
   let totalCalls = 0;
 
-  for (const meta of resolvedMetaById.values()) {
-    const windowCalls = cutoffSec > 0 ? meta.parsed.calls.filter((c) => c.ts >= cutoffSec) : meta.parsed.calls;
+  for (const meta of orderedMetas) {
+    const windowCalls = [];
+    for (const c of meta.parsed.calls) {
+      if (c.reqId) {
+        if (seenRequestIds.has(c.reqId)) continue;
+        seenRequestIds.add(c.reqId);
+      }
+      if (cutoffSec > 0 && c.ts < cutoffSec) continue;
+      windowCalls.push(c);
+    }
     if (windowCalls.length === 0) continue;
 
     let lastTs = 0;
@@ -7436,7 +7542,7 @@ async function queryTokenAnalytics(
       if (c.ts > lastTs) lastTs = c.ts;
       modelSet.add(c.model);
 
-      const callIsSubagent = meta.isSubagent || Boolean(c.subagentType);
+      const callIsSubagent = !meta.isSideQuestion && (meta.isSubagent || Boolean(c.subagentType));
       const rawSubType =
         c.subagentType === 'worker' && meta.agentName ? meta.agentName : c.subagentType || meta.agentName;
       const subagentType = callIsSubagent ? rawSubType || 'subagent' : '';
@@ -7495,6 +7601,7 @@ async function queryTokenAnalytics(
       projectName: projNameByKey.get(meta.projectKey) || '未绑定项目',
       source: meta.source,
       isSubagent: meta.isSubagent,
+      isSideQuestion: meta.isSideQuestion,
       agentName: meta.agentName,
       parentId: meta.parentId,
       rootId: meta.rootId,
@@ -9428,6 +9535,9 @@ function attachTarget(target, endpoint) {
         if (entry && entry.ws === ws) {
           entry.hostConfirmed = true;
         }
+        if (target.type !== 'iframe') {
+          markChannelRelaunchCdpConfirmed(endpoint.channel);
+        }
         if (target.type === 'iframe') {
           const gate = shouldLogIframeTargetLifecycle(cachedPatchVersion);
           if (gate.log) {
@@ -10210,11 +10320,130 @@ function ensureZhTitlePatchIfPresent() {
 
 const fallbackBackoffUntil = new Map();
 const CDP_RELAUNCH_GUARD_FILE = path.join(os.tmpdir(), 'ag-cdp-relaunch-guard.json');
+const CDP_RELAUNCH_UNCONFIRMED_COOLDOWN_MS = 60000;
+const CDP_RELAUNCH_CONFIRMED_COOLDOWN_MS = 8000;
+const CDP_RELAUNCH_POST_CONFIRM_SETTLE_MS = 3000;
+const CDP_RELAUNCH_BURST_WINDOW_MS = 300000;
+const CDP_RELAUNCH_MAX_PER_BURST_WINDOW = 3;
 const ignoredUnflaggedHostPids = new Set();
 const exemptedHostPidByChannel = new Map();
+const deferredGuardLoggedPids = new Set();
+const confirmedGuardRelaunchAtByChannel = new Map();
 const knownNonHostPids = new Set();
 const NON_HOST_CMD_RE = /--type=|--crashpad|--utility-sub-type=|--import=|sidecar_sdk|--ms-enable-electron-run-as-node/i;
 let isCdpRelaunching = false;
+
+function normalizeChannelGuardState(guard, channel) {
+  const byCh = guard && typeof guard.byChannel === 'object' && !Array.isArray(guard.byChannel) ? guard.byChannel : {};
+  const entry = byCh[channel] && typeof byCh[channel] === 'object' ? byCh[channel] : {};
+  const topChannel = String(guard?.lastChannel || '').trim().toLowerCase();
+  const topApplies = !topChannel || topChannel === 'auto' || topChannel === 'both' || topChannel === channel;
+  const topLastAt = topApplies ? Number(guard?.lastRelaunchAtMs) || 0 : 0;
+  const entryLastAt = Number(entry.lastRelaunchAtMs) || 0;
+  const lastRelaunchAtMs = Math.max(entryLastAt, topLastAt);
+  const cdpConfirmedAtMs = Number(entry.cdpConfirmedAtMs) || 0;
+  const recentRelaunchTimestamps = Array.isArray(entry.recentRelaunchTimestamps)
+    ? entry.recentRelaunchTimestamps.map((n) => Number(n)).filter((n) => Number.isFinite(n) && n > 0)
+    : [];
+  return {
+    lastRelaunchAtMs,
+    cdpConfirmedAtMs,
+    recentRelaunchTimestamps
+  };
+}
+
+function markChannelRelaunchCdpConfirmed(channel) {
+  if (!channel || RUN_ONCE) return;
+  const guard = readJsonSafe(CDP_RELAUNCH_GUARD_FILE, null);
+  if (!guard || typeof guard !== 'object') return;
+  const chState = normalizeChannelGuardState(guard, channel);
+  if (!chState.lastRelaunchAtMs || chState.cdpConfirmedAtMs > chState.lastRelaunchAtMs) {
+    confirmedGuardRelaunchAtByChannel.set(channel, chState.lastRelaunchAtMs);
+    return;
+  }
+  if (confirmedGuardRelaunchAtByChannel.get(channel) === chState.lastRelaunchAtMs) {
+    return;
+  }
+  const nowMs = Date.now();
+  const confirmedAtMs = Math.max(nowMs, chState.lastRelaunchAtMs + 1);
+  const byChannel =
+    guard.byChannel && typeof guard.byChannel === 'object' && !Array.isArray(guard.byChannel)
+      ? { ...guard.byChannel }
+      : {};
+  const prevEntry = byChannel[channel] && typeof byChannel[channel] === 'object' ? byChannel[channel] : {};
+  byChannel[channel] = {
+    ...prevEntry,
+    lastRelaunchAtMs: chState.lastRelaunchAtMs,
+    cdpConfirmedAtMs: confirmedAtMs,
+    recentRelaunchTimestamps: chState.recentRelaunchTimestamps.filter(
+      (ts) => ts <= nowMs + 5000 && nowMs - ts < CDP_RELAUNCH_BURST_WINDOW_MS
+    )
+  };
+  try {
+    fs.writeFileSync(CDP_RELAUNCH_GUARD_FILE, `${JSON.stringify({ ...guard, byChannel }, null, 2)}\n`, 'utf8');
+    confirmedGuardRelaunchAtByChannel.set(channel, chState.lastRelaunchAtMs);
+  } catch {}
+}
+
+function evaluateCdpRelaunchGuard(guard, channel, pid, nowMs, remainingWindowMs) {
+  const handledPids = Array.isArray(guard?.handledPids)
+    ? guard.handledPids.map((n) => Number(n)).filter(Boolean)
+    : [];
+  if (handledPids.includes(pid)) {
+    return {
+      action: 'exempt',
+      reason: 'handled-pid',
+      remainingCooldownMs: 0,
+      detail: `handledPids contains PID ${pid}`
+    };
+  }
+
+  const chState = normalizeChannelGuardState(guard, channel);
+  const recentBurst = chState.recentRelaunchTimestamps.filter(
+    (ts) => ts <= nowMs + 5000 && nowMs - ts < CDP_RELAUNCH_BURST_WINDOW_MS
+  );
+  if (recentBurst.length >= CDP_RELAUNCH_MAX_PER_BURST_WINDOW) {
+    return {
+      action: 'exempt',
+      reason: 'burst-limit',
+      remainingCooldownMs: CDP_RELAUNCH_BURST_WINDOW_MS,
+      detail: `recentRelaunchesIn5m=${recentBurst.length}/${CDP_RELAUNCH_MAX_PER_BURST_WINDOW}`
+    };
+  }
+
+  if (chState.lastRelaunchAtMs > 0) {
+    const deltaMs = nowMs - chState.lastRelaunchAtMs;
+    const confirmedAfterLast = chState.cdpConfirmedAtMs > chState.lastRelaunchAtMs;
+    let remainingCooldownMs = 0;
+    if (confirmedAfterLast) {
+      const remSinceRelaunch = CDP_RELAUNCH_CONFIRMED_COOLDOWN_MS - deltaMs;
+      const remSinceConfirm = CDP_RELAUNCH_POST_CONFIRM_SETTLE_MS - (nowMs - chState.cdpConfirmedAtMs);
+      remainingCooldownMs = Math.max(remSinceRelaunch, remSinceConfirm);
+    } else {
+      remainingCooldownMs = CDP_RELAUNCH_UNCONFIRMED_COOLDOWN_MS - deltaMs;
+    }
+
+    if (remainingCooldownMs > 0) {
+      // 冷却即将到期且当前冷启动窗口仍充裕时暂缓本拍（不永久豁免 PID），待下一拍冷却结束即自动接力
+      if (Number.isFinite(remainingWindowMs) && remainingCooldownMs + 500 < remainingWindowMs) {
+        return {
+          action: 'defer',
+          reason: confirmedAfterLast ? 'confirmed-cooldown-defer' : 'unconfirmed-cooldown-defer',
+          remainingCooldownMs,
+          detail: `lastRelaunchDeltaMs=${deltaMs}, confirmed=${confirmedAfterLast}, remainingCooldownMs=${remainingCooldownMs}`
+        };
+      }
+      return {
+        action: 'exempt',
+        reason: confirmedAfterLast ? 'confirmed-cooldown' : 'unconfirmed-cooldown',
+        remainingCooldownMs,
+        detail: `lastRelaunchDeltaMs=${deltaMs}, confirmed=${confirmedAfterLast}, remainingCooldownMs=${remainingCooldownMs}`
+      };
+    }
+  }
+
+  return { action: 'allow', reason: 'ok', remainingCooldownMs: 0, detail: '' };
+}
 
 function parsePosixEtimeSeconds(raw) {
   const s = String(raw || '').trim();
@@ -10254,6 +10483,13 @@ function pruneIgnoredHostPids() {
   for (const [ch, pid] of Array.from(exemptedHostPidByChannel.entries())) {
     if (!isPidAlive(pid)) {
       exemptedHostPidByChannel.delete(ch);
+    }
+  }
+  if (deferredGuardLoggedPids.size > 0) {
+    for (const pid of Array.from(deferredGuardLoggedPids)) {
+      if (!isPidAlive(pid)) {
+        deferredGuardLoggedPids.delete(pid);
+      }
     }
   }
   if (knownNonHostPids.size > 0) {
@@ -11130,25 +11366,58 @@ function maybeAutoRelaunchColdStartWithoutCdp(reachableChannels = null) {
 
     const guard = readJsonSafe(CDP_RELAUNCH_GUARD_FILE, {});
     const handledPids = Array.isArray(guard.handledPids) ? guard.handledPids.map((n) => Number(n)).filter(Boolean) : [];
-    const lastAt = Number(guard.lastRelaunchAtMs) || 0;
-    if (handledPids.includes(proc.pid) || Date.now() - lastAt < 60000) {
+    const nowMs = Date.now();
+    const remainingWindowMs = Math.max(0, (maxWindowSec - proc.elapsedSec) * 1000);
+    const guardEval = evaluateCdpRelaunchGuard(guard, proc.channel, proc.pid, nowMs, remainingWindowMs);
+    if (guardEval.action === 'defer') {
+      if (!deferredGuardLoggedPids.has(proc.pid)) {
+        deferredGuardLoggedPids.add(proc.pid);
+        logDaemonEvent(
+          `Deferring cold-start auto-relaunch for Antigravity (${proc.channel}, PID ${proc.pid}): ${guardEval.reason} (${guardEval.detail}).`
+        );
+      }
+      continue;
+    }
+    if (guardEval.action === 'exempt') {
       ignoredUnflaggedHostPids.add(proc.pid);
       exemptedHostPidByChannel.set(proc.channel, proc.pid);
-      logDaemonEvent(
-        `Skipped cold-start auto-relaunch for PID ${proc.pid}: guard cooldown active (lastRelaunchDeltaMs=${Date.now() - lastAt}).`
-      );
+      deferredGuardLoggedPids.delete(proc.pid);
+      const msg = `[Daemon] Skipped cold-start auto-relaunch for Antigravity (${proc.channel}, PID ${proc.pid}): guard ${guardEval.reason} (${guardEval.detail}). Run \`node ${path.join(ROOT_DIR, 'install.mjs')} relaunch\` when idle.`;
+      console.log(msg);
+      logDaemonEvent(msg);
       continue;
     }
 
     isCdpRelaunching = true;
     try {
       ignoredUnflaggedHostPids.add(proc.pid);
+      deferredGuardLoggedPids.delete(proc.pid);
+      confirmedGuardRelaunchAtByChannel.delete(proc.channel);
+      const relaunchNowMs = Date.now();
+      const reason = proc.hasUpdatedFlag ? 'cold-start-post-update' : 'cold-start-unflagged';
+      const prevByChannel =
+        guard && typeof guard.byChannel === 'object' && !Array.isArray(guard.byChannel) ? { ...guard.byChannel } : {};
+      const prevChState = normalizeChannelGuardState(guard, proc.channel);
+      const nextRecent = [
+        ...prevChState.recentRelaunchTimestamps.filter(
+          (ts) => ts <= relaunchNowMs + 5000 && relaunchNowMs - ts < CDP_RELAUNCH_BURST_WINDOW_MS
+        ),
+        relaunchNowMs
+      ];
+      prevByChannel[proc.channel] = {
+        lastRelaunchAtMs: relaunchNowMs,
+        lastOldPid: proc.pid,
+        cdpConfirmedAtMs: 0,
+        reason,
+        recentRelaunchTimestamps: nextRecent
+      };
       const nextGuard = {
-        lastRelaunchAtMs: Date.now(),
+        lastRelaunchAtMs: relaunchNowMs,
         lastChannel: proc.channel,
         lastOldPid: proc.pid,
-        reason: proc.hasUpdatedFlag ? 'cold-start-post-update' : 'cold-start-unflagged',
-        handledPids: Array.from(new Set([...handledPids.slice(-15), proc.pid]))
+        reason,
+        handledPids: Array.from(new Set([...handledPids.slice(-15), proc.pid])),
+        byChannel: prevByChannel
       };
       try {
         fs.writeFileSync(CDP_RELAUNCH_GUARD_FILE, `${JSON.stringify(nextGuard, null, 2)}\n`, 'utf8');

@@ -4,6 +4,23 @@
 
 ---
 
+## [v6.1.7] - 2026-12-01
+
+> **适用版本**：Antigravity `2.37.0` / `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.37.0` & Insiders × Windows 11 `2.36.0+` × Linux）
+
+### Fixed & Optimized
+- **修复更新客户端后 60 秒内二次重启撞上 M2 冷却锁导致新进程被永久豁免、主题掉线的缺陷（`core/daemon.mjs` / `install.mjs`）**：
+  - **双态冷却与按通道隔离**：宿主主窗一旦通过 `promoteToHost()` 确认接力后 CDP 成功连通，自动在 `ag-cdp-relaunch-guard.json` 按通道写入 `cdpConfirmedAtMs` 结案标记，将已成功接力的防抖冷却由 `60s` 收敛至 `8s`（且确认后至少稳定 `3s`），彻底避免更新后短时间再次重开（如 40s 内二次重启）误撞死循环保护门；未确认 CDP 连通的失败/进行中接力仍严格保持 `60s` 硬冷却，并新增「单通道 5 分钟最多自动接力 3 次」滑动窗口硬熔断杜绝外源循环重启；
+  - **窗内暂缓不误拉黑 & 标准日志可观测**：若命中短暂冷却且剩余冷却时间小于当前冷启动窗口，改为本拍暂缓（不写入 `ignoredUnflaggedHostPids` / `exemptedHostPidByChannel`），待下一拍冷却到期直接完成接力；真正触发豁免时同步打印至守护进程标准日志并给出 `install.mjs relaunch` 恢复提示。
+- **修复「Token 统计」中 `/btw` 支线提问快照库（`trajectory_type = 22`）重复计入父会话历史消耗与无标题孤儿行问题（#57 · `core/daemon.mjs` / `core/runtime.js`）**：
+  - **双层去重彻底消除分叉克隆水分（`TA_CACHE_SCHEMA_REV = 6`）**：单库解析期直接拦截 `kv.cascade_id !== dbId` 的跨会话克隆 `gen_metadata` 记录，并在聚合期按「主会话 → 子 Agent → `/btw` 支线」优先级维护全局 `request_id` 去重集，同时杜绝删父会话后的历史消耗「幽灵复活」与慢盘分批扫描跳变；
+  - **防回溯误判的父会话归属解析与零额外 I/O 提问摘要提取**：倒序解析 `parent_references` 首条异会话记录（`field 6 !== dbId`）精准锚定父主会话与分叉步（100% 兼容主会话与支线内部的编辑回溯），顺带从分叉后首条用户消息提取提问摘要，将 `/btw` 自动折叠挂载至父主会话子行（独立 `/btw` 徽标与支线计数，不污染「子 Agent」数量 KPI 与「子智能体协作」场景分布）。
+- **修复文件胶囊右键「用 Amark 打开」被宿主 `brain/` 产物路由截胡及 `.txt` 不唤起右侧栏的问题（`core/runtime.js`）**：
+  - 发送 `__agOpenInAmark` 预载后不再模拟左键 `clickableEl.click()`（避免 `brain/<cid>/*.md` 被宿主硬编码拦截进原生 Artifact 审批预览，或 `.txt` 无法触发面板打开），改为直接调用 `ensureAmarkOpenInAuxPane({ waitForConversationRoute: false })` 定向展开/切换至右侧栏 `Amark` 标签页（同时优先从 `/c/<cid>` 提取主会话 ID，兼容在 `/btw` 支线或子面板内右键打开）；
+  - 恢复 `.md` 文件右键菜单中的「在编辑器中打开」共存项，使左键/原生编辑器打开（查看带 `Proceed` 按钮的原生 Artifact 视图）与右键「用 Amark 打开」互不抢道。
+
+---
+
 ## [v6.1.6] - 2026-12-01
 
 > **适用版本**：Antigravity `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.36.0` & Insiders × Windows 11 `2.36.0+` × Linux）
