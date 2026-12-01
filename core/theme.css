@@ -511,7 +511,12 @@ body[data-agy-theme][data-newux-theme="onyx"] .surface-composer:focus-within > .
   border-radius: calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) !important;
 }
 
-/* 2.36.0 最大化副栏悬浮迷你胶囊：对齐常态 22px 与展开状态栏 18px 同心圆角 */
+/* 2.36.0+ 最大化副栏悬浮胶囊与展开输入框：上抬至 36px 避让副栏插件 27px 底部状态栏，对齐同心圆角、恢复悬浮高程立体投影并排除展开态外包 0fr 状态架 */
+.agy-floating-composer-host,
+.agy-sheet[data-sheet-inset] .agy-floating-composer-host {
+  bottom: 36px !important;
+}
+
 .agy-floating-composer-pill.surface-composer {
   --nux-composer-frame-radius: 22px;
 }
@@ -520,20 +525,45 @@ body[data-agy-theme][data-newux-theme="onyx"] .surface-composer:focus-within > .
   --nux-composer-frame-radius: 18px;
 }
 
-:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:empty):not([hidden]) ~ .surface-composer-card {
+.agy-floating-composer-expanded .surface-composer {
+  --nux-composer-frame-radius: 21px;
+  border-radius: var(--nux-composer-frame-radius, 21px) !important;
+}
+
+html:not([data-ag-wax-seal="off"]):not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer) {
+  box-shadow: var(--ag-seal-chat-shadow, 0 2px 8px -2px rgba(45, 58, 62, 0.06)), 0 12px 30px -8px rgba(15, 20, 18, 0.16), 0 4px 10px -2px rgba(15, 20, 18, 0.07) !important;
+}
+
+html:not([data-ag-wax-seal="off"]):not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer):focus-within {
+  box-shadow: var(--ag-seal-chat-focus-shadow, 0 6px 20px -4px rgba(61, 100, 112, 0.16)), 0 14px 34px -8px rgba(15, 20, 18, 0.18), 0 4px 12px -2px rgba(15, 20, 18, 0.08) !important;
+}
+
+:is(html[data-ag-theme-mode="dark"]:not([data-ag-wax-seal="off"]) body, html:not([data-ag-wax-seal="off"]) body.dark, html:not([data-ag-wax-seal="off"]) body.theme-dark) :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer) {
+  box-shadow: var(--ag-seal-chat-shadow, 0 2px 8px -2px rgba(0, 0, 0, 0.25)), 0 16px 40px -10px rgba(0, 0, 0, 0.56), 0 4px 14px -2px rgba(0, 0, 0, 0.36) !important;
+}
+
+:is(html[data-ag-theme-mode="dark"]:not([data-ag-wax-seal="off"]) body, html:not([data-ag-wax-seal="off"]) body.dark, html:not([data-ag-wax-seal="off"]) body.theme-dark) :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer):focus-within {
+  box-shadow: var(--ag-seal-chat-focus-shadow, 0 6px 20px -4px rgba(0, 0, 0, 0.36)), 0 18px 44px -10px rgba(0, 0, 0, 0.62), 0 4px 14px -2px rgba(0, 0, 0, 0.38) !important;
+}
+
+html[data-ag-wax-seal="off"] :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer) {
+  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.18), 0 4px 10px -2px rgba(0, 0, 0, 0.08) !important;
+}
+
+:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:has(> .agy-floating-composer-shelf-wrap:not([data-open="true"]))):not(:empty):not([hidden]) ~ .surface-composer-card {
   border-top-left-radius: 0 !important;
   border-top-right-radius: 0 !important;
 }
 
-/* 当普通对话存在展开的非空顶部附加栏（如排队消息或引用块）时，仅作底部分隔线而不产生外围套框（兼容 voice-glow-ring 挂载为首子节点与 2.36.0 收起态 0fr 悬浮状态架） */
-:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:empty):not([hidden])) {
+/* 当普通对话存在展开的非空顶部附加栏（如排队消息或引用块）时，仅作底部分隔线而不产生外围套框（兼容 voice-glow-ring 挂载为首子节点、2.36.0 收起态 0fr 悬浮状态架及展开态外包 div.relative） */
+:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:has(> .agy-floating-composer-shelf-wrap:not([data-open="true"]))):not(:empty):not([hidden])) {
   background-color: var(--ag-composer-tray-bg, #EAE4D8) !important;
   border-bottom: 1px solid var(--ag-composer-tray-divider, rgba(154, 71, 50, 0.15)) !important;
   border-radius: calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) 0 0 !important;
 }
 
 /* 新建对话主界面（项目/环境/分支选择顶栏）：直接锚定 .agy-home 消除中间 1px 分界线，彻底免除路由切换时翻转根级 <html data-ag-page-type> 引发的全树样式重算 */
-div.agy-home :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:empty):not([hidden])) {
+div.agy-home :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:has(> .agy-floating-composer-shelf-wrap:not([data-open="true"]))):not(:empty):not([hidden])) {
   border-bottom: 0 solid transparent !important;
 }
 
@@ -563,12 +593,12 @@ div.agy-home :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSid
 .agy-composer-footer button:not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]):not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *),
 .surface-composer [data-testid="input-box-bottom-toolbar"] button:not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]):not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *),
 #antigravity\.agentSidePanelInputBox :is(> :not(.surface-composer-card), .surface-composer-card .border-b) button:not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]):not(.ag-live-metrics-pill):not(.ag-live-metrics-pill *),
-.agy-composer-footer span:not([data-testid="voice-live-pill"]):not([data-testid="voice-live-pill"] *):not(.agy-send-button):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *),
-.surface-composer [data-testid="input-box-bottom-toolbar"] span:not([data-testid="voice-live-pill"]):not([data-testid="voice-live-pill"] *):not(.agy-send-button):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *),
-#antigravity\.agentSidePanelInputBox :is(> :not(.surface-composer-card), .surface-composer-card .border-b) span:not([data-testid="voice-live-pill"]):not([data-testid="voice-live-pill"] *):not(.agy-send-button):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *),
-.agy-composer-footer svg:not([data-testid="voice-live-pill"] *):not([data-testid="send-button"] *):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill *),
-.surface-composer [data-testid="input-box-bottom-toolbar"] svg:not([data-testid="voice-live-pill"] *):not([data-testid="send-button"] *):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill *),
-#antigravity\.agentSidePanelInputBox :is(> :not(.surface-composer-card), .surface-composer-card .border-b) svg:not([data-testid="voice-live-pill"] *):not([data-testid="send-button"] *):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill *) {
+.agy-composer-footer span:not([data-testid="voice-live-pill"]):not([data-testid="voice-live-pill"] *):not(.agy-send-button):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *):not(.text-red-500),
+.surface-composer [data-testid="input-box-bottom-toolbar"] span:not([data-testid="voice-live-pill"]):not([data-testid="voice-live-pill"] *):not(.agy-send-button):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *):not(.text-red-500),
+#antigravity\.agentSidePanelInputBox :is(> :not(.surface-composer-card), .surface-composer-card .border-b) span:not([data-testid="voice-live-pill"]):not([data-testid="voice-live-pill"] *):not(.agy-send-button):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill):not(.ag-live-metrics-text):not(.ag-live-metrics-pill *):not(.text-red-500),
+.agy-composer-footer svg:not([data-testid="voice-live-pill"] *):not([data-testid="send-button"] *):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill *):not(.text-red-500),
+.surface-composer [data-testid="input-box-bottom-toolbar"] svg:not([data-testid="voice-live-pill"] *):not([data-testid="send-button"] *):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill *):not(.text-red-500),
+#antigravity\.agentSidePanelInputBox :is(> :not(.surface-composer-card), .surface-composer-card .border-b) svg:not([data-testid="voice-live-pill"] *):not([data-testid="send-button"] *):not(.agy-send-button *):not([data-testid="input-cancel-button"] *):not(.ag-live-metrics-pill *):not(.text-red-500) {
   color: var(--ag-composer-ctrl-fg, #0A0A0A) !important;
   opacity: 1 !important;
 }
