@@ -2647,8 +2647,60 @@ function readHostThemeMode() {
 // ============================================================================
 let cachedAmarkPluginState = { sig: '', installed: false, pluginDataDirs: [] };
 const amarkFocusWatchers = new Map();
+const amarkThemeBridgeCapsDirs = new Set();
 let lastDispatchedAmarkCid = '';
 let lastDispatchedAmarkAt = 0;
+let lastDispatchedCreateReqId = '';
+let lastDispatchedCreateReqAt = 0;
+
+function writeAmarkThemeBridgeCaps(focusDir) {
+  const capsPath = path.join(focusDir, '_theme_bridge_caps.json');
+  const payload = JSON.stringify(
+    {
+      bridge: 'chuanban-antigravity-theme',
+      version: 1,
+      createConversation: true,
+      navigateConversation: true,
+      pid: process.pid,
+      updatedAt: new Date().toISOString()
+    },
+    null,
+    2
+  );
+  const tmpPath = `${capsPath}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(tmpPath, payload, 'utf8');
+    try {
+      fs.renameSync(tmpPath, capsPath);
+    } catch {
+      fs.writeFileSync(capsPath, payload, 'utf8');
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch {}
+    }
+    amarkThemeBridgeCapsDirs.add(focusDir);
+  } catch {
+    try {
+      fs.unlinkSync(tmpPath);
+    } catch {}
+  }
+}
+
+function removeAmarkThemeBridgeCaps(focusDir) {
+  amarkThemeBridgeCapsDirs.delete(focusDir);
+  const capsPath = path.join(focusDir, '_theme_bridge_caps.json');
+  try {
+    if (fs.existsSync(capsPath)) {
+      fs.unlinkSync(capsPath);
+    }
+  } catch {}
+}
+
+function clearAllAmarkThemeBridgeCaps() {
+  for (const fDir of Array.from(amarkThemeBridgeCapsDirs)) {
+    removeAmarkThemeBridgeCaps(fDir);
+  }
+}
 
 function broadcastAmarkConversationNav(conversationId, workspaceRoot = '') {
   const cid = String(conversationId || '').trim();
@@ -2678,6 +2730,46 @@ function broadcastAmarkConversationNav(conversationId, workspaceRoot = '') {
   void Promise.allSettled(tasks);
 }
 
+function broadcastAmarkCreateConversation(req) {
+  if (!req || typeof req !== 'object') return;
+  const requestId = String(req.requestId || '').trim() || `req-${Date.now()}`;
+  const now = Date.now();
+  if (requestId === lastDispatchedCreateReqId && now - lastDispatchedCreateReqAt < 3000) return;
+  lastDispatchedCreateReqId = requestId;
+  lastDispatchedCreateReqAt = now;
+
+  const workspaceRoot = String(req.workspaceRoot || '').trim();
+  const wsName =
+    String(req.workspaceName || '').trim() ||
+    (workspaceRoot ? path.basename(workspaceRoot.replace(/[\\/]+$/, '')) : '');
+  const prompt = typeof req.prompt === 'string' ? req.prompt.slice(0, 32000) : '';
+  const autoSubmit = req.autoSubmit !== false;
+
+  const pageEntries = [];
+  for (const [, entry] of attachedTargets.entries()) {
+    if (entry?.hostConfirmed && entry.type === 'page' && entry.send) {
+      pageEntries.push(entry);
+    }
+  }
+  if (pageEntries.length === 0) return;
+
+  const payloadJson = JSON.stringify({
+    requestId,
+    workspaceName: wsName,
+    prompt,
+    autoSubmit
+  });
+  const optsJson = JSON.stringify({
+    workspaceName: wsName,
+    multiWindow: pageEntries.length > 1
+  });
+  const expr = `if (typeof window.__ag_amark_create_conversation === 'function') { window.__ag_amark_create_conversation(${payloadJson}, ${optsJson}); }`;
+  const tasks = pageEntries.map((entry) =>
+    entry.send('Runtime.evaluate', { expression: expr, returnByValue: false }).catch(() => {})
+  );
+  void Promise.allSettled(tasks);
+}
+
 function consumeAmarkActivatedChatSignal(focusDir) {
   const sigPath = path.join(focusDir, '_activated_chat.json');
   try {
@@ -2691,6 +2783,23 @@ function consumeAmarkActivatedChatSignal(focusDir) {
     const ageMs = rec.createdAt ? Date.now() - Date.parse(rec.createdAt) : Infinity;
     if (ageMs >= -2000 && ageMs <= 12000 && rec.conversationId) {
       broadcastAmarkConversationNav(rec.conversationId, rec.workspaceRoot || '');
+    }
+  } catch {}
+}
+
+function consumeAmarkCreateChatSignal(focusDir) {
+  const sigPath = path.join(focusDir, '_create_chat_request.json');
+  try {
+    if (!fs.existsSync(sigPath)) return;
+    const raw = fs.readFileSync(sigPath, 'utf8');
+    try {
+      fs.unlinkSync(sigPath);
+    } catch {}
+    const rec = raw ? JSON.parse(raw) : null;
+    if (!rec || typeof rec !== 'object') return;
+    const ageMs = rec.createdAt ? Date.now() - Date.parse(rec.createdAt) : Infinity;
+    if (ageMs >= -2000 && ageMs <= 15000) {
+      broadcastAmarkCreateConversation(rec);
     }
   } catch {}
 }
@@ -2711,15 +2820,28 @@ function syncAmarkFocusWatchers(pluginDataDirs) {
         watcher.close();
       } catch {}
       amarkFocusWatchers.delete(fDir);
+      removeAmarkThemeBridgeCaps(fDir);
+    }
+  }
+  for (const fDir of Array.from(amarkThemeBridgeCapsDirs)) {
+    if (!desiredFocusDirs.has(fDir)) {
+      removeAmarkThemeBridgeCaps(fDir);
     }
   }
   for (const fDir of desiredFocusDirs) {
+    if (!amarkThemeBridgeCapsDirs.has(fDir)) {
+      writeAmarkThemeBridgeCaps(fDir);
+    }
     consumeAmarkActivatedChatSignal(fDir);
+    consumeAmarkCreateChatSignal(fDir);
     if (amarkFocusWatchers.has(fDir)) continue;
     try {
       const w = fs.watch(fDir, (_evt, fname) => {
         if (!fname || fname === '_activated_chat.json') {
           consumeAmarkActivatedChatSignal(fDir);
+        }
+        if (!fname || fname === '_create_chat_request.json') {
+          consumeAmarkCreateChatSignal(fDir);
         }
       });
       w.on?.('error', () => {
@@ -2737,9 +2859,11 @@ function syncAmarkFocusWatchers(pluginDataDirs) {
 function getAmarkPluginBundleState() {
   const home = os.homedir();
   const pluginManifest = path.join(home, '.gemini', 'config', 'plugins', 'amark', 'plugin.json');
+  const userCfgPath = path.join(USER_DIR, 'config.json');
   const mSig = getFileMtimeSig(pluginManifest);
   const cSig = getFileMtimeSig(HOST_CONFIG_PATH);
-  const sig = `${mSig}|${cSig}`;
+  const uSig = getFileMtimeSig(userCfgPath);
+  const sig = `${mSig}|${cSig}|${uSig}`;
   if (sig === cachedAmarkPluginState.sig) {
     if (!RUN_ONCE && !SAFE_MODE && cachedAmarkPluginState.installed) {
       syncAmarkFocusWatchers(cachedAmarkPluginState.pluginDataDirs);
@@ -2755,6 +2879,10 @@ function getAmarkPluginBundleState() {
   try {
     const hostCfg = readJsonSafe(HOST_CONFIG_PATH, {});
     if (hostCfg?.plugins?.amark?.enabled === false) {
+      enabled = false;
+    }
+    const userCfg = readJsonSafe(userCfgPath, {});
+    if (userCfg?.enabled === false) {
       enabled = false;
     }
   } catch {}
@@ -3993,6 +4121,8 @@ function shutdownDaemon(reason, unlinkStopFile = false) {
     } catch {}
   }
   logDaemonEvent(reason);
+  clearAllAmarkThemeBridgeCaps();
+  syncAmarkFocusWatchers([]);
   closeAllBrowserWatchers();
   for (const [, entry] of attachedTargets.entries()) {
     try {

@@ -917,8 +917,10 @@
       window.__ag_cached_update_status = null;
       try {
         delete window.__ag_navigate_to_conversation;
+        delete window.__ag_amark_create_conversation;
       } catch (e) {
         window.__ag_navigate_to_conversation = undefined;
+        window.__ag_amark_create_conversation = undefined;
       }
       if (window.__ag_cm_translate_listener) {
         try {
@@ -12995,6 +12997,270 @@
 
     window.__ag_navigate_to_conversation = navigateToConversation;
 
+    let lastAmarkCreateReqKey = '';
+    let lastAmarkCreateReqAt = 0;
+    const createConversationFromAmark = (payload, opts) => {
+      if (!payload || typeof payload !== 'object') return false;
+      const wsName = String(
+        (opts && opts.workspaceName) || payload.workspaceName || ''
+      ).trim();
+      if (opts && opts.multiWindow && !opts.fromFrame) {
+        const hasFocus = typeof document.hasFocus === 'function' && document.hasFocus();
+        const wsLower = wsName.toLowerCase();
+        const titleMatches =
+          wsLower.length > 0 &&
+          typeof document.title === 'string' &&
+          document.title.toLowerCase().includes(wsLower);
+        if (!hasFocus && !titleMatches) return false;
+      }
+      const prompt = typeof payload.prompt === 'string' ? payload.prompt.trim() : '';
+      const autoSubmit = payload.autoSubmit !== false;
+      const reqKey =
+        String(payload.requestId || '').trim() || `${wsName}|${prompt.slice(0, 120)}`;
+      const now = Date.now();
+      if (reqKey === lastAmarkCreateReqKey && now - lastAmarkCreateReqAt < 3000) return true;
+      lastAmarkCreateReqKey = reqKey;
+      lastAmarkCreateReqAt = now;
+
+      const isVisibleEl = (el) => {
+        if (!el || !el.isConnected) return false;
+        const rect = el.getBoundingClientRect?.();
+        if (!rect || rect.width < 4 || rect.height < 4) return false;
+        const style = window.getComputedStyle?.(el);
+        return !style || (style.display !== 'none' && style.visibility !== 'hidden');
+      };
+
+      const isNewChatLabel = (str) => {
+        const s = String(str || '').trim().toLowerCase();
+        if (!s) return false;
+        return (
+          s === 'new conversation' ||
+          s === 'new chat' ||
+          s === '新建对话' ||
+          s === '新对话' ||
+          s.includes('new conversation') ||
+          s.includes('新建对话') ||
+          s.includes('opens the new conversation') ||
+          s.includes('打开此项目的新建对话')
+        );
+      };
+
+      const triggerNewConversationView = () => {
+        if (wsName) {
+          const wsLower = wsName.toLowerCase();
+          const headers = document.querySelectorAll('[data-testid="project-header"]');
+          for (let i = 0; i < headers.length; i++) {
+            const hdr = headers[i];
+            const hdrText = String(hdr.textContent || '').trim().toLowerCase();
+            if (!hdrText.includes(wsLower)) continue;
+            const row = hdr.parentElement || hdr;
+            const btns = row.querySelectorAll('button, a');
+            for (let j = 0; j < btns.length; j++) {
+              const btn = btns[j];
+              if (btn === hdr || !isVisibleEl(btn)) continue;
+              const meta = [
+                btn.getAttribute('aria-label'),
+                btn.getAttribute('title'),
+                btn.getAttribute('data-testid'),
+                btn.textContent,
+              ].join(' ');
+              if (isNewChatLabel(meta) || btn.querySelector('svg')) {
+                btn.click();
+                return true;
+              }
+            }
+          }
+        }
+
+        const directSelectors = [
+          'a[href="/"]',
+          'a[href="/new"]',
+          'button[data-testid*="new-conversation"]',
+          'button[data-testid*="new-chat"]',
+          'a[data-testid*="new-conversation"]',
+        ];
+        for (const sel of directSelectors) {
+          const el = document.querySelector(sel);
+          if (el && isVisibleEl(el) && typeof el.click === 'function') {
+            el.click();
+            return true;
+          }
+        }
+
+        const allClickable = document.querySelectorAll('button, a');
+        for (let i = 0; i < allClickable.length; i++) {
+          const el = allClickable[i];
+          if (!isVisibleEl(el)) continue;
+          const label =
+            el.getAttribute('aria-label') ||
+            el.getAttribute('title') ||
+            (el.textContent || '').trim();
+          if (isNewChatLabel(label)) {
+            el.click();
+            return true;
+          }
+        }
+
+        try {
+          if (window.location && window.location.pathname !== '/') {
+            window.history.pushState({}, '', '/');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      };
+
+      const findMainNewChatEditor = () => {
+        const candidates = [
+          '.agy-home [data-lexical-editor="true"]',
+          '.agy-home [contenteditable="true"]',
+          '.agy-home textarea',
+          '#antigravity\\.agentSidePanelInputBox [data-lexical-editor="true"]',
+          '[id="antigravity.agentSidePanelInputBox"] [data-lexical-editor="true"]',
+          '.surface-composer [data-lexical-editor="true"]',
+          '.surface-composer [contenteditable="true"]',
+          '[data-lexical-editor="true"]',
+        ];
+        for (const sel of candidates) {
+          const list = document.querySelectorAll(sel);
+          for (let i = 0; i < list.length; i++) {
+            const el = list[i];
+            if (!isVisibleEl(el)) continue;
+            if (
+              el.closest(
+                '[data-testid="side-question-tab-composer"], [data-side-panel-composer], [data-testid="subagent-tab-conversation"], [data-testid="aux-pane-floating-composer"]'
+              )
+            ) {
+              continue;
+            }
+            return el;
+          }
+        }
+        return null;
+      };
+
+      const injectTextIntoEditable = (editable, text) => {
+        try {
+          editable.focus();
+        } catch (e) {}
+
+        if (editable.tagName === 'TEXTAREA' || editable.tagName === 'INPUT') {
+          try {
+            const proto =
+              editable.tagName === 'TEXTAREA'
+                ? window.HTMLTextAreaElement.prototype
+                : window.HTMLInputElement.prototype;
+            const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+            if (setter) setter.call(editable, text);
+            else editable.value = text;
+            editable.dispatchEvent(new Event('input', { bubbles: true }));
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        try {
+          const sel = window.getSelection?.();
+          const range = document.createRange();
+          range.selectNodeContents(editable);
+          sel?.removeAllRanges();
+          sel?.addRange(range);
+        } catch (e) {}
+
+        let inserted = false;
+        try {
+          inserted = Boolean(document.execCommand && document.execCommand('insertText', false, text));
+        } catch (e) {}
+
+        if (!inserted || !String(editable.textContent || '').includes(text.slice(0, 12))) {
+          try {
+            editable.dispatchEvent(
+              new InputEvent('beforeinput', {
+                inputType: 'insertText',
+                data: text,
+                bubbles: true,
+                cancelable: true,
+              })
+            );
+          } catch (e) {}
+        }
+        return true;
+      };
+
+      const clickSendOrPressEnter = (editable) => {
+        let attempts = 0;
+        const trySend = () => {
+          attempts += 1;
+          const scope =
+            editable.closest(
+              '.agy-home, .surface-composer, [id="antigravity.agentSidePanelInputBox"]'
+            ) || document;
+          const sendBtn =
+            scope.querySelector('button[data-testid="send-button"]') ||
+            document.querySelector('button[data-testid="send-button"]');
+          if (
+            sendBtn &&
+            isVisibleEl(sendBtn) &&
+            !sendBtn.disabled &&
+            sendBtn.getAttribute('aria-disabled') !== 'true'
+          ) {
+            sendBtn.click();
+            return;
+          }
+          if (attempts < 12) {
+            setTimeout(trySend, 85);
+            return;
+          }
+          try {
+            editable.focus();
+            editable.dispatchEvent(
+              new KeyboardEvent('keydown', {
+                key: 'Enter',
+                code: 'Enter',
+                keyCode: 13,
+                which: 13,
+                bubbles: true,
+                cancelable: true,
+              })
+            );
+          } catch (e) {}
+        };
+        setTimeout(trySend, 110);
+      };
+
+      triggerNewConversationView();
+
+      let pollCount = 0;
+      const pollForFreshComposer = () => {
+        pollCount += 1;
+        const pathname = String((window.location && window.location.pathname) || '');
+        const onOldConversation = /^\/c\//.test(pathname) && !document.querySelector('.agy-home');
+        const editable = onOldConversation ? null : findMainNewChatEditor();
+        if (editable) {
+          try {
+            editable.focus();
+          } catch (e) {}
+          if (prompt) {
+            injectTextIntoEditable(editable, prompt);
+            if (autoSubmit) {
+              clickSendOrPressEnter(editable);
+            }
+          }
+          return;
+        }
+        if (pollCount < 32) {
+          setTimeout(pollForFreshComposer, 80);
+        }
+      };
+
+      setTimeout(pollForFreshComposer, 90);
+      return true;
+    };
+
+    window.__ag_amark_create_conversation = createConversationFromAmark;
+
     const isChildIframeSource = (src) => {
       if (!src) return false;
       if (src === window) return true;
@@ -13017,17 +13283,24 @@
 
     const onAmarkPostMessage = (e) => {
       const d = e && e.data;
-      if (!d || typeof d !== 'object' || d.type !== 'amark:activated-conversation') return;
-      if (!isChildIframeSource(e.source)) return;
-      navigateToConversation(d.conversationId, { fromFrame: true });
+      if (!d || typeof d !== 'object') return;
+      if (d.type === 'amark:activated-conversation') {
+        if (!isChildIframeSource(e.source)) return;
+        navigateToConversation(d.conversationId, { fromFrame: true });
+      } else if (d.type === 'amark:create-conversation') {
+        if (!isChildIframeSource(e.source)) return;
+        createConversationFromAmark(d, { fromFrame: true });
+      }
     };
     window.addEventListener('message', onAmarkPostMessage);
     window.__ag_cleanup_fns.push(() => {
       window.removeEventListener('message', onAmarkPostMessage);
       try {
         delete window.__ag_navigate_to_conversation;
+        delete window.__ag_amark_create_conversation;
       } catch (e) {
         window.__ag_navigate_to_conversation = undefined;
+        window.__ag_amark_create_conversation = undefined;
       }
     });
   }
