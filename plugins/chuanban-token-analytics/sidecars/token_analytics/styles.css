@@ -1083,8 +1083,29 @@ body {
   font-size: 11px;
   color: var(--ta-muted-fg);
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 4px 6px;
+}
+
+.conv-src-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  height: 16px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: var(--ta-muted);
+  border: 1px solid var(--ta-border);
+  color: var(--ta-fg);
+}
+
+.conv-src-badge.is-cli {
+  color: var(--ta-primary, var(--primary, var(--ta-fg)));
+  border-color: color-mix(in srgb, var(--ta-primary, var(--primary, currentColor)) 32%, var(--ta-border));
+  background: color-mix(in srgb, var(--ta-primary, var(--primary, currentColor)) 9%, var(--ta-muted));
 }
 
 .conv-nums {

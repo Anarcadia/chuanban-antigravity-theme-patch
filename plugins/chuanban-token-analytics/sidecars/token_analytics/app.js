@@ -368,15 +368,14 @@
     const stb = map.get("stable") || 0;
     const ins = map.get("insiders") || 0;
     const cli = map.get("cli") || 0;
-    const app = stb + ins;
-    const counts = { all: app + cli, app, stable: stb, insiders: ins, cli };
-    const splitApp = stb > 0 && ins > 0;
+    const counts = { all: stb + ins + cli, stable: stb, insiders: ins, cli };
     scopeGroup.querySelectorAll(".seg-btn").forEach((btn) => {
       const sc = btn.dataset.scope;
       const n = counts[sc] ?? 0;
-      const visible = sc === "all" || (n > 0 && (sc === "stable" || sc === "insiders" ? splitApp : true));
+      const visible = sc === "all" || (sc !== "app" && n > 0);
       btn.textContent = `${s.scopeLabels[sc] || sc} (${n})`;
       btn.classList.toggle("hidden", !visible);
+      btn.classList.toggle("active", sc === state.scope);
     });
   }
 
@@ -948,7 +947,8 @@
           (c) =>
             String(c.title || "").toLowerCase().includes(q) ||
             String(c.project || "").toLowerCase().includes(q) ||
-            String(c.topModel || "").toLowerCase().includes(q)
+            String(c.topModel || "").toLowerCase().includes(q) ||
+            String(c.container || "").toLowerCase().includes(q)
         );
       }
       list.sort((a, b) => {
@@ -964,6 +964,7 @@
         return;
       }
       const curId = d.currentConversation?.id || "";
+      const multiScope = (d.containers || []).filter((x) => (x.dbCount || 0) > 0).length > 1;
       panel.innerHTML = `<div class="conv-list">${list
         .map((c) => {
           const hasKids = c.subagents && c.subagents.length > 0;
@@ -975,6 +976,12 @@
             : [subCnt > 0 ? `${subCnt} 个子 Agent` : "", btwCnt > 0 ? `${btwCnt} 条支线 (/btw)` : ""].filter(Boolean).join(" · ");
           const hit = calcCacheRate(c);
           const relTime = fmtRelTime(c.lastTs);
+          const srcBadge =
+            c.container === "cli"
+              ? `<span class="conv-src-badge is-cli">CLI</span>`
+              : multiScope && state.scope === "all" && c.container === "insiders"
+                ? `<span class="conv-src-badge">${en ? "Insiders" : "预览版"}</span>`
+                : "";
           const subHtml =
             hasKids && expanded
               ? `<div class="sub-list">${c.subagents
@@ -995,6 +1002,7 @@
                 <div class="conv-title-wrap">
                   <div class="conv-title" title="${esc(c.title)}">${esc(c.title)}</div>
                   <div class="conv-sub">
+                    ${srcBadge}
                     <span>${esc(c.project)}</span>
                     <span>·</span>
                     <span class="mono">${esc(c.topModel)}</span>

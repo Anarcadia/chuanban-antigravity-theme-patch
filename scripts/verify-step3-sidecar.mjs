@@ -14,7 +14,7 @@
  */
 
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -193,6 +193,73 @@ function collectConversations(payload) {
       assert.equal(resolveEffectiveUiLang(parsedZh, "en"), "en", "EN edition without explicit zh-CN must stay 'en'");
     } finally {
       fs.rmSync(tmpCfgDir, { recursive: true, force: true });
+    }
+
+    // Verify step_type=23 compaction billing & persistent disk cache hydration in isolated child process
+    const tmpCompDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-ta-comp23-test-"));
+    try {
+      const fakeHome = path.join(tmpCompDir, "home");
+      const convDir = path.join(fakeHome, ".gemini", "antigravity", "conversations");
+      const diskCacheFile = path.join(tmpCompDir, "sidecar-ta-index.json");
+      fs.mkdirSync(convDir, { recursive: true });
+      const { DatabaseSync } = await import("node:sqlite");
+      const dbFile = path.join(convDir, "comp2300-0000-4000-8000-000000000023.db");
+      const db = new DatabaseSync(dbFile);
+      db.exec("CREATE TABLE gen_metadata (idx INTEGER PRIMARY KEY, data BLOB);");
+      db.exec("CREATE TABLE steps (idx INTEGER PRIMARY KEY, step_type INTEGER, metadata BLOB, step_payload BLOB);");
+      // Protobuf metadata for step_type=23:
+      // field 1 (tag 0x0a, len 6): timestamp { 1: 1796000000 (0x80 0x94 0xb2 0xd8 0x06) }
+      // field 9 (tag 0x4a): usage { 1 (enumId=1437 -> 0x08 0x9d 0x0b), 2 (inTok=50000 -> 0x10 0xd0 0x86 0x03),
+      //   3 (outTok=4000 -> 0x18 0xa0 0x1f), 5 (cacheRead=100000 -> 0x28 0xa0 0x8d 0x06),
+      //   6 (apiProvider=24 -> 0x30 0x18), 7 (reqId="bot-comp-test-23") }
+      const reqBytes = Buffer.from("bot-comp-test-23", "utf8");
+      const usagePayload = Buffer.concat([
+        Buffer.from([0x08, 0x9d, 0x0b, 0x10, 0xd0, 0x86, 0x03, 0x18, 0xa0, 0x1f, 0x28, 0xa0, 0x8d, 0x06, 0x30, 0x18, 0x3a, reqBytes.length]),
+        reqBytes,
+      ]);
+      const metaBlob = Buffer.concat([
+        Buffer.from([0x0a, 0x06, 0x08, 0x80, 0x94, 0xb2, 0xd8, 0x06, 0x4a, usagePayload.length]),
+        usagePayload,
+      ]);
+      db.prepare("INSERT INTO steps (idx, step_type, metadata, step_payload) VALUES (?, ?, ?, NULL)").run(10, 23, metaBlob);
+      db.close();
+
+      const readerUrl = pathToFileURL(
+        path.join(REPO_ROOT, "plugins", "chuanban-token-analytics", "sidecars", "token_analytics", "sqlite_reader.mjs")
+      ).href;
+      const runIsolated = (forceFlag) =>
+        JSON.parse(
+          execFileSync(
+            process.execPath,
+            [
+              "--input-type=module",
+              "-e",
+              `import { computeAnalytics } from ${JSON.stringify(readerUrl)};
+               console.log(JSON.stringify(computeAnalytics({ scope: "all", range: "all", force: ${forceFlag} })));`,
+            ],
+            {
+              env: { ...process.env, HOME: fakeHome, USERPROFILE: fakeHome, AG_TA_DISK_CACHE_PATH: diskCacheFile },
+              encoding: "utf8",
+            }
+          ).trim()
+        );
+
+      const firstRun = runIsolated(false);
+      assert.equal(firstRun.ok, true);
+      assert.equal(firstRun.cacheHits, 0);
+      assert.equal(firstRun.kpi.calls, 1, "step_type=23 compaction call must be counted even when gen_metadata is empty");
+      assert.equal(firstRun.kpi.inputTokens, 50000);
+      assert.equal(firstRun.kpi.cacheReadTokens, 100000);
+      assert.equal(firstRun.kpi.outputTokens, 4000);
+      assert.equal(firstRun.models[0]?.model, "Gemini 4 Carbon (Medium)");
+      assert.equal(firstRun.scenarios[0]?.scenario, "memory");
+      assert.ok(fs.existsSync(diskCacheFile), "Persistent disk cache file must be written");
+
+      const secondRun = runIsolated(false);
+      assert.equal(secondRun.cacheHits, 1, "Cold child process must hydrate from persistent disk cache");
+      assert.equal(secondRun.kpi.totalTokens, 154000);
+    } finally {
+      fs.rmSync(tmpCompDir, { recursive: true, force: true });
     }
 
     console.log(
