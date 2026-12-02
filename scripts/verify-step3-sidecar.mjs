@@ -28,6 +28,18 @@ function sha256File(p) {
   return crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
 }
 
+function collectConversations(payload) {
+  const rows = [];
+  const push = (rec) => {
+    if (!rec) return;
+    rows.push(rec);
+    for (const sub of rec.subagents || []) push(sub);
+  };
+  for (const row of payload.topConversations || []) push(row);
+  push(payload.currentConversation);
+  return rows;
+}
+
 // 1. Verify core/manifest.json v6.2.x integrity
 {
   const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "core", "manifest.json"), "utf8"));
@@ -87,6 +99,42 @@ function sha256File(p) {
     assert.equal(healthRes.status, 200);
     const health = await healthRes.json();
     assert.equal(health.ok, true);
+    const cliContainer = (health.containers || []).find((c) => c.id === "cli");
+    if (fs.existsSync(path.join(os.homedir(), ".gemini", "antigravity-cli"))) {
+      assert.ok(cliContainer, "CLI container not discovered");
+    }
+    if (cliContainer && cliContainer.dbCount > 0) {
+      const cliRes = await fetch(`${base}/api/analytics?scope=cli&range=all`);
+      assert.equal(cliRes.status, 200);
+      const cliAna = await cliRes.json();
+      assert.equal(cliAna.ok, true, "CLI analytics failed");
+      assert.ok(
+        cliAna.scannedDbs > 0 && cliAna.scannedDbs <= cliContainer.dbCount,
+        "scope=cli must scan only CLI DBs"
+      );
+      for (const conv of collectConversations(cliAna)) {
+        assert.equal(conv.container, "cli", `scope=cli returned non-CLI conversation: ${conv.id} (${conv.container})`);
+      }
+    }
+
+    const appContainers = (health.containers || []).filter((c) => c.id === "stable" || c.id === "insiders");
+    const appDbCount = appContainers.reduce((n, c) => n + (c.dbCount || 0), 0);
+    if (appDbCount > 0) {
+      const appRes = await fetch(`${base}/api/analytics?scope=app&range=all`);
+      assert.equal(appRes.status, 200);
+      const appAna = await appRes.json();
+      assert.equal(appAna.ok, true, "App analytics failed");
+      assert.ok(
+        appAna.scannedDbs > 0 && appAna.scannedDbs <= appDbCount,
+        "scope=app must scan only Stable/Insiders DBs"
+      );
+      for (const conv of collectConversations(appAna)) {
+        assert.ok(
+          conv.container === "stable" || conv.container === "insiders",
+          `scope=app returned non-App conversation: ${conv.id} (${conv.container})`
+        );
+      }
+    }
 
     const anaRes = await fetch(`${base}/api/analytics?scope=stable&days=7`);
     assert.equal(anaRes.status, 200);

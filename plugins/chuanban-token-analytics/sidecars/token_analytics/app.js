@@ -35,7 +35,7 @@
     zh: {
       title: "Token 统计",
       sub: "不主动查询官方接口，仅识别本地数据库进行离线被动计算，降低违规风险",
-      subTip: "数据源：只读扫描本机 ~/.gemini/antigravity/conversations/*.db 与 conversation_summaries.db，零外部网络请求",
+      subTip: "数据源：只读扫描本机 ~/.gemini/antigravity、antigravity-insiders、antigravity-cli 的 conversations/*.db 与 conversation_summaries.db，零外部网络请求",
       customPricingBadge: "自定义单价生效",
       rangeLabels: { today: "今天", "7d": "7天", "30d": "30天", "90d": "90天", all: "全部" },
       metricLabels: { weighted: "等效成本", total: "总 Token", billable: "净增消耗", calls: "调用次数" },
@@ -67,7 +67,7 @@
           "每次工具调用往返或子 Agent 思考均计为独立推理调用。",
         ],
       },
-      scopeLabels: { all: "全部", stable: "正式版", insiders: "预览版" },
+      scopeLabels: { all: "全部", app: "App", stable: "正式版", insiders: "预览版", cli: "CLI" },
       trendTitle: "每日消耗趋势",
       dmodeHeatmap: "贡献网格",
       dmodeBars: "近 14 天",
@@ -125,7 +125,7 @@
     en: {
       title: "Token Analytics",
       sub: "No active official API queries — passively computed offline from local databases to minimize account risk",
-      subTip: "Read-only scan of local ~/.gemini/antigravity/conversations/*.db & conversation_summaries.db with zero external network requests",
+      subTip: "Read-only scan of local ~/.gemini/antigravity, antigravity-insiders & antigravity-cli conversations/*.db and conversation_summaries.db with zero external network requests",
       customPricingBadge: "Custom Pricing",
       rangeLabels: { today: "Today", "7d": "7d", "30d": "30d", "90d": "90d", all: "All" },
       metricLabels: { weighted: "Equiv. Cost", total: "Total Tokens", billable: "Net New", calls: "API Calls" },
@@ -157,7 +157,7 @@
           "Includes multi-step tool loops and background subagent turns.",
         ],
       },
-      scopeLabels: { all: "All", stable: "Stable", insiders: "Insiders" },
+      scopeLabels: { all: "All", app: "App", stable: "Stable", insiders: "Insiders", cli: "CLI" },
       trendTitle: "Daily Usage Trend",
       dmodeHeatmap: "Heatmap",
       dmodeBars: "Last 14d",
@@ -367,11 +367,16 @@
     const map = new Map(list.map((c) => [c.id, c.dbCount]));
     const stb = map.get("stable") || 0;
     const ins = map.get("insiders") || 0;
-    const all = stb + ins;
+    const cli = map.get("cli") || 0;
+    const app = stb + ins;
+    const counts = { all: app + cli, app, stable: stb, insiders: ins, cli };
+    const splitApp = stb > 0 && ins > 0;
     scopeGroup.querySelectorAll(".seg-btn").forEach((btn) => {
       const sc = btn.dataset.scope;
-      const n = sc === "all" ? all : sc === "stable" ? stb : ins;
+      const n = counts[sc] ?? 0;
+      const visible = sc === "all" || (n > 0 && (sc === "stable" || sc === "insiders" ? splitApp : true));
       btn.textContent = `${s.scopeLabels[sc] || sc} (${n})`;
+      btn.classList.toggle("hidden", !visible);
     });
   }
 
