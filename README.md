@@ -217,7 +217,7 @@
    - 安装或更新：`node install.mjs install --json`（自动检测 `theme-patch/core/manifest.json` 版本：`>= 6.2.0` 或未装补丁时纯原生部署至 `~/.gemini/config/plugins/chuanban-diag/` 并自动清理旧 `/* __AG_PLUGIN_DIAG_START__ */` 标记块；`< 6.2.0` 时保留双端幂等维护；与其他社区插件互不冲突）
    - 查看状态 / 无损卸载：`node install.mjs status --json` / `node install.mjs uninstall --json`（加 `--purge` 可一并清除本地索引、配额缓存与汇率缓存；若首次安装后在侧边栏未见到新面板，空闲时重启一次 Antigravity 即可）
    - 冲突定界：若在旧版标记块模式下界面异常，可在主仓目录执行 `node install.mjs verify --safe-mode` 旁路 `user/` 层快速定界。
-3. **技术原理与免责说明**：该插件由 [@shixiaogaoya](https://github.com/shixiaogaoya) 独立开发维护，组合使用了基于官方 `sidecar_sdk` 的只读本地 SQLite 解析 Web UI Sidecar、通过本地 `DevToolsActivePort` 只读读取宿主前端 React Fiber `cloudCodeService` / `authService` 配额接口，以及每 24 小时一次的免 Key 公开汇率拉取（`open.er-api` / `frankfurter` / `currency-api`）；不修改客户端安装包与船板 `core/`、不代理模型请求、不接触鉴权凭据。主仓仅做友情索引，不对其后续提交、兼容性及客户端条款风险承担担保；Agent 拉取新版本前建议审阅其 `install.mjs`、`server.mjs` 与 `src/ui/sidecar/app.js` 变更。
+3. **技术原理与免责说明**：该插件由 [@shixiaogaoya](https://github.com/shixiaogaoya) 独立开发维护，组合使用了基于官方 `sidecar_sdk` 的只读本地 SQLite 解析 Web UI Sidecar、通过本地 `DevToolsActivePort` 调用宿主前端 React Fiber `cloudCodeService.retrieveUserQuotaSummary()` / `authService` 获取实时配额摘要，以及每 24 小时一次的免 Key 公开汇率拉取（`open.er-api` / `frankfurter` / `currency-api`）；不修改客户端安装包与船板 `core/`、不代理模型请求、不接触磁盘鉴权凭据。**注意：其实时配额预测能力会经宿主前端内部服务发起官方配额摘要查询，与本主仓内置官方「Token 统计」坚持零网络、不主动查询官方接口的纯离线被动统计策略在风险边界上不同，请用户知悉并按需自选安装。** 主仓仅做友情索引，不对其后续提交、兼容性及客户端条款风险承担担保；Agent 拉取新版本前建议审阅其 `install.mjs`、`server.mjs` 与 `src/ui/sidecar/app.js` 变更。
 
 ---
 
