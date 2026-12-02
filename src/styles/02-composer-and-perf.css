@@ -1,0 +1,288 @@
+/* ============================================================================
+ * Chuanban v6.2.0 — 02-composer-and-perf.css
+ * Single-layer wax-seal composer geometry, 2.36.0+/2.37.0 floating maximized
+ * composer clearance, flat botanical render hints, and Blink/GPU perfShield.
+ * ============================================================================ */
+
+.surface-glass,
+.agy-fastpick.surface-glass,
+.quick-input-widget.surface-glass,
+.agy-user-bubble {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Flat botanical skins (`data-ag-flat-surface="true"` · Meadow & Forest Night): solid opaque popups */
+html[data-ag-flat-surface="true"] :is([role="menu"], [role="listbox"], [role="dialog"], [data-radix-popper-content-wrapper] > div, .agy-overlay, .surface-glass, [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"]) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-image: none !important;
+}
+
+html[data-ag-flat-surface="true"] :is([role="menu"], [data-select-popup], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"], [data-mention-menu]:where([role="listbox"]), [data-chat-mention-menu]:where([role="listbox"])) {
+  background-color: var(--card) !important;
+  border: 1px solid var(--card-border) !important;
+}
+
+.agy-inset-shell {
+  --card-edge: var(--card-border, rgba(0, 0, 0, 0.25)) !important;
+  --sash-line: var(--card-border, rgba(0, 0, 0, 0.25)) !important;
+}
+
+.agy-sheet[data-sheet-inset] [data-main-content-body]:not([data-has-browser-hole="true"])::after,
+.agy-inset-shell [data-side-panel-body]:not([data-has-browser-hole="true"])::after {
+  box-shadow: inset 0 0 0 1px var(--card-edge, var(--card-border)) !important;
+}
+
+/* Single-Layer Wax-Seal Composer Frame */
+:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border) {
+  --ag-composer-bw: 2px;
+  padding: 0 !important;
+  background-color: var(--ag-composer-card-bg, var(--card)) !important;
+  outline: none !important;
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+html:not([data-ag-wax-seal="off"]) :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border) {
+  border: var(--ag-composer-bw, 2px) solid var(--ag-seal-chat-border, var(--card-border)) !important;
+  box-shadow: var(--ag-seal-chat-shadow, 0 2px 8px -2px rgba(45, 58, 62, 0.06)) !important;
+}
+
+html:not([data-ag-wax-seal="off"]) :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border):hover:not(:focus-within) {
+  border-color: var(--ag-seal-chat-hover-border, color-mix(in srgb, var(--primary) 58%, var(--card-border))) !important;
+}
+
+html:not([data-ag-wax-seal="off"]) :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border):focus-within {
+  border: var(--ag-composer-bw, 2px) solid var(--ag-seal-chat-focus-border, var(--primary)) !important;
+  box-shadow: var(--ag-seal-chat-focus-shadow, 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent)) !important;
+}
+
+/* Flat botanical 1px composer border */
+html[data-ag-flat-surface="true"]:not([data-ag-wax-seal="off"]) :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border),
+html[data-ag-flat-surface="true"]:not([data-ag-wax-seal="off"]) :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border):focus-within {
+  --ag-composer-bw: 1px;
+  border-width: 1px !important;
+}
+
+html[data-ag-wax-seal="off"] :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border),
+html[data-ag-wax-seal="off"] :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border):is(:hover, :focus-within) {
+  --ag-composer-bw: 1px;
+  border: 1px solid var(--card-border) !important;
+  box-shadow: none !important;
+}
+
+body[data-agy-theme] .surface-composer > .surface-composer-card,
+body[data-agy-theme][data-newux-theme="onyx"] .surface-composer > .surface-composer-card,
+.surface-composer-card.bg-card,
+[id="antigravity.agentSidePanelInputBox"] .surface-composer-card,
+[id="antigravity.agentSidePanelInputBox"] > div.bg-card,
+body[data-agy-theme] .surface-composer:focus-within > .surface-composer-card,
+body[data-agy-theme][data-newux-theme="onyx"] .surface-composer:focus-within > .surface-composer-card,
+.surface-composer:focus-within > .surface-composer-card,
+.surface-composer-card:focus-within,
+[id="antigravity.agentSidePanelInputBox"]:focus-within .surface-composer-card {
+  background-color: var(--ag-composer-card-bg, var(--card)) !important;
+  border: 0 solid transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  border-radius: calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) !important;
+}
+
+/* 2.36.0+/2.37.0 Maximized Floating Composer Pill & Expanded Clearance (v6.1.5) */
+.agy-floating-composer-host,
+.agy-sheet[data-sheet-inset] .agy-floating-composer-host {
+  bottom: 36px !important;
+}
+
+.agy-floating-composer-pill.surface-composer {
+  --nux-composer-frame-radius: 22px;
+}
+
+.agy-floating-composer-pill.surface-composer[data-has-status="true"] {
+  --nux-composer-frame-radius: 18px;
+}
+
+.agy-floating-composer-expanded .surface-composer {
+  --nux-composer-frame-radius: 21px;
+  border-radius: var(--nux-composer-frame-radius, 21px) !important;
+}
+
+html:not([data-ag-wax-seal="off"]):not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer) {
+  box-shadow: var(--ag-seal-chat-shadow, 0 2px 8px -2px rgba(45, 58, 62, 0.06)), 0 12px 30px -8px rgba(15, 20, 18, 0.16), 0 4px 10px -2px rgba(15, 20, 18, 0.07) !important;
+}
+
+html:not([data-ag-wax-seal="off"]):not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer):focus-within {
+  box-shadow: var(--ag-seal-chat-focus-shadow, 0 6px 20px -4px rgba(61, 100, 112, 0.16)), 0 14px 34px -8px rgba(15, 20, 18, 0.18), 0 4px 12px -2px rgba(15, 20, 18, 0.08) !important;
+}
+
+:is(html[data-ag-theme-mode="dark"]:not([data-ag-wax-seal="off"]) body, html:not([data-ag-wax-seal="off"]) body.dark, html:not([data-ag-wax-seal="off"]) body.theme-dark) :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer) {
+  box-shadow: var(--ag-seal-chat-shadow, 0 2px 8px -2px rgba(0, 0, 0, 0.25)), 0 16px 40px -10px rgba(0, 0, 0, 0.56), 0 4px 14px -2px rgba(0, 0, 0, 0.36) !important;
+}
+
+:is(html[data-ag-theme-mode="dark"]:not([data-ag-wax-seal="off"]) body, html:not([data-ag-wax-seal="off"]) body.dark, html:not([data-ag-wax-seal="off"]) body.theme-dark) :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer):focus-within {
+  box-shadow: var(--ag-seal-chat-focus-shadow, 0 6px 20px -4px rgba(0, 0, 0, 0.36)), 0 18px 44px -10px rgba(0, 0, 0, 0.62), 0 4px 14px -2px rgba(0, 0, 0, 0.38) !important;
+}
+
+html[data-ag-wax-seal="off"] :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer) {
+  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.18), 0 4px 10px -2px rgba(0, 0, 0, 0.08) !important;
+}
+
+:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:has(> .agy-floating-composer-shelf-wrap:not([data-open="true"]))):not(:empty):not([hidden]) ~ .surface-composer-card {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+
+:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:has(> .agy-floating-composer-shelf-wrap:not([data-open="true"]))):not(:empty):not([hidden])) {
+  background-color: var(--ag-composer-tray-bg, var(--onyx-well, var(--sidebar))) !important;
+  border-bottom: 1px solid var(--ag-composer-tray-divider, var(--border)) !important;
+  border-radius: calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) 0 0 !important;
+}
+
+div.agy-home :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:has(> .agy-floating-composer-shelf-wrap:not([data-open="true"]))):not(:empty):not([hidden])) {
+  border-bottom: 0 solid transparent !important;
+}
+
+/* Composer Top/Bottom Controls & Send Button */
+:is([id="antigravity.agentSidePanelInputBox"], .agy-floating-composer-expanded .surface-composer) > div:not(.surface-composer-card):not(.voice-glow-ring) :is(button, span, svg) {
+  color: var(--ag-composer-top-fg, var(--secondary-foreground, var(--foreground))) !important;
+}
+
+:is([id="antigravity.agentSidePanelInputBox"], .agy-floating-composer-expanded .surface-composer) > div:not(.surface-composer-card):not(.voice-glow-ring) button:hover {
+  background-color: var(--ag-composer-top-hover-bg, color-mix(in srgb, var(--primary) 10%, transparent)) !important;
+  color: var(--ag-composer-top-hover-fg, var(--foreground)) !important;
+}
+
+.agy-composer-footer button:not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]):not(.ag-live-metrics-pill),
+.surface-composer [data-testid="input-box-bottom-toolbar"] button:not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]):not(.ag-live-metrics-pill) {
+  font-weight: var(--ag-ui-w-ctrl, 500) !important;
+  color: var(--ag-composer-ctrl-fg, var(--secondary-foreground, var(--foreground))) !important;
+  text-shadow: var(--ag-ink-shadow-sm);
+}
+
+#antigravity\.agentSidePanelInputBox button[data-testid="input-cancel-button"] {
+  background-color: color-mix(in srgb, var(--foreground) 10%, transparent) !important;
+  color: var(--foreground) !important;
+}
+
+#antigravity\.agentSidePanelInputBox button[data-testid="input-cancel-button"]:hover {
+  background-color: color-mix(in srgb, var(--foreground) 16%, transparent) !important;
+  color: var(--foreground) !important;
+}
+
+#antigravity\.agentSidePanelInputBox :is([data-testid="voice-live-pill"], button[data-testid="send-button"], .agy-send-button),
+:is([data-testid="voice-live-pill"], button[data-testid="send-button"], .agy-send-button) {
+  background-color: var(--ag-send-btn-bg, var(--primary)) !important;
+  color: var(--primary-foreground, #FFFFFF) !important;
+  border: 1px solid color-mix(in srgb, var(--primary-foreground, #FFFFFF) 18%, var(--ag-send-btn-bg, var(--primary))) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16) !important;
+  text-shadow: none !important;
+}
+
+#antigravity\.agentSidePanelInputBox :is([data-testid="voice-live-pill"], button[data-testid="send-button"], .agy-send-button):hover,
+:is([data-testid="voice-live-pill"], button[data-testid="send-button"], .agy-send-button):hover {
+  background-color: var(--ag-send-btn-hover-bg, color-mix(in srgb, #000000 10%, var(--primary))) !important;
+  opacity: 1 !important;
+}
+
+#antigravity\.agentSidePanelInputBox :is([data-testid="voice-live-pill"], button[data-testid="send-button"], .agy-send-button) :is(span, svg, path) {
+  color: var(--primary-foreground, #FFFFFF) !important;
+  fill: var(--primary-foreground, #FFFFFF) !important;
+  text-shadow: none !important;
+}
+
+/* Search & Composer Return-Focus Ring Suppression */
+input[placeholder*="Search"],
+input[data-ag-orig-placeholder*="Search"],
+[data-testid="new-tab-search-input"],
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):is(.focus\:border-primary, .focus\:border-ring) {
+  --nux-focus-ring: transparent !important;
+}
+
+input[placeholder*="Search"]:is(:focus, :focus-visible),
+input[data-ag-orig-placeholder*="Search"]:is(:focus, :focus-visible),
+[data-testid="new-tab-search-input"]:is(:focus, :focus-visible),
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):is(.focus\:border-primary, .focus\:border-ring):is(:focus, :focus-visible) {
+  outline: none !important;
+  outline-offset: 0 !important;
+  border-color: var(--primary) !important;
+  box-shadow: none !important;
+}
+
+body[data-agy-theme] :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) button:focus-visible,
+:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) button:focus-visible,
+body[data-agy-theme] :is([data-testid="model-selector-trigger"], [data-testid="worked-for-collapsible"]):is(:focus-visible, :focus-visible:not(.no-focus-ring)),
+:is([data-testid="model-selector-trigger"], [data-testid="worked-for-collapsible"]):focus-visible {
+  --nux-focus-ring: transparent !important;
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+
+body[data-agy-theme] :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) button:not([data-testid="send-button"]):focus-visible,
+:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) button:not([data-testid="send-button"]):focus-visible,
+body[data-agy-theme] :is([data-testid="model-selector-trigger"], [data-testid="worked-for-collapsible"]):is(:focus-visible, :focus-visible:not(.no-focus-ring)),
+:is([data-testid="model-selector-trigger"], [data-testid="worked-for-collapsible"]):focus-visible {
+  box-shadow: none !important;
+}
+
+:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) button:not([data-testid="send-button"]):not([data-testid="input-cancel-button"]):not([data-testid="voice-live-pill"]):not([data-testid="voice-start-button"]):not(.agy-send-button):focus-visible {
+  background-color: color-mix(in srgb, var(--primary) 10%, transparent) !important;
+}
+
+[data-testid="voice-live-pill"] .opacity-0 {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  display: none !important;
+}
+
+[data-testid="voice-live-pill"] .opacity-100 {
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: flex !important;
+}
+
+/* __AG_PERF_SHIELD_CSS_START__ */
+/* __AG_PERF_SHIELD_CONTAIN_START__ */
+html:not([data-ag-perf-shield="off"]) [data-testid="agent-response"],
+html:not([data-ag-perf-shield="off"]) [data-testid="user-message"],
+html:not([data-ag-perf-shield="off"]) [data-testid="conversation-row-sidebar"],
+html:not([data-ag-perf-shield="off"]) [data-testid="conversation-row-history"] {
+  contain: layout style;
+}
+/* __AG_PERF_SHIELD_CONTAIN_END__ */
+
+html:not([data-ag-perf-shield="off"]) [data-testid="status-loading-spinner"] {
+  contain: layout style;
+}
+
+html:not([data-ag-perf-shield="off"]) [data-testid="status-loading-spinner"] > span {
+  will-change: opacity;
+}
+
+html:not([data-ag-perf-shield="off"])[data-ag-window-hidden="1"] [data-testid="status-loading-spinner"] > span,
+html:not([data-ag-perf-shield="off"])[data-ag-window-hidden="1"] .shimmer-text-content {
+  animation-play-state: paused !important;
+}
+
+html:not([data-ag-perf-shield="off"]) .agy-sidebar-row {
+  transition-property: background-color, color, border-color, box-shadow, opacity !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-ag-perf-shield="off"]) [data-testid="aux-pane-split"] > div[style*="500ms"],
+  html:not([data-ag-perf-shield="off"]) [data-split-sized][style*="500ms"],
+  html:not([data-ag-perf-shield="off"]) .agy-inset-shell [data-peek-surface]:not([data-peek-surface="open"]):not([data-peek-surface="closed"])::before,
+  html:not([data-ag-perf-shield="off"]) .agy-inset-shell [data-peek-surface]:not([data-peek-surface="open"]):not([data-peek-surface="closed"])::after {
+    transition-duration: var(--ag-aux-slide-duration, 200ms) !important;
+  }
+
+  html:not([data-ag-perf-shield="off"]) .agy-inset-shell [data-peek-surface]:not([data-peek-surface="open"]):not([data-peek-surface="closed"]) > div,
+  html:not([data-ag-perf-shield="off"]) .agy-inset-shell [data-peek-surface]:not([data-peek-surface="open"]):not([data-peek-surface="closed"])::after {
+    transition-duration: 90ms !important;
+    transition-delay: 65ms !important;
+  }
+
+  html:not([data-ag-perf-shield="off"]) .agy-sheet[data-sheet-inset] [data-main-content-body] {
+    transition-duration: 500ms, var(--ag-aux-slide-duration, 200ms) !important;
+  }
+}
+/* __AG_PERF_SHIELD_CSS_END__ */

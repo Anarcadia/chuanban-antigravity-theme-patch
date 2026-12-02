@@ -1,0 +1,101 @@
+{
+  "id": "chuanban-meadow-light",
+  "label": "Chuanban Meadow Inkstone",
+  "mode": "light",
+  "seeds": {
+    "background": "#FAFBF9",
+    "foreground": "#141614",
+    "primary": "#386B4B",
+    "primaryForeground": "#FDFDFD",
+    "codeForeground": "#1C211D",
+    "link": "#337044",
+    "success": "#4E9E60",
+    "warning": "#C98A2C",
+    "error": "#D64843",
+    "sidebar": "#E9EDE9",
+    "card": "#FFFFFF",
+    "homeGlow": "#00000000",
+    "border": "#D6DDD6",
+    "cardBorder": "#D8E0D8",
+    "sidebarStrong": "#DFE5DF",
+    "cardStrong": "#FFFFFF",
+    "borderStrong": "#B7C4B7",
+    "cardBorderStrong": "#BCC8BC"
+  },
+  "syntax": {
+    "comment": "#838C84",
+    "punctuation": "#5E665F",
+    "property": "#2B629E",
+    "deleted": "#C9423D",
+    "inserted": "#357A42",
+    "tag": "#256847",
+    "constant": "#685094",
+    "number": "#9C5A25",
+    "string": "#357A42",
+    "attrName": "#2B6E57",
+    "builtin": "#2B6E57",
+    "operator": "#526155",
+    "variable": "#2A5C43",
+    "attrValue": "#2E6B7E",
+    "keyword": "#256847",
+    "function": "#2B629E",
+    "className": "#8F5B24",
+    "regex": "#8A5A28"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/wallpapers/meadow-limestone-wallpaper.webp",
+      "rendering": "auto",
+      "opacity": 0.72
+    },
+    "chat": {
+      "src": "assets/wallpapers/meadow-limestone-wallpaper.webp",
+      "rendering": "auto",
+      "opacity": 0.92
+    }
+  },
+  "x_chuanban": {
+    "legacyPresetId": "meadow",
+    "aliases": [
+      "qoder",
+      "qoder-light",
+      "grass-green",
+      "草墨石砚",
+      "清野草绿"
+    ],
+    "zhLabel": "草墨石砚",
+    "enLabel": "Meadow Inkstone",
+    "shortBadge": "🌱",
+    "order": 50,
+    "typography": {
+      "proseMode": "native-sans",
+      "monoFont": "Anthropic Mono"
+    },
+    "renderHints": {
+      "disableBackdropBlur": true,
+      "zeroInkBleedWin32": true,
+      "tileFallbackAsset": "assets/meadow-limestone-tile.webp"
+    },
+    "composer": {
+      "trayBg": "#F5F8F5",
+      "trayDivider": "#E5ECE5",
+      "cardBg": "#FFFFFF",
+      "sealBorder": "#D6DFD6",
+      "sealHoverBorder": "#9CC298",
+      "sealFocusBorder": "#386B4B",
+      "sealFocusShadow": "0 0 0 3px rgba(128, 199, 118, 0.20)",
+      "sendBtnBg": "#386B4B",
+      "sendBtnHoverBg": "#2D593D"
+    },
+    "onyxExactOverrides": {
+      "onyxFrame": "#DCE2DC",
+      "onyxWell": "#E9EDE9",
+      "onyxRaised": "#FFFFFF",
+      "onyxSelected": "#D5E2D5",
+      "onyxKey": "#FFFFFF",
+      "sidebarSecondary": "#D5E2D5",
+      "sidebarMuted": "#DFE6DF",
+      "glass": "#FFFFFF"
+    }
+  }
+}

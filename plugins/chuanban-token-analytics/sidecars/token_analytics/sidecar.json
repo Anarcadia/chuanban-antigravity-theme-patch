@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "Token 统计",
+  "description": "本地只读 SQLite Token 消耗统计面板（26 周活跃热力图、等效成本、模型与配额池、场景分布、项目归属、会话与子 Agent 及离线公开 API 估价）。",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "Token 统计",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Token 统计"
+      }
+    ]
+  }
+}

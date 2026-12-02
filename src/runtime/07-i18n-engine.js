@@ -1,0 +1,2631 @@
+  // ============================================================================
+  // 4. 高性能界面汉化引擎（无原型词典 + WeakMap O(1) 隔离缓存 + 单遍扫描 + 首字符分流）
+  // ============================================================================
+  if (window.__ag_i18n_observer) {
+    try {
+      window.__ag_i18n_observer.disconnect();
+    } catch (e) {}
+    window.__ag_i18n_observer = null;
+  }
+
+  const DICT = Object.assign(Object.create(null), boot.i18nDict || {});
+  window.__ag_i18n_dict = DICT;
+
+  // 大小写不敏感兜底索引与弯撇号 (\u2018/\u2019 -> ') 归一化（2.31.1+ 并存多种大小写与排版弯引号文案）
+  // 仅对首字母大写的界面文案启用大小写兜底，避免误伤小写标识符；精确匹配始终优先。
+  const RE_CURLY_APOS = /[\u2018\u2019]/g;
+  const DICT_APOS = new Map();
+  const DICT_CI = new Map();
+  for (const k in DICT) {
+    const v = DICT[k];
+    if (typeof v !== 'string') continue;
+    const kNorm = k.indexOf('\u2019') !== -1 || k.indexOf('\u2018') !== -1 ? k.replace(RE_CURLY_APOS, "'") : k;
+    if (kNorm !== k && !(kNorm in DICT) && !DICT_APOS.has(kNorm)) {
+      DICT_APOS.set(kNorm, v);
+    }
+    const lk = kNorm.toLowerCase();
+    if (!DICT_CI.has(lk)) DICT_CI.set(lk, v);
+  }
+  const SWARM_FRAME_ONLY_DICT = IS_SWARM_PLUGIN_FRAME
+    ? {
+        Coordinator: '协调器',
+        Goal: '目标',
+        Threads: '工作流',
+        Now: '当前',
+        Progress: '进度',
+        Stuck: '受阻停滞',
+        Moving: '推进中',
+        Waiting: '等待中',
+        Resting: '休眠待命',
+        'Standing by': '待命中',
+        Blocked: '受阻',
+        'Not started': '未开始',
+        'In progress': '进行中',
+        Reconnecting: '正在重连',
+        'Nothing blocked': '无受阻项',
+        'Needs you': '需您处理',
+        'Planned next': '后续计划',
+        Other: '其他',
+        Tasks: '任务',
+        Task: '任务',
+        Active: '活跃中',
+        Team: '团队',
+        'The team': '团队成员',
+        Retired: '已退役',
+        Error: '错误',
+        Killed: '已终止',
+        Frames: '关键帧',
+        Previous: '上一帧',
+        Next: '下一帧',
+        Hive: '蜂巢图谱',
+        'Graph view': '图谱视图',
+        'Close preview': '关闭预览',
+        'Open in new tab': '在新标签页打开',
+        updating: '更新中',
+        watching: '监听中',
+        stopped: '已停止',
+        stale: '待刷新',
+        running: '运行中',
+        '(archived)': '（已归档）',
+        '(empty)': '（空）',
+        'tasks done': '项任务已完成',
+        'Tasks done': '已完成任务',
+        'Message just sent': '刚发送消息',
+        'Waiting on': '等待响应',
+        'Latest action': '最新动作',
+        Zoom: '缩放',
+        Done: '已完成',
+        All: '全部',
+        'All channels': '全部频道',
+        'All workers': '全部协作者',
+        'Filter by worker': '按协作者筛选',
+        'Posts in every channel': '查看所有频道的发言',
+        'Updates automatically': '自动实时更新',
+        'Lost contact with the swarm sidecar; retrying': '与蜂群侧车断开连接，正在重试',
+        Overview: '概览',
+        "Narrator's page": '纪要员页面',
+        "Retry narrator's page": '重试纪要员页面',
+        "narrator's page · AI-generated": '纪要员页面 · AI 生成',
+        'Narrator view (AI-generated)': '纪要员视图（AI 生成）',
+        'Click to hide from the board': '点击在看板中隐藏',
+        'Hidden from the board; click to show': '已在看板中隐藏；点击显示',
+        'Nothing waiting': '无等待项',
+        'Nothing stuck': '无停滞项',
+        'Nothing needs you': '无需您处理项',
+        'Nothing running': '无运行项',
+        'Compare with now': '与当前对比',
+        'Open full timeline': '打开完整时间轴'
+      }
+    : null;
+
+  function dictLookupCore(s) {
+    const exact = DICT[s];
+    if (typeof exact === 'string') return exact;
+    if (SWARM_FRAME_ONLY_DICT) {
+      const swarmHit = SWARM_FRAME_ONLY_DICT[s];
+      if (typeof swarmHit === 'string') return swarmHit;
+    }
+    const sNorm = s.indexOf('\u2019') !== -1 || s.indexOf('\u2018') !== -1 ? s.replace(RE_CURLY_APOS, "'") : s;
+    if (sNorm !== s) {
+      const exactNorm = DICT[sNorm];
+      if (typeof exactNorm === 'string') return exactNorm;
+      if (SWARM_FRAME_ONLY_DICT) {
+        const swarmNorm = SWARM_FRAME_ONLY_DICT[sNorm];
+        if (typeof swarmNorm === 'string') return swarmNorm;
+      }
+    }
+    const aposAlias = DICT_APOS.get(sNorm);
+    if (typeof aposAlias === 'string') return aposAlias;
+    const c0 = sNorm.charCodeAt(0);
+    if (c0 < 65 || c0 > 90) return undefined;
+    return DICT_CI.get(sNorm.toLowerCase());
+  }
+
+  function dictLookup(s) {
+    if (!s) return undefined;
+    const hit = dictLookupCore(s);
+    if (typeof hit === 'string') return hit;
+    if (s.endsWith('\u2026')) {
+      const swapHit = dictLookupCore(s.slice(0, -1) + '...');
+      if (typeof swapHit === 'string') return swapHit;
+      const bareHit = dictLookupCore(s.slice(0, -1));
+      if (typeof bareHit === 'string') {
+        return bareHit.endsWith('\u2026') || bareHit.endsWith('...') ? bareHit : bareHit + '\u2026';
+      }
+      return undefined;
+    }
+    if (s.endsWith('...')) {
+      const swapHit = dictLookupCore(s.slice(0, -3) + '\u2026');
+      if (typeof swapHit === 'string') return swapHit;
+      const bareHit = dictLookupCore(s.slice(0, -3));
+      if (typeof bareHit === 'string') {
+        return bareHit.endsWith('...') || bareHit.endsWith('\u2026') ? bareHit : bareHit + '...';
+      }
+      return undefined;
+    }
+    if (s.length > 2 && s.endsWith(':')) {
+      const bareColonHit = dictLookupCore(s.slice(0, -1));
+      if (typeof bareColonHit === 'string') {
+        return bareColonHit.endsWith('：') || bareColonHit.endsWith(':') ? bareColonHit : bareColonHit + '：';
+      }
+    }
+    return undefined;
+  }
+
+  let scanBodyFn = null;
+  const I18N_OBS_OPTS = {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['title', 'aria-label', 'placeholder']
+  };
+
+  if (HAS_LOCALE_PACK) {
+    function splitTopLevelSelectors(selStr) {
+      const parts = [];
+      let cur = '';
+      let bracketDepth = 0;
+      let parenDepth = 0;
+      let quote = '';
+      const s = String(selStr || '');
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (quote) {
+          cur += ch;
+          if (ch === quote && s[i - 1] !== '\\') quote = '';
+          continue;
+        }
+        if (ch === '"' || ch === "'") {
+          quote = ch;
+          cur += ch;
+        } else if (ch === '[') {
+          bracketDepth++;
+          cur += ch;
+        } else if (ch === ']') {
+          if (bracketDepth > 0) bracketDepth--;
+          cur += ch;
+        } else if (ch === '(') {
+          parenDepth++;
+          cur += ch;
+        } else if (ch === ')') {
+          if (parenDepth > 0) parenDepth--;
+          cur += ch;
+        } else if (ch === ',' && bracketDepth === 0 && parenDepth === 0) {
+          if (cur.trim()) parts.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur.trim()) parts.push(cur.trim());
+      return parts;
+    }
+
+    const CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR =
+      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
+    const TEXT_IMMUTABLE_EXCLUDE_SELECTOR =
+      'textarea, input, [contenteditable="true"], [data-testid="conversation-navigator-turn"], ' +
+      CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR;
+
+    const immutableTextExclPartsSet = new Set(splitTopLevelSelectors(TEXT_IMMUTABLE_EXCLUDE_SELECTOR));
+    const mergedExcludeParts = splitTopLevelSelectors(DEFAULT_EXCLUDE_I18N);
+    const userExcludeParts = splitTopLevelSelectors(SELECTORS.excludeI18n);
+    for (let i = 0; i < userExcludeParts.length; i++) {
+      if (!mergedExcludeParts.includes(userExcludeParts[i])) {
+        mergedExcludeParts.push(userExcludeParts[i]);
+      }
+    }
+    const EXCLUDE_SELECTOR = mergedExcludeParts.join(', ');
+    const DYNAMIC_TEXT_EXCLUDE_SELECTOR = mergedExcludeParts
+      .filter((tok) => !immutableTextExclPartsSet.has(tok))
+      .join(', ');
+    const FORM_ATTR_EXCLUDE_SELECTOR = mergedExcludeParts
+      .filter((tok) => {
+        const low = tok.toLowerCase().replace(/\s+/g, '');
+        return (
+          low !== 'input' &&
+          low !== 'textarea' &&
+          low !== '[contenteditable="true"]' &&
+          low !== "[contenteditable='true']" &&
+          low !== '[contenteditable]' &&
+          low !== '[data-testid="conversation-navigator-turn"]' &&
+          low !== "[data-testid='conversation-navigator-turn']"
+        );
+      })
+      .join(', ');
+
+    function isFormAttrTarget(el) {
+      return !!(
+        el &&
+        (el.tagName === 'INPUT' ||
+          el.tagName === 'TEXTAREA' ||
+          (el.getAttribute &&
+            (el.getAttribute('contenteditable') === 'true' ||
+              el.getAttribute('data-testid') === 'conversation-navigator-turn')))
+      );
+    }
+
+    const immutableTextExclCache = new WeakMap();
+    const immutableContainerExclCache = new WeakMap();
+
+    // 预编译模块级正则常量，消除热路径重复编译与二次匹配
+    const RE_HAS_CJK = /[\u4e00-\u9fa5]/;
+    const RE_PURE_ALPHA = /^\s*[a-zA-Z]+\s*$/;
+    const RE_HAS_ALPHA = /[a-zA-Z]/;
+    const RE_REL_TIME = /^(\d+)\s*(s|sec|secs|m|min|mins|h|hr|hrs|d|w|mo|y|yr|yrs)\s+ago$/i;
+    const REL_UNIT_MAP = {
+      s: '秒',
+      sec: '秒',
+      secs: '秒',
+      m: '分钟',
+      min: '分钟',
+      mins: '分钟',
+      h: '小时',
+      hr: '小时',
+      hrs: '小时',
+      d: '天',
+      w: '周',
+      mo: '个月',
+      y: '年',
+      yr: '年',
+      yrs: '年'
+    };
+    const UNIT_MAP_SHORT = { s: '秒', m: '分钟', h: '小时', d: '天', w: '周', mo: '个月', y: '年', yr: '年' };
+    const NAMED_PERIOD_MAP = { weekly: '每周', daily: '每日', monthly: '每月' };
+    const MONTH_SHORT_MAP = {
+      jan: 1,
+      feb: 2,
+      mar: 3,
+      apr: 4,
+      may: 5,
+      jun: 6,
+      jul: 7,
+      aug: 8,
+      sep: 9,
+      oct: 10,
+      nov: 11,
+      dec: 12
+    };
+    // 客户端 main.js ($Q 权限编辑器) 在 onBlur 中硬编码判断 relatedTarget.getAttribute("aria-label") === "Cancel"
+    const SKIP_ARIA_LABEL_VALUES = new Set([
+      'Cancel',
+      ...(Array.isArray(SELECTORS.skipAriaLabels) ? SELECTORS.skipAriaLabels.filter((x) => typeof x === 'string' && x) : [])
+    ]);
+
+    const RE_PCT_LEFT = /^(<?\d+(?:\.\d+)?)%\s*left$/i;
+    const RE_WINDOW_LIMIT_COMBINED = /^(\d+)\s*([smhd])\s+limit,\s*resets in\s+(.+)$/i;
+    const RE_WINDOW_LIMIT = /^(\d+)\s*([smhd])\s+limit$/i;
+    const RE_NAMED_LIMIT_RESETS = /^(Weekly|Daily|Monthly)\s+limit,\s*resets in\s+(.+)$/i;
+    const RE_RESETS_IN = /^Resets in\s+(.+)$/i;
+    const RE_SEARCH_GOOGLE = /^Search Google for "(.+)"$/;
+    const RE_UPDATED_AT =
+      /^Updated\s+(?:((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}|\d{1,2}月\d{1,2}日),\s*)?((?:上午|下午)?\s*\d{1,2}:\d{2}(?:\s*[AP]M)?)$/;
+
+    const RE_FILES_CHANGED = /^(\d+)\s+files?\s+changed$/i;
+    const RE_TOOLS = /^(\d+)\s+tools?$/i;
+    const RE_DEMOTED = /^(\d+)\s+demoted$/i;
+    const RE_EXCLUDED = /^(\d+)\s+excluded$/i;
+    const RE_TOOLS_EXCLUDED = /^(\d+)\s+tools?\s+excluded$/i;
+    const RE_ACTIVE_CONVS = /^(\d+)\s+active\s+conversations?$/i;
+    const RE_ARCHIVED_CONVS = /^(\d+)\s+archived\s+conversations?$/i;
+    const RE_PINNED_COUNT = /^(\d+)\s+pinned(?:\s+tabs?)?$/i;
+    const RE_MODELS_SELECTED = /^(\d+)\s+models?\s+selected$/i;
+    const RE_BROWSER_STEPS = /^(\d+)\s+browser\s+steps?$/i;
+    const RE_MEDIA_ATTACHMENTS = /^(\d+)\s+(image|audio|video)\s+attachments?$/i;
+    const RE_ATTACHMENTS_COUNT = /^(\d+)\s+attachments?$/i;
+    const RE_IMAGES_COUNT = /^(\d+)\s+images?$/i;
+    const RE_COMMENTS_COUNT = /^(\d+)\s+comments?$/i;
+    const RE_SIDE_QUESTIONS_COUNT = /^(\d+)\s+side\s+questions?$/i;
+    const RE_RESUME_COMMENT_DRAFTS = /^Resume\s+(\d+)\s+comment\s+drafts?$/i;
+    const RE_VIEW_SIDE_QUESTIONS = /^View\s+(\d+)\s+side\s+questions?$/i;
+    const RE_SIDE_QUESTION_TITLE = /^Side\s+Question:\s*(.+)$/i;
+    const RE_OPENS_EXT_LINK = /^Opens\s+external\s+link:\s*(.+)$/i;
+    const RE_OPEN_CONV_ID = /^Open\s+conversation\s+([0-9a-f-]{8,36})$/i;
+    const RE_OPEN_PLUGIN_NAME = /^Open\s+the\s+([^\r\n]{1,80}?)\s+plugin$/i;
+    const RE_EDIT_SIDE_Q_TITLE = /^Edit\s+side\s+question\s+title:\s*(.+)$/i;
+    const RE_CONNECTED_TO_HOST = /^Connected\s+to\s+([^\r\n]{1,120})$/;
+
+    // Swarm 侧车专属动态规则（仅在 IS_SWARM_PLUGIN_FRAME 下生效，主窗口零开销零误伤）
+    const RE_SWARM_NUM_OF_NUM = /^(\d+)\s+of\s+(\d+)$/i;
+    const RE_SWARM_N_OF_M_DONE = /^(\d+)\s+of\s+(\d+)\s+done$/i;
+    const RE_SWARM_OVER_DUR = /^over\s+([<0-9smhd]+(?:\s+\d+[smhd])*)$/i;
+    const RE_SWARM_HIVE_COORD_DONE = /^Coordinator\s*·\s*(\d+)\s+of\s+(\d+)\s+done$/i;
+    const RE_SWARM_HIVE_GROUP_TIP = /^(Working|Waiting|Resting|Blocked|Stuck|Done)\s*·\s*(\d+)\s*·\s*(.+)$/i;
+    const RE_SWARM_HIVE_AGENT_TIP =
+      /^(@[A-Za-z0-9._-]+)\s*·\s*(?:(Task)\s*·\s*)?(Resting|Working|Waiting|Blocked|Stuck|Done|Killed)$/i;
+    const RE_SWARM_MSG_ARIA =
+      /^([A-Za-z0-9._-]+)\s+to\s+([A-Za-z0-9._-]+(?:\s*,\s*[A-Za-z0-9._-]+)*),\s*(\d{1,2}:\d{2}(?:\s*[AP]M)?)$/i;
+    const RE_SWARM_CHIP_TIP =
+      /^([^\r\n]+?)\n(Click to hide from the board|Hidden from the board; click to show)$/;
+    const RE_SWARM_WAITING_ON = /^Waiting\s+on\s+(@?\S+)$/i;
+    const RE_SWARM_N_WAITING_ON = /^(\d+)\s+waiting\s+on\s+(@\S+)$/i;
+    const RE_SWARM_N_STUCK = /^(\d+)\s+stuck$/i;
+    const RE_SWARM_N_NEEDS_YOU = /^(\d+)\s+needs?\s+you$/i;
+    const RE_SWARM_N_THREADS_OPEN = /^(\d+)\s+threads?\s+open$/i;
+    const RE_SWARM_N_ACTIVE = /^(\d+)\s+active$/i;
+    const RE_SWARM_LAST_SEEN = /^last\s+seen\s+(\d+)\s*(m|h|d)\s+ago$/i;
+    const RE_SWARM_NOW_FRAC = /^Now\s*·\s*(\d+)\s*\/\s*(\d+)$/i;
+    const RE_SWARM_READ_SEQ = /^read\s+#(\d+)(?:\s*·\s*updated\s+(.+))?$/i;
+    const RE_SWARM_PAUSED_REASON = /^paused:\s*(quota|error)$/i;
+    const RE_SWARM_OV_NOTES = /^overview\s*·\s*from\s+the\s+narrator['\u2019]s\s+notes(?:\s*·\s*(.+))?$/i;
+    const RE_SWARM_YOU_SUFFIX = /^([A-Za-z0-9._-]+)\s+\(you\)$/;
+    const RE_SWARM_FROM_OPT = /^From\s+([A-Za-z0-9._-]+)$/;
+    const RE_SWARM_TO_OPT = /^To\s+(@?[A-Za-z0-9._-]+)$/;
+    const RE_SWARM_LIVE_TIP = /^(Thinking|Latest action):\s*([\s\S]+)$/;
+    const RE_SWARM_RUNS_ON = /^Runs\s+on\s+(.+)$/i;
+    const RE_SWARM_NARRATOR_READ = /^Narrator\s+read\s+up\s+to\s+#(\d+)\s+of\s+(\d+)$/i;
+    const RE_SWARM_POSTS_SINCE_UPD = /^(\d+)\s+posts?\s+since\s+the\s+view\s+was\s+updated$/i;
+    const RE_SWARM_NARRATOR_FAILED_TIP = /^The\s+narrator['\u2019]s\s+last\s+step\s+failed:\s*(.+)$/i;
+    const RE_SWARM_POSTED_IN_CH = /^Posted\s+in\s+#([^\s;]+);\s*click\s+to\s+show\s+only\s+#\1$/i;
+    const RE_SWARM_GOTO_SEQ = /^Go\s+to\s+#(\d+)(?:\s*\((.+)\))?$/i;
+    const RE_SWARM_TPROG_DONE = /^(.+?)\s+done$/i;
+    const RE_INSTALLED_COUNT = /^(\d+)\s+installed$/i;
+    const RE_ACCOUNTS_COUNT = /^(\d+)\s+accounts?$/i;
+    const RE_UPDATES_COUNT = /^(\d+)\s+updates?$/i;
+    const RE_PROJECTS_COUNT = /^(\d+)\s+projects?$/i;
+    const RE_CALLS_MB = /^(\d+)\s+calls?\s*·\s*([\d.]+\s*MB)$/i;
+    const RE_TASKS_DONE = /^(\d+)\s+of\s+(\d+)\s+tasks?\s+done$/i;
+    const RE_POSTS_COUNT = /^(\d+)\s+posts?$/i;
+    const RE_MEMBERS_COUNT = /^(\d+)\s+members?$/i;
+    const RE_MCP_FAILED_START = /^(\d+)\s+MCP servers?\s+failed to start$/i;
+    const RE_UP_NEXT_COUNT = /^Up next\s*·\s*(\d+)$/i;
+    const RE_USES_LOCAL_CLONE = /^Uses your local clone,\s+([^\r\n]{1,100})$/;
+    const RE_PLUS_ATTACHMENTS = /^\+(\d+)\s+attachments?$/i;
+    const RE_PLUS_MORE = /^\+(\d+)\s+more(\s*\(Show all\))?$/i;
+    const RE_SEE_ALL = /^See all\s*\((\d+)\)$/i;
+    const RE_SHOW_BREAKDOWNS = /^Show\s+(\d+)\s+breakdowns?$/i;
+    const RE_SHOW_MORE_SUBAGENTS = /^Show\s+(\d+)\s+more\s+subagents?$/i;
+    const RE_SWARM_WORKER_ROLE = /^Swarm\s+Worker\s*\(([^()\r\n]{1,100})\)(?:\s*\(([^()\r\n]{1,40})\))?$/i;
+    const RE_OPEN_SUBAGENT = /^Open\s+Subagent:\s*(.+)$/i;
+    const RE_INVOKED_SUBAGENT = /^Invoked\s+subagent:\s*(.+)$/i;
+    const RE_BROWSER_TASK = /^Browser\s+task:\s*(.+)$/i;
+    const RE_SUBAGENTS_COUNT = /^(\d+)\s+subagents?$/i;
+    const RE_ITEMS_RUNNING_BLOCKED = /^(\d+)\s+(?:(subagents\/tasks|subagents?|tasks?)\s+)?(running|blocked)$/i;
+    const RE_STEP_PLAN_CHIP =
+      /^(\d+\/\d+)\s+steps?(?:\s*·\s*(\d+)\s+failed)?(?:\s*·\s*(\d+)\s+skipped)?(?:\.\s*(Show|Hide)\s+plan)?$/i;
+    const RE_ARIA_BREADCRUMB_ENTITY = /^(Project|Conversation):\s*(.+)$/i;
+    const RE_TODAY_YESTERDAY_TIME = /^(Today|Yesterday)\s+(\d{1,2}:\d{2}(?:\s*[AP]M)?)$/i;
+    const RE_PAREN_SUBAGENTS = /^\((\d+)\s+subagents?\)$/i;
+    const RE_ARIA_PANE_HEADER = /^(.+?)\s+header$/i;
+    const RE_SHOW_EARLIER_STEPS = /^Show\s+(\d+)\s+earlier\s+steps?$/i;
+    const RE_SORT_FILTER_ACTIVE = /^Sort and filter conversations\s*\((\d+)\s+active\)$/i;
+    const RE_STILL_THINKING_SEC = /^Still thinking,\s*(\d+)\s*seconds?$/i;
+    const RE_MARKED_READ = /^Marked\s+(\d+)\s+conversations?\s+as\s+read$/i;
+    const RE_ZIPPING_FOLDER = /^Zipping\s+(.+?)(?:…|\.\.\.)$/i;
+    const RE_PERM_DELETE = /^Permanently delete\s+(.*)\s+including\s+(\d+)\s+active\s+conversations\.?$/i;
+    const RE_WORKED_FOR_UPDATES = /^Worked for\s+([<0-9smhd\s]+?)\s*·\s*(\d+)\s+updates?$/i;
+    const RE_WORKED_FOR = /^Worked for\s+([<0-9smhd]+(?:\s+\d+[smhd])*)$/i;
+    const RE_WAITING_CMD_SEC = /^Waiting for command completion\s*\(up to\s+(\d+)\s+seconds?\)$/i;
+    const RE_HOME_HEY_NAME = /^Hey\s+([^\r\n]{1,40}?),\s+what should we build today\?$/i;
+    const RE_HOME_WELCOME_NAME = /^Welcome back,\s*([^\r\n]{1,40}?)\.\s+Where should we pick up\?$/i;
+    const RE_HOME_GOOD_SEE_NAME = /^Good to see you,\s*([^\r\n]{1,40}?)\.\s+What['\u2019]s next\?$/i;
+    const RE_WORK_LOCALLY_ON = /^Work locally on\s+([^\r\n]{1,80})$/;
+    const RE_WORK_IN_TARGET = /^Work in\s+(?!a New Worktree$)([^\r\n]{1,80})$/;
+    const RE_WORKTREE_FROM = /^Worktree from\s+([^\r\n,]{1,80}?)(?:,\s*and reuse\s+([^\r\n]{1,80}))?$/;
+    const RE_AUTO_FIG_WORKSPACE =
+      /^Automatically create a new\s+(Fig|Piper|JJ)\s+workspace when the conversation starts(?:,\s*Worktree from\s+([^\r\n,]{1,80}?))?(?:,\s*and reuse\s+([^\r\n]{1,80}))?$/;
+    const RE_THOUGHT_FOR = /^Thought for\s+([<0-9smhd]+(?:\s+\d+[smhd])*)$/i;
+    const RE_THINKING_FOR = /^Thinking for\s+([<0-9smhd]+(?:\s+\d+[smhd])*)$/i;
+    const RE_USING_BROWSER_SEC = /^Using browser\s*\((\d+)s\)$/i;
+    const RE_RUNNING_FOR = /^Running\s+for\s+([<0-9smhd]+(?:\s+\d+[smhd])*)$/i;
+    const RE_KEY_QUEUES_AFTER = /^(\S+)\s+Queues after the turn$/i;
+    const RE_KEY_SENDS_IMMEDIATELY = /^(\S+)\s+Sends immediately$/i;
+    const RE_KEY_EMPTY_NEXT_QUEUE = /^(\S+)\s+On empty prompt,\s*sends next in queue$/i;
+    const RE_EPHEMERAL_SUMMARY =
+      /^(Explored(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?|Ran\s+(?:\d+\s+)?commands?|Edited(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?)(?:,\s*(explored(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?|ran\s+(?:\d+\s+)?commands?|edited(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?))*$/i;
+    const EPHEMERAL_CLAUSE_MAP = {
+      explored: '已探索',
+      'explored file': '已探索文件',
+      'explored files': '已探索文件',
+      'explored artifact': '已探索 Artifact',
+      'explored artifacts': '已探索 Artifact',
+      'explored file and artifact': '已探索文件与 Artifact',
+      'explored files and artifact': '已探索文件与 Artifact',
+      'explored file and artifacts': '已探索文件与 Artifact',
+      'explored files and artifacts': '已探索文件与 Artifact',
+      'ran command': '已运行命令',
+      'ran commands': '已运行命令',
+      edited: '已编辑',
+      'edited file': '已编辑文件',
+      'edited files': '已编辑文件',
+      'edited artifact': '已编辑 Artifact',
+      'edited artifacts': '已编辑 Artifact',
+      'edited file and artifact': '已编辑文件与 Artifact',
+      'edited files and artifact': '已编辑文件与 Artifact',
+      'edited file and artifacts': '已编辑文件与 Artifact',
+      'edited files and artifacts': '已编辑文件与 Artifact'
+    };
+    const RE_EPHEMERAL_COUNT_CLAUSE = /^(explored|edited|ran)\s+(\d+)\s+(files?|artifacts?|commands?)$/i;
+    function translateEphemeralClause(clause) {
+      const low = clause.trim().toLowerCase();
+      if (EPHEMERAL_CLAUSE_MAP[low]) return EPHEMERAL_CLAUSE_MAP[low];
+      const mCount = low.match(RE_EPHEMERAL_COUNT_CLAUSE);
+      if (mCount) {
+        const vMap = { explored: '已探索', edited: '已编辑', ran: '已运行' };
+        const nMap = {
+          file: '个文件',
+          files: '个文件',
+          artifact: '个 Artifact',
+          artifacts: '个 Artifact',
+          command: '条命令',
+          commands: '条命令'
+        };
+        return vMap[mCount[1]] + ' ' + mCount[2] + ' ' + nMap[mCount[3]];
+      }
+      return clause.trim();
+    }
+    const RE_EPHEMERAL_ACTIVE = /^(Editing|Reading|Listing|Searching)\s+(.+)$/;
+    const EPHEMERAL_VERB_MAP = {
+      Editing: '正在编辑',
+      Reading: '正在读取',
+      Listing: '正在列出',
+      Searching: '正在搜索'
+    };
+    const EPHEMERAL_NOUN_MAP = {
+      file: '文件',
+      files: '文件',
+      artifact: 'Artifact',
+      artifacts: 'Artifact',
+      'file and artifact': '文件与 Artifact',
+      'files and artifact': '文件与 Artifact',
+      'file and artifacts': '文件与 Artifact',
+      'files and artifacts': '文件与 Artifact'
+    };
+    function joinZhVerbNoun(verbZh, nounZh) {
+      return /^[A-Za-z0-9]/.test(nounZh) ? verbZh + ' ' + nounZh : verbZh + nounZh;
+    }
+    const RE_RUNNING_CMD = /^Running\s+(?!commands?\b|processes\b|for\b|\(Dev\b)(.+)$/;
+    const RE_DELETED_RECORDINGS = /^Deleted\s+(\d+)\s+recordings?\s*\(([\d.]+\s*MB)\)$/i;
+    const RE_DELETE_RECORDINGS_CONFIRM =
+      /^This deletes\s+(\d+)\s+call recordings?\s*\(([\d.]+\s*MB)\)\s+from your machine\.\s*You can't undo this\.$/i;
+    const RE_USED_LIMIT = /^You have used (some|all|most) of your (weekly|5-hour|five-hour|daily) limit,?\s*it will fully refresh in (.*)\.?$/i;
+    const RE_NOT_USED_LIMIT = /^You have not used any of your (weekly|5-hour|five-hour|daily) limit\.?$/i;
+    const RE_ORCHESTRATOR_MODEL = /^Orchestrator\s*\(([^)]+)\)$/i;
+    const RE_MODEL_OFFLOAD_DESC =
+      /^([A-Za-z0-9 .+-]+?)\s+that may offload routine steps to\s+([A-Za-z0-9 .+-]+?)\.\s*Same\s+([A-Za-z0-9 .+-]+?)-level quality,\s*fewer tokens used\.?$/i;
+    const RE_MODEL_REMOVED_ON = /^(.+?)\s+will be removed from Antigravity on\s+(.+?)\.?$/i;
+    const RE_MODEL_PERIOD_LIMIT =
+      /^(Gemini\b[\w .+-]*?|Claude\b[\w .+-]*?|GPT\b[\w .+-]*?|Orchestrator\b[\w .+()-]*?)\s+(Weekly|Daily|Monthly)\s+Limit$/i;
+    const RE_MODEL_EFFORT_LABEL =
+      /^(Gemini\b[\w .+-]*?|Claude\b[\w .+-]*?|GPT\b[\w .+-]*?)\s+(?:\((Extra\s+High|Minimal|Low|Medium|High|Extra|XHigh|Max)\)|(Extra\s+High|Minimal|Low|Medium|High|Extra|XHigh|Max))$/i;
+    const RE_YOUR_PLAN = /^Your plan:\s*([^\r\n]{1,80})$/i;
+    const RE_BG_TASKS_COUNT = /^(\d+)\s+background\s+tasks?$/i;
+    const RE_WAITING_ON_YOU_COUNT = /^(\d+)\s+waiting\s+on\s+you$/i;
+    const RE_ALLOW_PLUGIN_TO = /^Allow (this plugin|the [^\r\n?]{1,80} plugin) to ([^\r\n?]{1,140})\?$/;
+    const RE_DISMISS_COLON = /^Dismiss(ed)?:\s*(.+)$/;
+    const RE_REVOKE_COLON = /^Revoke(\s+all)?:\s*(.+)$/;
+    const RE_RESOLVED_QUOTED = /^Resolved\s+["\u201c](.+)["\u201d]$/;
+    const RE_ARIA_PLUGIN_THEME_APPLY = /^(Applied|Apply)\s+([^\r\n]{1,80})$/;
+    const RE_AVAILABLE_AI_CREDITS = /^Available AI Credits:\s*([^\r\n]{1,40})$/i;
+    const RE_EXITED_CODE_ONLY = /^Exited with code\s+(-?\d+)(\.)?$/i;
+    const RE_SUMMARY_EXITED_CODE = /^([^\r\n]{1,220}?)\s*·\s*Exited with code\s+(-?\d+)$/;
+    const RE_QUOTA_RESET_SWITCH =
+      /^Your quota for\s+(.+?)\s+will reset on\s+(.+?)\.\s*Switch to another available model to continue\.?$/i;
+    const RE_QUOTA_REACHED_SWITCH =
+      /^Your quota for\s+(.+?)\s+has been reached\.\s*Switch to another available model to continue\.?$/i;
+    const RE_NEED_CREDITS_MODEL =
+      /^You need\s+(?:at least\s+(\d+)|more)\s+AI Credits to send messages\.\s*To continue using\s+(.+?)\s+now,\s*purchase more AI Credits\.(?:\s*Your plan's baseline quota will refresh on\s+(.+?)\.)?(?:\s*To continue using this model now,\s*enable AI Credit overages\.)?$/i;
+    const RE_BASELINE_QUOTA_REFRESH = /^Your plan's baseline quota will refresh on\s+(.+?)\.?$/i;
+    const RE_ARIA_BRANCH = /^Branch, current:\s*(.*)$/i;
+    const RE_ARIA_PROJECT = /^Select project(?:, current)?:\s*(.*)$/i;
+    const RE_ARIA_LOCATION = /^(?:Where the agent runs, current|Select location(?:, current)?):\s*(.*)$/i;
+    const RE_ARIA_VERSION = /^Version\s+(\d+(?:\.\d+)+(?:-[0-9A-Za-z.-]+)?(?:\s*·\s*[^\r\n]{1,32})?)$/i;
+    const RE_ARIA_MODEL = /^(?:Select model|Model(?:\s+selector)?)(?:,\s*current)?:\s*(.*)$/i;
+    const RE_ARIA_PERM_SEL =
+      /^(?:(?:Permission mode|Agent permissions preset)\s+selector(?:,\s*current)?|(?:Permission mode|Agent permissions preset),\s*current):\s*(.*)$/i;
+    const RE_ARIA_PERM_FIXED =
+      /^(?:Permission mode|Agent permissions preset):\s*(.+?)(?:\s*,\s*(.+?)|\s+\((cannot be changed[^)]*)\))?$/i;
+    const RE_ARIA_TURN = /^(?:Conversation turn\s+(\d+)\s+by\s+(User|Agent|Assistant)|Turn\s+(\d+)\s+of\s+(\d+))$/i;
+    const RE_ARIA_GOTO_TURN = /^Go to turn\s+(\d+)\s+of\s+(\d+)$/i;
+    const RE_ARIA_LOAD_OLDER = /^(?:Load\s+(\d+)\s+older\s+turns?.*|(Load|No more) older messages,\s*showing\s+(\d+)\s+of\s+(\d+))$/i;
+    const RE_EFFORT_SUFFIX =
+      /^(.*?)\s*(?:\((Extra\s+High|Minimal|Low|Medium|High|Extra|XHigh|Max)(?:\s+thinking)?\)|\b(Extra\s+High|Minimal|Low|Medium|High|Extra|XHigh|Max))(?:\s*·\s*(.+))?\s*$/i;
+    const EFFORT_MAP = { minimal: '最低', low: '低', medium: '中', high: '高', extra: '超高', 'extra high': '超高', xhigh: '超高', max: '最高' };
+    const MONTH_FULL_MAP = {
+      january: 1,
+      february: 2,
+      march: 3,
+      april: 4,
+      may: 5,
+      june: 6,
+      july: 7,
+      august: 8,
+      september: 9,
+      october: 10,
+      november: 11,
+      december: 12
+    };
+
+    function formatEnglishDateZh(dateStr) {
+      const s = String(dateStr || '').trim().replace(/\.$/, '');
+      const m = s.match(/^([A-Za-z]+)\s+(\d{1,2})(?:,\s*(\d{4}))?$/);
+      if (m) {
+        const mon = MONTH_FULL_MAP[m[1].toLowerCase()] || MONTH_SHORT_MAP[m[1].slice(0, 3).toLowerCase()];
+        if (mon) return (m[3] ? m[3] + ' 年 ' : '') + mon + ' 月 ' + m[2] + ' 日';
+      }
+      return s + ' ';
+    }
+
+    function formatCompactDurationZh(str) {
+      const s = String(str || '').trim();
+      if (s === '<1m' || s === '< 1m') return '不到 1 分钟';
+      return s
+        .replace(/(\d+)\s*d\b/gi, '$1 天')
+        .replace(/(\d+)\s*h\b/gi, '$1 小时')
+        .replace(/(\d+)\s*m\b/gi, '$1 分钟')
+        .replace(/(\d+)\s*s\b/gi, '$1 秒')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function formatUpdatedAtZh(datePart, timePart) {
+      if (!datePart) return '更新于 ' + timePart.trim();
+      const mEnDate = datePart.trim().match(/^([A-Za-z]{3})\s+(\d{1,2})$/);
+      if (mEnDate) {
+        const mNum = MONTH_SHORT_MAP[mEnDate[1].toLowerCase()];
+        if (mNum) {
+          return '更新于 ' + mNum + '月' + mEnDate[2] + '日 ' + timePart.trim();
+        }
+      }
+      return '更新于 ' + datePart.trim() + ' ' + timePart.trim();
+    }
+
+    const FAST_EXCL_TAGS = new Set([
+      'CODE',
+      'PRE',
+      'KBD',
+      'SAMP',
+      'TEXTAREA',
+      'INPUT',
+      'STYLE',
+      'SCRIPT',
+      'NOSCRIPT',
+      'SVG'
+    ]);
+
+    function isExcludedElement(el, batchSafeSet) {
+      if (!el || el.nodeType !== 1) return true;
+      if (FAST_EXCL_TAGS.has(el.tagName)) return true;
+      if (immutableTextExclCache.get(el) === true) return true;
+      if (batchSafeSet && batchSafeSet.has(el)) return false;
+      if (el.closest(TEXT_IMMUTABLE_EXCLUDE_SELECTOR)) {
+        if (el.isConnected) immutableTextExclCache.set(el, true);
+        return true;
+      }
+      if (DYNAMIC_TEXT_EXCLUDE_SELECTOR && el.closest(DYNAMIC_TEXT_EXCLUDE_SELECTOR)) {
+        return true;
+      }
+      if (batchSafeSet) batchSafeSet.add(el);
+      return false;
+    }
+
+    const MARKDOWN_UI_ATTR_SELECTOR =
+      'button[aria-label], button[title], [role="region"][aria-label], span[aria-label^="Opens external link:"]';
+
+    function isMarkdownChromeAttrTarget(el) {
+      return !!(
+        el &&
+        el.nodeType === 1 &&
+        el.matches &&
+        el.matches(MARKDOWN_UI_ATTR_SELECTOR) &&
+        el.closest('[data-markdown-root]') &&
+        !el.closest('pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .code-line .line-content, .code-line .token')
+      );
+    }
+
+    function canTranslateElementAttrs(el, batchSafeSet) {
+      if (!el || el.nodeType !== 1) return false;
+      if (isMarkdownChromeAttrTarget(el)) return true;
+      if (isFormAttrTarget(el)) {
+        if (immutableContainerExclCache.get(el) === true) return false;
+        if (el.closest(CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR)) {
+          if (el.isConnected) immutableContainerExclCache.set(el, true);
+          return false;
+        }
+        return FORM_ATTR_EXCLUDE_SELECTOR ? !el.closest(FORM_ATTR_EXCLUDE_SELECTOR) : true;
+      }
+      return !isExcludedElement(el, batchSafeSet);
+    }
+
+    function isInHeaderOrBreadcrumb(el) {
+      return !!(el && el.closest && el.closest('header, [data-testid="breadcrumb-segment"]'));
+    }
+
+    const SUBAGENT_BUILTIN_LABEL_MAP = {
+      subagent: '子 Agent',
+      'browser subagent': '浏览器子 Agent',
+      'browser task': '浏览器任务',
+      'research subagent': '调研子 Agent',
+      'swarm worker': '蜂群协作者'
+    };
+
+    function translateSubagentLabel(rawLabel) {
+      const s = String(rawLabel || '').trim();
+      if (!s) return s;
+      const mapped = SUBAGENT_BUILTIN_LABEL_MAP[s.toLowerCase()];
+      if (mapped) return mapped;
+      if (RE_SWARM_WORKER_ROLE.test(s)) {
+        return s.replace(RE_SWARM_WORKER_ROLE, (_, name, suffix) =>
+          suffix ? '蜂群协作者 (' + name + ') (' + suffix + ')' : '蜂群协作者 (' + name + ')'
+        );
+      }
+      return s;
+    }
+
+    function formatStepPlanChipZh(m) {
+      let out = m[1] + ' 步';
+      if (m[2]) out += ' · ' + m[2] + ' 失败';
+      if (m[3]) out += ' · ' + m[3] + ' 跳过';
+      if (m[4]) out += '。' + (/^hide$/i.test(m[4]) ? '隐藏计划' : '显示计划');
+      return out;
+    }
+
+    function isUserEntityBreadcrumbText(el) {
+      if (!el || !el.closest) return false;
+      const seg = el.closest('[data-testid="breadcrumb-segment"]');
+      if (!seg) return false;
+      const rawAria = seg.getAttribute('data-ag-orig-aria-label') || seg.getAttribute('aria-label') || '';
+      if (/^(?:Project|Conversation|项目|对话)[:：]/i.test(rawAria)) return true;
+      const href = seg.getAttribute('href') || '';
+      return href.startsWith('/c/') || href.startsWith('/p/');
+    }
+
+    const MENU_SCOPED_SHORT_WORDS = new Set(['file', 'zoom']);
+    function isMenuScopedShortWordAllowed(word, el) {
+      const core = String(word || '')
+        .replace(/(?:\.{1,3}|\u2026|[:\uFF1A])+$/, '')
+        .trim()
+        .toLowerCase();
+      if (!MENU_SCOPED_SHORT_WORDS.has(core)) return true;
+      if (Array.isArray(boot.i18nOverrideKeys)) {
+        for (let i = 0; i < boot.i18nOverrideKeys.length; i++) {
+          if (String(boot.i18nOverrideKeys[i] || '').trim().toLowerCase() === core) return true;
+        }
+      }
+      if (IS_SWARM_PLUGIN_FRAME) return true;
+      if (!el || !el.closest) return false;
+      return Boolean(
+        el.closest(
+          'button, [role="button"], [role="menu"], [role="menuitem"], [role="menubar"], [role="toolbar"], [data-testid^="app-logo-menu"], [data-testid^="title-menu-bar"], .segmented, header, nav'
+        )
+      );
+    }
+
+    function computeTextTranslation(raw, contextEl, textNode = null) {
+      if (!raw) return null;
+      const trimmed = raw.trim();
+      if (!trimmed) return null;
+      if (isUserEntityBreadcrumbText(contextEl)) return null;
+
+      // 1. 无原型静态词典 O(1) 精确匹配（附句尾句号自动回退；函数式 replace 防止 $&/$1 二次展开）
+      const scopedShortOk = isMenuScopedShortWordAllowed(trimmed, contextEl);
+      let replacement = scopedShortOk ? dictLookup(trimmed) : undefined;
+      if (scopedShortOk && typeof replacement !== 'string' && trimmed.endsWith('.')) {
+        const withoutDot = dictLookup(trimmed.slice(0, -1));
+        if (typeof withoutDot === 'string') {
+          replacement = withoutDot.endsWith('。') ? withoutDot : withoutDot + '。';
+        }
+      }
+      if (typeof replacement === 'string') {
+        if (RE_HAS_CJK.test(replacement) && RE_PURE_ALPHA.test(raw)) {
+          return replacement;
+        }
+        return raw.replace(trimmed, () => replacement);
+      }
+
+      // 2. 快速短路：不含任何英文字母直接跳过动态正则
+      if (!RE_HAS_ALPHA.test(trimmed)) return null;
+
+      // 3. 首字符 O(1) 分流动态正则匹配
+      const c0 = trimmed.charCodeAt(0);
+      if (c0 === 60) {
+        // 以 '<' 开头（如 '<1% left'）
+        if (RE_PCT_LEFT.test(trimmed)) return raw.replace(RE_PCT_LEFT, '$1% 剩余');
+      } else if (c0 >= 48 && c0 <= 57) {
+        // 以数字 '0'-'9' 开头
+        if (RE_PCT_LEFT.test(trimmed)) return raw.replace(RE_PCT_LEFT, '$1% 剩余');
+        const mWinComb = trimmed.match(RE_WINDOW_LIMIT_COMBINED);
+        if (mWinComb) {
+          const u = UNIT_MAP_SHORT[mWinComb[2].toLowerCase()] || mWinComb[2];
+          return raw.replace(trimmed, () => mWinComb[1] + ' ' + u + '限额，' + formatCompactDurationZh(mWinComb[3]) + '后重置');
+        }
+        const mWin = trimmed.match(RE_WINDOW_LIMIT);
+        if (mWin) {
+          const u = UNIT_MAP_SHORT[mWin[2].toLowerCase()] || mWin[2];
+          return raw.replace(trimmed, () => mWin[1] + ' ' + u + '限额');
+        }
+        const mRel = trimmed.match(RE_REL_TIME);
+        if (mRel) {
+          const unit = REL_UNIT_MAP[mRel[2].toLowerCase()] || mRel[2];
+          return raw.replace(trimmed, () => mRel[1] + ' ' + unit + '前');
+        }
+        if (RE_UPDATES_COUNT.test(trimmed)) return raw.replace(RE_UPDATES_COUNT, '$1 条进展');
+        if (RE_FILES_CHANGED.test(trimmed)) return raw.replace(RE_FILES_CHANGED, '$1 个文件变更');
+        if (RE_TOOLS.test(trimmed)) return raw.replace(RE_TOOLS, '$1 个工具');
+        if (RE_DEMOTED.test(trimmed)) return raw.replace(RE_DEMOTED, '$1 项已降级');
+        if (RE_EXCLUDED.test(trimmed)) return raw.replace(RE_EXCLUDED, '$1 项已排除');
+        if (RE_TOOLS_EXCLUDED.test(trimmed)) return raw.replace(RE_TOOLS_EXCLUDED, '$1 个工具已排除');
+        if (RE_ACTIVE_CONVS.test(trimmed)) return raw.replace(RE_ACTIVE_CONVS, '$1 个进行中的对话');
+        if (RE_ARCHIVED_CONVS.test(trimmed)) return raw.replace(RE_ARCHIVED_CONVS, '$1 个已归档对话');
+        if (RE_PINNED_COUNT.test(trimmed)) return raw.replace(RE_PINNED_COUNT, '$1 个已固定标签页');
+        if (RE_MODELS_SELECTED.test(trimmed)) return raw.replace(RE_MODELS_SELECTED, '已选择 $1 个模型');
+        if (RE_BROWSER_STEPS.test(trimmed)) return raw.replace(RE_BROWSER_STEPS, '$1 个浏览器步骤');
+        const mStepPlan = trimmed.match(RE_STEP_PLAN_CHIP);
+        if (mStepPlan) {
+          return raw.replace(trimmed, () => formatStepPlanChipZh(mStepPlan));
+        }
+        const mRunBlk = trimmed.match(RE_ITEMS_RUNNING_BLOCKED);
+        if (mRunBlk) {
+          const kindRaw = (mRunBlk[2] || '').toLowerCase();
+          const stateZh = mRunBlk[3].toLowerCase() === 'blocked' ? '受阻' : '运行中';
+          const unitZh =
+            kindRaw === 'subagents/tasks'
+              ? ' 个子 Agent/任务'
+              : kindRaw.startsWith('subagent')
+                ? ' 个子 Agent '
+                : kindRaw.startsWith('task')
+                  ? ' 个任务'
+                  : ' 项';
+          return raw.replace(trimmed, () => mRunBlk[1] + unitZh + stateZh);
+        }
+        if (RE_SUBAGENTS_COUNT.test(trimmed)) return raw.replace(RE_SUBAGENTS_COUNT, '$1 个子 Agent');
+        if (RE_BG_TASKS_COUNT.test(trimmed)) return raw.replace(RE_BG_TASKS_COUNT, '$1 个后台任务');
+        if (RE_WAITING_ON_YOU_COUNT.test(trimmed)) return raw.replace(RE_WAITING_ON_YOU_COUNT, '$1 项等待您处理');
+        const mMediaAtt = trimmed.match(RE_MEDIA_ATTACHMENTS);
+        if (mMediaAtt) {
+          const mediaMap = { image: '图片', audio: '音频', video: '视频' };
+          const mediaZh = mediaMap[mMediaAtt[2].toLowerCase()] || mMediaAtt[2];
+          return raw.replace(trimmed, () => mMediaAtt[1] + ' 个' + mediaZh + '附件');
+        }
+        if (RE_ATTACHMENTS_COUNT.test(trimmed)) return raw.replace(RE_ATTACHMENTS_COUNT, '$1 个附件');
+        if (RE_IMAGES_COUNT.test(trimmed)) return raw.replace(RE_IMAGES_COUNT, '$1 张图片');
+        if (RE_COMMENTS_COUNT.test(trimmed)) return raw.replace(RE_COMMENTS_COUNT, '$1 条评论');
+        if (RE_SIDE_QUESTIONS_COUNT.test(trimmed)) return raw.replace(RE_SIDE_QUESTIONS_COUNT, '$1 个支线提问');
+        if (RE_INSTALLED_COUNT.test(trimmed)) return raw.replace(RE_INSTALLED_COUNT, '已安装 $1 项');
+        if (RE_ACCOUNTS_COUNT.test(trimmed)) return raw.replace(RE_ACCOUNTS_COUNT, '$1 个账号');
+        if (RE_PROJECTS_COUNT.test(trimmed)) return raw.replace(RE_PROJECTS_COUNT, '$1 个项目');
+        if (RE_CALLS_MB.test(trimmed)) return raw.replace(RE_CALLS_MB, '$1 次通话 · $2');
+        if (RE_TASKS_DONE.test(trimmed)) return raw.replace(RE_TASKS_DONE, '已完成 $1 / $2 项任务');
+        if (RE_POSTS_COUNT.test(trimmed)) return raw.replace(RE_POSTS_COUNT, '$1 条发言');
+        if (RE_MEMBERS_COUNT.test(trimmed)) return raw.replace(RE_MEMBERS_COUNT, '$1 名成员');
+        if (RE_MCP_FAILED_START.test(trimmed)) return raw.replace(RE_MCP_FAILED_START, '$1 个 MCP 服务器启动失败');
+        if (IS_SWARM_PLUGIN_FRAME) {
+          if (RE_SWARM_N_OF_M_DONE.test(trimmed)) return raw.replace(RE_SWARM_N_OF_M_DONE, '已完成 $1 / $2');
+          if (RE_SWARM_N_WAITING_ON.test(trimmed)) return raw.replace(RE_SWARM_N_WAITING_ON, '$1 项等待 $2');
+          if (RE_SWARM_N_STUCK.test(trimmed)) return raw.replace(RE_SWARM_N_STUCK, '$1 项受阻停滞');
+          if (RE_SWARM_N_NEEDS_YOU.test(trimmed)) return raw.replace(RE_SWARM_N_NEEDS_YOU, '$1 项需要您处理');
+          if (RE_SWARM_N_THREADS_OPEN.test(trimmed)) return raw.replace(RE_SWARM_N_THREADS_OPEN, '$1 个工作流进行中');
+          if (RE_SWARM_N_ACTIVE.test(trimmed)) return raw.replace(RE_SWARM_N_ACTIVE, '$1 项活跃');
+          if (contextEl && contextEl.closest && contextEl.closest('.o2-progt') && RE_SWARM_NUM_OF_NUM.test(trimmed)) {
+            return raw.replace(RE_SWARM_NUM_OF_NUM, '$1 / $2');
+          }
+        }
+        return null;
+      }
+      if (c0 === 43) {
+        // 以 '+' 开头
+        if (RE_PLUS_ATTACHMENTS.test(trimmed)) return raw.replace(RE_PLUS_ATTACHMENTS, '+$1 个附件');
+        const mPlusMore = trimmed.match(RE_PLUS_MORE);
+        if (mPlusMore) {
+          return raw.replace(trimmed, () => (mPlusMore[2] ? '+' + mPlusMore[1] + ' 更多（显示全部）' : '+' + mPlusMore[1] + ' 更多'));
+        }
+        return null;
+      }
+
+      const firstUpper = trimmed[0].toUpperCase();
+      if (IS_SWARM_PLUGIN_FRAME) {
+        if (firstUpper === 'W' && RE_SWARM_WAITING_ON.test(trimmed)) {
+          return raw.replace(RE_SWARM_WAITING_ON, '等待 $1');
+        }
+        if (firstUpper === 'L') {
+          const mSeen = trimmed.match(RE_SWARM_LAST_SEEN);
+          if (mSeen) {
+            const u = UNIT_MAP_SHORT[mSeen[2].toLowerCase()] || mSeen[2];
+            return raw.replace(trimmed, () => '上次活跃 ' + mSeen[1] + ' ' + u + '前');
+          }
+        }
+        if (firstUpper === 'N' && RE_SWARM_NOW_FRAC.test(trimmed)) {
+          return raw.replace(RE_SWARM_NOW_FRAC, '当前 · $1 / $2');
+        }
+        if (firstUpper === 'R') {
+          const mRead = trimmed.match(RE_SWARM_READ_SEQ);
+          if (mRead) {
+            const updPart = mRead[2] ? ' · 更新于 ' + (computeTextTranslation(mRead[2].trim(), contextEl) || mRead[2].trim()) : '';
+            return raw.replace(trimmed, () => '已读 #' + mRead[1] + updPart);
+          }
+        }
+        if (firstUpper === 'P') {
+          const mPaused = trimmed.match(RE_SWARM_PAUSED_REASON);
+          if (mPaused) {
+            return raw.replace(trimmed, () => '已暂停：' + (mPaused[1].toLowerCase() === 'quota' ? '配额耗尽' : '错误'));
+          }
+        }
+        if (firstUpper === 'O') {
+          const mOverDur = trimmed.match(RE_SWARM_OVER_DUR);
+          if (mOverDur) {
+            return raw.replace(trimmed, () => '历时 ' + formatCompactDurationZh(mOverDur[1]));
+          }
+          const mOvNotes = trimmed.match(RE_SWARM_OV_NOTES);
+          if (mOvNotes) {
+            const rRaw = mOvNotes[1] ? mOvNotes[1].trim() : '';
+            const rZh = rRaw ? dictLookup(rRaw) || rRaw : '';
+            return raw.replace(trimmed, () => '概览 · 来自纪要员笔记' + (rZh ? ' · ' + rZh : ''));
+          }
+        }
+        if (firstUpper === 'C' && RE_SWARM_HIVE_COORD_DONE.test(trimmed)) {
+          return raw.replace(RE_SWARM_HIVE_COORD_DONE, '协调器 · 已完成 $1 / $2');
+        }
+        const mHiveGrp = trimmed.match(RE_SWARM_HIVE_GROUP_TIP);
+        if (mHiveGrp) {
+          const stZh = dictLookup(mHiveGrp[1]) || mHiveGrp[1];
+          return raw.replace(trimmed, () => stZh + ' · ' + mHiveGrp[2] + ' · ' + mHiveGrp[3]);
+        }
+        if (firstUpper === 'F' && contextEl && contextEl.tagName === 'OPTION' && RE_SWARM_FROM_OPT.test(trimmed)) {
+          return raw.replace(RE_SWARM_FROM_OPT, '来自 $1');
+        }
+        if (firstUpper === 'T' && contextEl && contextEl.tagName === 'OPTION' && RE_SWARM_TO_OPT.test(trimmed)) {
+          return raw.replace(RE_SWARM_TO_OPT, '发给 $1');
+        }
+        if (trimmed.endsWith('(you)') && RE_SWARM_YOU_SUFFIX.test(trimmed)) {
+          return raw.replace(RE_SWARM_YOU_SUFFIX, '$1（您）');
+        }
+      }
+      if (c0 === 40) {
+        if (RE_PAREN_SUBAGENTS.test(trimmed)) {
+          return raw.replace(RE_PAREN_SUBAGENTS, '（$1 个子 Agent）');
+        }
+      }
+      if (
+        (raw === ' subagent' || raw === 's') &&
+        contextEl &&
+        contextEl.closest &&
+        contextEl.closest('[data-testid="subagent-node"]')
+      ) {
+        if (raw === ' subagent') return ' 个子 Agent';
+        if (raw === 's') {
+          if (textNode && textNode.previousSibling && textNode.previousSibling.nodeType === 3) {
+            const prevNode = textNode.previousSibling;
+            const prevOrig = (origTextMap.get(prevNode)?.origRaw || prevNode.nodeValue || '').trim();
+            const prevCur = (prevNode.nodeValue || '').trim();
+            if (/^subagent$/i.test(prevOrig) || /个子 Agent$/.test(prevCur)) return '';
+          } else if (/\(\d+\s*(?:subagent|个子 Agent)s?\)/i.test(contextEl.textContent || '')) {
+            return '';
+          }
+        }
+      }
+      if (firstUpper === 'S') {
+        if (RE_SWARM_WORKER_ROLE.test(trimmed)) {
+          return raw.replace(RE_SWARM_WORKER_ROLE, (_, name, suffix) =>
+            suffix ? '蜂群协作者 (' + name + ') (' + suffix + ')' : '蜂群协作者 (' + name + ')'
+          );
+        }
+        if (RE_SEE_ALL.test(trimmed)) return raw.replace(RE_SEE_ALL, '查看全部 ($1)');
+        if (RE_SHOW_BREAKDOWNS.test(trimmed)) return raw.replace(RE_SHOW_BREAKDOWNS, '展开明细 ($1 项)');
+        if (RE_SHOW_MORE_SUBAGENTS.test(trimmed)) return raw.replace(RE_SHOW_MORE_SUBAGENTS, '显示另外 $1 个子 Agent');
+        if (RE_SHOW_EARLIER_STEPS.test(trimmed)) return raw.replace(RE_SHOW_EARLIER_STEPS, '展开前 $1 个步骤');
+        if (RE_SORT_FILTER_ACTIVE.test(trimmed)) return raw.replace(RE_SORT_FILTER_ACTIVE, '排序与筛选对话（已启用 $1 项）');
+        if (RE_STILL_THINKING_SEC.test(trimmed)) return raw.replace(RE_STILL_THINKING_SEC, '仍在思考（$1 秒）');
+        if (RE_SIDE_QUESTION_TITLE.test(trimmed)) return raw.replace(RE_SIDE_QUESTION_TITLE, (_, q) => '支线提问：' + q);
+        if (RE_SEARCH_GOOGLE.test(trimmed)) return raw.replace(RE_SEARCH_GOOGLE, (_, q) => '使用 Google 搜索“' + q + '”');
+        if (!isInHeaderOrBreadcrumb(contextEl)) {
+          const mSearch = trimmed.match(RE_EPHEMERAL_ACTIVE);
+          if (mSearch) {
+            const noun = EPHEMERAL_NOUN_MAP[mSearch[2].toLowerCase()];
+            const out = noun ? joinZhVerbNoun(EPHEMERAL_VERB_MAP[mSearch[1]], noun) : EPHEMERAL_VERB_MAP[mSearch[1]] + ' ' + mSearch[2];
+            return raw.replace(trimmed, () => out);
+          }
+        }
+      } else if (firstUpper === 'P') {
+        if (RE_PERM_DELETE.test(trimmed)) {
+          return raw.replace(RE_PERM_DELETE, (_, target, cnt) => '永久删除 ' + target + ' 及 ' + cnt + ' 个进行中的对话。');
+        }
+      } else if (firstUpper === 'W' || firstUpper === 'M') {
+        const mNamed = trimmed.match(RE_NAMED_LIMIT_RESETS);
+        if (mNamed) {
+          const pZh = NAMED_PERIOD_MAP[mNamed[1].toLowerCase()] || mNamed[1];
+          return raw.replace(trimmed, () => pZh + '限额，' + formatCompactDurationZh(mNamed[2]) + '后重置');
+        }
+        if (firstUpper === 'W') {
+          if (RE_WORKED_FOR_UPDATES.test(trimmed)) {
+            return raw.replace(RE_WORKED_FOR_UPDATES, (_, dur, cnt) => '已工作 ' + dur.trim() + ' · ' + cnt + ' 条进展');
+          }
+          if (RE_WORKED_FOR.test(trimmed)) return raw.replace(RE_WORKED_FOR, '已工作 $1');
+          if (RE_WAITING_CMD_SEC.test(trimmed)) {
+            return raw.replace(RE_WAITING_CMD_SEC, '正在等待命令完成（最多 $1 秒）');
+          }
+          const mWel = trimmed.match(RE_HOME_WELCOME_NAME);
+          if (mWel) {
+            return raw.replace(trimmed, () => '欢迎回来，' + mWel[1].trim() + '。我们从哪里继续？');
+          }
+          const mWorkLocal = trimmed.match(RE_WORK_LOCALLY_ON);
+          if (mWorkLocal) {
+            return raw.replace(trimmed, () => '在本地 ' + mWorkLocal[1].trim() + ' 中工作');
+          }
+          const mWorkFrom = trimmed.match(RE_WORKTREE_FROM);
+          if (mWorkFrom) {
+            return raw.replace(
+              trimmed,
+              () =>
+                mWorkFrom[2]
+                  ? '从 ' + mWorkFrom[1].trim() + ' 创建 Worktree，并复用 ' + mWorkFrom[2].trim()
+                  : '从 ' + mWorkFrom[1].trim() + ' 创建 Worktree'
+            );
+          }
+          const mWorkIn = trimmed.match(RE_WORK_IN_TARGET);
+          if (mWorkIn) {
+            return raw.replace(trimmed, () => '在 ' + mWorkIn[1].trim() + ' 中工作');
+          }
+        } else if (RE_MARKED_READ.test(trimmed)) {
+          return raw.replace(RE_MARKED_READ, '已将 $1 个对话标为已读');
+        }
+      } else if (firstUpper === 'T') {
+        const mTodayTime = trimmed.match(RE_TODAY_YESTERDAY_TIME);
+        if (mTodayTime) {
+          return raw.replace(trimmed, () => '今天 ' + mTodayTime[2]);
+        }
+        if (RE_THOUGHT_FOR.test(trimmed)) return raw.replace(RE_THOUGHT_FOR, '已思考 $1');
+        if (RE_THINKING_FOR.test(trimmed)) return raw.replace(RE_THINKING_FOR, '已思考 $1');
+        if (RE_DELETE_RECORDINGS_CONFIRM.test(trimmed)) {
+          return raw.replace(
+            RE_DELETE_RECORDINGS_CONFIRM,
+            '这将从您的设备中删除 $1 条通话录音（$2），此操作无法撤销。'
+          );
+        }
+      } else if (firstUpper === 'E' || firstUpper === 'R' || firstUpper === 'L') {
+        if (firstUpper === 'E') {
+          const mExitOnly = trimmed.match(RE_EXITED_CODE_ONLY);
+          if (mExitOnly) {
+            return raw.replace(trimmed, () => '已退出，退出码 ' + mExitOnly[1] + (mExitOnly[2] ? '。' : ''));
+          }
+        }
+        if (firstUpper === 'R') {
+          if (RE_RESUME_COMMENT_DRAFTS.test(trimmed)) {
+            return raw.replace(RE_RESUME_COMMENT_DRAFTS, '恢复 $1 条评论草稿');
+          }
+          const mResets = trimmed.match(RE_RESETS_IN);
+          if (mResets) {
+            return raw.replace(trimmed, () => formatCompactDurationZh(mResets[1]) + '后重置');
+          }
+          const mRevoke = trimmed.match(RE_REVOKE_COLON);
+          if (mRevoke) {
+            return raw.replace(trimmed, () => (mRevoke[1] ? '全部撤销：' : '撤销：') + mRevoke[2].trim());
+          }
+          const mResQuoted = trimmed.match(RE_RESOLVED_QUOTED);
+          if (mResQuoted) {
+            return raw.replace(trimmed, () => '已标为已处理“' + mResQuoted[1].trim() + '”');
+          }
+        }
+        if (RE_EPHEMERAL_SUMMARY.test(trimmed)) {
+          const translatedSummary = trimmed
+            .split(/,\s*/)
+            .map((part) => translateEphemeralClause(part))
+            .join('、');
+          return raw.replace(trimmed, () => translatedSummary);
+        }
+        const inHdr = isInHeaderOrBreadcrumb(contextEl);
+        if (!inHdr) {
+          const mActive = trimmed.match(RE_EPHEMERAL_ACTIVE);
+          if (mActive) {
+            const noun = EPHEMERAL_NOUN_MAP[mActive[2].toLowerCase()];
+            const out = noun ? joinZhVerbNoun(EPHEMERAL_VERB_MAP[mActive[1]], noun) : EPHEMERAL_VERB_MAP[mActive[1]] + ' ' + mActive[2];
+            return raw.replace(trimmed, () => out);
+          }
+        }
+        if (firstUpper === 'R') {
+          if (RE_RUNNING_FOR.test(trimmed)) {
+            return raw.replace(RE_RUNNING_FOR, '已运行 $1');
+          }
+          if (!inHdr && RE_RUNNING_CMD.test(trimmed)) {
+            return raw.replace(RE_RUNNING_CMD, (_, cmd) => '正在运行 ' + cmd);
+          }
+        }
+      } else if (firstUpper === 'D') {
+        const mNamedD = trimmed.match(RE_NAMED_LIMIT_RESETS);
+        if (mNamedD) {
+          const pZh = NAMED_PERIOD_MAP[mNamedD[1].toLowerCase()] || mNamedD[1];
+          return raw.replace(trimmed, () => pZh + '限额，' + formatCompactDurationZh(mNamedD[2]) + '后重置');
+        }
+        if (RE_DELETED_RECORDINGS.test(trimmed)) {
+          return raw.replace(RE_DELETED_RECORDINGS, '已删除 $1 条录音 ($2)');
+        }
+        const mDismiss = trimmed.match(RE_DISMISS_COLON);
+        if (mDismiss) {
+          return raw.replace(trimmed, () => (mDismiss[1] ? '已忽略：' : '忽略：') + mDismiss[2].trim());
+        }
+      } else if (firstUpper === 'U') {
+        if (RE_USING_BROWSER_SEC.test(trimmed)) {
+          return raw.replace(RE_USING_BROWSER_SEC, '正在操作浏览器 ($1s)');
+        }
+        if (RE_UP_NEXT_COUNT.test(trimmed)) {
+          return raw.replace(RE_UP_NEXT_COUNT, '接下来 · $1');
+        }
+        const mLocalClone = trimmed.match(RE_USES_LOCAL_CLONE);
+        if (mLocalClone) {
+          return raw.replace(trimmed, () => '使用本地克隆：' + mLocalClone[1].trim());
+        }
+        const mUpd = trimmed.match(RE_UPDATED_AT);
+        if (mUpd) {
+          return raw.replace(trimmed, () => formatUpdatedAtZh(mUpd[1], mUpd[2]));
+        }
+      } else if (firstUpper === 'V') {
+        if (RE_VIEW_SIDE_QUESTIONS.test(trimmed)) {
+          return raw.replace(RE_VIEW_SIDE_QUESTIONS, '查看 $1 个支线提问');
+        }
+        const mVer = trimmed.match(RE_ARIA_VERSION);
+        if (mVer) {
+          return raw.replace(trimmed, () => '版本 ' + mVer[1].trim());
+        }
+      } else if (firstUpper === 'Z') {
+        if (RE_ZIPPING_FOLDER.test(trimmed)) {
+          return raw.replace(RE_ZIPPING_FOLDER, (_, folder) => '正在打包 ' + folder + '…');
+        }
+      } else if (firstUpper === 'N') {
+        if (trimmed === 'New' || trimmed === 'NEW') {
+          const btn = contextEl && contextEl.closest && contextEl.closest('button');
+          const isActionBtn = !!(
+            btn &&
+            !btn.hasAttribute('data-model-label') &&
+            !(contextEl && contextEl.closest && contextEl.closest('[data-testid*="model-selector"]')) &&
+            (btn.textContent || '').replace(/\badd\b|\+/gi, '').trim() === trimmed
+          );
+          return raw.replace(trimmed, () => (isActionBtn ? '新建' : '新'));
+        }
+      } else if (firstUpper === 'O') {
+        if (RE_ORCHESTRATOR_MODEL.test(trimmed)) {
+          return raw.replace(RE_ORCHESTRATOR_MODEL, '编排器 ($1)');
+        }
+        const mOpenSub = trimmed.match(RE_OPEN_SUBAGENT);
+        if (mOpenSub) {
+          const innerZh = translateSubagentLabel(mOpenSub[1]);
+          return raw.replace(trimmed, () => '打开子 Agent：' + innerZh);
+        }
+        if (
+          contextEl &&
+          contextEl.closest &&
+          contextEl.closest('[data-testid="subagent-permission-source"]') &&
+          /^Open\s+(.+)$/i.test(trimmed)
+        ) {
+          const inner = trimmed.replace(/^Open\s+/i, '').trim();
+          const innerZh = translateSubagentLabel(inner);
+          return raw.replace(trimmed, () => '打开 ' + innerZh);
+        }
+      } else if (firstUpper === 'I') {
+        const mInvSub = trimmed.match(RE_INVOKED_SUBAGENT);
+        if (mInvSub) {
+          const innerZh = translateSubagentLabel(mInvSub[1]);
+          return raw.replace(trimmed, () => '已调用子 Agent：' + innerZh);
+        }
+      } else if (firstUpper === 'B') {
+        const mBrTask = trimmed.match(RE_BROWSER_TASK);
+        if (mBrTask) {
+          return raw.replace(trimmed, () => '浏览器任务：' + mBrTask[1].trim());
+        }
+      } else if (firstUpper === 'C') {
+        if (
+          trimmed === 'Comment' &&
+          contextEl &&
+          contextEl.closest &&
+          contextEl.closest(
+            'button, [role="button"], [role="menuitem"], .agy-selection-pill, .selection-popup, .inline-pill:not([data-uri^="file:"]):not([data-uri^="vscode-"])'
+          )
+        ) {
+          return raw.replace(trimmed, () => '评论');
+        }
+        if (
+          contextEl &&
+          contextEl.closest &&
+          contextEl.closest('[data-testid="ssh-machine-switcher-status"]') &&
+          RE_CONNECTED_TO_HOST.test(trimmed)
+        ) {
+          return raw.replace(RE_CONNECTED_TO_HOST, '已连接到 $1');
+        }
+      } else if (firstUpper === 'Q') {
+        if (
+          trimmed === 'Quote' &&
+          contextEl &&
+          contextEl.closest &&
+          contextEl.closest(
+            'button, [role="button"], [role="menuitem"], .agy-selection-pill, .selection-popup, .inline-pill:not([data-uri^="file:"]):not([data-uri^="vscode-"])'
+          )
+        ) {
+          return raw.replace(trimmed, () => '引用');
+        }
+      } else if (firstUpper === 'Y') {
+        const mYestTime = trimmed.match(RE_TODAY_YESTERDAY_TIME);
+        if (mYestTime) {
+          return raw.replace(trimmed, () => '昨天 ' + mYestTime[2]);
+        }
+        const mYourPlan = trimmed.match(RE_YOUR_PLAN);
+        if (mYourPlan) {
+          return raw.replace(trimmed, () => '当前套餐：' + mYourPlan[1].trim());
+        }
+        const mUsed = trimmed.match(RE_USED_LIMIT);
+        if (mUsed) {
+          const degreeMap = { some: '部分', all: '全部', most: '大部分' };
+          const typeMap = { weekly: '每周', '5-hour': '5 小时', 'five-hour': '5 小时', daily: '每日' };
+          const degree = degreeMap[mUsed[1].toLowerCase()] || mUsed[1];
+          const type = typeMap[mUsed[2].toLowerCase()] || mUsed[2];
+          const timeStr = mUsed[3]
+            .replace(/\.$/, '')
+            .replace(/less than a minute/gi, '不到 1 分钟')
+            .replace(/(\d+)\s*(?:days?|d)\b/gi, '$1 天')
+            .replace(/(\d+)\s*(?:hours?|hrs?|h)\b/gi, '$1 小时')
+            .replace(/(\d+)\s*(?:minutes?|mins?|m)\b/gi, '$1 分钟')
+            .replace(/(\d+)\s*(?:seconds?|secs?|s)\b/gi, '$1 秒')
+            .replace(/,\s*/g, ' ')
+            .trim();
+          return '您已消耗' + degree + type + '额度，将在 ' + timeStr + ' 后完全重置。';
+        }
+        const mNotUsed = trimmed.match(RE_NOT_USED_LIMIT);
+        if (mNotUsed) {
+          const typeMap = { weekly: '每周', '5-hour': '5 小时', 'five-hour': '5 小时', daily: '每日' };
+          const type = typeMap[mNotUsed[1].toLowerCase()] || mNotUsed[1];
+          return '您尚未消耗任何' + type + '额度。';
+        }
+        if (RE_QUOTA_RESET_SWITCH.test(trimmed)) {
+          return raw.replace(
+            RE_QUOTA_RESET_SWITCH,
+            (_, m, dt) =>
+              '您的 ' +
+              (dictLookup(m.trim()) || computeTextTranslation(m.trim(), contextEl) || m.trim()) +
+              ' 配额将于 ' +
+              dt +
+              ' 重置，请切换至其他可用模型以继续。'
+          );
+        }
+        if (RE_QUOTA_REACHED_SWITCH.test(trimmed)) {
+          return raw.replace(
+            RE_QUOTA_REACHED_SWITCH,
+            (_, m) =>
+              '您的 ' +
+              (dictLookup(m.trim()) || computeTextTranslation(m.trim(), contextEl) || m.trim()) +
+              ' 配额已用尽，请切换至其他可用模型以继续。'
+          );
+        }
+        const mNeedCred = trimmed.match(RE_NEED_CREDITS_MODEL);
+        if (mNeedCred) {
+          const amtPart = mNeedCred[1] ? '至少 ' + mNeedCred[1] + ' 点' : '更多';
+          const modName =
+            mNeedCred[2].trim() === 'this model'
+              ? '该模型'
+              : dictLookup(mNeedCred[2].trim()) || computeTextTranslation(mNeedCred[2].trim(), contextEl) || mNeedCred[2].trim();
+          let out = '发送消息需要' + amtPart + ' AI 点数。若需立即继续使用 ' + modName + '，请购买更多 AI 点数。';
+          if (mNeedCred[3]) out += ' 您套餐的基础配额将于 ' + mNeedCred[3] + ' 刷新。';
+          if (/enable AI Credit overages/i.test(trimmed)) out += ' 若需立即继续使用该模型，请开启 AI 点数超额使用。';
+          return out;
+        }
+        if (RE_BASELINE_QUOTA_REFRESH.test(trimmed)) {
+          return raw.replace(RE_BASELINE_QUOTA_REFRESH, '您套餐的基础配额将于 $1 刷新。');
+        }
+      } else if (firstUpper === 'H') {
+        const mHey = trimmed.match(RE_HOME_HEY_NAME);
+        if (mHey) {
+          return raw.replace(trimmed, () => '嗨，' + mHey[1].trim() + '，今天想做点什么？');
+        }
+      } else if (firstUpper === 'G') {
+        const mGood = trimmed.match(RE_HOME_GOOD_SEE_NAME);
+        if (mGood) {
+          return raw.replace(trimmed, () => '很高兴见到你，' + mGood[1].trim() + '。接下来做什么？');
+        }
+      } else if (firstUpper === 'A') {
+        const mAvailCred = trimmed.match(RE_AVAILABLE_AI_CREDITS);
+        if (mAvailCred) {
+          return raw.replace(trimmed, () => '可用 AI 点数：' + mAvailCred[1].trim());
+        }
+        if (trimmed.length <= 230) {
+          const mAllowPlug = trimmed.match(RE_ALLOW_PLUGIN_TO);
+          if (mAllowPlug) {
+            const subjRaw = mAllowPlug[1].trim();
+            const permRaw = mAllowPlug[2].trim();
+            const permCap = permRaw ? permRaw.charAt(0).toUpperCase() + permRaw.slice(1) : '';
+            const permZh =
+              dictLookup(permRaw) ||
+              dictLookup(permRaw + '.') ||
+              (permCap && (dictLookup(permCap) || dictLookup(permCap + '.')));
+            if (permZh) {
+              const subjZh =
+                subjRaw === 'this plugin'
+                  ? '此插件'
+                  : subjRaw.replace(/^the\s+/i, '').replace(/\s+plugin$/i, '').trim() + ' 插件';
+              const cleanPermZh = permZh.replace(/[。.]+$/, '');
+              return raw.replace(trimmed, () => '允许' + (subjZh === '此插件' ? '' : ' ') + subjZh + ' 获取“' + cleanPermZh + '”权限吗？');
+            }
+          }
+        }
+        const mAutoFig = trimmed.match(RE_AUTO_FIG_WORKSPACE);
+        if (mAutoFig) {
+          return raw.replace(
+            trimmed,
+            () =>
+              '对话开始时自动新建 ' +
+              mAutoFig[1] +
+              ' 工作区' +
+              (mAutoFig[2] ? '，从 ' + mAutoFig[2].trim() + ' 创建 Worktree' : '') +
+              (mAutoFig[3] ? '，并复用 ' + mAutoFig[3].trim() : '')
+          );
+        }
+      }
+
+      // 跨首字母动态模型提示与限额规则（长度与特征子串前置门控，防止长文本回溯与普通英语短语误伤）
+      if (trimmed.length < 220 && trimmed.includes('offload routine steps')) {
+        const mOffload = trimmed.match(RE_MODEL_OFFLOAD_DESC);
+        if (mOffload) {
+          return raw.replace(
+            trimmed,
+            () =>
+              '可将常规步骤分流至 ' +
+              mOffload[2] +
+              ' 执行的 ' +
+              mOffload[1] +
+              ' 编排模型。保持 ' +
+              mOffload[3] +
+              ' 同等质量，消耗更少 Token。'
+          );
+        }
+      }
+      if (trimmed.length < 160 && trimmed.includes('removed from Antigravity')) {
+        const mRemoved = trimmed.match(RE_MODEL_REMOVED_ON);
+        if (mRemoved) {
+          return raw.replace(
+            trimmed,
+            () => mRemoved[1].trim() + ' 将于 ' + formatEnglishDateZh(mRemoved[2]) + '从 Antigravity 下线。'
+          );
+        }
+      }
+      if (trimmed.length < 200 && trimmed.includes('Leaving on ')) {
+        const mLeaving = trimmed.match(/^(.+?)\.\s+Leaving on\s+([A-Za-z]+\s+\d{1,2}(?:,\s*\d{4})?)\.?$/);
+        if (mLeaving && !mLeaving[1].includes('Leaving on ')) {
+          const headRaw = mLeaving[1].trim();
+          const headZh =
+            dictLookup(headRaw) ||
+            dictLookup(headRaw + '.') ||
+            computeTextTranslation(headRaw + '.', contextEl);
+          if (headZh) {
+            return raw.replace(
+              trimmed,
+              () => headZh.replace(/[。.]$/, '') + '，将于 ' + formatEnglishDateZh(mLeaving[2]).trim() + '下线。'
+            );
+          }
+        }
+      }
+      if (trimmed.length < 80 && (firstUpper === 'G' || firstUpper === 'C' || firstUpper === 'O')) {
+        const mPeriodLim = trimmed.match(RE_MODEL_PERIOD_LIMIT);
+        if (mPeriodLim) {
+          const pZh = NAMED_PERIOD_MAP[mPeriodLim[2].toLowerCase()] || mPeriodLim[2];
+          return raw.replace(trimmed, () => mPeriodLim[1].trim() + ' ' + pZh + '限额');
+        }
+        const mModEff = trimmed.match(RE_MODEL_EFFORT_LABEL);
+        if (mModEff) {
+          if (mModEff[2]) {
+            const effZh = EFFORT_MAP[mModEff[2].replace(/\s+/g, ' ').toLowerCase()] || mModEff[2];
+            return raw.replace(trimmed, () => mModEff[1].trim() + ' (' + effZh + ')');
+          }
+          if (
+            mModEff[3] &&
+            (!contextEl ||
+              (contextEl.closest &&
+                contextEl.closest(
+                  '[data-testid*="model-selector"], [data-testid*="orchestrator"], [role="menu"], [role="listbox"], [role="option"], [role="menuitem"], [role="menuitemradio"], [role="dialog"], button'
+                )))
+          ) {
+            const effZh = EFFORT_MAP[mModEff[3].replace(/\s+/g, ' ').toLowerCase()] || mModEff[3];
+            return raw.replace(trimmed, () => mModEff[1].trim() + ' · ' + effZh);
+          }
+        }
+      }
+      if (trimmed.length < 240 && trimmed.includes('Exited with code')) {
+        const mSumExit = trimmed.match(RE_SUMMARY_EXITED_CODE);
+        if (mSumExit) {
+          return raw.replace(trimmed, () => mSumExit[1].trim() + ' · 退出码 ' + mSumExit[2]);
+        }
+      }
+      if (trimmed.length <= 160 && trimmed.endsWith('\u2014 restore split view')) {
+        const prefixRaw = trimmed.slice(0, -'\u2014 restore split view'.length).trim();
+        if (prefixRaw) {
+          const prefixZh = dictLookup(prefixRaw) || computeTextTranslation(prefixRaw, contextEl) || prefixRaw;
+          return raw.replace(trimmed, () => prefixZh + ' — 恢复分屏视图');
+        }
+      }
+      if (trimmed.length <= 140 && trimmed.startsWith('No settings match ')) {
+        const mNoSet = trimmed.match(/^No settings match\s+[\u201c"]([^\r\n\u201d"]{1,100})[\u201d"]$/i);
+        if (mNoSet) {
+          return raw.replace(trimmed, () => '未找到匹配“' + mNoSet[1] + '”的设置项');
+        }
+      }
+      if (trimmed.length < 48 && firstUpper === 'H') {
+        const mHideNonAdmin = trimmed.match(/^Hide non-admin\s*\((\d+)\)$/i);
+        if (mHideNonAdmin) {
+          return raw.replace(trimmed, () => '隐藏非管理员项 (' + mHideNonAdmin[1] + ')');
+        }
+      }
+      if (
+        raw.startsWith(' ') &&
+        trimmed.length <= 12 &&
+        contextEl &&
+        contextEl.closest &&
+        contextEl.closest('[data-testid="aux-pane-floating-composer-comment-badge"], [data-testid="aux-pane-floating-composer-attachment-badge"]')
+      ) {
+        if (trimmed === 'Comment' || trimmed === 'Comments') {
+          return raw.replace(trimmed, '条评论');
+        }
+        if (trimmed === 'Attached') {
+          return raw.replace(trimmed, '个附件');
+        }
+      }
+
+      if (trimmed.length < 64) {
+        if (RE_KEY_QUEUES_AFTER.test(trimmed)) {
+          return raw.replace(RE_KEY_QUEUES_AFTER, '$1 当前轮次结束后排队发送');
+        }
+        if (RE_KEY_SENDS_IMMEDIATELY.test(trimmed)) {
+          return raw.replace(RE_KEY_SENDS_IMMEDIATELY, '$1 立即发送');
+        }
+        if (RE_KEY_EMPTY_NEXT_QUEUE.test(trimmed)) {
+          return raw.replace(RE_KEY_EMPTY_NEXT_QUEUE, '$1 输入为空时发送队列下一条');
+        }
+      }
+
+      return null;
+    }
+
+    function translateTextNode(node) {
+      const currentVal = node.nodeValue;
+      if (!currentVal) return;
+
+      const rec = origTextMap.get(node);
+      if (rec && rec.lastVal === currentVal && rec.ver === PATCH_VERSION) {
+        return;
+      }
+      const origRaw = rec && rec.lastVal === currentVal ? rec.origRaw : currentVal;
+
+      const nextVal = computeTextTranslation(origRaw, node.parentElement, node);
+      if (nextVal !== null) {
+        origTextMap.set(node, { origRaw, lastVal: nextVal, ver: PATCH_VERSION });
+        if (node.nodeValue !== nextVal) {
+          node.nodeValue = nextVal;
+        }
+      } else if (rec && rec.lastVal === currentVal) {
+        node.nodeValue = origRaw;
+        origTextMap.delete(node);
+      }
+    }
+
+    function translateSingleAttr(el, attrName, origDataAttr, customResolver) {
+      const verProp = '__ag_attr_ver_' + attrName;
+      const lastDataAttr = origDataAttr + '-last';
+      const cur = el.getAttribute(attrName);
+      if (!cur) {
+        if (el.hasAttribute(origDataAttr)) el.removeAttribute(origDataAttr);
+        if (el.hasAttribute(lastDataAttr)) el.removeAttribute(lastDataAttr);
+        delete el[verProp];
+        return;
+      }
+      const savedOrig = el.getAttribute(origDataAttr);
+      const savedLast = el.getAttribute(lastDataAttr);
+      if (savedOrig !== null && savedLast === cur && el[verProp] === PATCH_VERSION) {
+        return;
+      }
+      const origVal = savedOrig !== null && savedLast === cur ? savedOrig : cur;
+      const trimmed = origVal.trim();
+      const shouldSkipAttr = attrName === 'aria-label' && SKIP_ARIA_LABEL_VALUES.has(trimmed);
+      const nextVal = shouldSkipAttr
+        ? null
+        : customResolver
+        ? customResolver(trimmed, el)
+        : isMenuScopedShortWordAllowed(trimmed, el) && typeof dictLookup(trimmed) === 'string'
+        ? dictLookup(trimmed)
+        : null;
+      if (typeof nextVal === 'string') {
+        if (savedOrig !== origVal) el.setAttribute(origDataAttr, origVal);
+        if (savedLast !== nextVal) el.setAttribute(lastDataAttr, nextVal);
+        el[verProp] = PATCH_VERSION;
+        if (cur !== nextVal) {
+          el.setAttribute(attrName, nextVal);
+        }
+      } else {
+        if (savedOrig !== null && savedLast === cur) {
+          el.setAttribute(attrName, savedOrig);
+        }
+        if (savedOrig !== null) el.removeAttribute(origDataAttr);
+        if (savedLast !== null) el.removeAttribute(lastDataAttr);
+        el[verProp] = PATCH_VERSION;
+      }
+    }
+
+    function resolveAttrTranslation(atrim, el) {
+      const directHit = isMenuScopedShortWordAllowed(atrim, el) ? dictLookup(atrim) : undefined;
+      if (typeof directHit === 'string') return directHit;
+      if (atrim.length < 160 && /\u2014\s*restore split view$/i.test(atrim)) {
+        const mRestoreSplit = atrim.match(/^(.+?)\s*\u2014\s*restore split view$/i);
+        if (mRestoreSplit) {
+          const lblRaw = mRestoreSplit[1].trim();
+          const lblZh = dictLookup(lblRaw) || computeTextTranslation(lblRaw, el) || lblRaw;
+          return lblZh + ' — 恢复分屏视图';
+        }
+      }
+      const mModel = atrim.match(RE_ARIA_MODEL);
+      if (mModel) {
+        let mName = mModel[1].trim();
+        if (mName === 'Select model' || mName === 'Select Model') return '模型，当前：选择模型';
+        let noteZh = '';
+        const mNoteSplit = mName.match(
+          /^(.+?)(?:\.\s+(Applies to\b.*)$|,\s+(Model cannot be changed\b.*)$)/i
+        );
+        if (mNoteSplit) {
+          mName = mNoteSplit[1].trim();
+          const rawTailNote = (mNoteSplit[2] || mNoteSplit[3] || '').trim().replace(/\.$/, '');
+          if (rawTailNote) {
+            noteZh = dictLookup(rawTailNote) || computeTextTranslation(rawTailNote, el) || rawTailNote;
+          }
+        }
+        const directModelZh = dictLookup(mName) || computeTextTranslation(mName, el);
+        if (directModelZh) {
+          mName = directModelZh;
+        } else {
+          const mEff = mName.match(RE_EFFORT_SUFFIX);
+          if (mEff) {
+            const effRaw = mEff[2] || mEff[3];
+            const effZh = EFFORT_MAP[effRaw.replace(/\s+/g, ' ').toLowerCase()] || effRaw;
+            const baseRaw = mEff[1].trim();
+            const baseZh = dictLookup(baseRaw) || computeTextTranslation(baseRaw, el) || baseRaw;
+            const ctxTail = mEff[4] ? ' · ' + mEff[4].trim() : '';
+            mName = baseZh + (mEff[2] ? ' (' + effZh + ')' : ' · ' + effZh) + ctxTail;
+          }
+        }
+        return '模型，当前：' + mName + (noteZh ? '（' + noteZh + '）' : '');
+      }
+      const lookupPerm = (s) =>
+        dictLookup(s) || dictLookup(s.charAt(0).toUpperCase() + s.slice(1)) || s;
+      const mPermSel = atrim.match(RE_ARIA_PERM_SEL);
+      if (mPermSel) {
+        const pMode = mPermSel[1].trim();
+        return '权限模式，当前：' + lookupPerm(pMode);
+      }
+      const mPermFixed = atrim.match(RE_ARIA_PERM_FIXED);
+      if (mPermFixed) {
+        const pMode = mPermFixed[1].trim();
+        const rawNote = (mPermFixed[2] || mPermFixed[3] || '').trim();
+        if (!rawNote) {
+          return '权限模式：' + lookupPerm(pMode);
+        }
+        const mappedNote =
+          rawNote.toLowerCase() === 'cannot be changed mid-conversation'
+            ? '对话中途无法更改'
+            : dictLookup(rawNote) || computeTextTranslation(rawNote, el) || rawNote;
+        return '权限模式：' + lookupPerm(pMode) + '（' + mappedNote + '）';
+      }
+      const mGoTurn = atrim.match(RE_ARIA_GOTO_TURN);
+      if (mGoTurn) {
+        return '跳转至第 ' + mGoTurn[1] + ' / ' + mGoTurn[2] + ' 轮对话';
+      }
+      const mTurn = atrim.match(RE_ARIA_TURN);
+      if (mTurn) {
+        if (mTurn[3] && mTurn[4]) {
+          return '第 ' + mTurn[3] + ' / ' + mTurn[4] + ' 轮对话';
+        }
+        const roleZh = mTurn[2].toLowerCase() === 'user' ? '用户' : 'Agent';
+        return '第 ' + mTurn[1] + ' 轮对话（' + roleZh + '）';
+      }
+      const mOlder = atrim.match(RE_ARIA_LOAD_OLDER);
+      if (mOlder) {
+        if (mOlder[3] && mOlder[4]) {
+          return (/^no/i.test(mOlder[2]) ? '没有更早的消息' : '加载更早的消息') + '（当前显示 ' + mOlder[3] + ' / ' + mOlder[4] + '）';
+        }
+        return '加载更早的 ' + mOlder[1] + ' 轮对话';
+      }
+      const mBranch = atrim.match(RE_ARIA_BRANCH);
+      if (mBranch) {
+        const bName = mBranch[1].trim();
+        return '分支，当前：' + (bName === 'Select branch' ? '选择分支' : bName);
+      }
+      const mProj = atrim.match(RE_ARIA_PROJECT);
+      if (mProj) {
+        const pName = mProj[1].trim();
+        return '选择项目，当前：' + (pName === 'No project' || pName === 'No Project' ? '未关联项目' : pName);
+      }
+      const mBcEnt = atrim.match(RE_ARIA_BREADCRUMB_ENTITY);
+      if (mBcEnt) {
+        const prefixZh = /^project$/i.test(mBcEnt[1]) ? '项目：' : '对话：';
+        return prefixZh + mBcEnt[2].trim();
+      }
+      const mStepPlanAttr = atrim.match(RE_STEP_PLAN_CHIP);
+      if (mStepPlanAttr) {
+        return formatStepPlanChipZh(mStepPlanAttr);
+      }
+      if (atrim === 'Send' && el && el.tagName === 'BUTTON') {
+        return '发送';
+      }
+      const mLoc = atrim.match(RE_ARIA_LOCATION);
+      if (mLoc) {
+        const locName = mLoc[1].trim();
+        const mappedLoc =
+          locName === 'This Computer' ? '本机' : locName === 'Remote' ? '远程' : dictLookup(locName) || locName;
+        return 'Agent 运行位置，当前：' + mappedLoc;
+      }
+      const mVer = atrim.match(RE_ARIA_VERSION);
+      if (mVer) {
+        return '版本 ' + mVer[1].trim();
+      }
+      const mExtLink = atrim.match(RE_OPENS_EXT_LINK);
+      if (mExtLink) {
+        return '打开外部链接：' + mExtLink[1].trim();
+      }
+      const mOpenConv = atrim.match(RE_OPEN_CONV_ID);
+      if (mOpenConv) {
+        return '打开对话 ' + mOpenConv[1];
+      }
+      const mOpenPlugin = atrim.match(RE_OPEN_PLUGIN_NAME);
+      if (mOpenPlugin) {
+        return '打开 ' + mOpenPlugin[1].trim() + ' 插件';
+      }
+      if (el && el.getAttribute && el.getAttribute('data-testid') === 'plugin-theme-apply') {
+        const mPlugTheme = atrim.match(RE_ARIA_PLUGIN_THEME_APPLY);
+        if (mPlugTheme) {
+          return (/^Applied/i.test(mPlugTheme[1]) ? '已应用主题：' : '应用主题：') + mPlugTheme[2].trim();
+        }
+      }
+      const mOpenSubAttr = atrim.match(RE_OPEN_SUBAGENT);
+      if (mOpenSubAttr) {
+        const innerZh = translateSubagentLabel(mOpenSubAttr[1]);
+        return '打开子 Agent：' + innerZh;
+      }
+      const mPaneHdr = atrim.match(RE_ARIA_PANE_HEADER);
+      if (
+        mPaneHdr &&
+        el &&
+        el.closest &&
+        el.closest('[data-testid*="pane"], [role="region"], header')
+      ) {
+        const baseZh = dictLookup(mPaneHdr[1].trim());
+        if (typeof baseZh === 'string') {
+          return baseZh + (/[A-Za-z0-9]$/.test(baseZh) ? ' 标题栏' : '标题栏');
+        }
+      }
+      const mEditSq = atrim.match(RE_EDIT_SIDE_Q_TITLE);
+      if (mEditSq) {
+        return '编辑支线提问标题：' + mEditSq[1].trim();
+      }
+      if (IS_SWARM_PLUGIN_FRAME) {
+        const mLiveTip = atrim.match(RE_SWARM_LIVE_TIP);
+        if (mLiveTip) {
+          return (mLiveTip[1] === 'Thinking' ? '思考中：' : '最新动作：') + mLiveTip[2];
+        }
+        const mRunsOn = atrim.match(RE_SWARM_RUNS_ON);
+        if (mRunsOn) {
+          return '运行于 ' + mRunsOn[1].trim();
+        }
+        const mNarRead = atrim.match(RE_SWARM_NARRATOR_READ);
+        if (mNarRead) {
+          return '纪要员已读至 #' + mNarRead[1] + ' / 共 ' + mNarRead[2] + ' 条';
+        }
+        const mPostsSince = atrim.match(RE_SWARM_POSTS_SINCE_UPD);
+        if (mPostsSince) {
+          return '视图更新后新增 ' + mPostsSince[1] + ' 条发言';
+        }
+        const mNarFail = atrim.match(RE_SWARM_NARRATOR_FAILED_TIP);
+        if (mNarFail) {
+          return '纪要员上一步失败：' + mNarFail[1].trim();
+        }
+        const mPostedCh = atrim.match(RE_SWARM_POSTED_IN_CH);
+        if (mPostedCh) {
+          return '发布于 #' + mPostedCh[1] + '；点击仅看 #' + mPostedCh[1];
+        }
+        const mGotoSeq = atrim.match(RE_SWARM_GOTO_SEQ);
+        if (mGotoSeq) {
+          return '跳至 #' + mGotoSeq[1] + (mGotoSeq[2] ? '（' + mGotoSeq[2].trim() + '）' : '');
+        }
+        const mHiveAgent = atrim.match(RE_SWARM_HIVE_AGENT_TIP);
+        if (mHiveAgent) {
+          const stZh = dictLookup(mHiveAgent[3]) || mHiveAgent[3];
+          return mHiveAgent[1] + (mHiveAgent[2] ? ' · 任务 · ' : ' · ') + stZh;
+        }
+        const mMsgAria = atrim.match(RE_SWARM_MSG_ARIA);
+        if (mMsgAria) {
+          return mMsgAria[1] + ' 发给 ' + mMsgAria[2] + '，' + mMsgAria[3];
+        }
+        const mChipTip = atrim.match(RE_SWARM_CHIP_TIP);
+        if (mChipTip) {
+          const line1 = mChipTip[1]
+            .split(' · ')
+            .map((seg) => {
+              const t = seg.trim();
+              if (RE_SWARM_YOU_SUFFIX.test(t)) return t.replace(RE_SWARM_YOU_SUFFIX, '$1（您）');
+              if (RE_POSTS_COUNT.test(t)) return t.replace(RE_POSTS_COUNT, '$1 条发言');
+              return SWARM_FRAME_ONLY_DICT[t] || t;
+            })
+            .join(' · ');
+          const line2 = SWARM_FRAME_ONLY_DICT[mChipTip[2]] || mChipTip[2];
+          return line1 + '\n' + line2;
+        }
+        if (el && el.classList && el.classList.contains('o2-tprog')) {
+          const mTpDone = atrim.match(RE_SWARM_TPROG_DONE);
+          if (mTpDone) {
+            return '已完成 ' + mTpDone[1].trim();
+          }
+        }
+      }
+      if (
+        atrim === 'File' &&
+        (IS_SWARM_PLUGIN_FRAME || (el && el.classList && el.classList.contains('segmented')))
+      ) {
+        return '文件';
+      }
+      if (
+        el &&
+        el.getAttribute &&
+        el.getAttribute('data-testid') === 'running-row-stop' &&
+        /^Stop\s+(.+)$/i.test(atrim)
+      ) {
+        return '停止 ' + atrim.replace(/^Stop\s+/i, '');
+      }
+      return computeTextTranslation(atrim, el);
+    }
+
+    function translateElementAttrs(el) {
+      if (!el || el.nodeType !== 1) return;
+      translateSingleAttr(el, 'title', 'data-ag-orig-title', resolveAttrTranslation);
+      translateSingleAttr(el, 'placeholder', 'data-ag-orig-placeholder', resolveAttrTranslation);
+      translateSingleAttr(el, 'aria-label', 'data-ag-orig-aria-label', resolveAttrTranslation);
+    }
+
+    function translateMarkdownChromeSubtree(container) {
+      if (!container || container.nodeType !== 1) return;
+      if (isMarkdownChromeAttrTarget(container)) {
+        translateElementAttrs(container);
+      }
+      if (!container.querySelectorAll) return;
+      const els = container.querySelectorAll(MARKDOWN_UI_ATTR_SELECTOR);
+      for (let i = 0; i < els.length; i++) {
+        const el = els[i];
+        if (!el.closest('pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .code-line .line-content, .code-line .token')) {
+          translateElementAttrs(el);
+        }
+      }
+    }
+
+    const walkerFilter = {
+      acceptNode(node) {
+        if (node.nodeType === 1) {
+          if (node.matches && node.matches(EXCLUDE_SELECTOR)) {
+            if (node.isConnected && node.matches(TEXT_IMMUTABLE_EXCLUDE_SELECTOR)) {
+              immutableTextExclCache.set(node, true);
+            }
+            if (node.matches('[data-markdown-root]')) {
+              translateMarkdownChromeSubtree(node);
+              return NodeFilter.FILTER_REJECT;
+            }
+            if (
+              isFormAttrTarget(node) &&
+              canTranslateElementAttrs(node) &&
+              (node.hasAttribute('title') || node.hasAttribute('aria-label') || node.hasAttribute('placeholder'))
+            ) {
+              translateElementAttrs(node);
+            }
+            return NodeFilter.FILTER_REJECT;
+          }
+          if (
+            node.hasAttribute &&
+            (node.hasAttribute('title') || node.hasAttribute('aria-label') || node.hasAttribute('placeholder'))
+          ) {
+            translateElementAttrs(node);
+          }
+          return NodeFilter.FILTER_SKIP;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    };
+
+    function scanAndTranslate(root = document.body) {
+      if (!root) return;
+      if (root.nodeType === 3) {
+        if (root.parentElement && !isExcludedElement(root.parentElement)) {
+          translateTextNode(root);
+        }
+        return;
+      }
+      if (root.nodeType !== 1) return;
+      if (isExcludedElement(root)) {
+        if (root.closest && root.closest('[data-markdown-root]')) {
+          translateMarkdownChromeSubtree(root);
+          return;
+        }
+        if (
+          isFormAttrTarget(root) &&
+          canTranslateElementAttrs(root) &&
+          (root.hasAttribute('title') || root.hasAttribute('aria-label') || root.hasAttribute('placeholder'))
+        ) {
+          translateElementAttrs(root);
+        }
+        return;
+      }
+
+      if (
+        root.hasAttribute &&
+        (root.hasAttribute('title') || root.hasAttribute('aria-label') || root.hasAttribute('placeholder'))
+      ) {
+        translateElementAttrs(root);
+      }
+
+      const walker = document.createTreeWalker(
+        root,
+        NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+        walkerFilter
+      );
+      while (walker.nextNode()) {
+        translateTextNode(walker.currentNode);
+      }
+    }
+
+    scanBodyFn = scanAndTranslate;
+
+    const dirtyRoots = new Set();
+    let pending = false;
+    let fallbackTimer = null;
+    let flushRafId = null;
+
+    function flushTranslations() {
+      pending = false;
+      flushRafId = null;
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      if (isUiEnglish()) {
+        dirtyRoots.clear();
+        return;
+      }
+      if (dirtyRoots.size === 0) return;
+
+      if (dirtyRoots.size > 1500) {
+        dirtyRoots.clear();
+        try {
+          scanAndTranslate(document.body);
+        } catch (e) {}
+        return;
+      }
+
+      const roots = Array.from(dirtyRoots);
+      const rootSet = new Set(roots);
+      dirtyRoots.clear();
+
+      const topRoots = [];
+      for (let i = 0; i < roots.length; i++) {
+        const r = roots[i];
+        if (!r || !r.isConnected) continue;
+        let covered = false;
+        for (let p = r.parentNode; p; p = p.parentNode) {
+          if (rootSet.has(p)) {
+            covered = true;
+            break;
+          }
+        }
+        if (!covered) {
+          topRoots.push(r);
+        }
+      }
+
+      if (topRoots.length > 120) {
+        try {
+          scanAndTranslate(document.body);
+        } catch (e) {}
+        return;
+      }
+
+      for (let i = 0; i < topRoots.length; i++) {
+        try {
+          scanAndTranslate(topRoots[i]);
+        } catch (e) {}
+      }
+    }
+
+    let swarmMicrotaskBurst = 0;
+    let swarmMicrotaskResetQueued = false;
+    function scheduleFlush() {
+      if (pending || isUiEnglish()) return;
+      pending = true;
+      if (IS_SWARM_PLUGIN_FRAME && typeof queueMicrotask === 'function' && swarmMicrotaskBurst < 4) {
+        swarmMicrotaskBurst += 1;
+        if (!swarmMicrotaskResetQueued) {
+          swarmMicrotaskResetQueued = true;
+          setTimeout(() => {
+            swarmMicrotaskBurst = 0;
+            swarmMicrotaskResetQueued = false;
+          }, 50);
+        }
+        queueMicrotask(flushTranslations);
+        return;
+      }
+      flushRafId = requestAnimationFrame(flushTranslations);
+      fallbackTimer = setTimeout(flushTranslations, 80);
+    }
+
+    // Swarm 侧车 1.5s 轮询防乒乓闪烁护盾（P1-1）：对宿主反复 !== 比对或无条件重写的固定节点挂载可卸载实例级代理
+    const swarmShieldCleanups = [];
+    const swarmShieldRefreshers = [];
+    function cleanupSwarmDomShields(restoreRaw = false) {
+      while (swarmShieldCleanups.length > 0) {
+        const fn = swarmShieldCleanups.pop();
+        try {
+          fn(restoreRaw);
+        } catch (e) {}
+      }
+      swarmShieldRefreshers.length = 0;
+    }
+    function installSwarmDomShields() {
+      if (!IS_SWARM_PLUGIN_FRAME || !document.body) return;
+      if (typeof window.__ag_cleanup_swarm_dom_shields === 'function') {
+        try {
+          window.__ag_cleanup_swarm_dom_shields(false);
+        } catch (e) {}
+      }
+      window.__ag_cleanup_swarm_dom_shields = cleanupSwarmDomShields;
+
+      const htmlDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+      const textDesc = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+      const titleDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'title');
+
+      if (htmlDesc && typeof htmlDesc.get === 'function' && typeof htmlDesc.set === 'function') {
+        const htmlIds = ['ov-notice', 'ov-status', 'ov-system', 'ov-ack', 'channel-tabs', 'f-channel'];
+        for (let i = 0; i < htmlIds.length; i++) {
+          const el = document.getElementById(htmlIds[i]);
+          if (!el) continue;
+          const isSelectEl = el.tagName === 'SELECT';
+          const st = { hasRaw: false, lastRaw: '', lastTranslated: '' };
+          const initialOrig = el.getAttribute('data-ag-swarm-raw-html');
+          const curHtml = htmlDesc.get.call(el);
+          if (initialOrig !== null) {
+            st.hasRaw = true;
+            st.lastRaw = initialOrig;
+          } else if (curHtml) {
+            st.hasRaw = true;
+            st.lastRaw = curHtml;
+            el.setAttribute('data-ag-swarm-raw-html', curHtml);
+          }
+          Object.defineProperty(el, 'innerHTML', {
+            configurable: true,
+            get() {
+              const nowHtml = htmlDesc.get.call(el);
+              if (!isUiEnglish() && st.hasRaw && nowHtml === st.lastTranslated) {
+                return st.lastRaw;
+              }
+              return nowHtml;
+            },
+            set(v) {
+              const raw = String(v ?? '');
+              if (!isUiEnglish() && st.hasRaw && raw === st.lastRaw && htmlDesc.get.call(el) === st.lastTranslated) {
+                return;
+              }
+              const prevSelectVal = isSelectEl ? el.value : null;
+              htmlDesc.set.call(el, raw);
+              el.setAttribute('data-ag-swarm-raw-html', raw);
+              if (!isUiEnglish() && raw) {
+                try {
+                  scanAndTranslate(el);
+                } catch (e) {}
+              }
+              if (prevSelectVal !== null && el.value !== prevSelectVal) {
+                try {
+                  el.value = prevSelectVal;
+                } catch (e) {}
+              }
+              st.lastRaw = raw;
+              st.lastTranslated = htmlDesc.get.call(el);
+              st.hasRaw = true;
+            }
+          });
+          swarmShieldRefreshers.push(() => {
+            if (!st.hasRaw) return;
+            const prevSelectVal = isSelectEl ? el.value : null;
+            htmlDesc.set.call(el, st.lastRaw);
+            if (!isUiEnglish() && st.lastRaw) {
+              try {
+                scanAndTranslate(el);
+              } catch (e) {}
+            }
+            if (prevSelectVal !== null && el.value !== prevSelectVal) {
+              try {
+                el.value = prevSelectVal;
+              } catch (e) {}
+            }
+            st.lastTranslated = htmlDesc.get.call(el);
+          });
+          swarmShieldCleanups.push((restoreRaw) => {
+            const prevSelectVal = isSelectEl ? el.value : null;
+            try {
+              delete el.innerHTML;
+            } catch (e) {}
+            if (restoreRaw && st.hasRaw) {
+              htmlDesc.set.call(el, st.lastRaw);
+              el.removeAttribute('data-ag-swarm-raw-html');
+              if (prevSelectVal !== null && el.value !== prevSelectVal) {
+                try {
+                  el.value = prevSelectVal;
+                } catch (e) {}
+              }
+            }
+          });
+        }
+      }
+
+      if (textDesc && typeof textDesc.get === 'function' && typeof textDesc.set === 'function') {
+        const textTargets = [
+          document.getElementById('live-label'),
+          document.getElementById('ov-mode'),
+          document.querySelector('#tab-overview .ov-label-text')
+        ];
+        for (let i = 0; i < textTargets.length; i++) {
+          const el = textTargets[i];
+          if (!el) continue;
+          const st = { hasRaw: false, lastRaw: '', lastTranslated: '' };
+          const savedRaw = el.getAttribute('data-ag-swarm-raw-text');
+          const curTxt = textDesc.get.call(el) || '';
+          if (savedRaw !== null) {
+            st.hasRaw = true;
+            st.lastRaw = savedRaw;
+          } else if (curTxt) {
+            const firstChild = el.firstChild;
+            const origRec = firstChild && firstChild.nodeType === 3 ? origTextMap.get(firstChild) : null;
+            st.hasRaw = true;
+            st.lastRaw = origRec ? origRec.origRaw : curTxt;
+            el.setAttribute('data-ag-swarm-raw-text', st.lastRaw);
+          }
+          Object.defineProperty(el, 'textContent', {
+            configurable: true,
+            get() {
+              const nowTxt = textDesc.get.call(el);
+              if (!isUiEnglish() && st.hasRaw && nowTxt === st.lastTranslated) {
+                return st.lastRaw;
+              }
+              return nowTxt;
+            },
+            set(v) {
+              const raw = String(v ?? '');
+              if (!isUiEnglish() && st.hasRaw && raw === st.lastRaw && textDesc.get.call(el) === st.lastTranslated) {
+                return;
+              }
+              const zh = !isUiEnglish() && raw ? computeTextTranslation(raw, el) || raw : raw;
+              st.lastRaw = raw;
+              st.lastTranslated = zh;
+              st.hasRaw = true;
+              el.setAttribute('data-ag-swarm-raw-text', raw);
+              if (textDesc.get.call(el) !== zh) {
+                textDesc.set.call(el, zh);
+              }
+            }
+          });
+          swarmShieldRefreshers.push(() => {
+            if (!st.hasRaw) return;
+            const zh = !isUiEnglish() && st.lastRaw ? computeTextTranslation(st.lastRaw, el) || st.lastRaw : st.lastRaw;
+            st.lastTranslated = zh;
+            if (textDesc.get.call(el) !== zh) textDesc.set.call(el, zh);
+          });
+          swarmShieldCleanups.push((restoreRaw) => {
+            try {
+              delete el.textContent;
+            } catch (e) {}
+            if (restoreRaw && st.hasRaw) {
+              textDesc.set.call(el, st.lastRaw);
+              el.removeAttribute('data-ag-swarm-raw-text');
+            }
+          });
+        }
+
+        const titleEl = document.getElementById('swarm-title');
+        if (titleEl) {
+          const st = { hasRaw: false, lastRaw: '', lastTranslated: '' };
+          const savedRaw = titleEl.getAttribute('data-ag-swarm-raw-text');
+          const curTxt = textDesc.get.call(titleEl) || '';
+          st.hasRaw = true;
+          st.lastRaw = savedRaw !== null ? savedRaw : curTxt === '未命名蜂群' ? 'Untitled swarm' : curTxt;
+          titleEl.setAttribute('data-ag-swarm-raw-text', st.lastRaw);
+          Object.defineProperty(titleEl, 'textContent', {
+            configurable: true,
+            get() {
+              const nowTxt = textDesc.get.call(titleEl);
+              if (!isUiEnglish() && st.hasRaw && nowTxt === st.lastTranslated) {
+                return st.lastRaw;
+              }
+              return nowTxt;
+            },
+            set(v) {
+              const raw = String(v ?? '');
+              const zh = !isUiEnglish() && raw === 'Untitled swarm' ? '未命名蜂群' : raw;
+              st.lastRaw = raw;
+              st.lastTranslated = zh;
+              st.hasRaw = true;
+              titleEl.setAttribute('data-ag-swarm-raw-text', raw);
+              if (textDesc.get.call(titleEl) !== zh) {
+                textDesc.set.call(titleEl, zh);
+              }
+            }
+          });
+          swarmShieldRefreshers.push(() => {
+            if (!st.hasRaw) return;
+            const zh = !isUiEnglish() && st.lastRaw === 'Untitled swarm' ? '未命名蜂群' : st.lastRaw;
+            st.lastTranslated = zh;
+            if (textDesc.get.call(titleEl) !== zh) textDesc.set.call(titleEl, zh);
+          });
+          swarmShieldCleanups.push((restoreRaw) => {
+            try {
+              delete titleEl.textContent;
+            } catch (e) {}
+            if (restoreRaw && st.hasRaw) {
+              textDesc.set.call(titleEl, st.lastRaw);
+              titleEl.removeAttribute('data-ag-swarm-raw-text');
+            }
+          });
+        }
+
+        const countIds = ['tab-count-feed', 'tab-count-members', 'tab-badge-overview'];
+        for (let i = 0; i < countIds.length; i++) {
+          const cEl = document.getElementById(countIds[i]);
+          if (!cEl) continue;
+          Object.defineProperty(cEl, 'textContent', {
+            configurable: true,
+            get() {
+              return textDesc.get.call(cEl);
+            },
+            set(v) {
+              const next = String(v ?? '');
+              if (textDesc.get.call(cEl) !== next) {
+                textDesc.set.call(cEl, next);
+              }
+            }
+          });
+          swarmShieldCleanups.push(() => {
+            try {
+              delete cEl.textContent;
+            } catch (e) {}
+          });
+        }
+      }
+
+      if (titleDesc && typeof titleDesc.get === 'function' && typeof titleDesc.set === 'function') {
+        const liveEl = document.getElementById('live');
+        if (liveEl) {
+          const st = { hasRaw: false, lastRaw: '', lastTranslated: '' };
+          const savedOrig = liveEl.getAttribute('data-ag-orig-title');
+          const curTitle = titleDesc.get.call(liveEl) || '';
+          if (savedOrig !== null || curTitle) {
+            st.hasRaw = true;
+            st.lastRaw = savedOrig !== null ? savedOrig : curTitle;
+          }
+          Object.defineProperty(liveEl, 'title', {
+            configurable: true,
+            get() {
+              const nowT = titleDesc.get.call(liveEl);
+              if (!isUiEnglish() && st.hasRaw && nowT === st.lastTranslated) return st.lastRaw;
+              return nowT;
+            },
+            set(v) {
+              const raw = String(v ?? '');
+              if (!isUiEnglish() && st.hasRaw && raw === st.lastRaw && titleDesc.get.call(liveEl) === st.lastTranslated) {
+                return;
+              }
+              const zh = !isUiEnglish() && raw ? resolveAttrTranslation(raw.trim(), liveEl) || raw : raw;
+              st.lastRaw = raw;
+              st.lastTranslated = zh;
+              st.hasRaw = true;
+              if (titleDesc.get.call(liveEl) !== zh) titleDesc.set.call(liveEl, zh);
+            }
+          });
+          swarmShieldRefreshers.push(() => {
+            if (!st.hasRaw) return;
+            const zh = !isUiEnglish() && st.lastRaw ? resolveAttrTranslation(st.lastRaw.trim(), liveEl) || st.lastRaw : st.lastRaw;
+            st.lastTranslated = zh;
+            if (titleDesc.get.call(liveEl) !== zh) titleDesc.set.call(liveEl, zh);
+          });
+          swarmShieldCleanups.push((restoreRaw) => {
+            try {
+              delete liveEl.title;
+            } catch (e) {}
+            if (restoreRaw && st.hasRaw) titleDesc.set.call(liveEl, st.lastRaw);
+          });
+        }
+
+        const swarmTitleEl = document.getElementById('swarm-title');
+        if (swarmTitleEl) {
+          const st = { hasRaw: false, lastRaw: '', lastTranslated: '' };
+          const curTitle = titleDesc.get.call(swarmTitleEl) || '';
+          if (curTitle) {
+            st.hasRaw = true;
+            st.lastRaw = curTitle.replace(/^未命名蜂群(?=\n|$)/, 'Untitled swarm');
+          }
+          Object.defineProperty(swarmTitleEl, 'title', {
+            configurable: true,
+            get() {
+              const nowT = titleDesc.get.call(swarmTitleEl);
+              if (!isUiEnglish() && st.hasRaw && nowT === st.lastTranslated) return st.lastRaw;
+              return nowT;
+            },
+            set(v) {
+              const raw = String(v ?? '');
+              if (!isUiEnglish() && st.hasRaw && raw === st.lastRaw && titleDesc.get.call(swarmTitleEl) === st.lastTranslated) {
+                return;
+              }
+              const zh = !isUiEnglish() ? raw.replace(/^Untitled swarm(?=\n|$)/, '未命名蜂群') : raw;
+              st.lastRaw = raw;
+              st.lastTranslated = zh;
+              st.hasRaw = true;
+              if (titleDesc.get.call(swarmTitleEl) !== zh) titleDesc.set.call(swarmTitleEl, zh);
+            }
+          });
+          swarmShieldRefreshers.push(() => {
+            if (!st.hasRaw) return;
+            const zh = !isUiEnglish() ? st.lastRaw.replace(/^Untitled swarm(?=\n|$)/, '未命名蜂群') : st.lastRaw;
+            st.lastTranslated = zh;
+            if (titleDesc.get.call(swarmTitleEl) !== zh) titleDesc.set.call(swarmTitleEl, zh);
+          });
+          swarmShieldCleanups.push((restoreRaw) => {
+            try {
+              delete swarmTitleEl.title;
+            } catch (e) {}
+            if (restoreRaw && st.hasRaw) titleDesc.set.call(swarmTitleEl, st.lastRaw);
+          });
+        }
+      }
+
+      for (let i = 0; i < swarmShieldRefreshers.length; i++) {
+        try {
+          swarmShieldRefreshers[i]();
+        } catch (e) {}
+      }
+    }
+
+    window.__ag_i18n_observer = new MutationObserver((mutations) => {
+      if (isUiEnglish()) return;
+      const batchSafeSet = new Set();
+      for (let i = 0; i < mutations.length; i++) {
+        const m = mutations[i];
+        if (m.type === 'characterData') {
+          const t = m.target;
+          if (!t) continue;
+          const rec = origTextMap.get(t);
+          if (rec && rec.lastVal === t.nodeValue && rec.ver === PATCH_VERSION) {
+            continue;
+          }
+          if (t.parentElement && !isExcludedElement(t.parentElement, batchSafeSet)) {
+            dirtyRoots.add(t);
+          }
+        } else if (m.type === 'attributes') {
+          const el = m.target;
+          const attr = m.attributeName;
+          if (!el || el.nodeType !== 1 || !attr) continue;
+          if (attr !== 'title' && attr !== 'placeholder' && attr !== 'aria-label') continue;
+          const origDataAttr = 'data-ag-orig-' + attr;
+          if (
+            el['__ag_attr_ver_' + attr] === PATCH_VERSION &&
+            el.getAttribute(origDataAttr + '-last') === el.getAttribute(attr)
+          ) {
+            continue;
+          }
+          if (canTranslateElementAttrs(el, batchSafeSet)) {
+            try {
+              translateSingleAttr(el, attr, origDataAttr, resolveAttrTranslation);
+            } catch (e) {}
+          }
+        } else if (m.type === 'childList' && m.addedNodes.length > 0) {
+          if (m.target && m.target.nodeType === 1 && isExcludedElement(m.target, batchSafeSet)) {
+            if (
+              m.target.closest &&
+              !m.target.closest('pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .code-line .line-content, .code-line .token') &&
+              m.target.closest('[data-markdown-root]')
+            ) {
+              for (let j = 0; j < m.addedNodes.length; j++) {
+                const n = m.addedNodes[j];
+                if (
+                  n.nodeType === 1 &&
+                  ((n.matches && n.matches(MARKDOWN_UI_ATTR_SELECTOR)) ||
+                    (n.firstElementChild && n.querySelector && n.querySelector(MARKDOWN_UI_ATTR_SELECTOR)))
+                ) {
+                  dirtyRoots.add(n);
+                }
+              }
+            }
+            continue;
+          }
+          for (let j = 0; j < m.addedNodes.length; j++) {
+            const n = m.addedNodes[j];
+            if (n.nodeType === 1 || n.nodeType === 3) {
+              dirtyRoots.add(n);
+            }
+          }
+        }
+      }
+      if (dirtyRoots.size > 0) {
+        scheduleFlush();
+      }
+    });
+
+    function installNativeContextMenuTranslator() {
+      if (IS_SWARM_PLUGIN_FRAME || typeof document === 'undefined') return;
+      if (window.__ag_cm_translate_listener) {
+        try {
+          document.removeEventListener('__ag_cm_req', window.__ag_cm_translate_listener);
+        } catch (e) {}
+        window.__ag_cm_translate_listener = null;
+      }
+
+      const cmDummyBtn = document.createElement('button');
+      cmDummyBtn.type = 'button';
+      cmDummyBtn.setAttribute('role', 'menuitem');
+
+      // 用户自定义词条键集（user/i18n.override.json 优先级高于 CM_SCOPED_DICT 与自绘右键卡片）
+      const userOverrideExact = new Set();
+      const userOverrideCi = new Set();
+      if (Array.isArray(boot.i18nOverrideKeys)) {
+        for (let i = 0; i < boot.i18nOverrideKeys.length; i++) {
+          const ok = String(boot.i18nOverrideKeys[i] || '');
+          if (!ok) continue;
+          userOverrideExact.add(ok);
+          userOverrideCi.add(ok.replace(RE_CURLY_APOS, "'").toLowerCase());
+        }
+      }
+      function hasUserOverrideKey(s) {
+        if (userOverrideExact.size === 0 || !s) return false;
+        if (userOverrideExact.has(s)) return true;
+        const norm = s.replace(RE_CURLY_APOS, "'");
+        if (userOverrideExact.has(norm)) return true;
+        const c0 = norm.charCodeAt(0);
+        return c0 >= 65 && c0 <= 90 && userOverrideCi.has(norm.toLowerCase());
+      }
+      function lookupUserOverride(s) {
+        if (!hasUserOverrideKey(s)) return null;
+        const hit = dictLookup(s);
+        return typeof hit === 'string' ? hit : null;
+      }
+      window.__ag_lookup_user_override = lookupUserOverride;
+
+      // 仅作用于原生上下文菜单的限定词表（避免 Forward/Hide/Open In/Quote/Comment 污染主界面非菜单区域，并将菜单 Back 校准为“后退”）
+      const CM_SCOPED_DICT = Object.assign(Object.create(null), {
+        Back: '后退',
+        Forward: '前进',
+        Quote: '引用',
+        Comment: '评论',
+        Hide: '隐藏',
+        Standalone: '独立对话',
+        'Open In': '打开方式',
+        'Open in': '打开方式'
+      });
+
+      const FIXED_SUBMENU_ACTION_IDS = new Set([
+        'group-new',
+        'group-remove',
+        'group-outside',
+        'group-outside-of-group',
+        'project-new',
+        'project-remove',
+        'project-outside',
+        'project-outside-of-project'
+      ]);
+
+      const RE_CM_DEFAULT_SUFFIX = /^(.+?)\s*\(Default\)$/i;
+      const RE_CM_PIN_ENTIRE = /^(Pin Entire|Unpin)\s+(Project|Workspace|Repository|Repo)$/i;
+      const RE_CM_ENTITY_OP = /^(New|Move to|Remove from)\s+(Project|Workspace|Group|Repository|Repo)(\.\.\.|\u2026)?$/i;
+      const CM_ENTITY_NOUN_ZH = {
+        project: '项目',
+        workspace: '工作区',
+        group: '分组',
+        repository: '仓库',
+        repo: '仓库'
+      };
+
+      function isUserNamedContextMenuItem(item, parentId) {
+        const id = typeof item.id === 'string' ? item.id : '';
+        if (
+          (parentId === 'move-to-group' || parentId === 'move-to-project') &&
+          !FIXED_SUBMENU_ACTION_IDS.has(id)
+        ) {
+          return true;
+        }
+        if (
+          item.type === 'checkbox' &&
+          id &&
+          /^(?:group|project)-(?!new$|remove$|outside)/i.test(id)
+        ) {
+          return true;
+        }
+        return false;
+      }
+
+      function translateSingleContextMenuLabel(rawLabel) {
+        if (typeof rawLabel !== 'string' || !rawLabel) return rawLabel;
+        const trimmed = rawLabel.trim();
+        if (!trimmed) return rawLabel;
+
+        if (hasUserOverrideKey(trimmed)) {
+          const userHit = dictLookup(trimmed);
+          if (typeof userHit === 'string') {
+            return rawLabel.replace(trimmed, () => userHit);
+          }
+        }
+
+        const scopedHit = CM_SCOPED_DICT[trimmed];
+        if (typeof scopedHit === 'string') {
+          return rawLabel.replace(trimmed, () => scopedHit);
+        }
+
+        const direct = computeTextTranslation(rawLabel, cmDummyBtn);
+        if (typeof direct === 'string' && direct !== rawLabel) return direct;
+
+        const mDef = trimmed.match(RE_CM_DEFAULT_SUFFIX);
+        if (mDef) {
+          const baseRaw = mDef[1].trim();
+          const baseZh =
+            (hasUserOverrideKey(baseRaw) && dictLookup(baseRaw)) ||
+            CM_SCOPED_DICT[baseRaw] ||
+            dictLookup(baseRaw) ||
+            computeTextTranslation(baseRaw, cmDummyBtn) ||
+            baseRaw;
+          return rawLabel.replace(trimmed, () => baseZh + '（默认）');
+        }
+
+        const mPin = trimmed.match(RE_CM_PIN_ENTIRE);
+        if (mPin) {
+          const nounZh = CM_ENTITY_NOUN_ZH[mPin[2].toLowerCase()] || mPin[2];
+          const verbZh = /^pin/i.test(mPin[1]) ? '置顶整个' : '取消置顶';
+          return rawLabel.replace(trimmed, () => verbZh + nounZh);
+        }
+
+        const mOp = trimmed.match(RE_CM_ENTITY_OP);
+        if (mOp) {
+          const nounZh = CM_ENTITY_NOUN_ZH[mOp[2].toLowerCase()] || mOp[2];
+          const actLower = mOp[1].toLowerCase();
+          const dots = mOp[3] || '';
+          const outZh =
+            actLower === 'new'
+              ? '新建' + nounZh + dots
+              : actLower === 'move to'
+                ? '移至' + nounZh + dots
+                : '从' + nounZh + '移除' + dots;
+          return rawLabel.replace(trimmed, () => outZh);
+        }
+
+        return rawLabel;
+      }
+
+      function translateContextMenuItems(items, parentId = '') {
+        if (!Array.isArray(items) || items.length === 0) return items;
+        let anyChanged = false;
+        const out = new Array(items.length);
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          if (!it || typeof it !== 'object' || it.type === 'separator') {
+            out[i] = it;
+            continue;
+          }
+          const curId = typeof it.id === 'string' ? it.id : '';
+          let nextLabel = it.label;
+          if (typeof it.label === 'string' && it.label && !isUserNamedContextMenuItem(it, parentId)) {
+            nextLabel = translateSingleContextMenuLabel(it.label);
+          }
+          let nextSub = it.submenu;
+          if (Array.isArray(it.submenu) && it.submenu.length > 0) {
+            nextSub = translateContextMenuItems(it.submenu, curId);
+          }
+          if (nextLabel !== it.label || nextSub !== it.submenu) {
+            anyChanged = true;
+            const copy = Object.assign({}, it, { label: nextLabel });
+            if (Array.isArray(it.submenu)) copy.submenu = nextSub;
+            out[i] = copy;
+          } else {
+            out[i] = it;
+          }
+        }
+        return anyChanged ? out : items;
+      }
+
+      const onTranslateContextMenuReq = (ev) => {
+        if (!ENABLED || isUiEnglish()) return;
+        const rawReq = ev && typeof ev.detail === 'string' ? ev.detail : '';
+        if (!rawReq) return;
+        try {
+          const parsed = JSON.parse(rawReq);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const translated = translateContextMenuItems(parsed, '');
+            if (translated !== parsed) {
+              document.dispatchEvent(new CustomEvent('__ag_cm_res', { detail: JSON.stringify(translated) }));
+            }
+            return;
+          }
+          if (
+            parsed &&
+            typeof parsed === 'object' &&
+            typeof parsed.reqId === 'string' &&
+            parsed.reqId &&
+            Array.isArray(parsed.items) &&
+            parsed.items.length > 0
+          ) {
+            const translated = translateContextMenuItems(parsed.items, '');
+            if (translated !== parsed.items) {
+              document.dispatchEvent(
+                new CustomEvent('__ag_cm_res', {
+                  detail: JSON.stringify({ reqId: parsed.reqId, items: translated })
+                })
+              );
+            }
+          }
+        } catch (e) {}
+      };
+
+      document.addEventListener('__ag_cm_req', onTranslateContextMenuReq);
+      window.__ag_cm_translate_listener = onTranslateContextMenuReq;
+      window.__ag_translate_context_menu_items = translateContextMenuItems;
+      window.__ag_cleanup_fns.push(() => {
+        if (window.__ag_cm_translate_listener === onTranslateContextMenuReq) {
+          try {
+            document.removeEventListener('__ag_cm_req', onTranslateContextMenuReq);
+          } catch (e) {}
+          window.__ag_cm_translate_listener = null;
+        }
+        if (window.__ag_translate_context_menu_items === translateContextMenuItems) {
+          window.__ag_translate_context_menu_items = null;
+        }
+        if (window.__ag_lookup_user_override === lookupUserOverride) {
+          window.__ag_lookup_user_override = null;
+        }
+      });
+    }
+
+    installNativeContextMenuTranslator();
+
+    function applyI18nDomState() {
+      if (!document.body) return;
+      if (isUiEnglish()) {
+        dirtyRoots.clear();
+        pending = false;
+        if (flushRafId) {
+          try {
+            cancelAnimationFrame(flushRafId);
+          } catch (e) {}
+          flushRafId = null;
+        }
+        if (fallbackTimer) {
+          clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
+        if (window.__ag_i18n_observer) {
+          try {
+            window.__ag_i18n_observer.disconnect();
+          } catch (e) {}
+        }
+        if (IS_SWARM_PLUGIN_FRAME) {
+          if (swarmShieldCleanups.length === 0 && typeof window.__ag_cleanup_swarm_dom_shields === 'function') {
+            try {
+              window.__ag_cleanup_swarm_dom_shields(true);
+            } catch (e) {}
+          }
+          for (let i = 0; i < swarmShieldRefreshers.length; i++) {
+            try {
+              swarmShieldRefreshers[i]();
+            } catch (e) {}
+          }
+        }
+        restoreAllTranslations(document.body);
+      } else {
+        if (IS_SWARM_PLUGIN_FRAME && swarmShieldCleanups.length === 0) {
+          installSwarmDomShields();
+        } else if (IS_SWARM_PLUGIN_FRAME) {
+          for (let i = 0; i < swarmShieldRefreshers.length; i++) {
+            try {
+              swarmShieldRefreshers[i]();
+            } catch (e) {}
+          }
+        }
+        try {
+          scanAndTranslate(document.body);
+        } catch (e) {}
+        if (window.__ag_i18n_observer) {
+          try {
+            window.__ag_i18n_observer.disconnect();
+            window.__ag_i18n_observer.observe(document.body, I18N_OBS_OPTS);
+          } catch (e) {}
+        }
+      }
+      if (typeof window.__ag_sync_warm_night_btn_fn === 'function') {
+        window.__ag_sync_warm_night_btn_fn();
+      }
+    }
+    window.__ag_apply_i18n_dom_state = applyI18nDomState;
+
+    if (document.body) {
+      if (!isUiEnglish()) {
+        try {
+          const restoredRootSelector = '.code-line .line-content, .code-line .token, .view-lines';
+          const excludedCodeNodes = document.body.querySelectorAll(restoredRootSelector);
+          for (let i = 0; i < excludedCodeNodes.length; i++) {
+            const codeNode = excludedCodeNodes[i];
+            if (codeNode.parentElement && codeNode.parentElement.closest(restoredRootSelector)) {
+              continue;
+            }
+            restoreAllTranslations(codeNode);
+          }
+        } catch (e) {}
+      }
+      applyI18nDomState();
+    }
+  } else {
+    if (window.__ag_cm_translate_listener) {
+      try {
+        document.removeEventListener('__ag_cm_req', window.__ag_cm_translate_listener);
+      } catch (e) {}
+      window.__ag_cm_translate_listener = null;
+    }
+    window.__ag_translate_context_menu_items = null;
+    window.__ag_lookup_user_override = null;
+    if (IS_SWARM_PLUGIN_FRAME && typeof window.__ag_cleanup_swarm_dom_shields === 'function') {
+      try {
+        window.__ag_cleanup_swarm_dom_shields(true);
+      } catch (e) {}
+    }
+    window.__ag_apply_i18n_dom_state = () => {
+      if (document.body) restoreAllTranslations(document.body);
+    };
+    if (document.body) {
+      restoreAllTranslations(document.body);
+    }
+  }
+
+  // 若由 Page.addScriptToEvaluateOnNewDocument 在 <head> 早期触发（此时 document.body === null），
+  // 挂载单次 DOMContentLoaded 钩子，确保样式排在原生 <link> 之后，并在 body 就绪后完成监听挂载
+  if (document.body) {
+    window.__ag_body_ready = true;
+  } else {
+    window.__ag_body_ready = false;
+    window.__ag_dcl_handler = () => {
+      window.__ag_dcl_handler = null;
+      ensureStylesAtEndOfHead();
+      if (document.body) {
+        if (window.__ag_theme_mode_observer) {
+          try {
+            window.__ag_theme_mode_observer.observe(document.body, {
+              attributes: true,
+              attributeFilter: ['class']
+            });
+          } catch (e) {}
+        } else if (typeof MutationObserver !== 'undefined') {
+          try {
+            const modeObs = new MutationObserver(() => {
+              if (typeof window.__ag_sync_preset_fn === 'function') {
+                window.__ag_sync_preset_fn();
+              }
+            });
+            modeObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            if (document.documentElement) {
+              modeObs.observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ['class', 'style', 'data-theme']
+              });
+            }
+            window.__ag_theme_mode_observer = modeObs;
+          } catch (e) {}
+        }
+      }
+      syncChuanbanPreset();
+      if (typeof window.__ag_ensure_warm_night_btn_fn === 'function' && document.body) {
+        if (window.__ag_appearance_toggle_observer) {
+          try {
+            window.__ag_appearance_toggle_observer.disconnect();
+            window.__ag_appearance_toggle_observer.observe(document.body, { childList: true, subtree: true });
+          } catch (e) {}
+        }
+        window.__ag_ensure_warm_night_btn_fn(document);
+      }
+      ensureMetricsDomObserver();
+      checkRouteAndMountMetrics();
+      if (typeof window.__ag_sync_token_analytics_fn === 'function' && document.body) {
+        try {
+          window.__ag_sync_token_analytics_fn();
+        } catch (e) {}
+      }
+      if (typeof window.__ag_apply_i18n_dom_state === 'function' && document.body) {
+        window.__ag_apply_i18n_dom_state();
+      } else if (document.body) {
+        restoreAllTranslations(document.body);
+      }
+      window.__ag_body_ready = true;
+    };
+    window.addEventListener('DOMContentLoaded', window.__ag_dcl_handler, { once: true });
+  }
+

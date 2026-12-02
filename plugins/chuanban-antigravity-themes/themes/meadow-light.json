@@ -1,0 +1,57 @@
+{
+  "id": "chuanban-meadow-light",
+  "label": "Chuanban Meadow Inkstone",
+  "mode": "light",
+  "seeds": {
+    "background": "#FAFBF9",
+    "foreground": "#141614",
+    "primary": "#386B4B",
+    "primaryForeground": "#FDFDFD",
+    "codeForeground": "#1C211D",
+    "link": "#337044",
+    "success": "#4E9E60",
+    "warning": "#C98A2C",
+    "error": "#D64843",
+    "sidebar": "#E9EDE9",
+    "card": "#FFFFFF",
+    "homeGlow": "#00000000",
+    "border": "#D6DDD6",
+    "cardBorder": "#D8E0D8",
+    "sidebarStrong": "#DFE5DF",
+    "cardStrong": "#FFFFFF",
+    "borderStrong": "#B7C4B7",
+    "cardBorderStrong": "#BCC8BC"
+  },
+  "syntax": {
+    "comment": "#838C84",
+    "punctuation": "#5E665F",
+    "property": "#2B629E",
+    "deleted": "#C9423D",
+    "inserted": "#357A42",
+    "tag": "#256847",
+    "constant": "#685094",
+    "number": "#9C5A25",
+    "string": "#357A42",
+    "attrName": "#2B6E57",
+    "builtin": "#2B6E57",
+    "operator": "#526155",
+    "variable": "#2A5C43",
+    "attrValue": "#2E6B7E",
+    "keyword": "#256847",
+    "function": "#2B629E",
+    "className": "#8F5B24",
+    "regex": "#8A5A28"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/wallpapers/meadow-limestone-wallpaper.webp",
+      "rendering": "auto",
+      "opacity": 0.72
+    },
+    "chat": {
+      "src": "assets/wallpapers/meadow-limestone-wallpaper.webp",
+      "rendering": "auto",
+      "opacity": 0.92
+    }
+  }
+}

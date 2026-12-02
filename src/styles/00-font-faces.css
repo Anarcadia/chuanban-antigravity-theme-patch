@@ -1,0 +1,87 @@
+/*
+ * Chuanban Antigravity Theme v6.2.0 — 00-font-faces.css
+ * Pure @font-face registry mounted into permanent #ag-font-faces sheet
+ * to protect Skia glyph texture caches across theme switches.
+ */
+/* __AG_FF_ANTHROPIC_START__ */
+@font-face {
+  font-family: 'Anthropic Serif';
+  src: local('AnthropicSerifWebWeb-TextRegular'), local('AnthropicSerifWebWeb-TextLight'), local('Anthropic Serif Web'), local('Anthropic Serif Web Text Light'), local('Anthropic Serif Web Display Light'), local('Anthropic Serif'), local('Anthropic Serif Text'), local('Anthropic Serif Text Regular'), local('AnthropicSerifText-Regular');
+  font-weight: 300 599;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Anthropic Serif';
+  src: local('AnthropicSerifWebWeb-TextSemibold'), local('AnthropicSerifWebWeb-TextBold'), local('Anthropic Serif Bold'), local('Anthropic Serif Web Bold'), local('Anthropic Serif Text Bold'), local('AnthropicSerifText-Bold'), local('Anthropic Serif Web Display Light'), local('AnthropicSerifWebWeb-TextRegular'), local('AnthropicSerifWebWeb-TextLight'), local('Anthropic Serif Web Text Light');
+  font-weight: 600 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Anthropic Mono';
+  src: local('AnthropicMonoWebWeb-Regular'), local('Anthropic Mono Web Regular'), local('Anthropic Mono Web'), local('Anthropic Mono');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+/* __AG_FF_ANTHROPIC_END__ */
+
+/* Google Sans Flex (350/450/550/650) × Sarasa UI SC weight bridge */
+@font-face {
+  font-family: 'AgSarasaUI';
+  src: local('Sarasa-UI-SC-Light'), local('Sarasa UI SC Light'), local('更纱黑体 UI SC Light'), local('Sarasa-UI-SC-Regular'), local('Sarasa UI SC'), local('更纱黑体 UI SC');
+  font-weight: 100 299;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AgSarasaUI';
+  src: local('Sarasa-UI-SC-Regular'), local('Sarasa UI SC'), local('更纱黑体 UI SC');
+  font-weight: 300 499;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AgSarasaUI';
+  src: local('Sarasa-UI-SC-Italic'), local('Sarasa UI SC Italic'), local('更纱黑体 UI SC Italic'), local('Sarasa-UI-SC-Regular'), local('Sarasa UI SC'), local('更纱黑体 UI SC');
+  font-weight: 300 499;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AgSarasaUI';
+  src: local('Sarasa-UI-SC-SemiBold'), local('Sarasa UI SC SemiBold'), local('更纱黑体 UI SC SemiBold'), local('Sarasa-UI-SC-Bold'), local('Sarasa UI SC Bold'), local('更纱黑体 UI SC Bold');
+  font-weight: 500 639;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AgSarasaUI';
+  src: local('Sarasa-UI-SC-SemiBold-Italic'), local('Sarasa UI SC SemiBold Italic'), local('更纱黑体 UI SC SemiBold Italic'), local('Sarasa-UI-SC-Bold-Italic'), local('Sarasa-UI-SC-SemiBold'), local('Sarasa-UI-SC-Bold');
+  font-weight: 500 639;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AgSarasaUI';
+  src: local('Sarasa-UI-SC-Bold'), local('Sarasa UI SC Bold'), local('更纱黑体 UI SC Bold');
+  font-weight: 640 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AgSarasaUI';
+  src: local('Sarasa-UI-SC-Bold-Italic'), local('Sarasa UI SC Bold Italic'), local('更纱黑体 UI SC Bold Italic'), local('Sarasa-UI-SC-Bold'), local('Sarasa UI SC Bold');
+  font-weight: 640 900;
+  font-style: italic;
+  font-display: swap;
+}

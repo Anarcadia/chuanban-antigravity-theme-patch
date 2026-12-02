@@ -1,0 +1,83 @@
+{
+  "id": "chuanban-morandi-light",
+  "label": "Chuanban Morandi Mineral",
+  "mode": "light",
+  "seeds": {
+    "background": "#F4F1EA",
+    "foreground": "#24221F",
+    "primary": "#C86D51",
+    "primaryForeground": "#FAF8F3",
+    "codeForeground": "#2A2824",
+    "link": "#3F6E7A",
+    "success": "#2B5E53",
+    "warning": "#9A6B28",
+    "error": "#B84A3E",
+    "sidebar": "#E8E3D9",
+    "card": "#FAF8F3",
+    "homeGlow": "#3F6E7A0D",
+    "border": "#36312B3D",
+    "cardBorder": "#36312B38",
+    "sidebarStrong": "#DFD9CD",
+    "cardStrong": "#FCFBF7",
+    "borderStrong": "#36312B59",
+    "cardBorderStrong": "#36312B52"
+  },
+  "syntax": {
+    "comment": "#857E73",
+    "punctuation": "#6E685E",
+    "property": "#6E5679",
+    "deleted": "#B84A3E",
+    "inserted": "#2B5E53",
+    "tag": "#655070",
+    "constant": "#6E5679",
+    "number": "#8A6228",
+    "string": "#2B5E53",
+    "attrName": "#386B5F",
+    "builtin": "#386B5F",
+    "operator": "#7D5E3C",
+    "variable": "#9A6B28",
+    "attrValue": "#3F6E7A",
+    "keyword": "#3F6E7A",
+    "function": "#B3583D",
+    "className": "#9E4A32",
+    "regex": "#8A6228"
+  },
+  "x_chuanban": {
+    "legacyPresetId": "morandi",
+    "aliases": [
+      "high-contrast",
+      "chuanban-warm-white",
+      "莫兰迪矿灰",
+      "莫兰迪宣纸矿灰"
+    ],
+    "zhLabel": "莫兰迪矿灰",
+    "enLabel": "Morandi Mineral",
+    "shortBadge": "MO",
+    "order": 10,
+    "typography": {
+      "proseMode": "editorial-serif",
+      "monoFont": "Anthropic Mono"
+    },
+    "composer": {
+      "trayBg": "#E4E6E4",
+      "trayDivider": "rgba(61, 100, 112, 0.16)",
+      "cardBg": "#FAF8F3",
+      "sealBorder": "#A3B5BA",
+      "sealHoverBorder": "#78949D",
+      "sealFocusBorder": "#3D6470",
+      "sealFocusShadow": "0 6px 20px -4px rgba(61, 100, 112, 0.16)",
+      "sendBtnBg": "#3D6470",
+      "sendBtnHoverBg": "#2E4F59"
+    },
+    "onyxExactOverrides": {
+      "onyxFrame": "#DDD7CA",
+      "onyxWell": "#E8E3D9",
+      "onyxRaised": "#FAF8F3",
+      "onyxSelected": "#DAD3C6",
+      "onyxKey": "#FAF8F3",
+      "sidebarSecondary": "#DAD3C6",
+      "sidebarMuted": "#E1DCD1",
+      "glass": "#F7F4ED"
+    }
+  }
+}

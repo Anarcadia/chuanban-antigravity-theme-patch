@@ -1,0 +1,82 @@
+{
+  "id": "chuanban-vintage-deep-light",
+  "label": "Chuanban Dunhuang Fresco",
+  "mode": "light",
+  "seeds": {
+    "background": "#EFE8DC",
+    "foreground": "#28241F",
+    "primary": "#C2664A",
+    "primaryForeground": "#FAF6EE",
+    "codeForeground": "#312C25",
+    "link": "#3F6E7A",
+    "success": "#2B5E53",
+    "warning": "#9A6B28",
+    "error": "#B84A3E",
+    "sidebar": "#E3D9C8",
+    "card": "#F6F0E6",
+    "homeGlow": "#3F6E7A0D",
+    "border": "#3C302033",
+    "cardBorder": "#3C302033",
+    "sidebarStrong": "#D9CCB8",
+    "cardStrong": "#FAF5EC",
+    "borderStrong": "#3C302052",
+    "cardBorderStrong": "#3C30204D"
+  },
+  "syntax": {
+    "comment": "#857E73",
+    "punctuation": "#6E685E",
+    "property": "#6E5679",
+    "deleted": "#B84A3E",
+    "inserted": "#2B5E53",
+    "tag": "#655070",
+    "constant": "#6E5679",
+    "number": "#8A6228",
+    "string": "#2B5E53",
+    "attrName": "#386B5F",
+    "builtin": "#386B5F",
+    "operator": "#7D5E3C",
+    "variable": "#9A6B28",
+    "attrValue": "#3F6E7A",
+    "keyword": "#3F6E7A",
+    "function": "#B3583D",
+    "className": "#9E4A32",
+    "regex": "#8A6228"
+  },
+  "x_chuanban": {
+    "legacyPresetId": "vintage-deep",
+    "aliases": [
+      "absoulutely-chuanban",
+      "复古深色",
+      "敦煌古壁"
+    ],
+    "zhLabel": "敦煌古壁",
+    "enLabel": "Dunhuang Fresco",
+    "shortBadge": "VD",
+    "order": 40,
+    "typography": {
+      "proseMode": "editorial-serif",
+      "monoFont": "Anthropic Mono"
+    },
+    "composer": {
+      "trayBg": "#DCE0DC",
+      "trayDivider": "rgba(56, 93, 104, 0.18)",
+      "cardBg": "#F6F0E6",
+      "sealBorder": "#98ACB1",
+      "sealHoverBorder": "#6F8B93",
+      "sealFocusBorder": "#385D68",
+      "sealFocusShadow": "0 6px 20px -4px rgba(56, 93, 104, 0.18)",
+      "sendBtnBg": "#3D6470",
+      "sendBtnHoverBg": "#2E4F59"
+    },
+    "onyxExactOverrides": {
+      "onyxFrame": "#D6C9B6",
+      "onyxWell": "#E3D9C8",
+      "onyxRaised": "#F6F0E6",
+      "onyxSelected": "#D6C9B6",
+      "onyxKey": "#F6F0E6",
+      "sidebarSecondary": "#D6C9B6",
+      "sidebarMuted": "#DCD1BF",
+      "glass": "#F6F0E6"
+    }
+  }
+}

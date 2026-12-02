@@ -297,6 +297,8 @@ function resolveDefaultTargetDir() {
 // ============================================================================
 // 1. 生成与校验 core/manifest.json 及 dist/ 发行包
 // ============================================================================
+const BUNDLED_OFFICIAL_PLUGINS = ['chuanban-antigravity-themes', 'chuanban-token-analytics'];
+
 function buildManifest(baseDir = __dirname) {
   const coreDir = path.join(baseDir, 'core');
   const files = ['daemon.mjs', 'runtime.js', 'theme.css', 'i18n.json'];
@@ -312,7 +314,7 @@ function buildManifest(baseDir = __dirname) {
       bytes: stat.size
     };
   }
-  const targetVersion = '6.1.7';
+  const targetVersion = '6.2.0';
   const daemonSrc = fs.readFileSync(path.join(coreDir, 'daemon.mjs'), 'utf8');
   const escapedTargetVer = targetVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!new RegExp(`-v${escapedTargetVer}(?:-en)?['"]`).test(daemonSrc)) {
@@ -324,6 +326,7 @@ function buildManifest(baseDir = __dirname) {
     minNodeVersion: '22.0.0',
     minAntigravityVersion: '2.34.0',
     fullMetricsNodeVersion: '22.13.0',
+    bundledPlugins: BUNDLED_OFFICIAL_PLUGINS,
     distribution: {
       notionGuide: NOTION_GUIDE_URL,
       googleDriveFullBundle: GOOGLE_DRIVE_URL,
@@ -554,10 +557,10 @@ function buildDistZip(baseDir = __dirname, { updateBundleOnly = false } = {}) {
   const distDir = path.join(baseDir, 'dist');
   fs.mkdirSync(distDir, { recursive: true });
 
-  const fullInclude = ['LICENSE', 'SKILL.md', 'README.md', 'CHANGELOG.md', 'install.mjs', '.gitattributes', '.gitignore', 'core', 'user', 'assets'].filter((item) =>
+  const fullInclude = ['LICENSE', 'SKILL.md', 'README.md', 'CHANGELOG.md', 'install.mjs', '.gitattributes', '.gitignore', 'core', 'plugins', 'user', 'assets'].filter((item) =>
     fs.existsSync(path.join(baseDir, item))
   );
-  const slimInclude = ['LICENSE', 'SKILL.md', 'install.mjs', 'core', 'user'].filter((item) =>
+  const slimInclude = ['LICENSE', 'SKILL.md', 'install.mjs', 'core', 'plugins', 'user'].filter((item) =>
     fs.existsSync(path.join(baseDir, item))
   );
 
@@ -2064,6 +2067,7 @@ async function runDoctor() {
       modifiedFiles: integrity.modified,
       ...(sourceSync && !sourceSync.sameDirectory ? { sourceSync } : {})
     },
+    officialPlugins: inspectBundledOfficialPlugins(targetDir),
     keepAliveTask: inspectWindowsKeepAliveTask(targetDir),
     update: buildDoctorUpdateSection(targetDir, env),
     liveWindow: live
@@ -2088,6 +2092,226 @@ function copyDirRecursive(src, dest) {
       fs.copyFileSync(s, d);
     }
   }
+}
+
+function isFsLockError(err) {
+  const code = err && err.code;
+  return code === 'EBUSY' || code === 'EPERM' || code === 'EACCES' || code === 'ENOTEMPTY';
+}
+
+function syncDirInPlace(src, dest) {
+  try {
+    const dstStat = fs.lstatSync(dest);
+    if (dstStat.isSymbolicLink() || !dstStat.isDirectory()) {
+      fs.unlinkSync(dest);
+    }
+  } catch {}
+  fs.mkdirSync(dest, { recursive: true });
+
+  const srcEntries = fs.readdirSync(src);
+  const srcNames = new Set(srcEntries);
+
+  // 1. Overwrite files in place (NTFS-safe even when an active Sidecar holds a directory CWD lock)
+  for (const item of srcEntries) {
+    const s = path.join(src, item);
+    const d = path.join(dest, item);
+    const st = fs.statSync(s);
+    if (st.isDirectory()) {
+      syncDirInPlace(s, d);
+    } else {
+      let copied = false;
+      let lastErr = null;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          fs.copyFileSync(s, d);
+          copied = true;
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (!isFsLockError(err) || attempt === 3) break;
+          sleepSync(60 * (attempt + 1));
+        }
+      }
+      if (!copied && lastErr) throw lastErr;
+    }
+  }
+
+  // 2. Prune stale entries absent from src (gracefully skip locked dirs on Windows NTFS)
+  for (const existing of fs.readdirSync(dest)) {
+    if (srcNames.has(existing)) continue;
+    const stalePath = path.join(dest, existing);
+    try {
+      fs.rmSync(stalePath, { recursive: true, force: true });
+    } catch (err) {
+      if (!isFsLockError(err)) throw err;
+    }
+  }
+}
+
+function removeDirSafe(dirPath) {
+  if (!fs.existsSync(dirPath)) return { removed: false, fullyRemoved: true, lockedPaths: [] };
+  try {
+    fs.rmSync(dirPath, { recursive: true, force: true });
+    return { removed: true, fullyRemoved: true, lockedPaths: [] };
+  } catch (err) {
+    if (!isFsLockError(err)) throw err;
+  }
+
+  // Fallback for Windows NTFS CWD locks (e.g., running Antigravity Sidecar holding sidecars/token_analytics):
+  // Delete plugin.json, sidecar.json and all unlocked files bottom-up so host stops loading the plugin immediately,
+  // while tolerating locked empty shell directories instead of aborting install/uninstall with EBUSY.
+  const lockedPaths = [];
+  const walkRemove = (cur) => {
+    let entries = [];
+    try {
+      entries = fs.readdirSync(cur);
+    } catch (err) {
+      if (isFsLockError(err)) {
+        lockedPaths.push(cur);
+        return;
+      }
+      throw err;
+    }
+    for (const name of entries) {
+      const child = path.join(cur, name);
+      let st;
+      try {
+        st = fs.lstatSync(child);
+      } catch {
+        continue;
+      }
+      if (st.isDirectory() && !st.isSymbolicLink()) {
+        walkRemove(child);
+      } else {
+        try {
+          fs.unlinkSync(child);
+        } catch (err) {
+          if (isFsLockError(err)) lockedPaths.push(child);
+          else throw err;
+        }
+      }
+    }
+    try {
+      fs.rmdirSync(cur);
+    } catch (err) {
+      if (isFsLockError(err)) lockedPaths.push(cur);
+      else if (err.code !== 'ENOENT') throw err;
+    }
+  };
+  walkRemove(dirPath);
+  return { removed: true, fullyRemoved: lockedPaths.length === 0, lockedPaths };
+}
+
+function resolveHostPluginsDir() {
+  return path.join(os.homedir(), '.gemini', 'config', 'plugins');
+}
+
+function readPluginJsonSafe(pluginDir) {
+  try {
+    const p = path.join(pluginDir, 'plugin.json');
+    if (!fs.existsSync(p)) return null;
+    return JSON.parse(fs.readFileSync(p, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function syncBundledOfficialPlugins(
+  srcBaseDir,
+  targetInstallDir,
+  { deployToHostConfig = true, enableTokenSidecar = true } = {}
+) {
+  const srcPluginsRoot = path.join(srcBaseDir, 'plugins');
+  const targetPluginsRoot = path.join(targetInstallDir, 'plugins');
+  const hostPluginsRoot = resolveHostPluginsDir();
+  const deployed = [];
+  const removed = [];
+  const warnings = [];
+
+  if (!isSameTargetPath(srcBaseDir, targetInstallDir) && fs.existsSync(srcPluginsRoot)) {
+    fs.mkdirSync(targetPluginsRoot, { recursive: true });
+    for (const pluginName of BUNDLED_OFFICIAL_PLUGINS) {
+      const s = path.join(srcPluginsRoot, pluginName);
+      const d = path.join(targetPluginsRoot, pluginName);
+      if (fs.existsSync(s)) {
+        syncDirInPlace(s, d);
+      }
+    }
+  }
+
+  const effectiveSourceRoot = fs.existsSync(targetPluginsRoot) ? targetPluginsRoot : srcPluginsRoot;
+  if (deployToHostConfig && fs.existsSync(effectiveSourceRoot)) {
+    fs.mkdirSync(hostPluginsRoot, { recursive: true });
+    for (const pluginName of BUNDLED_OFFICIAL_PLUGINS) {
+      const s = path.join(effectiveSourceRoot, pluginName);
+      const hostDest = path.join(hostPluginsRoot, pluginName);
+      if (pluginName === 'chuanban-token-analytics' && enableTokenSidecar === false) {
+        const existingMeta = readPluginJsonSafe(hostDest);
+        if (fs.existsSync(hostDest) && (!existingMeta || existingMeta.name === pluginName)) {
+          const rmRes = removeDirSafe(hostDest);
+          removed.push(pluginName);
+          if (!rmRes.fullyRemoved && rmRes.lockedPaths.length > 0) {
+            warnings.push(
+              `Plugin "${pluginName}" deactivated (plugin.json removed), but locked empty directory remained while Sidecar is active: ${rmRes.lockedPaths[0]}`
+            );
+          }
+        }
+        continue;
+      }
+      if (!fs.existsSync(s)) continue;
+      syncDirInPlace(s, hostDest);
+      const meta = readPluginJsonSafe(hostDest);
+      deployed.push({ name: pluginName, version: meta?.version || null, path: hostDest });
+    }
+  }
+
+  return {
+    deployedToHostConfig: deployToHostConfig,
+    hostPluginsDir: deployToHostConfig ? hostPluginsRoot : null,
+    deployed,
+    removed,
+    ...(warnings.length > 0 ? { warnings } : {})
+  };
+}
+
+function removeBundledOfficialPlugins() {
+  const hostPluginsRoot = resolveHostPluginsDir();
+  const removed = [];
+  for (const pluginName of BUNDLED_OFFICIAL_PLUGINS) {
+    const hostDest = path.join(hostPluginsRoot, pluginName);
+    try {
+      const st = fs.lstatSync(hostDest);
+      if (st.isSymbolicLink()) {
+        fs.unlinkSync(hostDest);
+        removed.push(pluginName);
+      } else if (st.isDirectory()) {
+        const meta = readPluginJsonSafe(hostDest);
+        if (!meta || meta.name === pluginName) {
+          removeDirSafe(hostDest);
+          removed.push(pluginName);
+        }
+      }
+    } catch {}
+  }
+  return removed;
+}
+
+function inspectBundledOfficialPlugins(targetInstallDir) {
+  const hostPluginsRoot = resolveHostPluginsDir();
+  const items = {};
+  for (const pluginName of BUNDLED_OFFICIAL_PLUGINS) {
+    const bundledMeta = readPluginJsonSafe(path.join(targetInstallDir, 'plugins', pluginName));
+    const hostDir = path.join(hostPluginsRoot, pluginName);
+    const hostMeta = readPluginJsonSafe(hostDir);
+    items[pluginName] = {
+      bundledPresent: Boolean(bundledMeta),
+      bundledVersion: bundledMeta?.version || null,
+      hostInstalled: Boolean(hostMeta),
+      hostVersion: hostMeta?.version || null,
+      hostPath: hostMeta ? hostDir : null
+    };
+  }
+  return { hostPluginsDir: hostPluginsRoot, plugins: items };
 }
 
 function sleepSync(ms) {
@@ -2880,6 +3104,11 @@ async function runInstall() {
     fs.writeFileSync(userConfigPath, JSON.stringify(currentCfg, null, 2) + '\n', 'utf8');
   }
 
+  const officialPluginsStatus = syncBundledOfficialPlugins(__dirname, targetDir, {
+    deployToHostConfig: !isCustomSandboxTarget,
+    enableTokenSidecar: currentCfg.modules?.tokenAnalytics !== false
+  });
+
   const realDaemon = path.join(targetCore, 'daemon.mjs');
   let argvStatus = { skipped: true, reason: 'custom-target-dir' };
   let launcherStatus = { skipped: true, reason: 'custom-target-dir' };
@@ -2942,6 +3171,7 @@ async function runInstall() {
         userBackupCreated,
         argvStatus,
         launcherStatus,
+        officialPluginsStatus,
         serviceInfo,
         fonts: fontsReport,
         warnings,
@@ -6396,6 +6626,7 @@ async function runUninstall() {
   }
   stopRunningDaemonProcesses();
   removeCdpLaunchers();
+  removeBundledOfficialPlugins();
   try {
     const cacheDir = path.join(targetDir, '.cache');
     if (fs.existsSync(cacheDir)) fs.rmSync(cacheDir, { recursive: true, force: true });

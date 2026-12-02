@@ -1,0 +1,165 @@
+/**
+ * Antigravity Official UI Plugin (Sidecar) backend for Chuanban Token Analytics.
+ *
+ * - In Antigravity host runtime: uses official `sidecar_sdk` (`SidecarApp`, `Response`).
+ * - In local standalone test mode (`--standalone`): serves the exact same routes on 127.0.0.1.
+ */
+
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { computeAnalytics, discoverContainers, readHostPatchConfig, resolveEffectiveUiLang } from "./sqlite_reader.mjs";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const STATIC_FILES = {
+  "/styles.css": { file: "styles.css", type: "text/css; charset=utf-8" },
+  "/app.js": { file: "app.js", type: "application/javascript; charset=utf-8" },
+};
+
+function readAsset(name) {
+  return fs.readFileSync(path.join(__dirname, name), "utf8");
+}
+
+function detectEdition() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "sidecar.json"), "utf8"));
+    const name = String(raw?.display_name || raw?.ui_config?.display_name || "");
+    return /[\u4e00-\u9fff]/.test(name) ? "zh" : "en";
+  } catch {
+    return "zh";
+  }
+}
+
+const DEFAULT_EDITION = detectEdition();
+
+function handleAnalytics(query, defaultConvId = "") {
+  const q = query || {};
+  const scopeRaw = String(q.scope || "all").toLowerCase();
+  const scope = scopeRaw === "insiders" || scopeRaw === "stable" ? scopeRaw : "all";
+  const range = String(q.range || "").trim().toLowerCase();
+  const daysRaw = q.days !== undefined && q.days !== "" ? Number(q.days) : 30;
+  const days = Number.isFinite(daysRaw) && daysRaw >= 0 ? daysRaw : 30;
+  const date = String(q.date || "").trim();
+  const pool = String(q.pool || "").trim();
+  const model = String(q.model || "").trim();
+  const project = String(q.project || "").trim();
+  const force = q.force === true || q.force === "1" || q.force === "true";
+  const currentConversationId = String(q.conversationId || defaultConvId || "").trim();
+  return computeAnalytics({
+    scope,
+    days,
+    range,
+    date,
+    pool,
+    model,
+    project,
+    force,
+    edition: DEFAULT_EDITION,
+    currentConversationId,
+  });
+}
+
+function handleHealth() {
+  const hostCfg = readHostPatchConfig();
+  return {
+    ok: true,
+    edition: DEFAULT_EDITION,
+    uiLang: resolveEffectiveUiLang(hostCfg, DEFAULT_EDITION),
+    nodeVersion: process.version,
+    containers: discoverContainers(),
+  };
+}
+
+const isStandalone = process.argv.includes("--standalone") || !process.env.ANTIGRAVITY_SIDECAR_WEB_PORT;
+
+if (!isStandalone) {
+  // Auto-retire when `install` or zero-restart `upgrade` updates backend ESM files on disk;
+  // Antigravity host (`restart_policy: "always"`) immediately respawns the fresh code.
+  const watchedFiles = ["main.mjs", "sqlite_reader.mjs"].map((f) => path.join(__dirname, f));
+  const readCodeSig = () =>
+    watchedFiles
+      .map((p) => {
+        try {
+          const st = fs.statSync(p);
+          return `${Math.floor(st.mtimeMs)}:${st.size}`;
+        } catch {
+          return "missing";
+        }
+      })
+      .join("|");
+  const bootCodeSig = readCodeSig();
+  const watchTimer = setInterval(() => {
+    const curSig = readCodeSig();
+    if (curSig !== bootCodeSig && !curSig.includes("missing")) {
+      const settled = watchedFiles.every((p) => {
+        try {
+          return Date.now() - fs.statSync(p).mtimeMs >= 250;
+        } catch {
+          return false;
+        }
+      });
+      if (settled) process.exit(0);
+    }
+  }, 3000);
+  if (typeof watchTimer.unref === "function") watchTimer.unref();
+
+  const { SidecarApp, Response } = await import("sidecar_sdk");
+  const app = new SidecarApp();
+
+  app.page("/", () => readAsset("index.html"));
+
+  for (const [route, meta] of Object.entries(STATIC_FILES)) {
+    app.api(route, () => new Response(readAsset(meta.file), { contentType: meta.type }), "GET");
+  }
+
+  app.api("/api/health", () => handleHealth(), "GET");
+  app.api(
+    "/api/analytics",
+    (data) => handleAnalytics(data || {}, app.config?.conversationId || ""),
+    "GET"
+  );
+
+  await app.run();
+} else {
+  const portArgIdx = process.argv.indexOf("--port");
+  const port = portArgIdx >= 0 ? Number(process.argv[portArgIdx + 1]) || 0 : 0;
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url || "/", "http://127.0.0.1");
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(readAsset("index.html"));
+      return;
+    }
+    if (url.pathname === "/preload.js") {
+      res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8" });
+      res.end("/* standalone noop preload */");
+      return;
+    }
+    if (STATIC_FILES[url.pathname]) {
+      const m = STATIC_FILES[url.pathname];
+      res.writeHead(200, { "Content-Type": m.type });
+      res.end(readAsset(m.file));
+      return;
+    }
+    if (url.pathname === "/api/health") {
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify(handleHealth()));
+      return;
+    }
+    if (url.pathname === "/api/analytics") {
+      const q = Object.fromEntries(url.searchParams.entries());
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify(handleAnalytics(q)));
+      return;
+    }
+    res.writeHead(404);
+    res.end("Not found");
+  });
+
+  server.listen(port, "127.0.0.1", () => {
+    const addr = server.address();
+    console.log(`[token_analytics standalone] listening on http://127.0.0.1:${addr.port}`);
+  });
+}

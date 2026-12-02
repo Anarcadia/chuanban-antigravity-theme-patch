@@ -1,0 +1,6 @@
+{
+  "name": "chuanban-token-analytics-sidecar",
+  "version": "7.0.0-insiders.0",
+  "type": "module",
+  "description": "Read-only local SQLite Token Analytics UI Plugin sidecar for Antigravity"
+}

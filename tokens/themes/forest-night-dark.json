@@ -1,0 +1,85 @@
+{
+  "id": "chuanban-forest-night-dark",
+  "label": "Chuanban Forest Night",
+  "mode": "dark",
+  "seeds": {
+    "background": "#181B18",
+    "foreground": "#EAEFEA",
+    "primary": "#469155",
+    "primaryForeground": "#F7FBF7",
+    "codeForeground": "#E4EBE4",
+    "link": "#7AD482",
+    "success": "#73CD94",
+    "warning": "#E5A93C",
+    "error": "#EC625E",
+    "sidebar": "#131614",
+    "card": "#202420",
+    "homeGlow": "#00000000",
+    "border": "#2D342E",
+    "cardBorder": "#2F3730",
+    "sidebarStrong": "#0E110F",
+    "cardStrong": "#252B25",
+    "borderStrong": "#404B42",
+    "cardBorderStrong": "#455247"
+  },
+  "syntax": {
+    "comment": "#768277",
+    "punctuation": "#94A195",
+    "property": "#8AC2F7",
+    "deleted": "#F0807C",
+    "inserted": "#9BE6B3",
+    "tag": "#80D488",
+    "constant": "#C5A8F0",
+    "number": "#E5B976",
+    "string": "#9BE6B3",
+    "attrName": "#82CFA8",
+    "builtin": "#82CFA8",
+    "operator": "#A8B8AA",
+    "variable": "#B2E2BE",
+    "attrValue": "#7AD6BA",
+    "keyword": "#80D488",
+    "function": "#7EB8F7",
+    "className": "#E5B976",
+    "regex": "#D9AD6B"
+  },
+  "x_chuanban": {
+    "legacyPresetId": "forest-night",
+    "aliases": [
+      "qoder-dark",
+      "幽林深色"
+    ],
+    "zhLabel": "幽林深色",
+    "enLabel": "Forest Night",
+    "shortBadge": "🌲",
+    "order": 80,
+    "typography": {
+      "proseMode": "native-sans",
+      "monoFont": "Anthropic Mono"
+    },
+    "renderHints": {
+      "disableBackdropBlur": true,
+      "zeroInkBleedWin32": true
+    },
+    "composer": {
+      "trayBg": "#191D1A",
+      "trayDivider": "#2A322B",
+      "cardBg": "#202420",
+      "sealBorder": "#333D35",
+      "sealHoverBorder": "#4B6650",
+      "sealFocusBorder": "#5CB870",
+      "sealFocusShadow": "0 0 0 3px rgba(92, 184, 112, 0.18)",
+      "sendBtnBg": "#469155",
+      "sendBtnHoverBg": "#54A364"
+    },
+    "onyxExactOverrides": {
+      "onyxFrame": "#131614",
+      "onyxWell": "#171A17",
+      "onyxRaised": "#232824",
+      "onyxSelected": "#2B382D",
+      "onyxKey": "#313E33",
+      "sidebarSecondary": "#243026",
+      "sidebarMuted": "#1C231D",
+      "glass": "#202420"
+    }
+  }
+}

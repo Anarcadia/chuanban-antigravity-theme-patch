@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Token 统计</title>
+    <script src="/preload.js"></script>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div id="app" class="shell">
+      <header class="topbar">
+        <div class="topbar-row">
+          <div class="brand">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <div class="brand-copy">
+              <div class="brand-line">
+                <h1 id="brand-title" class="brand-title">Token 统计</h1>
+                <span id="pricing-badge" class="pill-badge hidden"></span>
+              </div>
+              <p id="brand-sub" class="brand-sub">本地只读 SQLite 分析 · 离线公开 API 参考价，非实际扣费</p>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <span id="single-scope-tag" class="scope-tag hidden"></span>
+            <button
+              id="refresh-btn"
+              class="icon-btn"
+              type="button"
+              data-tip-kind="refresh"
+              aria-label="刷新"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div id="range-group" class="segmented" role="group" aria-label="时间范围">
+            <button type="button" class="seg-btn" data-range="today">今天</button>
+            <button type="button" class="seg-btn" data-range="7d">7天</button>
+            <button type="button" class="seg-btn active" data-range="30d">30天</button>
+            <button type="button" class="seg-btn" data-range="90d">90天</button>
+            <button type="button" class="seg-btn" data-range="all">全部</button>
+          </div>
+
+          <div id="metric-group" class="segmented" role="group" aria-label="统计口径">
+            <button type="button" class="seg-btn active" data-metric="weighted" data-tip-kind="metric">等效成本</button>
+            <button type="button" class="seg-btn" data-metric="total" data-tip-kind="metric">总 Token</button>
+            <button type="button" class="seg-btn" data-metric="billable" data-tip-kind="metric">净增消耗</button>
+            <button type="button" class="seg-btn" data-metric="calls" data-tip-kind="metric">调用次数</button>
+          </div>
+
+          <div id="scope-group" class="segmented hidden" role="group" aria-label="数据源">
+            <button type="button" class="seg-btn active" data-scope="all">全部</button>
+            <button type="button" class="seg-btn" data-scope="stable">正式版</button>
+            <button type="button" class="seg-btn" data-scope="insiders">预览版</button>
+          </div>
+        </div>
+
+        <div id="active-filters-bar" class="filters-bar hidden"></div>
+      </header>
+
+      <main id="content" class="content">
+        <div id="status-banner" class="status-banner hidden"></div>
+
+        <!-- Current Conversation Spotlight -->
+        <section id="current-conv-section" class="card spotlight hidden"></section>
+
+        <!-- 4 KPI Cards (2x2 in aux pane, 4-col on wide viewport) -->
+        <section id="kpi-grid" class="kpi-grid"></section>
+
+        <!-- Daily Trend: 26-Week Heatmap / Last 14 Days Bars -->
+        <section class="card trend-card">
+          <div class="card-head">
+            <div class="card-head-left">
+              <h2 id="trend-title" class="card-title">每日消耗趋势</h2>
+              <p id="heatmap-sub" class="card-sub">展示近 26 周活跃度（高亮当前时间窗，点击方格可按日下钻）</p>
+            </div>
+            <div class="card-head-right">
+              <div id="daily-mode-group" class="segmented compact" role="group" aria-label="趋势视图">
+                <button type="button" class="seg-btn active" data-dmode="heatmap">贡献网格</button>
+                <button type="button" class="seg-btn" data-dmode="bars">近 14 天</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="heatmap-wrap" class="heatmap-wrap">
+            <div class="heatmap-scroll">
+              <div class="heatmap-inner">
+                <div id="heatmap-months" class="heatmap-months"></div>
+                <div class="heatmap-body">
+                  <div id="heatmap-weekdays" class="heatmap-weekdays" aria-hidden="true"></div>
+                  <div id="heatmap-grid" class="heatmap-grid"></div>
+                </div>
+              </div>
+            </div>
+            <div class="heatmap-foot">
+              <span id="heatmap-streak" class="heatmap-streak mono"></span>
+              <div class="heatmap-legend" aria-hidden="true">
+                <span id="legend-less">少</span>
+                <i class="hm-cell lv-0"></i>
+                <i class="hm-cell lv-1"></i>
+                <i class="hm-cell lv-2"></i>
+                <i class="hm-cell lv-3"></i>
+                <i class="hm-cell lv-4"></i>
+                <span id="legend-more">多</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="bars-wrap" class="bars-wrap hidden">
+            <div id="bars-chart" class="bars-chart"></div>
+          </div>
+        </section>
+
+        <!-- Breakdown Tabs -->
+        <section class="card breakdown-card">
+          <div class="breakdown-head">
+            <div class="tabs" role="tablist">
+              <button type="button" class="tab-btn active" data-tab="models" role="tab">模型与配额池</button>
+              <button type="button" class="tab-btn" data-tab="scenarios" role="tab">场景分布</button>
+              <button type="button" class="tab-btn" data-tab="projects" role="tab">项目归属</button>
+              <button type="button" class="tab-btn" data-tab="conversations" role="tab">会话与子 Agent</button>
+            </div>
+            <div id="stack-legend" class="stack-legend">
+              <span class="legend-item"><i class="swatch sw-in"></i><span id="leg-in">新输入</span></span>
+              <span class="legend-item"><i class="swatch sw-cache"></i><span id="leg-cache">缓存命中</span></span>
+              <span class="legend-item"><i class="swatch sw-out"></i><span id="leg-out">输出(含思考)</span></span>
+            </div>
+          </div>
+          <div id="tab-toolbar" class="tab-toolbar hidden"></div>
+          <div id="tab-panel" class="tab-panel"></div>
+        </section>
+      </main>
+
+      <footer id="footer" class="footer">
+        <span id="footer-disclaimer">按公开 API 标价离线估算，仅供量级参考，非实际账单扣费 · 0 网络 · 0 凭证</span>
+        <span id="perf-meta" class="mono"></span>
+      </footer>
+    </div>
+
+    <div id="ag-ta-cursor-tip" class="cursor-tip hidden" role="tooltip"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>

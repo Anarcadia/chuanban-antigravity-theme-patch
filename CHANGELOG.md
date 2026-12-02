@@ -4,6 +4,21 @@
 
 ---
 
+## [v6.2.0] - 2026-12-02
+
+> **适用版本**：Antigravity `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.37.0` & Insiders × Windows 11 `2.37.0` / `2.36.0+` × Linux）
+
+### Architecture Overhaul (Antigravity `2.37.0` Native Engine Alignment)
+- **全面重构为「同源令牌 SSoT + 双态原生变量注入 (`bridge` ↔ `yield`) + 原生双插件协同」三层架构（`tokens/` / `src/` / `plugins/` / `scripts/build.mjs`）**：
+  - **8 套全量皮肤同源化（`tokens/themes/*.json`）**：将浅色 5 槽（`morandi` 莫兰迪矿灰、`absolutely` Absolutely!、`claude-desktop-purewhite` 素绢浅雾、`vintage-deep` 敦煌古壁、`meadow` 草墨石砚）与深色 3 槽（`onyx` 深海石青、`claude-warm` 暖纸深色、`forest-night` 幽林深色）统一定义为对齐 `exa.cortex_pb.PluginThemeItem` 的 18 槽 `seeds` + 18 槽 `syntax` + 双槽高清壁纸单一事实源（覆盖 41 个历史预设别名，老用户 `user/config.json` 100% 无缝继承），同步自动编译产出纯净合规的官方主题插件 `plugins/chuanban-antigravity-themes/`；
+  - **零静态色表 & 双态注入引擎（`core/theme.css` `-68.5%`）**：彻底移除旧版 ~190 KB 硬编码静态色表与按皮肤重复覆盖规则，`core/theme.css` 由 `277 KB` 精炼至 `87 KB` 纯语义变量驱动样式表（清零全部右端 `> *` 通配选择器）；前端新增 `01-theme-bridge.js`，在 `bridge` 过渡态下通过单张 `#ag-theme-bridge-vars` 原子注入 18 槽官方变量、Onyx 层级阶梯与 18 槽 `--syntax-*`（切回「原版配色」一键卸载零内联残留），并支持检测 `jetski.pluginThemePresetCache.v1` 在官方开放日零重写自动退让至 `yield` 态；
+  - **深度对齐 `2.37.0` 三大容器特性**：原生联动 `jetski.contrast = "2"` / `body[data-agy-contrast="strong"]` 强对比度 4 槽色板与草墨石砚 `2560×1792` 壁纸 `55%` 遮罩面纱（`data-strong-contrast-veil`）；实时监听 `body[data-has-*-browser-hole]` 在内置三层 WCV 浏览器开孔时自动撤离壁纸并直读 `--background` 零延迟同步 `wcvBrowser.setThemeColor`；检测 `electronNative.customWindowControls === true` 自动跳过原生 `setTitleBarOverlay`；新增 `2.37.0` 界面汉化词条并增加构建期大小写唯一性硬门禁（总词典 `2,392` 条，Windows PowerShell 5.1 `ConvertFrom-Json` 零碰撞），支持 `scripts/build.mjs --edition zh|en` 跨操作系统逐字节确定性同源编译中/英双仓发行包。
+- **「Token 统计」正式升级为零 CDP 官方原生右侧栏 UI Plugin (`plugins/chuanban-token-analytics/`)**：
+  - **剥离主窗重型 Modal 并 100% 继承 `v6.1.7` 全功能体验**：全量 1,100+ 本地 SQLite 历史聚合完整迁入基于官方 `sidecar_sdk` 的只读原生辅助分屏插件（`SIDECAR_UI_ENTRYPOINT_AUX_PANE`，中文仓侧栏标题 `Token 统计` / 英文仓 `Token Analytics`），完整保留 5 档时间（`今天 / 7天 / 30天 / 90天 / 全部`）、4 档口径（默认 `等效成本` / `总 Token` / `净增消耗` / `调用次数`）、响应式零截断 4 格 KPI 与双行离线 API 参考估价胶囊、26 周月/周刻度热力图与近 14 天趋势柱状图（支持点击单日下钻）、`#ag-ta-cursor-tip` 零延迟跟随明细气泡、三色构成堆叠条、`Claude & GPT` 共享配额池说明、`#ag-ta-search-input` 实时搜索（`80ms` 防抖）、`Shift+点击` 无缓存全量重扫、`user/config.json` `tokenPricing` 自定义覆盖以及外观 `[ EN | 中文 ]` 免刷同步切换；`core/daemon.mjs` 净减 `64.6 KB`、`core/runtime.js` 移除 2,760 行旧弹窗状态机，并在系统设置左侧栏提供首击瞬弹的「`Token 统计 ↗`」快捷入口（兼容右栏收起态与已开终端/扩展标签页态）；
+  - **一键安装、NTFS 无锁覆盖与 `v6.1.x → v6.2.0` 无感热升级闭环（`install.mjs`）**：`install`、`upgrade`（经 Bootstrap Handoff）、`uninstall` 与 `doctor` 全生命周期采用 Windows NTFS 运行态无锁原地同步（`syncDirInPlace` / `removeDirSafe`）与 Sidecar 磁盘更新自热载守卫，自动纳管 `~/.gemini/config/plugins/{chuanban-antigravity-themes,chuanban-token-analytics}` 跨平台部署与健康检查，存量 `v6.1.x` 用户直接在线零重启热升级即可自动就位全部原生插件。
+
+---
+
 ## [v6.1.7] - 2026-12-01
 
 > **适用版本**：Antigravity `2.37.0` / `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.37.0` & Insiders × Windows 11 `2.36.0+` × Linux）
