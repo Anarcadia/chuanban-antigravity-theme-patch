@@ -87,6 +87,20 @@ function sha256File(p) {
     assert.equal(healthRes.status, 200);
     const health = await healthRes.json();
     assert.equal(health.ok, true);
+    const cliContainer = (health.containers || []).find((c) => c.id === "cli");
+    if (fs.existsSync(path.join(os.homedir(), ".gemini", "antigravity-cli"))) {
+      assert.ok(cliContainer, "CLI container not discovered");
+    }
+    if (cliContainer && cliContainer.dbCount > 0) {
+      const cliRes = await fetch(`${base}/api/analytics?scope=cli&range=today`);
+      assert.equal(cliRes.status, 200);
+      const cliAna = await cliRes.json();
+      assert.equal(cliAna.ok, true, "CLI analytics failed");
+      assert.ok(
+        cliAna.scannedDbs > 0 && cliAna.scannedDbs <= cliContainer.dbCount + 2,
+        "scope=cli must scan only CLI DBs"
+      );
+    }
 
     const anaRes = await fetch(`${base}/api/analytics?scope=stable&days=7`);
     assert.equal(anaRes.status, 200);

@@ -5,7 +5,8 @@
  * - Strictly read-only: never writes to conversation DBs, never reads credentials,
  *   never makes network calls.
  * - Supports Insiders (`~/.gemini/antigravity-insiders`), Stable (`~/.gemini/antigravity`),
- *   and combined multi-container views with mtime/size incremental caching.
+ *   CLI (`~/.gemini/antigravity-cli`), and combined multi-container views with
+ *   mtime/size incremental caching.
  */
 
 import fs from "node:fs";
@@ -80,7 +81,7 @@ const SLUG_LABELS = {
   "gpt-oss-20b-maas": "GPT-OSS 20B",
 };
 
-const MEM_FILE_RE = /(?:^|[\\/])MEMORY\.md$|[\\/]\.gemini[\\/]antigravity(?:-insiders)?[\\/]knowledge[\\/]|[\\/]memories[\\/]/i;
+const MEM_FILE_RE = /(?:^|[\\/])MEMORY\.md$|[\\/]\.gemini[\\/]antigravity(?:-insiders|-cli)?[\\/]knowledge[\\/]|[\\/]memories[\\/]/i;
 
 // --- Minimal zero-copy Protobuf wire reader ---
 function readVarint(buf, pos) {
@@ -721,6 +722,7 @@ export function discoverContainers() {
   const candidates = [
     { id: "insiders", label: "Insiders", dir: path.join(geminiRoot, "antigravity-insiders") },
     { id: "stable", label: "Stable", dir: path.join(geminiRoot, "antigravity") },
+    { id: "cli", label: "CLI", dir: path.join(geminiRoot, "antigravity-cli") },
   ];
   const out = [];
   for (const c of candidates) {
