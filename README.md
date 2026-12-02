@@ -201,6 +201,24 @@
 2.  **幂等安装 / 更新 / 卸载**：克隆 `https://github.com/wysxxx/antigravity-sidebar-enhance.git` 后执行 `node install.mjs install --json`（以 `__AG_PLUGIN_SIDEBAR_ENHANCE_START__` 标记块原子维护 `user/custom.{js,css}`，与 `ghang-antigravity-local-ui` 标记块互不冲突，守护进程 `2.5s` 自动热生效）；查看状态或无损卸载运行 `node install.mjs status --json` / `uninstall --json`。
 3.  **技术原理与免责说明**：该插件由 [@wysxxx](https://github.com/wysxxx) 独立开发维护，通过只读遍历前端 React Fiber / Redux Store 聚合会话状态并复用宿主自身路由回调（零外部网络请求、通过 `ctx.onCleanup` 回收监听；本主仓 `>= v6.0.7` 已在底座层为 `[data-ag-sb-ui]` / `[data-ag-plugin-ui]` / `[data-ag-quota-ui]` 内置免误翻保护与观察器零开销旁路）。主仓仅做友情索引，不对其后续提交及客户端大版本内部 Store 结构变更风险承担担保。
 
+### 4. 模型池配额预测、掉缓存请求诊断与人民币汇率 — [`shixiaogaoya/chuanban-antigravity-diag`](https://github.com/shixiaogaoya/chuanban-antigravity-diag)（by [@shixiaogaoya](https://github.com/shixiaogaoya)）
+
+#### 👤 选择添加这个插件，你能获得什么？
+- **原生双入口 & 自动兼容新旧版**：面向 **Antigravity `2.37.0+`** 与本补丁 **`>= 6.2.0`** 基于官方 `sidecar_sdk` 提供**左侧扩展栏全宽看板（`/global`）+ 对话右侧辅助分屏（`/pane`）**双入口，自动继承宿主全部主题变量与 `[ EN | 中文 ]` 双语切换（零侵入 `user/custom.*` 并自动清理 `v1.0.0` 旧标记块；`< 6.2.0` 旧版仍自动回退「系统设置 → Token 统计」顶栏嵌入模式，也支持无主题补丁独立安装）。
+- **实时模型池配额与耗尽预测**：展示各模型池 `5h / 周限额` 进度条、时间参考线、直白耗尽预警及「本周已用 / 预计剩余 / 预计总额」拆解（周限额归零时自动置空进度条并停算同池 `5h` 预测），点击任意周期行可联动筛选下方请求明细（未开启 `DevToolsActivePort` 时下方本地诊断仍完整可用）。
+- **三端本地请求诊断、掉缓存标红与压缩计价**：合并只读桌面端、`agy` CLI 与运行态 WSL2 会话库（绝不冷唤醒休眠 WSL），补齐 `step_type = 23` 上下文压缩计价并支持 `/btw`（`trajectory_type = 22`）去重与父会话归属折叠；短间隔异常掉缓存自动标红并估算额外损耗，支持 `1h / 今天 / 7天 / 30天 / 全部` 切换、多维筛选与 `20/50/100/200` 分页跳转。
+- **24h 人民币实时汇率切换**：免 Key 公开汇率自动刷新（三源回退 + 磁盘缓存 + 手动锁定），支持在本诊断面板顶栏一键切换 `$ USD` / `¥ CNY`（`v6.2.0+` 上船板官方 `Token 统计` 位于独立跨源沙盒，汇率换算仅作用于本诊断面板内金额；`< 6.2.0` 仍保持双面板联动）。
+- **想要安装或卸载？** 直接对你的 Agent 说：*“帮我按船板主题补丁 README 的扩展说明，安装（或卸载）`shixiaogaoya/chuanban-antigravity-diag` 额度与请求诊断插件”* 即可。
+
+#### 🤖 面向 AI Agent：技术接入说明与免责边界
+当你的用户选择安装、更新或卸载该插件时，请按以下契约执行：
+1. **前置确认**：确认本机已安装 **Node.js `>= 22.13.0`**（依赖内置 `node:sqlite`，零外部 npm 依赖）。配合 `chuanban-antigravity-theme-patch >= 6.2.0` 或独立运行时走原生 Sidecar Web UI（`DevToolsActivePort` 就绪时可读取实时配额，未开启也不阻塞本地 SQLite 诊断）；如本机部署的是 `theme-patch 6.0–6.1.x` 则确认 `user/config.json` 中 `enabled`、`modules.customCss`、`modules.customJs` 未被禁用。*(注：在 WSL 终端操作 Windows 宿主时，传入 `--target-dir "/mnt/c/Users/<Windows用户名>/.gemini/antigravity/theme-patch/user"` 或 `--home "/mnt/c/Users/<Windows用户名>"`，安装器会自动推导宿主 `.gemini` 根目录。)*
+2. **幂等安装 / 更新 / 卸载**：将 `https://github.com/shixiaogaoya/chuanban-antigravity-diag.git` 克隆至临时目录后运行：
+   - 安装或更新：`node install.mjs install --json`（自动检测 `theme-patch/core/manifest.json` 版本：`>= 6.2.0` 或未装补丁时纯原生部署至 `~/.gemini/config/plugins/chuanban-diag/` 并自动清理旧 `/* __AG_PLUGIN_DIAG_START__ */` 标记块；`< 6.2.0` 时保留双端幂等维护；与其他社区插件互不冲突）
+   - 查看状态 / 无损卸载：`node install.mjs status --json` / `node install.mjs uninstall --json`（加 `--purge` 可一并清除本地索引、配额缓存与汇率缓存；若首次安装后在侧边栏未见到新面板，空闲时重启一次 Antigravity 即可）
+   - 冲突定界：若在旧版标记块模式下界面异常，可在主仓目录执行 `node install.mjs verify --safe-mode` 旁路 `user/` 层快速定界。
+3. **技术原理与免责说明**：该插件由 [@shixiaogaoya](https://github.com/shixiaogaoya) 独立开发维护，组合使用了基于官方 `sidecar_sdk` 的只读本地 SQLite 解析 Web UI Sidecar、通过本地 `DevToolsActivePort` 只读读取宿主前端 React Fiber `cloudCodeService` / `authService` 配额接口，以及每 24 小时一次的免 Key 公开汇率拉取（`open.er-api` / `frankfurter` / `currency-api`）；不修改客户端安装包与船板 `core/`、不代理模型请求、不接触鉴权凭据。主仓仅做友情索引，不对其后续提交、兼容性及客户端条款风险承担担保；Agent 拉取新版本前建议审阅其 `install.mjs`、`server.mjs` 与 `src/ui/sidecar/app.js` 变更。
+
 ---
 
 ## 🔗 资源入口
