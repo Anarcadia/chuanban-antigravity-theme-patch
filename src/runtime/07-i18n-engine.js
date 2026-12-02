@@ -709,9 +709,31 @@
       }
       if (typeof replacement === 'string') {
         if (RE_HAS_CJK.test(replacement) && RE_PURE_ALPHA.test(raw)) {
+          if (
+            raw.charCodeAt(0) === 32 &&
+            raw.charCodeAt(raw.length - 1) !== 32 &&
+            contextEl &&
+            typeof contextEl.closest === 'function' &&
+            contextEl.closest('[data-testid="model-selector-trigger"]')
+          ) {
+            return ' ' + replacement;
+          }
           return replacement;
         }
         return raw.replace(trimmed, () => replacement);
+      }
+
+      if (
+        trimmed.indexOf('·') !== -1 &&
+        contextEl &&
+        typeof contextEl.closest === 'function' &&
+        contextEl.closest('[data-testid="model-selector-trigger"]')
+      ) {
+        const mEffCtx = trimmed.match(/^(Extra\s+High|Minimal|Low|Medium|High|Extra|XHigh|Max)(\s*·\s*.+)$/i);
+        if (mEffCtx) {
+          const effZh = EFFORT_MAP[mEffCtx[1].replace(/\s+/g, ' ').toLowerCase()];
+          if (effZh) return raw.replace(trimmed, () => effZh + mEffCtx[2]);
+        }
       }
 
       // 2. 快速短路：不含任何英文字母直接跳过动态正则

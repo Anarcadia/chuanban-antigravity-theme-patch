@@ -95,6 +95,14 @@ body {
   flex-shrink: 0;
 }
 
+.brand-logo {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  border-radius: 5px;
+}
+
 .brand-copy {
   display: flex;
   flex-direction: column;

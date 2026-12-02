@@ -345,7 +345,12 @@ function syncExternalPluginsForEdition({ checkOnly = false, edition = "zh" } = {
       let html = fs.readFileSync(indexHtmlPath, "utf8");
       html = html
         .replace('<html lang="zh-CN">', '<html lang="en">')
-        .replace("<title>Token 统计</title>", "<title>Token Analytics</title>");
+        .replace("<title>Token 统计</title>", "<title>Token Analytics</title>")
+        .replace('<h1 id="brand-title" class="brand-title">Token 统计</h1>', '<h1 id="brand-title" class="brand-title">Token Analytics</h1>')
+        .replace(
+          'title="数据源：只读扫描本机 ~/.gemini/antigravity/conversations/*.db 与 conversation_summaries.db，零外部网络请求">不主动查询官方接口，仅识别本地数据库进行离线被动计算，降低违规风险</p>',
+          'title="Read-only scan of local ~/.gemini/antigravity/conversations/*.db &amp; conversation_summaries.db with zero external network requests">No active official API queries — passively computed offline from local databases to minimize account risk</p>'
+        );
       fs.writeFileSync(indexHtmlPath, html, "utf8");
     }
   }

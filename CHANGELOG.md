@@ -4,6 +4,21 @@
 
 ---
 
+## [v6.2.2] - 2026-12-02
+
+> **适用版本**：Antigravity `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.37.0` & Insiders × Windows 11 `2.37.0` / `2.36.0+` × Linux）
+
+### Fixed & Hardened (M1 + M2 Auto-Load & Zero-AI-Intervention Robustness Overhaul)
+- **全面重构 `M1 + M2` 自动接管状态机，根治新装/重开/开机慢启动/右键打开时“自动加载不上补丁、被迫找 AI 辅助 `relaunch`”的顽疾（`install.mjs` / `core/daemon.mjs`）**：
+  - **终端执行 `install` 空闲自动接管（内置三态进程树识别）**：新增 `detectAntigravityHostSessionContext()` 精准区分「外部系统终端」、「客户端内建底部终端」与「客户端 AI Agent 会话（`ANTIGRAVITY_SOURCE_METADATA`）」。当用户在外部终端执行 `node install.mjs install` 且已打开的客户端未带 CDP 参数、近 15s 无活跃对话写入时，当场自动平滑重启并完成注入验收（装完即生效）；在内建底部终端执行时先安全退出 `0` 再异步派发 `1.2s` 独立接力；在 AI Agent 会话内调用则自动暂缓绝不中断当前对话；
+  - **消除 `.db-wal` 冷启动误判永久拉黑，改「一击出局」为「流式暂缓自愈」**：新增 `hasSustainedConversationWalActivity()` 跨采样拍增量追踪（含 `prev.seenAtMs < procBirthMs` 跨重启前序进程旧快照归零隔离），自动豁免客户端每次冷启动前 `4.5s` 恢复历史工作区产生的单次 `.db-wal` 触碰；即使真有活跃对话流式写入，也仅暂缓本拍（`defer`，彻底废除在 WAL 门禁中写入 `exemptedHostPidByChannel` 永久拉黑），待流式结束仍在接管窗口内即无感接管；
+  - **多场景自适应冷启动接管时间窗 + Windows `PT1M`（1 分钟）极速保活**：新增 `computeColdStartTakeoverWindowSec()`，将常规冷启动窗口由 `12s` 扩至 **`35s`**、守护进程刚复活补救窗设为 **`65s`**、客户端更新重启窗由 `25s` 扩至 **`90s`**、系统开机早期登录窗设为 **`120s`**；同时将 Windows 计划任务 `TimeTrigger` 保活周期由 `PT5M` 收紧至 **`PT1M`**（守护在线时 `--keep-alive` `25ms` 零开销退出，意外被杀后 `<=60s` 自愈复活）；
+  - **Windows M1 全入口补齐（资源管理器右键菜单 + `antigravity://` 协议 + 自启 `.lnk` + 更新后自愈）**：`install.mjs` 与 `daemon.mjs` 同步扫描并修补 `Directory\shell`、`Directory\Background\shell`、`*\shell`、`Drive\shell`、`Applications\Antigravity*.exe\shell\open` 及 `antigravity(-insiders)\shell\open` 注册表命令（支持机器级 `HKLM` 安装的无提权 `HKCU` 覆盖、预带参 `HKLM` 幂等跳过及 `uninstall` 零残留还原）以及 `Startup` 自启目录 `.lnk`；
+  - **解除健康重启误触发熔断、双通道独立自愈与旧版侧栏标签自动替换**：将熔断器精确限定为「5 分钟内连续 **未确认失败** 达 `3` 次才熔断」（健康确认连通后自动清零 `unconfirmedStreak`），允许正常高频开关客户端；已确认冷却缩至 `4s`、未确认冷却缩至 `20s` 且优先 `defer`，修复 `stable` 与 `insiders` 同时安装运行时的单通道短路盲区，并在 `openTokenAnalyticsInAuxPane()` 自动关闭并重建从 `v6.2.0` 升级残留的失效 `__/` 旧路由侧栏标签；
+  - **升级「Token 统计」原生多彩统计看板图标、恢复原版防风控说明文案并优化模型选择器思考强度间距（`plugins/chuanban-token-analytics/` / `src/runtime/07-i18n-engine.js` / `src/styles/02-composer-and-perf.css`）**：新增 `assets/logo.svg` 多彩柱状趋势看板图标（联动左侧扩展栏、右侧分屏标签、插件管理页、看板顶栏与设置快捷入口替换默认黑色拼图图标），将顶栏副标题恢复为原版「不主动查询官方接口，仅识别本地数据库进行离线被动计算，降低违规风险」，并修复底部模型选择器（如 `Gemini 4 Carbon` + `中`）汉化时前导空格被吞导致模型名与思考强度紧贴的问题，补充均匀视觉呼吸间距。
+
+---
+
 ## [v6.2.1] - 2026-12-02
 
 > **适用版本**：Antigravity `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.37.0` & Insiders × Windows 11 `2.37.0` / `2.36.0+` × Linux）

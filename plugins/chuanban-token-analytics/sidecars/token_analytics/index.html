@@ -12,13 +12,21 @@
       <header class="topbar">
         <div class="topbar-row">
           <div class="brand">
-            <span class="brand-dot" aria-hidden="true"></span>
+            <svg class="brand-logo" width="20" height="20" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <rect x="4" y="4" width="56" height="56" rx="14" fill="#14202B"/>
+              <rect x="4.75" y="4.75" width="54.5" height="54.5" rx="13.25" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5"/>
+              <rect x="13" y="34" width="9.5" height="17" rx="3" fill="#38BDF8"/>
+              <rect x="27.25" y="25" width="9.5" height="26" rx="3" fill="#34D399"/>
+              <rect x="41.5" y="18" width="9.5" height="33" rx="3" fill="#FB923C"/>
+              <path d="M16.5 26.5L29.5 18.5L45.5 12" stroke="#FDE047" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="45.5" cy="12" r="3.4" fill="#FEF08A"/>
+            </svg>
             <div class="brand-copy">
               <div class="brand-line">
                 <h1 id="brand-title" class="brand-title">Token 统计</h1>
                 <span id="pricing-badge" class="pill-badge hidden"></span>
               </div>
-              <p id="brand-sub" class="brand-sub">本地只读 SQLite 分析 · 离线公开 API 参考价，非实际扣费</p>
+              <p id="brand-sub" class="brand-sub" title="数据源：只读扫描本机 ~/.gemini/antigravity/conversations/*.db 与 conversation_summaries.db，零外部网络请求">不主动查询官方接口，仅识别本地数据库进行离线被动计算，降低违规风险</p>
             </div>
           </div>
           <div class="topbar-actions">

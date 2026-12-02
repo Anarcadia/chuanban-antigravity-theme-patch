@@ -159,6 +159,11 @@ div.agy-home :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSid
   text-shadow: var(--ag-ink-shadow-sm);
 }
 
+/* Optical breathing room between model name and thinking-effort / planner suffix */
+[data-testid="model-selector-trigger"] > span > span.opacity-70 {
+  margin-inline-start: 2.5px;
+}
+
 #antigravity\.agentSidePanelInputBox button[data-testid="input-cancel-button"] {
   background-color: color-mix(in srgb, var(--foreground) 10%, transparent) !important;
   color: var(--foreground) !important;

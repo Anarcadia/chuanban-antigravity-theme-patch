@@ -489,7 +489,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261202-v6.2.1';
+const BASE_VERSION = '20261202-v6.2.2';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -7871,13 +7871,14 @@ function attachTarget(target, endpoint) {
       const schedulePendingRetry = () => {
         clearPendingTimer();
         if (!pendingProbe || hostConfirmed || nonHostSettled || ws.readyState !== WebSocket.OPEN) return;
-        if (pendingRetryCount >= 40) {
+        if (pendingRetryCount >= 90) {
           pendingProbe = false;
+          forceFullHttpScanNextTick = true;
           if (attachedTargets.get(target.id)?.ws === ws) {
             attachedTargets.delete(target.id);
             targetThemeModes.delete(target.id);
             targetDarkPresets.delete(target.id);
-          targetLightPresets.delete(target.id);
+            targetLightPresets.delete(target.id);
           }
           clearTimeout(attachTimeout);
           try {
@@ -8545,17 +8546,21 @@ function ensureZhTitlePatchIfPresent() {
 }
 
 const fallbackBackoffUntil = new Map();
+let forceFullHttpScanNextTick = false;
 const CDP_RELAUNCH_GUARD_FILE = path.join(os.tmpdir(), 'ag-cdp-relaunch-guard.json');
-const CDP_RELAUNCH_UNCONFIRMED_COOLDOWN_MS = 60000;
-const CDP_RELAUNCH_CONFIRMED_COOLDOWN_MS = 8000;
-const CDP_RELAUNCH_POST_CONFIRM_SETTLE_MS = 3000;
+const CDP_RELAUNCH_UNCONFIRMED_COOLDOWN_MS = 20000;
+const CDP_RELAUNCH_CONFIRMED_COOLDOWN_MS = 4000;
+const CDP_RELAUNCH_POST_CONFIRM_SETTLE_MS = 2000;
 const CDP_RELAUNCH_BURST_WINDOW_MS = 300000;
-const CDP_RELAUNCH_MAX_PER_BURST_WINDOW = 3;
+const CDP_RELAUNCH_MAX_UNCONFIRMED_STREAK = 3;
+const CDP_RELAUNCH_MAX_PER_BURST_WINDOW = 8;
 const ignoredUnflaggedHostPids = new Set();
 const exemptedHostPidByChannel = new Map();
 const deferredGuardLoggedPids = new Set();
+const deferredWalLoggedPids = new Set();
 const confirmedGuardRelaunchAtByChannel = new Map();
 const knownNonHostPids = new Set();
+const walSnapshotByFile = new Map();
 const NON_HOST_CMD_RE = /--type=|--crashpad|--utility-sub-type=|--import=|sidecar_sdk|--ms-enable-electron-run-as-node/i;
 let isCdpRelaunching = false;
 
@@ -8568,12 +8573,14 @@ function normalizeChannelGuardState(guard, channel) {
   const entryLastAt = Number(entry.lastRelaunchAtMs) || 0;
   const lastRelaunchAtMs = Math.max(entryLastAt, topLastAt);
   const cdpConfirmedAtMs = Number(entry.cdpConfirmedAtMs) || 0;
+  const unconfirmedStreak = Math.max(0, Number(entry.unconfirmedStreak) || 0);
   const recentRelaunchTimestamps = Array.isArray(entry.recentRelaunchTimestamps)
     ? entry.recentRelaunchTimestamps.map((n) => Number(n)).filter((n) => Number.isFinite(n) && n > 0)
     : [];
   return {
     lastRelaunchAtMs,
     cdpConfirmedAtMs,
+    unconfirmedStreak,
     recentRelaunchTimestamps
   };
 }
@@ -8583,11 +8590,11 @@ function markChannelRelaunchCdpConfirmed(channel) {
   const guard = readJsonSafe(CDP_RELAUNCH_GUARD_FILE, null);
   if (!guard || typeof guard !== 'object') return;
   const chState = normalizeChannelGuardState(guard, channel);
-  if (!chState.lastRelaunchAtMs || chState.cdpConfirmedAtMs > chState.lastRelaunchAtMs) {
+  if (!chState.lastRelaunchAtMs || (chState.cdpConfirmedAtMs > chState.lastRelaunchAtMs && chState.unconfirmedStreak === 0)) {
     confirmedGuardRelaunchAtByChannel.set(channel, chState.lastRelaunchAtMs);
     return;
   }
-  if (confirmedGuardRelaunchAtByChannel.get(channel) === chState.lastRelaunchAtMs) {
+  if (confirmedGuardRelaunchAtByChannel.get(channel) === chState.lastRelaunchAtMs && chState.unconfirmedStreak === 0) {
     return;
   }
   const nowMs = Date.now();
@@ -8601,6 +8608,7 @@ function markChannelRelaunchCdpConfirmed(channel) {
     ...prevEntry,
     lastRelaunchAtMs: chState.lastRelaunchAtMs,
     cdpConfirmedAtMs: confirmedAtMs,
+    unconfirmedStreak: 0,
     recentRelaunchTimestamps: chState.recentRelaunchTimestamps.filter(
       (ts) => ts <= nowMs + 5000 && nowMs - ts < CDP_RELAUNCH_BURST_WINDOW_MS
     )
@@ -8628,6 +8636,17 @@ function evaluateCdpRelaunchGuard(guard, channel, pid, nowMs, remainingWindowMs)
   const recentBurst = chState.recentRelaunchTimestamps.filter(
     (ts) => ts <= nowMs + 5000 && nowMs - ts < CDP_RELAUNCH_BURST_WINDOW_MS
   );
+  if (
+    chState.unconfirmedStreak >= CDP_RELAUNCH_MAX_UNCONFIRMED_STREAK &&
+    recentBurst.length >= CDP_RELAUNCH_MAX_UNCONFIRMED_STREAK
+  ) {
+    return {
+      action: 'exempt',
+      reason: 'unconfirmed-streak-limit',
+      remainingCooldownMs: CDP_RELAUNCH_BURST_WINDOW_MS,
+      detail: `unconfirmedStreak=${chState.unconfirmedStreak}/${CDP_RELAUNCH_MAX_UNCONFIRMED_STREAK}`
+    };
+  }
   if (recentBurst.length >= CDP_RELAUNCH_MAX_PER_BURST_WINDOW) {
     return {
       action: 'exempt',
@@ -8650,8 +8669,8 @@ function evaluateCdpRelaunchGuard(guard, channel, pid, nowMs, remainingWindowMs)
     }
 
     if (remainingCooldownMs > 0) {
-      // 冷却即将到期且当前冷启动窗口仍充裕时暂缓本拍（不永久豁免 PID），待下一拍冷却结束即自动接力
-      if (Number.isFinite(remainingWindowMs) && remainingCooldownMs + 500 < remainingWindowMs) {
+      // 冷却即将到期且当前接管窗口仍可覆盖时一律暂缓本拍（绝不永久拉黑 PID），待冷却结束即刻无感接管
+      if (!Number.isFinite(remainingWindowMs) || remainingCooldownMs < remainingWindowMs + 2500) {
         return {
           action: 'defer',
           reason: confirmedAfterLast ? 'confirmed-cooldown-defer' : 'unconfirmed-cooldown-defer',
@@ -8715,6 +8734,13 @@ function pruneIgnoredHostPids() {
     for (const pid of Array.from(deferredGuardLoggedPids)) {
       if (!isPidAlive(pid)) {
         deferredGuardLoggedPids.delete(pid);
+      }
+    }
+  }
+  if (deferredWalLoggedPids.size > 0) {
+    for (const pid of Array.from(deferredWalLoggedPids)) {
+      if (!isPidAlive(pid)) {
+        deferredWalLoggedPids.delete(pid);
       }
     }
   }
@@ -8860,11 +8886,14 @@ function probeRunningHostProcesses(channelMode = 'auto', endpoints = [], reachab
       if (exemptPid && isPidAlive(exemptPid)) return;
       if (ep && ep.portFile) {
         const lockPath = path.join(path.dirname(ep.portFile), 'lockfile');
-        if (!fs.statSync(lockPath, { throwIfNoEntry: false })) {
+        const hasLockfile = Boolean(fs.statSync(lockPath, { throwIfNoEntry: false }));
+        if (!hasLockfile) {
           staleWinLockfileChannels.delete(ch);
-          return;
-        }
-        if (staleWinLockfileChannels.has(ch) && syncTickCount % 2 === 0) {
+          // 96% 常态空闲拍保持 0 tasklist；仅在守护刚启动前 2 拍或每 24 拍（60s）做一次超轻量低频兜底，彻底免疫自定义 userDataDir 或早期 lockfile 未落盘盲区
+          if (syncTickCount > 2 && syncTickCount % 24 !== 0) {
+            return;
+          }
+        } else if (staleWinLockfileChannels.has(ch) && syncTickCount % 2 === 0) {
           return;
         }
       }
@@ -8977,7 +9006,7 @@ function probeRunningHostProcesses(channelMode = 'auto', endpoints = [], reachab
   return [];
 }
 
-function hasActiveConversationWalWrite(endpoint, windowSec = 15, minWalMtimeMs = 0) {
+function hasSustainedConversationWalActivity(endpoint, windowSec = 12, procBirthMs = 0, { updateSnapshots = true } = {}) {
   if (!endpoint) return false;
   const dirs = [endpoint.conversationsDir].filter(Boolean);
   if (process.platform === 'win32') {
@@ -8988,24 +9017,78 @@ function hasActiveConversationWalWrite(endpoint, windowSec = 15, minWalMtimeMs =
   }
   const now = Date.now();
   const windowMs = windowSec * 1000;
+  // 客户端冷启动前 4.5s 内自动恢复上次会话视图 / language_server 初始化会单次触碰 .db-wal；
+  // 仅当修改发生在启动 4.5s 之后，或跨两个采样拍发生持续体积/时间戳推进时，才判定为真实流式会话写入。
+  const coldBootRestoreGraceEndMs = procBirthMs > 0 ? procBirthMs + 4500 : 0;
+  let active = false;
+
   for (const dir of dirs) {
     try {
       if (!fs.existsSync(dir)) continue;
       for (const name of fs.readdirSync(dir)) {
         if (!name.endsWith('.db-wal')) continue;
-        const st = fs.statSync(path.join(dir, name), { throwIfNoEntry: false });
-        if (
-          st &&
-          st.size > 4096 &&
-          now - st.mtimeMs < windowMs &&
-          (!minWalMtimeMs || st.mtimeMs >= minWalMtimeMs)
-        ) {
-          return true;
+        const fullPath = path.join(dir, name);
+        const st = fs.statSync(fullPath, { throwIfNoEntry: false });
+        if (!st || st.size <= 4096) continue;
+        const prev = walSnapshotByFile.get(fullPath);
+        let growthCount = prev?.growthCount || 0;
+        if (updateSnapshots) {
+          if (procBirthMs > 0 && prev && prev.seenAtMs < procBirthMs) {
+            growthCount = 0;
+          } else if (prev && (st.mtimeMs > prev.mtimeMs || st.size !== prev.size)) {
+            growthCount = now - prev.seenAtMs <= 15000 ? growthCount + 1 : 1;
+          } else if (!prev) {
+            growthCount = 0;
+          }
+          walSnapshotByFile.set(fullPath, {
+            size: st.size,
+            mtimeMs: st.mtimeMs,
+            seenAtMs: now,
+            growthCount
+          });
         }
+        if (now - st.mtimeMs >= windowMs) continue;
+        if (procBirthMs > 0 && st.mtimeMs < procBirthMs) continue;
+        if (coldBootRestoreGraceEndMs > 0 && st.mtimeMs < coldBootRestoreGraceEndMs && growthCount < 1) {
+          continue;
+        }
+        active = true;
       }
     } catch {}
   }
-  return false;
+
+  if (updateSnapshots && walSnapshotByFile.size > 256) {
+    for (const [k, v] of walSnapshotByFile.entries()) {
+      if (now - v.seenAtMs > 120000) walSnapshotByFile.delete(k);
+    }
+  }
+  return active;
+}
+
+function isRecentHostBinaryUpdate(exePath, withinSec = 180) {
+  if (!exePath) return false;
+  try {
+    const st = fs.statSync(exePath, { throwIfNoEntry: false });
+    if (!st) return false;
+    return Date.now() - st.mtimeMs <= withinSec * 1000;
+  } catch {
+    return false;
+  }
+}
+
+function computeColdStartTakeoverWindowSec(proc, endpoint) {
+  if (proc.hasUpdatedFlag || isRecentHostBinaryUpdate(proc.exePath, 180)) {
+    return { maxWindowSec: 90, windowMode: 'post-client-update' };
+  }
+  try {
+    if (os.uptime() < 240) {
+      return { maxWindowSec: 120, windowMode: 'early-os-boot' };
+    }
+  } catch {}
+  if (process.uptime() < 25 && !hasSustainedConversationWalActivity(endpoint, 45, 0, { updateSnapshots: false })) {
+    return { maxWindowSec: 65, windowMode: 'daemon-resurrection-catchup' };
+  }
+  return { maxWindowSec: 35, windowMode: 'normal-cold-start' };
 }
 
 const WIN32_LNK_SIG_FILE = path.join(os.tmpdir(), 'ag-win32-lnk-sig.json');
@@ -9029,7 +9112,7 @@ function ensureWin32CdpShortcutsIfUpdated(forceHeal = false) {
     } catch {}
   }
   if (sigParts.length === 0) return;
-  const currentSig = sigParts.join('|');
+  const currentSig = `${sigParts.join('|')}#m1v2`;
 
   if (lastWin32ExeSigMem === null) {
     const saved = readJsonSafe(WIN32_LNK_SIG_FILE, null);
@@ -9037,15 +9120,21 @@ function ensureWin32CdpShortcutsIfUpdated(forceHeal = false) {
   }
   if (!forceHeal && currentSig === lastWin32ExeSigMem) return;
 
+  const allowStable = activeConfig.channel !== 'insiders';
+  const allowInsiders = activeConfig.channel !== 'stable';
   isWin32LnkHealing = true;
   const psHeal = [
     `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8`,
     `$ErrorActionPreference = 'SilentlyContinue'`,
+    `$allowStable = $${allowStable ? 'true' : 'false'}`,
+    `$allowInsiders = $${allowInsiders ? 'true' : 'false'}`,
     `$specs = @(`,
     `  @{ dir = [Environment]::GetFolderPath('Desktop'); recurse = $false; depth = 0 },`,
     `  @{ dir = [Environment]::GetFolderPath('CommonDesktopDirectory'); recurse = $false; depth = 0 },`,
-    `  @{ dir = [Environment]::GetFolderPath('Programs'); recurse = $true; depth = 2 },`,
-    `  @{ dir = [Environment]::GetFolderPath('CommonPrograms'); recurse = $true; depth = 2 },`,
+    `  @{ dir = [Environment]::GetFolderPath('Startup'); recurse = $false; depth = 0 },`,
+    `  @{ dir = [Environment]::GetFolderPath('CommonStartup'); recurse = $false; depth = 0 },`,
+    `  @{ dir = [Environment]::GetFolderPath('Programs'); recurse = $true; depth = 3 },`,
+    `  @{ dir = [Environment]::GetFolderPath('CommonPrograms'); recurse = $true; depth = 3 },`,
     `  @{ dir = (Join-Path $env:APPDATA 'Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar'); recurse = $false; depth = 0 }`,
     `) | Where-Object { $_.dir -and (Test-Path -LiteralPath $_.dir) }`,
     `$seenDirs = @{}`,
@@ -9062,8 +9151,8 @@ function ensureWin32CdpShortcutsIfUpdated(forceHeal = false) {
     `  }`,
     `  foreach ($f in $lnks) {`,
     `    $sc = $wsh.CreateShortcut($f.FullName)`,
-    `    $tp = [string]$sc.TargetPath`,
-    `    if ($tp -match 'Antigravity( - Insiders)?\\.exe$') {`,
+    `    $leaf = [IO.Path]::GetFileName([string]$sc.TargetPath)`,
+    `    if (($leaf -ieq 'Antigravity.exe' -and $allowStable) -or ($leaf -ieq 'Antigravity - Insiders.exe' -and $allowInsiders)) {`,
     `      $argStr = [string]$sc.Arguments`,
     `      if ($argStr -notmatch '--remote-debugging-port') {`,
     `        $sc.Arguments = if ($argStr.Trim()) { "$($argStr.Trim()) --remote-debugging-port=0" } else { '--remote-debugging-port=0' }`,
@@ -9073,6 +9162,44 @@ function ensureWin32CdpShortcutsIfUpdated(forceHeal = false) {
     `    }`,
     `  }`,
     `}`,
+    `$hkcuClasses = 'HKCU:\\Software\\Classes'; $hklmClasses = 'HKLM:\\Software\\Classes'`,
+    `$shellContainers = @('Directory\\shell', 'Directory\\Background\\shell', '*\\shell', 'Drive\\shell')`,
+    `function Heal-AgVerb([string]$relVerbPath) {`,
+    `  $hkcuVerb = Join-Path $hkcuClasses $relVerbPath; $hkcuCmd = Join-Path $hkcuVerb 'command'`,
+    `  $hklmVerb = Join-Path $hklmClasses $relVerbPath; $hklmCmd = Join-Path $hklmVerb 'command'`,
+    `  $srcCmdPath = if (Test-Path -LiteralPath $hkcuCmd) { $hkcuCmd } elseif (Test-Path -LiteralPath $hklmCmd) { $hklmCmd } else { $null }`,
+    `  if (-not $srcCmdPath) { return }`,
+    `  try {`,
+    `    $rawCmd = [string](Get-Item -LiteralPath $srcCmdPath -ErrorAction Stop).GetValue('')`,
+    `    $m = [regex]::Match($rawCmd.Trim(), '^(?:"([^"]+\\.exe)"|([^\\s"]+\\.exe))(?:\\s+(.*))?$', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)`,
+    `    if (-not $m.Success) { return }`,
+    `    $exe = if ($m.Groups[1].Success) { $m.Groups[1].Value } else { $m.Groups[2].Value }`,
+    `    $tail = if ($m.Groups[3].Success) { $m.Groups[3].Value.Trim() } else { '' }`,
+    `    $leaf = [IO.Path]::GetFileName($exe)`,
+    `    if (-not (($leaf -ieq 'Antigravity.exe' -and $allowStable) -or ($leaf -ieq 'Antigravity - Insiders.exe' -and $allowInsiders))) { return }`,
+    `    if ($tail -match '(^|\\s)--remote-debugging-port(=|\\s|$)') { return }`,
+    `    $newCmd = if ($tail) { '"' + $exe + '" --remote-debugging-port=0 ' + $tail } else { '"' + $exe + '" --remote-debugging-port=0' }`,
+    `    $createdVerb = -not (Test-Path -LiteralPath $hkcuVerb); $shadowedHklm = -not (Test-Path -LiteralPath $hkcuCmd)`,
+    `    if (-not (Test-Path -LiteralPath $hkcuCmd)) { [void](New-Item -Path $hkcuCmd -Force -ErrorAction Stop) }`,
+    `    if ($shadowedHklm -and (Test-Path -LiteralPath $hklmVerb)) {`,
+    `      $sv = Get-Item -LiteralPath $hklmVerb -ErrorAction SilentlyContinue`,
+    `      if ($sv) {`,
+    `        $dt = $sv.GetValue(''); if ($null -ne $dt -and [string]$dt -ne '') { Set-ItemProperty -LiteralPath $hkcuVerb -Name '(Default)' -Value ([string]$dt) -ErrorAction SilentlyContinue }`,
+    `        $ic = $sv.GetValue('Icon'); if ($null -ne $ic -and [string]$ic -ne '') { Set-ItemProperty -LiteralPath $hkcuVerb -Name 'Icon' -Value ([string]$ic) -ErrorAction SilentlyContinue }`,
+    `      }`,
+    `      if ($createdVerb) { Set-ItemProperty -LiteralPath $hkcuVerb -Name 'ChuanbanThemeCreatedVerbKey' -Value 1 -Type DWord -ErrorAction SilentlyContinue }`,
+    `      Set-ItemProperty -LiteralPath $hkcuCmd -Name 'ChuanbanThemeShadowedHklm' -Value 1 -Type DWord -ErrorAction SilentlyContinue`,
+    `    }`,
+    `    Set-ItemProperty -LiteralPath $hkcuCmd -Name '(Default)' -Value $newCmd -ErrorAction Stop`,
+    `    $script:patched++`,
+    `  } catch {}`,
+    `}`,
+    `foreach ($c in $shellContainers) {`,
+    `  $vns = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)`,
+    `  foreach ($r in @($hkcuClasses, $hklmClasses)) { $cp = Join-Path $r $c; if (Test-Path -LiteralPath $cp) { Get-ChildItem -LiteralPath $cp -ErrorAction SilentlyContinue | ForEach-Object { [void]$vns.Add($_.PSChildName) } } }`,
+    `  foreach ($vn in $vns) { Heal-AgVerb (Join-Path $c $vn) }`,
+    `}`,
+    `foreach ($ar in @('Applications\\Antigravity.exe\\shell\\open', 'Applications\\Antigravity - Insiders.exe\\shell\\open', 'antigravity\\shell\\open', 'antigravity-insiders\\shell\\open')) { Heal-AgVerb $ar }`,
     `Write-Output "PATCHED=$patched"`
   ].join('\n');
 
@@ -9570,23 +9697,26 @@ function maybeAutoRelaunchColdStartWithoutCdp(reachableChannels = null) {
     const ep = activeConfig.endpoints.find((e) => e.channel === proc.channel) || activeConfig.endpoints[0];
     if (reachableChannels ? reachableChannels.has(proc.channel) : ep && readPort(ep.portFile)) continue;
 
-    const maxWindowSec = proc.hasUpdatedFlag ? 25 : 12;
+    const { maxWindowSec, windowMode } = computeColdStartTakeoverWindowSec(proc, ep);
     if (proc.elapsedSec > maxWindowSec) {
       ignoredUnflaggedHostPids.add(proc.pid);
       exemptedHostPidByChannel.set(proc.channel, proc.pid);
-      const msg = `[Daemon] Detected running Antigravity (${proc.channel}, PID ${proc.pid}, uptime ${proc.elapsedSec}s) started without --remote-debugging-port; skipping auto-relaunch to protect active session. Run \`node ${path.join(ROOT_DIR, 'install.mjs')} relaunch\` when idle.`;
+      deferredWalLoggedPids.delete(proc.pid);
+      deferredGuardLoggedPids.delete(proc.pid);
+      const msg = `[Daemon] Detected running Antigravity (${proc.channel}, PID ${proc.pid}, uptime ${proc.elapsedSec}s > ${maxWindowSec}s ${windowMode}) started without --remote-debugging-port; skipping auto-relaunch to protect active session. Run \`node ${path.join(ROOT_DIR, 'install.mjs')} relaunch\` when idle.`;
       console.log(msg);
       logDaemonEvent(msg);
       continue;
     }
 
-    const procBirthMs = Number.isFinite(proc.elapsedSec) ? Date.now() - proc.elapsedSec * 1000 + 800 : 0;
-    if (hasActiveConversationWalWrite(ep, 15, procBirthMs)) {
-      ignoredUnflaggedHostPids.add(proc.pid);
-      exemptedHostPidByChannel.set(proc.channel, proc.pid);
-      const msg = `[Daemon] Skipped cold-start auto-relaunch for PID ${proc.pid}: active conversation WAL write detected after process start.`;
-      console.log(msg);
-      logDaemonEvent(msg);
+    const procBirthMs = Number.isFinite(proc.elapsedSec) ? Date.now() - proc.elapsedSec * 1000 : 0;
+    if (hasSustainedConversationWalActivity(ep, 12, procBirthMs)) {
+      if (!deferredWalLoggedPids.has(proc.pid)) {
+        deferredWalLoggedPids.add(proc.pid);
+        logDaemonEvent(
+          `Deferring cold-start auto-relaunch for PID ${proc.pid} (${proc.channel}, age ${proc.elapsedSec}s/${maxWindowSec}s): sustained conversation WAL activity detected; will retry once idle within window.`
+        );
+      }
       continue;
     }
 
@@ -9608,6 +9738,7 @@ function maybeAutoRelaunchColdStartWithoutCdp(reachableChannels = null) {
       ignoredUnflaggedHostPids.add(proc.pid);
       exemptedHostPidByChannel.set(proc.channel, proc.pid);
       deferredGuardLoggedPids.delete(proc.pid);
+      deferredWalLoggedPids.delete(proc.pid);
       const msg = `[Daemon] Skipped cold-start auto-relaunch for Antigravity (${proc.channel}, PID ${proc.pid}): guard ${guardEval.reason} (${guardEval.detail}). Run \`node ${path.join(ROOT_DIR, 'install.mjs')} relaunch\` when idle.`;
       console.log(msg);
       logDaemonEvent(msg);
@@ -9618,9 +9749,10 @@ function maybeAutoRelaunchColdStartWithoutCdp(reachableChannels = null) {
     try {
       ignoredUnflaggedHostPids.add(proc.pid);
       deferredGuardLoggedPids.delete(proc.pid);
+      deferredWalLoggedPids.delete(proc.pid);
       confirmedGuardRelaunchAtByChannel.delete(proc.channel);
       const relaunchNowMs = Date.now();
-      const reason = proc.hasUpdatedFlag ? 'cold-start-post-update' : 'cold-start-unflagged';
+      const reason = proc.hasUpdatedFlag ? 'cold-start-post-update' : `cold-start-${windowMode}`;
       const prevByChannel =
         guard && typeof guard.byChannel === 'object' && !Array.isArray(guard.byChannel) ? { ...guard.byChannel } : {};
       const prevChState = normalizeChannelGuardState(guard, proc.channel);
@@ -9634,6 +9766,7 @@ function maybeAutoRelaunchColdStartWithoutCdp(reachableChannels = null) {
         lastRelaunchAtMs: relaunchNowMs,
         lastOldPid: proc.pid,
         cdpConfirmedAtMs: 0,
+        unconfirmedStreak: (prevChState.unconfirmedStreak || 0) + 1,
         reason,
         recentRelaunchTimestamps: nextRecent
       };
@@ -9790,7 +9923,8 @@ async function sync() {
     if (!isEventDiscoveryEnabled()) {
       closeAllBrowserWatchers();
     }
-    const shouldHeartbeatCheck = bundleChanged || syncTickCount % 6 === 1;
+    const shouldHeartbeatCheck = bundleChanged || forceFullHttpScanNextTick || syncTickCount % 6 === 1;
+    forceFullHttpScanNextTick = false;
 
     const activeTargetIds = new Set();
     const seenRawTargetIds = new Set();
@@ -9939,8 +10073,11 @@ async function sync() {
       }
     }
 
-    // 2.33.0+ 冷启动无标记自愈（M2）：仅在 0 活跃 CDP 目标且无可达 CDP 通道时按严苛冷启动时间窗探测并自动接力重启
-    if (pendingPages.length === 0 && attachedTargets.size === 0 && reachableChannels.size === 0) {
+    // 2.33.0+ 冷启动无标记自愈（M2）：按通道独立检测尚未接入 CDP 的通道（即使 stable/insiders 另一通道已连接也不漏检；已连接或空闲通道经 SingletonLock/lockfile 0.01ms 零子进程短路）
+    const hasUnreachedConfiguredChannel = activeConfig.endpoints.some(
+      (ep) => ep.channelInstalled !== false && !reachableChannels.has(ep.channel)
+    );
+    if (hasUnreachedConfiguredChannel) {
       maybeAutoRelaunchColdStartWithoutCdp(reachableChannels);
     }
 

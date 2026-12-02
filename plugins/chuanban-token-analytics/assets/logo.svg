@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#172531"/>
+      <stop offset="100%" stop-color="#0F1820"/>
+    </linearGradient>
+    <linearGradient id="barCyan" x1="18" y1="33" x2="18" y2="51" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="barGreen" x1="32" y1="24" x2="32" y2="51" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="barAmber" x1="46" y1="18" x2="46" y2="51" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#bg)"/>
+  <rect x="4.75" y="4.75" width="54.5" height="54.5" rx="13.25" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5"/>
+  <rect x="13" y="34" width="9.5" height="17" rx="3" fill="url(#barCyan)"/>
+  <rect x="27.25" y="25" width="9.5" height="26" rx="3" fill="url(#barGreen)"/>
+  <rect x="41.5" y="18" width="9.5" height="33" rx="3" fill="url(#barAmber)"/>
+  <path d="M16.5 26.5L29.5 18.5L45.5 12" stroke="#FDE047" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="45.5" cy="12" r="3.4" fill="#FEF08A"/>
+</svg>
