@@ -332,8 +332,10 @@ function syncExternalPluginsForEdition({ checkOnly = false, edition = "zh" } = {
         "Read-only local SQLite Token Analytics dashboard (26-week heatmap, equiv. cost, models & quota pools, scenarios, projects, subagents & offline API cost estimation).";
       if (sc.ui_config) {
         sc.ui_config.display_name = "Token Analytics";
-        if (Array.isArray(sc.ui_config.views) && sc.ui_config.views[0]) {
-          sc.ui_config.views[0].title = "Token Analytics";
+        if (Array.isArray(sc.ui_config.views)) {
+          for (const v of sc.ui_config.views) {
+            if (v && typeof v === "object") v.title = "Token Analytics";
+          }
         }
       }
       fs.writeFileSync(scJsonPath, JSON.stringify(sc, null, 2) + "\n", "utf8");

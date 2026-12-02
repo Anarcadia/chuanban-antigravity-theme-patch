@@ -22,11 +22,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
 
 const distLatestPath = path.join(REPO_ROOT, "dist", "latest.json");
-const distUpdateZipPath = path.join(REPO_ROOT, "dist", "core-update-v6.2.0.zip");
 assert.ok(fs.existsSync(distLatestPath), "dist/latest.json missing — run `node install.mjs pack` first");
-assert.ok(fs.existsSync(distUpdateZipPath), "dist/core-update-v6.2.0.zip missing");
-
 const rawLatest = JSON.parse(fs.readFileSync(distLatestPath, "utf8"));
+const targetVer = rawLatest.version;
+const updateZipName = rawLatest.coreUpdateBundle.filename;
+const distUpdateZipPath = path.join(REPO_ROOT, "dist", updateZipName);
+assert.ok(fs.existsSync(distUpdateZipPath), `dist/${updateZipName} missing`);
 const updateZipBuf = fs.readFileSync(distUpdateZipPath);
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "agy-v617-to-v620-drill-"));
@@ -72,7 +73,7 @@ if (!restoredFromGitTag) {
   const synInstallerPath = path.join(sandboxTarget, "install.mjs");
   const synInstaller = fs
     .readFileSync(synInstallerPath, "utf8")
-    .replace(/const targetVersion = ['"]6\.2\.0['"];/, "const targetVersion = '6.1.7';");
+    .replace(/const targetVersion = ['"][^'"]+['"];/, "const targetVersion = '6.1.7';");
   fs.writeFileSync(synInstallerPath, synInstaller, "utf8");
 }
 
@@ -100,8 +101,8 @@ const server = http.createServer((req, res) => {
       coreUpdateBundle: {
         ...rawLatest.coreUpdateBundle,
         mirrors: [
-          { id: "cloudflare-r2", url: `${origin}/r2/core-update-v6.2.0.zip` },
-          { id: "github-release", url: `${origin}/gh/core-update-v6.2.0.zip` }
+          { id: "cloudflare-r2", url: `${origin}/r2/${updateZipName}` },
+          { id: "github-release", url: `${origin}/gh/${updateZipName}` }
         ]
       }
     };
@@ -109,7 +110,7 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify(rewritten));
     return;
   }
-  if (url.pathname === "/r2/core-update-v6.2.0.zip" || url.pathname === "/gh/core-update-v6.2.0.zip") {
+  if (url.pathname === `/r2/${updateZipName}` || url.pathname === `/gh/${updateZipName}`) {
     res.writeHead(200, {
       "Content-Type": "application/zip",
       "Content-Length": String(updateZipBuf.length)
@@ -136,9 +137,9 @@ try {
   );
   const chkJson = JSON.parse(chk.stdout);
   assert.equal(chkJson.currentVersion, "6.1.7");
-  assert.equal(chkJson.latestVersion, "6.2.0");
+  assert.equal(chkJson.latestVersion, targetVer);
   assert.equal(chkJson.updateAvailable, true);
-  console.log("✓ Step 4.1 passed: v6.1.7 `upgrade --check` accurately detected v6.2.0 over loopback mirror.");
+  console.log(`✓ Step 4.1 passed: v6.1.7 \`upgrade --check\` accurately detected v${targetVer} over loopback mirror.`);
 
   // 2. Run v6.1.7 `upgrade`
   const upg = await execFileAsync(
@@ -150,12 +151,12 @@ try {
   const upgJson = JSON.parse(lastJsonStart >= 0 ? upg.stdout.slice(lastJsonStart + 1) : upg.stdout);
   assert.equal(upgJson.ok, true);
   assert.equal(upgJson.fromVersion, "6.1.7");
-  assert.equal(upgJson.toVersion, "6.2.0");
-  console.log("✓ Step 4.2 passed: v6.1.7 `upgrade` completed transactional Bootstrap Handoff to v6.2.0.");
+  assert.equal(upgJson.toVersion, targetVer);
+  console.log(`✓ Step 4.2 passed: v6.1.7 \`upgrade\` completed transactional Bootstrap Handoff to v${targetVer}.`);
 
   // 3. Verify upgraded sandbox state & newly bundled plugins
   const afterManifest = JSON.parse(fs.readFileSync(path.join(sandboxTarget, "core", "manifest.json"), "utf8"));
-  assert.equal(afterManifest.version, "6.2.0");
+  assert.equal(afterManifest.version, targetVer);
   assert.ok(
     fs.existsSync(path.join(sandboxTarget, "plugins", "chuanban-antigravity-themes", "themes", "meadow-light.json")),
     "Upgraded target missing chuanban-antigravity-themes"

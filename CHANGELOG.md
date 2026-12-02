@@ -4,6 +4,17 @@
 
 ---
 
+## [v6.2.1] - 2026-12-02
+
+> **适用版本**：Antigravity `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.37.0` & Insiders × Windows 11 `2.37.0` / `2.36.0+` × Linux）
+
+### Fixed & Optimized
+- **修复主界面（`HOME_VIEW` 未打开对话时）点击设置内「`Token 统计 ↗`」无法弹出看板的问题，并升级为「对话内右栏 + 主界面全宽看板 / 左侧扩展栏常驻」双入口协同（`plugins/chuanban-token-analytics/` / `src/runtime/08-context-menu-and-amark.js`）**：
+  - **双入口零冲突路径注册**：针对 Antigravity `2.37.0` 主界面（`/` `div.agy-home`）不挂载右侧辅助边栏 `aux_pane` 的宿主架构，在 `sidecar.json` 同时声明互不为前缀的 `/pane`（`SIDECAR_UI_ENTRYPOINT_AUX_PANE`）与 `/global`（`SIDECAR_UI_ENTRYPOINT_SIDEBAR`）双视图，`main.mjs` 同步服务 `/`、`/pane`、`/global` 全路由；
+  - **全场景一键瞬达**：当处于 `/c/<cid>` 对话视图时，点击设置「`Token 统计 ↗`」仍在**右侧辅助边栏**秒弹；当处于主界面（未打开对话）时，点击设置「`Token 统计 ↗`」自动走全局路由（`140ms`）直接在主界面展开全宽 4 列原生看板，同时左侧主边栏「扩展插件」分区原生常驻 **`Token 统计`** 一键直达项（左栏收起时自动降级 `pushState + popstate` 无刷新直达）。
+
+---
+
 ## [v6.2.0] - 2026-12-02
 
 > **适用版本**：Antigravity `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.37.0` & Insiders × Windows 11 `2.37.0` / `2.36.0+` × Linux）

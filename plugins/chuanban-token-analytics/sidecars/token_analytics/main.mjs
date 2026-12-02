@@ -109,6 +109,8 @@ if (!isStandalone) {
   const app = new SidecarApp();
 
   app.page("/", () => readAsset("index.html"));
+  app.page("/pane", () => readAsset("index.html"));
+  app.page("/global", () => readAsset("index.html"));
 
   for (const [route, meta] of Object.entries(STATIC_FILES)) {
     app.api(route, () => new Response(readAsset(meta.file), { contentType: meta.type }), "GET");
@@ -127,7 +129,12 @@ if (!isStandalone) {
   const port = portArgIdx >= 0 ? Number(process.argv[portArgIdx + 1]) || 0 : 0;
   const server = http.createServer((req, res) => {
     const url = new URL(req.url || "/", "http://127.0.0.1");
-    if (url.pathname === "/" || url.pathname === "/index.html") {
+    if (
+      url.pathname === "/" ||
+      url.pathname === "/pane" ||
+      url.pathname === "/global" ||
+      url.pathname === "/index.html"
+    ) {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       res.end(readAsset("index.html"));
       return;

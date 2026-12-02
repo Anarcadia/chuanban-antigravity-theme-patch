@@ -12,8 +12,13 @@
     "display_name": "Token 统计",
     "views": [
       {
-        "path": "/",
+        "path": "/pane",
         "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Token 统计"
+      },
+      {
+        "path": "/global",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_SIDEBAR",
         "title": "Token 统计"
       }
     ]

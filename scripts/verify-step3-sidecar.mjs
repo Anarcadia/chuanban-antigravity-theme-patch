@@ -28,17 +28,17 @@ function sha256File(p) {
   return crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
 }
 
-// 1. Verify core/manifest.json v6.2.0 integrity
+// 1. Verify core/manifest.json v6.2.x integrity
 {
   const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "core", "manifest.json"), "utf8"));
-  assert.equal(manifest.version, "6.2.0");
+  assert.match(manifest.version, /^6\.2\.\d+$/);
   assert.deepEqual(manifest.bundledPlugins, ["chuanban-antigravity-themes", "chuanban-token-analytics"]);
   for (const [name, meta] of Object.entries(manifest.files)) {
     const abs = path.join(REPO_ROOT, "core", name);
     assert.equal(sha256File(abs), meta.sha256, `SHA-256 mismatch for core/${name}`);
     assert.equal(fs.statSync(abs).size, meta.bytes, `Byte size mismatch for core/${name}`);
   }
-  console.log("✓ Test 1 passed: core/manifest.json v6.2.0 SHA-256 & bundledPlugins verified.");
+  console.log(`✓ Test 1 passed: core/manifest.json v${manifest.version} SHA-256 & bundledPlugins verified.`);
 }
 
 // 2. Verify Sidecar standalone HTTP routes & read-only SQLite analytics
@@ -76,7 +76,7 @@ function sha256File(p) {
     });
 
     const base = `http://127.0.0.1:${port}`;
-    for (const route of ["/", "/styles.css", "/app.js"]) {
+    for (const route of ["/", "/pane", "/global", "/styles.css", "/app.js"]) {
       const r = await fetch(`${base}${route}`);
       assert.equal(r.status, 200, `Route ${route} returned ${r.status}`);
       const txt = await r.text();

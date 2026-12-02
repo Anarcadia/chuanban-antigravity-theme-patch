@@ -66,13 +66,14 @@
       let clickedExtMenuAt = 0;
       let typedSearchAt = 0;
       let retriedCloseAt = 0;
+      let navigatedGlobalAt = 0;
 
       const stepOpen = () => {
         taAuxTimer = 0;
         ticks += 1;
         const now = Date.now();
 
-        // Wait for Base UI Settings modal to exit & release inert/focus-lock before clicking aux_pane controls
+        // Wait for Base UI Settings modal to exit & release inert/focus-lock before clicking controls
         const activeDialog = findOpenDialog();
         if (activeDialog && ticks <= 10) {
           if (ticks >= 3 && now - retriedCloseAt > 180) {
@@ -90,11 +91,47 @@
           return;
         }
 
+        const pathname = String((window.location && window.location.pathname) || '');
+        if (/^\/view\//i.test(pathname) && decodeURIComponent(pathname).includes('chuanban-token-analytics')) {
+          return;
+        }
+
         const toggleBtn =
           document.querySelector('button[data-testid="toggle-aux-sidebar"]') ||
           document.querySelector('button[data-testid="mobile-toggle-aux-sidebar"]');
         const strip = document.querySelector('[data-side-panel-strip]');
         const searchInput = document.querySelector('input[data-testid="new-tab-search-input"]');
+
+        // In Antigravity 2.37.0, Home screen (`/` with `div.agy-home`, no active conversation) does NOT mount
+        // a right-side `aux_pane` (`toggle-aux-sidebar` only exists inside `/c/<cid>` conversation routes).
+        // When no `aux_pane` exists on the current route, open the native full-pane `/view/sidecar/...` view immediately!
+        const hasAuxPaneOnRoute = Boolean(
+          (toggleBtn && isVisEl(toggleBtn)) || (strip && isOnScreenEl(strip)) || /^\/c\//.test(pathname)
+        );
+        if (!hasAuxPaneOnRoute) {
+          const sidebarItem = document.querySelector(
+            '[data-testid="plugin-sidebar-item"][data-sidecar-id*="chuanban-token-analytics"]'
+          );
+          if (sidebarItem && isOnScreenEl(sidebarItem)) {
+            sidebarItem.click();
+            return;
+          }
+          if (now - navigatedGlobalAt > 600) {
+            navigatedGlobalAt = now;
+            try {
+              const curUrl = new URL(window.location.href);
+              const proj = curUrl.searchParams.get('project');
+              const targetHref = `/view/${encodeURIComponent(
+                'sidecar/chuanban-token-analytics/token_analytics:/global'
+              )}${proj ? `?project=${encodeURIComponent(proj)}` : ''}`;
+              window.history.pushState(window.history.state, '', targetHref);
+              window.dispatchEvent(new PopStateEvent('popstate'));
+            } catch (e) {}
+          }
+          if (ticks < 12) taAuxTimer = setTimeout(stepOpen, 95);
+          return;
+        }
+
         const toggleExpandedAttr = toggleBtn ? toggleBtn.getAttribute('aria-expanded') : null;
         const panelOpen =
           toggleExpandedAttr === 'false'
