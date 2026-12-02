@@ -37,7 +37,7 @@ const DEFAULT_EDITION = detectEdition();
 function handleAnalytics(query, defaultConvId = "") {
   const q = query || {};
   const scopeRaw = String(q.scope || "all").toLowerCase();
-  const scope = ["insiders", "stable", "cli"].includes(scopeRaw) ? scopeRaw : "all";
+  const scope = ["app", "insiders", "stable", "cli"].includes(scopeRaw) ? scopeRaw : "all";
   const range = String(q.range || "").trim().toLowerCase();
   const daysRaw = q.days !== undefined && q.days !== "" ? Number(q.days) : 30;
   const days = Number.isFinite(daysRaw) && daysRaw >= 0 ? daysRaw : 30;

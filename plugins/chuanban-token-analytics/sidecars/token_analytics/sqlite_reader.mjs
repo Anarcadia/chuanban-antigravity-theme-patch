@@ -792,7 +792,9 @@ export function computeAnalytics({
   const activeContainers =
     scope === "all"
       ? containers
-      : containers.filter((c) => c.id === scope);
+      : scope === "app"
+        ? containers.filter((c) => c.id === "stable" || c.id === "insiders")
+        : containers.filter((c) => c.id === scope);
 
   const rangeSpec = normalizeRangeSpec(range, days);
   const nowDate = new Date();

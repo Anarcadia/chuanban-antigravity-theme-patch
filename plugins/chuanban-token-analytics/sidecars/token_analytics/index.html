@@ -26,7 +26,7 @@
                 <h1 id="brand-title" class="brand-title">Token 统计</h1>
                 <span id="pricing-badge" class="pill-badge hidden"></span>
               </div>
-              <p id="brand-sub" class="brand-sub" title="数据源：只读扫描本机 ~/.gemini/antigravity、antigravity-insiders、antigravity-cli 的 conversations/*.db 与 conversation_summaries.db，零外部网络请求">不主动查询官方接口，仅识别本地数据库进行离线被动计算，降低违规风险</p>
+              <p id="brand-sub" class="brand-sub" title="数据源：只读扫描本机 ~/.gemini/antigravity（正式版）与 antigravity-insiders（预览版）App 会话库、antigravity-cli（CLI）的 conversations/*.db 与 conversation_summaries.db，零外部网络请求">不主动查询官方接口，仅识别本地数据库进行离线被动计算，降低违规风险</p>
             </div>
           </div>
           <div class="topbar-actions">
@@ -61,9 +61,10 @@
 
           <div id="scope-group" class="segmented hidden" role="group" aria-label="数据源">
             <button type="button" class="seg-btn active" data-scope="all">全部</button>
-            <button type="button" class="seg-btn" data-scope="stable">正式版</button>
-            <button type="button" class="seg-btn" data-scope="insiders">预览版</button>
-            <button type="button" class="seg-btn" data-scope="cli">CLI</button>
+            <button type="button" class="seg-btn hidden" data-scope="app">App</button>
+            <button type="button" class="seg-btn hidden" data-scope="stable">正式版</button>
+            <button type="button" class="seg-btn hidden" data-scope="insiders">预览版</button>
+            <button type="button" class="seg-btn hidden" data-scope="cli">CLI</button>
           </div>
         </div>
 

@@ -67,7 +67,7 @@
           "每次工具调用往返或子 Agent 思考均计为独立推理调用。",
         ],
       },
-      scopeLabels: { all: "全部", stable: "正式版", insiders: "预览版", cli: "CLI" },
+      scopeLabels: { all: "全部", app: "App", stable: "正式版", insiders: "预览版", cli: "CLI" },
       trendTitle: "每日消耗趋势",
       dmodeHeatmap: "贡献网格",
       dmodeBars: "近 14 天",
@@ -157,7 +157,7 @@
           "Includes multi-step tool loops and background subagent turns.",
         ],
       },
-      scopeLabels: { all: "All", stable: "Stable", insiders: "Insiders", cli: "CLI" },
+      scopeLabels: { all: "All", app: "App", stable: "Stable", insiders: "Insiders", cli: "CLI" },
       trendTitle: "Daily Usage Trend",
       dmodeHeatmap: "Heatmap",
       dmodeBars: "Last 14d",
@@ -368,12 +368,15 @@
     const stb = map.get("stable") || 0;
     const ins = map.get("insiders") || 0;
     const cli = map.get("cli") || 0;
-    const all = stb + ins + cli;
+    const app = stb + ins;
+    const counts = { all: app + cli, app, stable: stb, insiders: ins, cli };
+    const splitApp = stb > 0 && ins > 0;
     scopeGroup.querySelectorAll(".seg-btn").forEach((btn) => {
       const sc = btn.dataset.scope;
-      const n = sc === "all" ? all : sc === "stable" ? stb : sc === "insiders" ? ins : cli;
+      const n = counts[sc] ?? 0;
+      const visible = sc === "all" || (n > 0 && (sc === "stable" || sc === "insiders" ? splitApp : true));
       btn.textContent = `${s.scopeLabels[sc] || sc} (${n})`;
-      btn.classList.toggle("hidden", sc === "cli" && n === 0);
+      btn.classList.toggle("hidden", !visible);
     });
   }
 

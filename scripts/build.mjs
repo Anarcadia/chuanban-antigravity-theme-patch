@@ -348,8 +348,8 @@ function syncExternalPluginsForEdition({ checkOnly = false, edition = "zh" } = {
         .replace("<title>Token 统计</title>", "<title>Token Analytics</title>")
         .replace('<h1 id="brand-title" class="brand-title">Token 统计</h1>', '<h1 id="brand-title" class="brand-title">Token Analytics</h1>')
         .replace(
-          'title="数据源：只读扫描本机 ~/.gemini/antigravity、antigravity-insiders、antigravity-cli 的 conversations/*.db 与 conversation_summaries.db，零外部网络请求">不主动查询官方接口，仅识别本地数据库进行离线被动计算，降低违规风险</p>',
-          'title="Read-only scan of local ~/.gemini/antigravity, antigravity-insiders &amp; antigravity-cli conversations/*.db and conversation_summaries.db with zero external network requests">No active official API queries — passively computed offline from local databases to minimize account risk</p>'
+          'title="数据源：只读扫描本机 ~/.gemini/antigravity（正式版）与 antigravity-insiders（预览版）App 会话库、antigravity-cli（CLI）的 conversations/*.db 与 conversation_summaries.db，零外部网络请求">不主动查询官方接口，仅识别本地数据库进行离线被动计算，降低违规风险</p>',
+          'title="Read-only scan of local ~/.gemini/antigravity (Stable) &amp; antigravity-insiders (Insiders) App conversation stores plus antigravity-cli (CLI) conversations/*.db and conversation_summaries.db with zero external network requests">No active official API queries — passively computed offline from local databases to minimize account risk</p>'
         );
       fs.writeFileSync(indexHtmlPath, html, "utf8");
     }
