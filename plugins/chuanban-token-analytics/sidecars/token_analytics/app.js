@@ -6,7 +6,7 @@
     dailyMode: "heatmap", // heatmap | bars
     tab: "models", // models | scenarios | projects | conversations
     modelGroup: "models", // models | pools
-    date: "",
+    dates: new Set(),
     pool: "",
     model: "",
     project: "",
@@ -117,6 +117,8 @@
       sortLowCache: "低缓存命中优先",
       sortConvs: "按会话数排序",
       sortRecent: "按最近活跃排序",
+      activeFiltersLabel: "当前联动筛选",
+      clearFilter: "清除",
       clearFilters: "清除全部筛选",
       empty: "当前筛选条件下暂无记录",
       spotlightTag: "当前会话实时统计",
@@ -207,6 +209,8 @@
       sortLowCache: "Sort: Low Cache Hit",
       sortConvs: "Sort: Conversations",
       sortRecent: "Sort: Most Recent",
+      activeFiltersLabel: "Filtered by",
+      clearFilter: "Clear",
       clearFilters: "Clear all filters",
       empty: "No matching records in current filter",
       spotlightTag: "Current Conversation",
@@ -379,20 +383,68 @@
     });
   }
 
+  function getSortedDates() {
+    return [...state.dates].sort();
+  }
+
+  function toUtcDayIndex(ymd) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+    if (!m) return NaN;
+    return Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000);
+  }
+
+  function fmtMonthDay(ymd) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+    if (!m) return ymd;
+    return `${Number(m[2])}/${Number(m[3])}`;
+  }
+
+  function formatSelectedDatesSummary(sortedDates, en = false) {
+    if (!sortedDates.length) return "";
+    const ranges = [];
+    let start = sortedDates[0];
+    let prev = sortedDates[0];
+    let prevIdx = toUtcDayIndex(prev);
+
+    for (let i = 1; i < sortedDates.length; i++) {
+      const cur = sortedDates[i];
+      const curIdx = toUtcDayIndex(cur);
+      if (curIdx === prevIdx + 1) {
+        prev = cur;
+        prevIdx = curIdx;
+      } else {
+        ranges.push(start === prev ? fmtMonthDay(start) : `${fmtMonthDay(start)}–${fmtMonthDay(prev)}`);
+        start = cur;
+        prev = cur;
+        prevIdx = curIdx;
+      }
+    }
+    ranges.push(start === prev ? fmtMonthDay(start) : `${fmtMonthDay(start)}–${fmtMonthDay(prev)}`);
+    return ranges.join(en ? ", " : "、");
+  }
+
   function renderActiveFilters() {
     const bar = $("active-filters-bar");
+    const s = t();
+    const en = isEn();
     const chips = [];
-    if (state.date) {
-      chips.push({ kind: "date", label: isEn() ? `Date: ${state.date}` : `日期：${state.date}` });
+    const sortedDates = getSortedDates();
+    if (sortedDates.length > 0) {
+      const summary = formatSelectedDatesSummary(sortedDates, en);
+      const prefix = en ? (sortedDates.length > 1 ? "Dates: " : "Date: ") : "日期：";
+      const fullTip = en
+        ? `${sortedDates.length} day(s) selected: ${sortedDates.join(", ")}`
+        : `已选 ${sortedDates.length} 天：${sortedDates.join("、")}`;
+      chips.push({ kind: "date", label: `${prefix}${summary}`, title: fullTip });
     }
     if (state.pool) {
-      chips.push({ kind: "pool", label: isEn() ? `Pool: ${displayPoolName(state.pool)}` : `配额池：${displayPoolName(state.pool)}` });
+      chips.push({ kind: "pool", label: en ? `Pool: ${displayPoolName(state.pool)}` : `配额池：${displayPoolName(state.pool)}` });
     }
     if (state.model) {
-      chips.push({ kind: "model", label: isEn() ? `Model: ${state.model}` : `模型：${state.model}` });
+      chips.push({ kind: "model", label: en ? `Model: ${state.model}` : `模型：${state.model}` });
     }
     if (state.project) {
-      chips.push({ kind: "project", label: isEn() ? `Project: ${state.projectName || state.project}` : `项目：${state.projectName || state.project}` });
+      chips.push({ kind: "project", label: en ? `Project: ${state.projectName || state.project}` : `项目：${state.projectName || state.project}` });
     }
     if (chips.length === 0) {
       bar.classList.add("hidden");
@@ -400,16 +452,16 @@
       return;
     }
     bar.classList.remove("hidden");
+    const clearLbl = chips.length > 1 ? s.clearFilters : s.clearFilter;
     bar.innerHTML =
+      `<span class="filters-bar-label">${esc(s.activeFiltersLabel)}</span>` +
       chips
         .map(
           (c) =>
-            `<button type="button" class="filter-chip" data-clear-filter="${c.kind}"><span>${esc(c.label)}</span><span aria-hidden="true">×</span></button>`
+            `<button type="button" class="filter-chip" data-clear-filter="${c.kind}"${c.title ? ` title="${esc(c.title)}"` : ""}><span>${esc(c.label)}</span><span aria-hidden="true">×</span></button>`
         )
         .join("") +
-      (chips.length > 1
-        ? `<button type="button" class="filter-chip-clear" data-clear-filter="all">${esc(t().clearFilters)}</button>`
-        : "");
+      `<button type="button" class="filter-chip-clear" data-clear-filter="all">${esc(clearLbl)}</button>`;
   }
 
   function renderSpotlight(cur) {
@@ -528,6 +580,7 @@
 
   function renderDailyTrend(items, kpi) {
     const en = isEn();
+    const hasSelectedDates = state.dates.size > 0;
     const byDate = new Map((items || []).map((d) => [d.date, d]));
     dayRecordByDate = new Map();
 
@@ -560,7 +613,7 @@
         calls: 0,
         costUsd: 0,
         topProject: "",
-        inRange: state.date ? key === state.date : state.range === "all",
+        inRange: hasSelectedDates ? state.dates.has(key) : state.range === "all",
       };
       const val = getMetricVal(rec);
       if (val > maxVal) maxVal = val;
@@ -580,11 +633,11 @@
     $("heatmap-sub").textContent =
       state.dailyMode === "heatmap"
         ? en
-          ? `Last 26 weeks (${active26w} active days · click a cell to filter by date)`
-          : `近 26 周共活跃 ${active26w} 天（高亮当前时间窗 · 点击方格按日下钻）`
+          ? `Last 26 weeks (${active26w} active days · click cells to toggle multi-date filter)`
+          : `近 26 周共活跃 ${active26w} 天（高亮当前时间窗 · 点击方格可多选日期筛选）`
         : en
-          ? "Last 14 local days (click a bar to filter by date)"
-          : "最近 14 个自然日明细（点击柱条按日下钻）";
+          ? "Last 14 local days (click bars to toggle multi-date filter)"
+          : "最近 14 个自然日明细（点击柱条可多选日期筛选）";
 
     $("heatmap-streak").textContent = en
       ? `Streak: ${kpi.streakDays || 0}d · Peak (26w): ${fmtMetricVal(maxVal)}`
@@ -612,15 +665,16 @@
             const r = d.metricVal / maxVal;
             lv = r > 0.72 ? 4 : r > 0.42 ? 3 : r > 0.16 ? 2 : 1;
           }
+          const isSelected = state.dates.has(d.date);
           const cls = [
             "hm-cell",
             `lv-${lv}`,
-            state.date === d.date ? "selected" : "",
-            !d.inRange && !state.date ? "out-range" : "",
+            isSelected ? "selected" : "",
+            hasSelectedDates ? (!isSelected ? "unselected-dim" : "") : !d.inRange ? "out-range" : "",
           ]
             .filter(Boolean)
             .join(" ");
-          return `<i class="${cls}" data-hm-date="${d.date}" data-tip-kind="day"></i>`;
+          return `<i class="${cls}" data-hm-date="${d.date}" data-tip-kind="day" aria-pressed="${isSelected}"></i>`;
         })
         .join("");
       colsHtml.push(`<div class="hm-col">${cellsHtml}</div>`);
@@ -635,9 +689,16 @@
     $("bars-chart").innerHTML = last14
       .map((d) => {
         const pct = d.metricVal > 0 ? Math.max(5, Math.round((d.metricVal / max14) * 100)) : 2;
-        const sel = state.date === d.date ? " selected" : "";
+        const isSelected = state.dates.has(d.date);
+        const cls = [
+          "day-bar-col",
+          isSelected ? "selected" : "",
+          hasSelectedDates && !isSelected ? "unselected-dim" : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
         return `
-          <div class="day-bar-col${sel}" data-hm-date="${d.date}" data-tip-kind="day">
+          <div class="${cls}" data-hm-date="${d.date}" data-tip-kind="day" aria-pressed="${isSelected}">
             <div class="day-bar-track">
               <div class="day-bar-fill" style="height:${pct}%"></div>
             </div>
@@ -1054,10 +1115,11 @@
 
     try {
       const convId = window.sidecar?.conversationId || new URLSearchParams(location.search).get("conversationId") || "";
+      const sortedDates = getSortedDates();
       const qs = new URLSearchParams({
         scope: state.scope,
         range: state.range,
-        ...(state.date ? { date: state.date } : {}),
+        ...(sortedDates.length > 0 ? { dates: sortedDates.join(",") } : {}),
         ...(state.pool ? { pool: state.pool } : {}),
         ...(state.model ? { model: state.model } : {}),
         ...(state.project ? { project: state.project } : {}),
@@ -1083,7 +1145,7 @@
     const btn = e.target.closest("[data-range]");
     if (!btn) return;
     state.range = btn.dataset.range;
-    state.date = "";
+    state.dates.clear();
     document.querySelectorAll("#range-group .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
     load();
   });
@@ -1117,13 +1179,13 @@
     if (!btn) return;
     const k = btn.dataset.clearFilter;
     if (k === "all") {
-      state.date = "";
+      state.dates.clear();
       state.pool = "";
       state.model = "";
       state.project = "";
       state.projectName = "";
     } else if (k === "date") {
-      state.date = "";
+      state.dates.clear();
     } else if (k === "pool") {
       state.pool = "";
     } else if (k === "model") {
@@ -1139,7 +1201,9 @@
     const cell = e.target.closest("[data-hm-date]");
     if (!cell) return;
     const dt = cell.dataset.hmDate;
-    state.date = state.date === dt ? "" : dt;
+    if (!dt) return;
+    if (state.dates.has(dt)) state.dates.delete(dt);
+    else state.dates.add(dt);
     load();
   };
   $("heatmap-grid").addEventListener("click", onDailyClick);

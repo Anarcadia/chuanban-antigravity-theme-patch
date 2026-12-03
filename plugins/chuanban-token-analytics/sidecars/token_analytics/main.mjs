@@ -34,14 +34,15 @@ function detectEdition() {
 
 const DEFAULT_EDITION = detectEdition();
 
-function handleAnalytics(query, defaultConvId = "") {
+export function handleAnalytics(query, defaultConvId = "") {
   const q = query || {};
   const scopeRaw = String(q.scope || "all").toLowerCase();
   const scope = ["app", "insiders", "stable", "cli"].includes(scopeRaw) ? scopeRaw : "all";
   const range = String(q.range || "").trim().toLowerCase();
   const daysRaw = q.days !== undefined && q.days !== "" ? Number(q.days) : 30;
   const days = Number.isFinite(daysRaw) && daysRaw >= 0 ? daysRaw : 30;
-  const date = String(q.date || "").trim();
+  const date = Array.isArray(q.date) ? q.date.join(",") : String(q.date || "").trim();
+  const dates = Array.isArray(q.dates) ? q.dates.join(",") : String(q.dates || "").trim();
   const pool = String(q.pool || "").trim();
   const model = String(q.model || "").trim();
   const project = String(q.project || "").trim();
@@ -52,6 +53,7 @@ function handleAnalytics(query, defaultConvId = "") {
     days,
     range,
     date,
+    dates,
     pool,
     model,
     project,
@@ -61,7 +63,7 @@ function handleAnalytics(query, defaultConvId = "") {
   });
 }
 
-function handleHealth() {
+export function handleHealth() {
   const hostCfg = readHostPatchConfig();
   return {
     ok: true,
@@ -73,8 +75,9 @@ function handleHealth() {
 }
 
 const isStandalone = process.argv.includes("--standalone") || !process.env.ANTIGRAVITY_SIDECAR_WEB_PORT;
+const isNoListen = process.env.AG_TA_NO_LISTEN === "1";
 
-if (!isStandalone) {
+if (!isNoListen && !isStandalone) {
   // Auto-retire when `install` or zero-restart `upgrade` updates backend ESM files on disk;
   // Antigravity host (`restart_policy: "always"`) immediately respawns the fresh code.
   const watchedFiles = ["main.mjs", "sqlite_reader.mjs"].map((f) => path.join(__dirname, f));
@@ -124,7 +127,7 @@ if (!isStandalone) {
   );
 
   await app.run();
-} else {
+} else if (!isNoListen) {
   const portArgIdx = process.argv.indexOf("--port");
   const port = portArgIdx >= 0 ? Number(process.argv[portArgIdx + 1]) || 0 : 0;
   const server = http.createServer((req, res) => {
@@ -157,6 +160,10 @@ if (!isStandalone) {
     }
     if (url.pathname === "/api/analytics") {
       const q = Object.fromEntries(url.searchParams.entries());
+      const allDate = url.searchParams.getAll("date");
+      if (allDate.length > 1) q.date = allDate.join(",");
+      const allDates = url.searchParams.getAll("dates");
+      if (allDates.length > 1) q.dates = allDates.join(",");
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify(handleAnalytics(q)));
       return;
