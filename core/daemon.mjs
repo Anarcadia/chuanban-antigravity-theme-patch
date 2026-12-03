@@ -9092,8 +9092,12 @@ function computeColdStartTakeoverWindowSec(proc, endpoint) {
 }
 
 const WIN32_LNK_SIG_FILE = path.join(os.tmpdir(), 'ag-win32-lnk-sig.json');
+const WIN32_LNK_HEAL_BACKOFF_MS = [60000, 300000, 900000, 3600000];
 let isWin32LnkHealing = false;
 let lastWin32ExeSigMem = null;
+let lastWin32HealAttemptSig = '';
+let win32LnkHealConsecutiveFailures = 0;
+let win32LnkHealNextRetryAt = 0;
 
 function ensureWin32CdpShortcutsIfUpdated(forceHeal = false) {
   if (SAFE_MODE || RUN_ONCE || process.platform !== 'win32' || isWin32LnkHealing) return;
@@ -9118,7 +9122,13 @@ function ensureWin32CdpShortcutsIfUpdated(forceHeal = false) {
     const saved = readJsonSafe(WIN32_LNK_SIG_FILE, null);
     lastWin32ExeSigMem = saved && typeof saved.sig === 'string' ? saved.sig : '';
   }
+  if (currentSig !== lastWin32HealAttemptSig) {
+    lastWin32HealAttemptSig = currentSig;
+    win32LnkHealConsecutiveFailures = 0;
+    win32LnkHealNextRetryAt = 0;
+  }
   if (!forceHeal && currentSig === lastWin32ExeSigMem) return;
+  if (!forceHeal && Date.now() < win32LnkHealNextRetryAt) return;
 
   const allowStable = activeConfig.channel !== 'insiders';
   const allowInsiders = activeConfig.channel !== 'stable';
@@ -9162,15 +9172,17 @@ function ensureWin32CdpShortcutsIfUpdated(forceHeal = false) {
     `    }`,
     `  }`,
     `}`,
-    `$hkcuClasses = 'HKCU:\\Software\\Classes'; $hklmClasses = 'HKLM:\\Software\\Classes'`,
+    `$hkcuRoot = [Microsoft.Win32.Registry]::CurrentUser; $hklmRoot = [Microsoft.Win32.Registry]::LocalMachine`,
+    `$classesPrefix = 'Software\\Classes'`,
     `$shellContainers = @('Directory\\shell', 'Directory\\Background\\shell', '*\\shell', 'Drive\\shell')`,
     `function Heal-AgVerb([string]$relVerbPath) {`,
-    `  $hkcuVerb = Join-Path $hkcuClasses $relVerbPath; $hkcuCmd = Join-Path $hkcuVerb 'command'`,
-    `  $hklmVerb = Join-Path $hklmClasses $relVerbPath; $hklmCmd = Join-Path $hklmVerb 'command'`,
-    `  $srcCmdPath = if (Test-Path -LiteralPath $hkcuCmd) { $hkcuCmd } elseif (Test-Path -LiteralPath $hklmCmd) { $hklmCmd } else { $null }`,
-    `  if (-not $srcCmdPath) { return }`,
+    `  $verbSub = "$classesPrefix\\$relVerbPath"; $cmdSub = "$verbSub\\command"`,
+    `  $hkcuCmdKey = $null; $hklmCmdKey = $null`,
     `  try {`,
-    `    $rawCmd = [string](Get-Item -LiteralPath $srcCmdPath -ErrorAction Stop).GetValue('')`,
+    `    $hkcuCmdKey = $hkcuRoot.OpenSubKey($cmdSub)`,
+    `    $srcCmdKey = if ($hkcuCmdKey) { $hkcuCmdKey } else { $hklmCmdKey = $hklmRoot.OpenSubKey($cmdSub); $hklmCmdKey }`,
+    `    if (-not $srcCmdKey) { return }`,
+    `    $rawCmd = [string]$srcCmdKey.GetValue('')`,
     `    $m = [regex]::Match($rawCmd.Trim(), '^(?:"([^"]+\\.exe)"|([^\\s"]+\\.exe))(?:\\s+(.*))?$', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)`,
     `    if (-not $m.Success) { return }`,
     `    $exe = if ($m.Groups[1].Success) { $m.Groups[1].Value } else { $m.Groups[2].Value }`,
@@ -9179,25 +9191,45 @@ function ensureWin32CdpShortcutsIfUpdated(forceHeal = false) {
     `    if (-not (($leaf -ieq 'Antigravity.exe' -and $allowStable) -or ($leaf -ieq 'Antigravity - Insiders.exe' -and $allowInsiders))) { return }`,
     `    if ($tail -match '(^|\\s)--remote-debugging-port(=|\\s|$)') { return }`,
     `    $newCmd = if ($tail) { '"' + $exe + '" --remote-debugging-port=0 ' + $tail } else { '"' + $exe + '" --remote-debugging-port=0' }`,
-    `    $createdVerb = -not (Test-Path -LiteralPath $hkcuVerb); $shadowedHklm = -not (Test-Path -LiteralPath $hkcuCmd)`,
-    `    if (-not (Test-Path -LiteralPath $hkcuCmd)) { [void](New-Item -Path $hkcuCmd -Force -ErrorAction Stop) }`,
-    `    if ($shadowedHklm -and (Test-Path -LiteralPath $hklmVerb)) {`,
-    `      $sv = Get-Item -LiteralPath $hklmVerb -ErrorAction SilentlyContinue`,
-    `      if ($sv) {`,
-    `        $dt = $sv.GetValue(''); if ($null -ne $dt -and [string]$dt -ne '') { Set-ItemProperty -LiteralPath $hkcuVerb -Name '(Default)' -Value ([string]$dt) -ErrorAction SilentlyContinue }`,
-    `        $ic = $sv.GetValue('Icon'); if ($null -ne $ic -and [string]$ic -ne '') { Set-ItemProperty -LiteralPath $hkcuVerb -Name 'Icon' -Value ([string]$ic) -ErrorAction SilentlyContinue }`,
+    `    $hkcuVerbCheck = $hkcuRoot.OpenSubKey($verbSub)`,
+    `    $createdVerb = ($null -eq $hkcuVerbCheck)`,
+    `    if ($hkcuVerbCheck) { $hkcuVerbCheck.Dispose() }`,
+    `    $shadowedHklm = ($null -eq $hkcuCmdKey)`,
+    `    if ($shadowedHklm) {`,
+    `      $hkcuVerbWrite = $hkcuRoot.CreateSubKey($verbSub, $true)`,
+    `      if ($hkcuVerbWrite) {`,
+    `        try {`,
+    `          $hklmVerbKey = $hklmRoot.OpenSubKey($verbSub)`,
+    `          if ($hklmVerbKey) {`,
+    `            try {`,
+    `              $dt = $hklmVerbKey.GetValue(''); if ($null -ne $dt -and [string]$dt -ne '') { $hkcuVerbWrite.SetValue('', [string]$dt) }`,
+    `              $ic = $hklmVerbKey.GetValue('Icon'); if ($null -ne $ic -and [string]$ic -ne '') { $hkcuVerbWrite.SetValue('Icon', [string]$ic) }`,
+    `            } finally { $hklmVerbKey.Dispose() }`,
+    `          }`,
+    `          if ($createdVerb) { $hkcuVerbWrite.SetValue('ChuanbanThemeCreatedVerbKey', 1, [Microsoft.Win32.RegistryValueKind]::DWord) }`,
+    `        } finally { $hkcuVerbWrite.Dispose() }`,
     `      }`,
-    `      if ($createdVerb) { Set-ItemProperty -LiteralPath $hkcuVerb -Name 'ChuanbanThemeCreatedVerbKey' -Value 1 -Type DWord -ErrorAction SilentlyContinue }`,
-    `      Set-ItemProperty -LiteralPath $hkcuCmd -Name 'ChuanbanThemeShadowedHklm' -Value 1 -Type DWord -ErrorAction SilentlyContinue`,
     `    }`,
-    `    Set-ItemProperty -LiteralPath $hkcuCmd -Name '(Default)' -Value $newCmd -ErrorAction Stop`,
-    `    $script:patched++`,
-    `  } catch {}`,
+    `    $hkcuCmdWrite = $hkcuRoot.CreateSubKey($cmdSub, $true)`,
+    `    if ($hkcuCmdWrite) {`,
+    `      try {`,
+    `        if ($shadowedHklm) { $hkcuCmdWrite.SetValue('ChuanbanThemeShadowedHklm', 1, [Microsoft.Win32.RegistryValueKind]::DWord) }`,
+    `        $hkcuCmdWrite.SetValue('', $newCmd)`,
+    `        $script:patched++`,
+    `      } finally { $hkcuCmdWrite.Dispose() }`,
+    `    }`,
+    `  } catch {} finally {`,
+    `    if ($hkcuCmdKey) { $hkcuCmdKey.Dispose() }`,
+    `    if ($hklmCmdKey) { $hklmCmdKey.Dispose() }`,
+    `  }`,
     `}`,
     `foreach ($c in $shellContainers) {`,
     `  $vns = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)`,
-    `  foreach ($r in @($hkcuClasses, $hklmClasses)) { $cp = Join-Path $r $c; if (Test-Path -LiteralPath $cp) { Get-ChildItem -LiteralPath $cp -ErrorAction SilentlyContinue | ForEach-Object { [void]$vns.Add($_.PSChildName) } } }`,
-    `  foreach ($vn in $vns) { Heal-AgVerb (Join-Path $c $vn) }`,
+    `  foreach ($r in @($hkcuRoot, $hklmRoot)) {`,
+    `    $ck = $r.OpenSubKey("$classesPrefix\\$c")`,
+    `    if ($ck) { try { foreach ($sn in $ck.GetSubKeyNames()) { [void]$vns.Add($sn) } } finally { $ck.Dispose() } }`,
+    `  }`,
+    `  foreach ($vn in $vns) { Heal-AgVerb "$c\\$vn" }`,
     `}`,
     `foreach ($ar in @('Applications\\Antigravity.exe\\shell\\open', 'Applications\\Antigravity - Insiders.exe\\shell\\open', 'antigravity\\shell\\open', 'antigravity-insiders\\shell\\open')) { Heal-AgVerb $ar }`,
     `Write-Output "PATCHED=$patched"`
@@ -9206,10 +9238,22 @@ function ensureWin32CdpShortcutsIfUpdated(forceHeal = false) {
   const child = execFile(
     'powershell',
     ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', psHeal],
-    { windowsHide: true, timeout: 15000 },
+    { windowsHide: true, timeout: 30000 },
     (err, stdout) => {
       isWin32LnkHealing = false;
-      if (err) return;
+      if (err) {
+        win32LnkHealConsecutiveFailures++;
+        const idx = Math.min(win32LnkHealConsecutiveFailures - 1, WIN32_LNK_HEAL_BACKOFF_MS.length - 1);
+        const backoffMs = WIN32_LNK_HEAL_BACKOFF_MS[idx];
+        win32LnkHealNextRetryAt = Date.now() + backoffMs;
+        const reason = err.killed ? 'timeout' : err.message || String(err);
+        logDaemonEvent(
+          `[Daemon] Win32 shortcut/registry self-heal failed (${reason}, attempt #${win32LnkHealConsecutiveFailures}); next retry in ${Math.round(backoffMs / 1000)}s.`
+        );
+        return;
+      }
+      win32LnkHealConsecutiveFailures = 0;
+      win32LnkHealNextRetryAt = 0;
       lastWin32ExeSigMem = currentSig;
       const m = String(stdout || '').match(/PATCHED=(\d+)/);
       const patchedCount = m ? parseInt(m[1], 10) || 0 : 0;
