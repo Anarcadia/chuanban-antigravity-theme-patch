@@ -540,13 +540,14 @@ let lastUpgradeTriggerAt = 0;
 let lastUpdateErrorAt = 0;
 let lastUpgradeError = '';
 let updateUpgradeWatchdog = null;
-let cachedHostAppVersion = { version: null, probedAt: 0, promise: null };
+let cachedHostAppVersions = { versions: null, probedAt: 0, promise: null };
 let updateCheckState = {
   loaded: false,
   checkedAt: null,
   source: null,
   latestVersion: null,
   minAntigravityVersion: null,
+  minInsidersBuild: null,
   minNodeVersion: null,
   hostAppVersion: null,
   dismissedVersion: null,
@@ -735,74 +736,175 @@ function isPatchMinVersionSatisfied(currentVer, minVer) {
   return compareUpdateSemverTuples(cur, min) >= 0;
 }
 
-async function resolveHostAppVersionAsync({ force = false } = {}) {
-  const now = Date.now();
-  if (!force && cachedHostAppVersion.probedAt > 0 && now - cachedHostAppVersion.probedAt < UPDATE_HOST_VERSION_TTL_MS) {
-    return cachedHostAppVersion.version;
+const INSIDERS_TIMESTAMP_VER_RE = /^1\.0\.(20\d{12})(?:\.\d+)?(?:[-+].*)?$/;
+const DEFAULT_MIN_INSIDERS_BUILD = '20261101000000';
+
+function normalizeInsidersBuildFloor(raw) {
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim();
+  return /^\d{14}$/.test(s) ? s : null;
+}
+
+function isHostAppVersionCompatible(hostVer, minVer, minInsidersBuild = null) {
+  if (!minVer || !hostVer) return true;
+  const raw = String(hostVer).trim();
+  if (!raw) return true;
+  const insidersMatch = raw.match(INSIDERS_TIMESTAMP_VER_RE);
+  if (insidersMatch) {
+    const floor = normalizeInsidersBuildFloor(minInsidersBuild) || DEFAULT_MIN_INSIDERS_BUILD;
+    return insidersMatch[1] >= floor;
   }
-  if (cachedHostAppVersion.promise) return cachedHostAppVersion.promise;
+  return isPatchMinVersionSatisfied(raw, minVer);
+}
+
+function evaluateHostAppCompatibility({
+  channel = 'auto',
+  channelVersions = null,
+  activeChannels = [],
+  fallbackVersion = null,
+  minAntigravityVersion = null,
+  minInsidersBuild = null
+} = {}) {
+  const normChannel = channel === 'stable' || channel === 'insiders' ? channel : 'auto';
+  const versions = channelVersions && typeof channelVersions === 'object' ? channelVersions : {};
+  const checkSingle = (ch, ver) => ({
+    channel: ch,
+    version: ver || null,
+    compatible: isHostAppVersionCompatible(ver, minAntigravityVersion, minInsidersBuild)
+  });
+
+  if (normChannel === 'stable' || normChannel === 'insiders') {
+    const explicitVer = versions[normChannel] || null;
+    if (explicitVer) return checkSingle(normChannel, explicitVer);
+    // Only use cached fallback when no fresh per-channel probe exists yet.
+    const hasProbe = Object.prototype.hasOwnProperty.call(versions, normChannel);
+    return checkSingle(normChannel, hasProbe ? null : fallbackVersion);
+  }
+
+  const installed = ['stable', 'insiders'].filter((ch) => Boolean(versions[ch]));
+  if (installed.length === 0) {
+    return checkSingle('auto', fallbackVersion);
+  }
+  const activeSet = new Set(Array.isArray(activeChannels) ? activeChannels : []);
+  const running = installed.filter((ch) => activeSet.has(ch));
+  const targetChannels = running.length > 0 ? running : installed;
+  const checks = targetChannels.map((ch) => checkSingle(ch, versions[ch]));
+  return checks.find((c) => c.compatible) || checks[0];
+}
+
+function formatHostIncompatibleError(version, minAntigravityVersion, minInsidersBuild = null) {
+  const raw = String(version || '').trim();
+  if (INSIDERS_TIMESTAMP_VER_RE.test(raw)) {
+    const floor = normalizeInsidersBuildFloor(minInsidersBuild) || DEFAULT_MIN_INSIDERS_BUILD;
+    return `Antigravity Insiders build >= ${floor} required (current: ${raw})`;
+  }
+  return `Antigravity >= ${minAntigravityVersion} required (current: ${raw || 'unknown'})`;
+}
+
+function getAttachedHostChannels() {
+  const channels = new Set();
+  for (const [, entry] of attachedTargets.entries()) {
+    const ch = entry?.endpoint?.channel;
+    if (ch === 'stable' || ch === 'insiders') channels.add(ch);
+  }
+  return [...channels];
+}
+
+async function resolveHostAppVersionsAsync({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && cachedHostAppVersions.probedAt > 0 && now - cachedHostAppVersions.probedAt < UPDATE_HOST_VERSION_TTL_MS) {
+    return cachedHostAppVersions.versions;
+  }
+  if (cachedHostAppVersions.promise) return cachedHostAppVersions.promise;
 
   const p = (async () => {
     const home = os.homedir();
-    let detected = null;
+    const detected = { stable: null, insiders: null };
     try {
       if (process.platform === 'darwin') {
-        const candidates = [
-          '/Applications/Antigravity.app/Contents/Info.plist',
-          path.join(home, 'Applications', 'Antigravity.app', 'Contents', 'Info.plist'),
-          '/Applications/Antigravity - Insiders.app/Contents/Info.plist',
-          path.join(home, 'Applications', 'Antigravity - Insiders.app', 'Contents', 'Info.plist')
-        ];
-        for (const plist of candidates) {
-          if (!fs.existsSync(plist)) continue;
-          const xml = fs.readFileSync(plist, 'utf8');
-          const m = xml.match(/<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/);
-          if (m && m[1]) {
-            detected = m[1].trim();
-            break;
+        const channelPlists = {
+          stable: [
+            '/Applications/Antigravity.app/Contents/Info.plist',
+            path.join(home, 'Applications', 'Antigravity.app', 'Contents', 'Info.plist')
+          ],
+          insiders: [
+            '/Applications/Antigravity - Insiders.app/Contents/Info.plist',
+            path.join(home, 'Applications', 'Antigravity - Insiders.app', 'Contents', 'Info.plist')
+          ]
+        };
+        for (const [ch, candidates] of Object.entries(channelPlists)) {
+          for (const plist of candidates) {
+            if (!fs.existsSync(plist)) continue;
+            const xml = fs.readFileSync(plist, 'utf8');
+            const m = xml.match(/<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/);
+            if (m && m[1]) {
+              detected[ch] = m[1].trim();
+              break;
+            }
           }
         }
       } else if (process.platform === 'linux') {
-        const candidates = [
-          '/usr/share/antigravity/resources/app/package.json',
-          '/opt/Antigravity/resources/app/package.json',
-          '/usr/share/antigravity-insiders/resources/app/package.json'
-        ];
-        for (const pkgPath of candidates) {
-          if (!fs.existsSync(pkgPath)) continue;
-          const pkg = readJsonSafe(pkgPath, null);
-          if (pkg && typeof pkg.version === 'string' && pkg.version.trim()) {
-            detected = pkg.version.trim();
-            break;
+        const channelPkgs = {
+          stable: [
+            '/usr/share/antigravity/resources/app/package.json',
+            '/opt/Antigravity/resources/app/package.json'
+          ],
+          insiders: [
+            '/usr/share/antigravity-insiders/resources/app/package.json',
+            '/opt/Antigravity - Insiders/resources/app/package.json'
+          ]
+        };
+        for (const [ch, candidates] of Object.entries(channelPkgs)) {
+          for (const pkgPath of candidates) {
+            if (!fs.existsSync(pkgPath)) continue;
+            const pkg = readJsonSafe(pkgPath, null);
+            if (pkg && typeof pkg.version === 'string' && pkg.version.trim()) {
+              detected[ch] = pkg.version.trim();
+              break;
+            }
           }
         }
       } else if (process.platform === 'win32') {
         const localAppData = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
         const progFiles = process.env.ProgramFiles || 'C:\\Program Files';
-        const exeCandidates = [
-          path.join(localAppData, 'Programs', 'Antigravity', 'Antigravity.exe'),
-          path.join(progFiles, 'Antigravity', 'Antigravity.exe'),
-          path.join(localAppData, 'Programs', 'Antigravity - Insiders', 'Antigravity - Insiders.exe')
-        ];
-        const existingExe = exeCandidates.find((exe) => fs.existsSync(exe)) || '';
-        if (existingExe) {
-          const ps = `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; (Get-Item -LiteralPath '${existingExe.replace(/'/g, "''")}').VersionInfo.ProductVersion`;
+        const stableExe =
+          [
+            path.join(localAppData, 'Programs', 'Antigravity', 'Antigravity.exe'),
+            path.join(progFiles, 'Antigravity', 'Antigravity.exe')
+          ].find((exe) => fs.existsSync(exe)) || '';
+        const insidersExe =
+          [
+            path.join(localAppData, 'Programs', 'Antigravity - Insiders', 'Antigravity - Insiders.exe'),
+            path.join(progFiles, 'Antigravity - Insiders', 'Antigravity - Insiders.exe')
+          ].find((exe) => fs.existsSync(exe)) || '';
+        if (stableExe || insidersExe) {
+          const ps = [
+            `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8`,
+            `$ErrorActionPreference = 'SilentlyContinue'`,
+            `$s = ${stableExe ? `(Get-Item -LiteralPath '${stableExe.replace(/'/g, "''")}').VersionInfo.ProductVersion` : '$null'}`,
+            `$i = ${insidersExe ? `(Get-Item -LiteralPath '${insidersExe.replace(/'/g, "''")}').VersionInfo.ProductVersion` : '$null'}`,
+            `@{ stable = $s; insiders = $i } | ConvertTo-Json -Compress`
+          ].join('; ');
           const r = await execFileAsync(
             'powershell',
             ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps],
             3000
           );
           if (r.ok && r.stdout.trim()) {
-            detected = r.stdout.trim();
+            try {
+              const info = JSON.parse(r.stdout.trim());
+              if (typeof info.stable === 'string' && info.stable.trim()) detected.stable = info.stable.trim();
+              if (typeof info.insiders === 'string' && info.insiders.trim()) detected.insiders = info.insiders.trim();
+            } catch {}
           }
         }
       }
     } catch {}
-    cachedHostAppVersion = { version: detected, probedAt: Date.now(), promise: null };
+    cachedHostAppVersions = { versions: detected, probedAt: Date.now(), promise: null };
     return detected;
   })();
 
-  cachedHostAppVersion.promise = p;
+  cachedHostAppVersions.promise = p;
   return p;
 }
 
@@ -824,6 +926,7 @@ function readUpdateCacheFromDisk() {
         typeof parsed.minAntigravityVersion === 'string' && parsed.minAntigravityVersion.trim()
           ? parsed.minAntigravityVersion.trim()
           : null,
+      minInsidersBuild: normalizeInsidersBuildFloor(parsed.minInsidersBuild),
       minNodeVersion:
         typeof parsed.minNodeVersion === 'string' && parsed.minNodeVersion.trim() ? parsed.minNodeVersion.trim() : null,
       hostAppVersion:
@@ -907,11 +1010,20 @@ function getPublicUpdateStatus() {
   }
   const currentVersion = getInstalledCurrentVersion();
   const latestVersion = updateCheckState.latestVersion || null;
-  const hostAppVersion = cachedHostAppVersion.version || updateCheckState.hostAppVersion || null;
   const minAntigravityVersion = updateCheckState.minAntigravityVersion || null;
+  const minInsidersBuild = updateCheckState.minInsidersBuild || null;
   const minNodeVersion = updateCheckState.minNodeVersion || null;
+  const hostEval = evaluateHostAppCompatibility({
+    channel: activeConfig?.channel || CLI_CHANNEL || 'auto',
+    channelVersions: cachedHostAppVersions.versions,
+    activeChannels: getAttachedHostChannels(),
+    fallbackVersion: updateCheckState.hostAppVersion || null,
+    minAntigravityVersion,
+    minInsidersBuild
+  });
+  const hostAppVersion = hostEval.version;
   const semverNewer = Boolean(latestVersion && isPatchUpdateNewer(currentVersion, latestVersion));
-  const hostCompatible = isPatchMinVersionSatisfied(hostAppVersion, minAntigravityVersion);
+  const hostCompatible = hostEval.compatible;
   const nodeCompatible = isPatchMinVersionSatisfied(process.versions.node, minNodeVersion);
   const incompatibleHost = Boolean(semverNewer && !hostCompatible);
   const incompatibleNode = Boolean(semverNewer && !nodeCompatible);
@@ -924,15 +1036,23 @@ function getPublicUpdateStatus() {
     !RUN_ONCE &&
     enabled &&
     minAntigravityVersion &&
-    cachedHostAppVersion.probedAt === 0 &&
-    !cachedHostAppVersion.promise
+    cachedHostAppVersions.probedAt === 0 &&
+    !cachedHostAppVersions.promise
   ) {
-    void resolveHostAppVersionAsync().then((ver) => {
-      if (ver && ver !== updateCheckState.hostAppVersion) {
-        updateCheckState.hostAppVersion = ver;
-        if (!daemonExiting && attachedTargets.size > 0) {
-          broadcastUpdateStatusToTargets(getPublicUpdateStatus());
-        }
+    void resolveHostAppVersionsAsync().then((versions) => {
+      const refreshed = evaluateHostAppCompatibility({
+        channel: activeConfig?.channel || CLI_CHANNEL || 'auto',
+        channelVersions: versions,
+        activeChannels: getAttachedHostChannels(),
+        fallbackVersion: updateCheckState.hostAppVersion || null,
+        minAntigravityVersion: updateCheckState.minAntigravityVersion || null,
+        minInsidersBuild: updateCheckState.minInsidersBuild || null
+      });
+      if (refreshed.version && refreshed.version !== updateCheckState.hostAppVersion) {
+        updateCheckState.hostAppVersion = refreshed.version;
+      }
+      if (!daemonExiting && attachedTargets.size > 0) {
+        broadcastUpdateStatusToTargets(getPublicUpdateStatus());
       }
     });
   }
@@ -963,7 +1083,7 @@ function getPublicUpdateStatus() {
 function getUpdateStatusPreloadSig() {
   if (SAFE_MODE || activeConfig?.modules?.updateCheck === false) return 'off';
   const st = getPublicUpdateStatus();
-  return `${st.currentVersion || ''}|${st.latestVersion || ''}|${st.updateAvailable ? 1 : 0}|${st.dismissed ? 1 : 0}|${st.incompatibleHost ? 1 : 0}|${st.incompatibleNode ? 1 : 0}|${st.checkedAt || ''}|${st.checking ? 1 : 0}|${st.upgrading ? 1 : 0}|${st.upgradeError || ''}`;
+  return `${st.currentVersion || ''}|${st.latestVersion || ''}|${st.updateAvailable ? 1 : 0}|${st.dismissed ? 1 : 0}|${st.incompatibleHost ? 1 : 0}|${st.incompatibleNode ? 1 : 0}|${st.hostAppVersion || ''}|${st.checkedAt || ''}|${st.checking ? 1 : 0}|${st.upgrading ? 1 : 0}|${st.upgradeError || ''}`;
 }
 
 function broadcastUpdateStatusToTargets(statusPayload) {
@@ -1227,6 +1347,7 @@ async function checkForPatchUpdateAsync({ force = false } = {}) {
               typeof parsed.minAntigravityVersion === 'string' && parsed.minAntigravityVersion.trim()
                 ? parsed.minAntigravityVersion.trim()
                 : null,
+            minInsidersBuild: normalizeInsidersBuildFloor(parsed.minInsidersBuild),
             minNodeVersion:
               typeof parsed.minNodeVersion === 'string' && parsed.minNodeVersion.trim()
                 ? parsed.minNodeVersion.trim()
@@ -1242,7 +1363,7 @@ async function checkForPatchUpdateAsync({ force = false } = {}) {
 
     const r2Url = loopbackCfg ? loopbackCfg.r2Url : UPDATE_OFFICIAL_R2_URL;
     const ghUrl = loopbackCfg ? loopbackCfg.ghUrl : UPDATE_OFFICIAL_GH_URL;
-    const hostVersionPromise = resolveHostAppVersionAsync().catch(() => null);
+    const hostVersionsPromise = resolveHostAppVersionsAsync({ force }).catch(() => null);
 
     const collected = [];
     const mirrorPromises = [
@@ -1282,13 +1403,22 @@ async function checkForPatchUpdateAsync({ force = false } = {}) {
       return false;
     }
 
-    const hostAppVersion = await hostVersionPromise;
+    const hostVersions = await hostVersionsPromise;
     const checkedAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     const prevDismissed = updateCheckState.dismissedVersion || null;
     const minAntigravityVersion = resolved.minAntigravityVersion || null;
+    const minInsidersBuild = normalizeInsidersBuildFloor(resolved.minInsidersBuild);
     const minNodeVersion = resolved.minNodeVersion || null;
     const semverNewer = isPatchUpdateNewer(currentVersion, resolved.latestVersion);
-    const hostCompatible = isPatchMinVersionSatisfied(hostAppVersion, minAntigravityVersion);
+    const hostEval = evaluateHostAppCompatibility({
+      channel: activeConfig?.channel || CLI_CHANNEL || 'auto',
+      channelVersions: hostVersions,
+      activeChannels: getAttachedHostChannels(),
+      minAntigravityVersion,
+      minInsidersBuild
+    });
+    const hostAppVersion = hostEval.version;
+    const hostCompatible = hostEval.compatible;
     const nodeCompatible = isPatchMinVersionSatisfied(process.versions.node, minNodeVersion);
     const incompatibleHost = Boolean(semverNewer && !hostCompatible);
     const incompatibleNode = Boolean(semverNewer && !nodeCompatible);
@@ -1300,6 +1430,7 @@ async function checkForPatchUpdateAsync({ force = false } = {}) {
       latestVersion: resolved.latestVersion,
       updateAvailable,
       minAntigravityVersion,
+      ...(minInsidersBuild ? { minInsidersBuild } : {}),
       minNodeVersion,
       hostAppVersion,
       incompatibleHost,
@@ -1412,7 +1543,11 @@ function triggerInPlaceHotUpgradeAsync() {
 
   const statusNow = getPublicUpdateStatus();
   if (statusNow.incompatibleHost && statusNow.minAntigravityVersion) {
-    lastUpgradeError = `Antigravity >= ${statusNow.minAntigravityVersion} required (current: ${statusNow.hostAppVersion || 'unknown'})`;
+    lastUpgradeError = formatHostIncompatibleError(
+      statusNow.hostAppVersion,
+      statusNow.minAntigravityVersion,
+      updateCheckState.minInsidersBuild
+    );
     broadcastUpdateStatusToTargets(getPublicUpdateStatus());
     return false;
   }
@@ -8185,6 +8320,7 @@ function attachTarget(target, endpoint) {
                   latestVersion: updateCheckState.latestVersion,
                   updateAvailable: statusBefore.updateAvailable,
                   minAntigravityVersion: updateCheckState.minAntigravityVersion,
+                  ...(updateCheckState.minInsidersBuild ? { minInsidersBuild: updateCheckState.minInsidersBuild } : {}),
                   minNodeVersion: updateCheckState.minNodeVersion,
                   hostAppVersion: statusBefore.hostAppVersion,
                   incompatibleHost: statusBefore.incompatibleHost,
@@ -8208,6 +8344,7 @@ function attachTarget(target, endpoint) {
                 latestVersion: updateCheckState.latestVersion,
                 updateAvailable: statusBefore.updateAvailable,
                 minAntigravityVersion: updateCheckState.minAntigravityVersion,
+                ...(updateCheckState.minInsidersBuild ? { minInsidersBuild: updateCheckState.minInsidersBuild } : {}),
                 minNodeVersion: updateCheckState.minNodeVersion,
                 hostAppVersion: statusBefore.hostAppVersion,
                 incompatibleHost: statusBefore.incompatibleHost,
