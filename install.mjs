@@ -4,7 +4,7 @@
  *
  * 支持子命令：
  *   node install.mjs install        [--channel auto|stable|insiders] [--preset native|morandi|absolutely|meadow|claude-desktop-purewhite|vintage-deep] [--dark-preset onyx|claude-warm|forest-night] [--sync-user] [--with-launcher] [--target-dir <dir>]
- *   node install.mjs upgrade        [--check] [--dry-run] [--version <vX.Y.Z>] [--mirror cloudflare-r2|github-release] [--force] [--target-dir <dir>] [--manifest-url <url>]
+ *   node install.mjs upgrade        [--check [--channel auto|stable|insiders]] [--dry-run] [--version <vX.Y.Z>] [--mirror cloudflare-r2|github-release] [--force] [--target-dir <dir>] [--manifest-url <url>]
  *   node install.mjs relaunch       [--channel auto|stable|insiders] [--force] [--target-dir <dir>]
  *   node install.mjs download-fonts [--dir <download-dir>] [--all] [--force] [--super-ttc]
  *   node install.mjs install-fonts  --auto-download [--dir <download-dir>] [--force] [--super-ttc] [--retire-super-ttc]
@@ -26,6 +26,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { execFile, execSync, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { MIN_INSIDERS_BUILD, checkUpdateHost, hostCompatibilityError } from './core/host-compatibility.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -301,7 +302,7 @@ const BUNDLED_OFFICIAL_PLUGINS = ['chuanban-antigravity-themes', 'chuanban-token
 
 function buildManifest(baseDir = __dirname) {
   const coreDir = path.join(baseDir, 'core');
-  const files = ['daemon.mjs', 'runtime.js', 'theme.css', 'i18n.json'];
+  const files = ['daemon.mjs', 'runtime.js', 'theme.css', 'i18n.json', 'host-compatibility.mjs'];
   const entries = {};
   for (const name of files) {
     const p = path.join(coreDir, name);
@@ -325,6 +326,7 @@ function buildManifest(baseDir = __dirname) {
     version: targetVersion,
     minNodeVersion: '22.0.0',
     minAntigravityVersion: '2.34.0',
+    minInsidersBuild: MIN_INSIDERS_BUILD,
     fullMetricsNodeVersion: '22.13.0',
     bundledPlugins: BUNDLED_OFFICIAL_PLUGINS,
     distribution: {
@@ -583,6 +585,7 @@ function buildDistZip(baseDir = __dirname, { updateBundleOnly = false } = {}) {
     releasedAt: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
     minNodeVersion: manifest.minNodeVersion || '22.0.0',
     minAntigravityVersion: manifest.minAntigravityVersion || '2.34.0',
+    minInsidersBuild: manifest.minInsidersBuild,
     changelog: extractChangelogHighlights(baseDir, manifest.version),
     coreUpdateBundle: {
       filename: updateInfo.filename,
@@ -4386,6 +4389,17 @@ function isUpdateAvailableVersion(currentVer, candidateVer) {
   return compareFullSemver(candidateVer, currentVer) > 0;
 }
 
+function updateHostChannel(targetDir, allowOverride = true) {
+  const explicit = allowOverride ? getArg('--channel', null) : null;
+  if (explicit) return explicit;
+  try {
+    const config = JSON.parse(fs.readFileSync(path.join(targetDir, 'user', 'config.json'), 'utf8').replace(/^\uFEFF/, ''));
+    return config?.channel || 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
 function buildDoctorUpdateSection(targetDir, env = null) {
   const manifest = readInstalledCoreManifest(targetDir);
   const current = manifest?.version ? String(manifest.version) : null;
@@ -4408,9 +4422,15 @@ function buildDoctorUpdateSection(targetDir, env = null) {
       : null;
   const minNodeVersion =
     typeof cache?.minNodeVersion === 'string' && cache.minNodeVersion.trim() ? cache.minNodeVersion.trim() : null;
-  const hostAppVersion = env?.appVersion || cache?.hostAppVersion || null;
+  const minInsidersBuild = cache?.minInsidersBuild || null;
+  const host = checkUpdateHost({
+    channel: updateHostChannel(targetDir),
+    legacyVersion: env?.appVersion || cache?.hostAppVersion,
+    minStable: minAntigravityVersion, minInsidersBuild, satisfiesStable: semverSatisfiesMin
+  });
+  const hostAppVersion = host.version;
   const newer = Boolean(latest && current && isUpdateAvailableVersion(current, latest));
-  const hostCompatible = !minAntigravityVersion || !hostAppVersion || semverSatisfiesMin(hostAppVersion, minAntigravityVersion);
+  const hostCompatible = host.compatible;
   const nodeCompatible = !minNodeVersion || semverSatisfiesMin(process.versions.node, minNodeVersion);
   const available = Boolean(newer && hostCompatible && nodeCompatible);
   const dismissed = Boolean(available && dismissedVersion && dismissedVersion === latest);
@@ -4422,6 +4442,8 @@ function buildDoctorUpdateSection(targetDir, env = null) {
     incompatibleHost: Boolean(newer && !hostCompatible),
     incompatibleNode: Boolean(newer && !nodeCompatible),
     minAntigravityVersion,
+    minInsidersBuild,
+    hostCompatibilityBlocker: host.blocker,
     minNodeVersion,
     hostAppVersion,
     dismissed,
@@ -5194,10 +5216,17 @@ async function runUpgrade() {
       ? remoteManifest.minNodeVersion.trim()
       : '22.0.0';
 
-  const hostEnv = requiredMinAgVersion || !checkOnly ? await detectEnvironment('auto') : null;
-  const hostAppVersion = hostEnv?.appVersion || null;
-  const hostVersionCompatible =
-    !requiredMinAgVersion || !hostAppVersion || semverSatisfiesMin(hostAppVersion, requiredMinAgVersion);
+  const requiredMinInsidersBuild = remoteManifest.minInsidersBuild || null;
+  // A probe can target a single channel, but an upgrade replaces the shared core.
+  const channel = updateHostChannel(targetDir, checkOnly);
+  const hostEnv = process.platform !== 'darwin' && (requiredMinAgVersion || !checkOnly)
+    ? await detectEnvironment('auto') : null;
+  const host = checkUpdateHost({
+    channel, legacyVersion: hostEnv?.appVersion, minStable: requiredMinAgVersion,
+    minInsidersBuild: requiredMinInsidersBuild, satisfiesStable: semverSatisfiesMin
+  });
+  const hostAppVersion = host.version;
+  const hostVersionCompatible = host.compatible;
   const nodeVersionCompatible = semverSatisfiesMin(process.versions.node, requiredMinNodeVersion);
   const incompatibleHost = Boolean(semverNewer && !hostVersionCompatible);
   const incompatibleNode = Boolean(semverNewer && !nodeVersionCompatible);
@@ -5215,6 +5244,7 @@ async function runUpgrade() {
     latestVersion: toVersion,
     updateAvailable,
     minAntigravityVersion: requiredMinAgVersion,
+    minInsidersBuild: requiredMinInsidersBuild,
     minNodeVersion: requiredMinNodeVersion,
     hostAppVersion,
     incompatibleHost,
@@ -5240,6 +5270,8 @@ async function runUpgrade() {
           incompatibleNode,
           hostAppVersion,
           minAntigravityVersion: requiredMinAgVersion,
+          minInsidersBuild: requiredMinInsidersBuild,
+          hostCompatibilityBlocker: host.blocker,
           minNodeVersion: requiredMinNodeVersion,
           upgraded: false,
           source: remote.source,
@@ -5263,7 +5295,8 @@ async function runUpgrade() {
           latestVersion: toVersion,
           hostAppVersion,
           minAntigravityVersion: requiredMinAgVersion,
-          error: `Antigravity >= ${requiredMinAgVersion} required for v${toVersion} (current: ${hostAppVersion})`
+          hostCompatibilityBlocker: host.blocker,
+          error: hostCompatibilityError(host.blocker)
         },
         null,
         2
@@ -5616,16 +5649,22 @@ async function runUpgrade() {
       typeof stagedManifest.minAntigravityVersion === 'string' && stagedManifest.minAntigravityVersion.trim()
         ? stagedManifest.minAntigravityVersion.trim()
         : requiredMinAgVersion;
-    if (stagedMinAgVersion && hostAppVersion && !semverSatisfiesMin(hostAppVersion, stagedMinAgVersion) && !force) {
+    const stagedMinInsidersBuild = stagedManifest.minInsidersBuild || requiredMinInsidersBuild;
+    const stagedHost = checkUpdateHost({
+      channel, legacyVersion: hostEnv?.appVersion, minStable: stagedMinAgVersion,
+      minInsidersBuild: stagedMinInsidersBuild, satisfiesStable: semverSatisfiesMin
+    });
+    if (!stagedHost.compatible && !force) {
       cleanupStaging();
       console.error(
         JSON.stringify(
           {
             ok: false,
             step: 'antigravity_version',
-            hostAppVersion,
+            hostAppVersion: stagedHost.version,
             minAntigravityVersion: stagedMinAgVersion,
-            error: `Antigravity >= ${stagedMinAgVersion} required for v${toVersion} (current: ${hostAppVersion})`
+            hostCompatibilityBlocker: stagedHost.blocker,
+            error: hostCompatibilityError(stagedHost.blocker)
           },
           null,
           2
@@ -5779,6 +5818,7 @@ async function runUpgrade() {
       latestVersion: toVersion,
       updateAvailable: false,
       minAntigravityVersion: stagedMinAgVersion || null,
+      minInsidersBuild: stagedMinInsidersBuild,
       minNodeVersion: stagedManifest.minNodeVersion || requiredMinNodeVersion || null,
       hostAppVersion,
       incompatibleHost: false,
@@ -6983,7 +7023,7 @@ switch (subcommand) {
   default:
     console.log(`Usage:
   node install.mjs install          [--channel auto|stable|insiders] [--preset native|morandi|absolutely|meadow|claude-desktop-purewhite|vintage-deep] [--dark-preset onyx|claude-warm|forest-night] [--sync-user] [--with-launcher]
-  node install.mjs upgrade          [--check] [--version <vX.Y.Z>] [--mirror cloudflare-r2|github-release] [--force]
+  node install.mjs upgrade          [--check [--channel auto|stable|insiders]] [--version <vX.Y.Z>] [--mirror cloudflare-r2|github-release] [--force]
   node install.mjs relaunch         [--channel auto|stable|insiders] [--force]
   node install.mjs download-fonts   [--dir <download-dir>] [--all] [--force] [--super-ttc]
   node install.mjs install-fonts    --auto-download [--dir <download-dir>] [--force] [--super-ttc] [--retire-super-ttc]

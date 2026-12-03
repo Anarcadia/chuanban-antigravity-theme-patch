@@ -23,6 +23,7 @@ import crypto from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { execFile, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkUpdateHost, hostCompatibilityError } from './host-compatibility.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -547,6 +548,7 @@ let updateCheckState = {
   source: null,
   latestVersion: null,
   minAntigravityVersion: null,
+  minInsidersBuild: null,
   minNodeVersion: null,
   hostAppVersion: null,
   dismissedVersion: null,
@@ -746,23 +748,7 @@ async function resolveHostAppVersionAsync({ force = false } = {}) {
     const home = os.homedir();
     let detected = null;
     try {
-      if (process.platform === 'darwin') {
-        const candidates = [
-          '/Applications/Antigravity.app/Contents/Info.plist',
-          path.join(home, 'Applications', 'Antigravity.app', 'Contents', 'Info.plist'),
-          '/Applications/Antigravity - Insiders.app/Contents/Info.plist',
-          path.join(home, 'Applications', 'Antigravity - Insiders.app', 'Contents', 'Info.plist')
-        ];
-        for (const plist of candidates) {
-          if (!fs.existsSync(plist)) continue;
-          const xml = fs.readFileSync(plist, 'utf8');
-          const m = xml.match(/<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/);
-          if (m && m[1]) {
-            detected = m[1].trim();
-            break;
-          }
-        }
-      } else if (process.platform === 'linux') {
+      if (process.platform === 'linux') {
         const candidates = [
           '/usr/share/antigravity/resources/app/package.json',
           '/opt/Antigravity/resources/app/package.json',
@@ -824,6 +810,7 @@ function readUpdateCacheFromDisk() {
         typeof parsed.minAntigravityVersion === 'string' && parsed.minAntigravityVersion.trim()
           ? parsed.minAntigravityVersion.trim()
           : null,
+      minInsidersBuild: parsed.minInsidersBuild || null,
       minNodeVersion:
         typeof parsed.minNodeVersion === 'string' && parsed.minNodeVersion.trim() ? parsed.minNodeVersion.trim() : null,
       hostAppVersion:
@@ -901,17 +888,27 @@ function formatCliPathArg(filePath) {
   return `"${s.replace(/(["\\$`])/g, '\\$1')}"`;
 }
 
+function getUpdateHost(minStable, minInsidersBuild, legacyVersion, cacheMs = UPDATE_HOST_VERSION_TTL_MS) {
+  return checkUpdateHost({
+    channel: activeConfig?.channel || CLI_CHANNEL || 'auto',
+    legacyVersion, minStable, minInsidersBuild, cacheMs,
+    satisfiesStable: isPatchMinVersionSatisfied
+  });
+}
+
 function getPublicUpdateStatus() {
   if (!updateCheckState.loaded) {
     readUpdateCacheFromDisk();
   }
   const currentVersion = getInstalledCurrentVersion();
   const latestVersion = updateCheckState.latestVersion || null;
-  const hostAppVersion = cachedHostAppVersion.version || updateCheckState.hostAppVersion || null;
   const minAntigravityVersion = updateCheckState.minAntigravityVersion || null;
+  const host = getUpdateHost(minAntigravityVersion, updateCheckState.minInsidersBuild,
+    cachedHostAppVersion.version || updateCheckState.hostAppVersion);
+  const hostAppVersion = host.version;
   const minNodeVersion = updateCheckState.minNodeVersion || null;
   const semverNewer = Boolean(latestVersion && isPatchUpdateNewer(currentVersion, latestVersion));
-  const hostCompatible = isPatchMinVersionSatisfied(hostAppVersion, minAntigravityVersion);
+  const hostCompatible = host.compatible;
   const nodeCompatible = isPatchMinVersionSatisfied(process.versions.node, minNodeVersion);
   const incompatibleHost = Boolean(semverNewer && !hostCompatible);
   const incompatibleNode = Boolean(semverNewer && !nodeCompatible);
@@ -922,6 +919,7 @@ function getPublicUpdateStatus() {
   if (
     !SAFE_MODE &&
     !RUN_ONCE &&
+    process.platform !== 'darwin' &&
     enabled &&
     minAntigravityVersion &&
     cachedHostAppVersion.probedAt === 0 &&
@@ -944,6 +942,7 @@ function getPublicUpdateStatus() {
     incompatibleHost,
     incompatibleNode,
     hostAppVersion,
+    hostCompatibilityBlocker: host.blocker,
     minAntigravityVersion,
     minNodeVersion,
     dismissed,
@@ -1227,6 +1226,7 @@ async function checkForPatchUpdateAsync({ force = false } = {}) {
               typeof parsed.minAntigravityVersion === 'string' && parsed.minAntigravityVersion.trim()
                 ? parsed.minAntigravityVersion.trim()
                 : null,
+            minInsidersBuild: parsed.minInsidersBuild || null,
             minNodeVersion:
               typeof parsed.minNodeVersion === 'string' && parsed.minNodeVersion.trim()
                 ? parsed.minNodeVersion.trim()
@@ -1242,7 +1242,7 @@ async function checkForPatchUpdateAsync({ force = false } = {}) {
 
     const r2Url = loopbackCfg ? loopbackCfg.r2Url : UPDATE_OFFICIAL_R2_URL;
     const ghUrl = loopbackCfg ? loopbackCfg.ghUrl : UPDATE_OFFICIAL_GH_URL;
-    const hostVersionPromise = resolveHostAppVersionAsync().catch(() => null);
+    const hostVersionPromise = process.platform === 'darwin' ? null : resolveHostAppVersionAsync().catch(() => null);
 
     const collected = [];
     const mirrorPromises = [
@@ -1282,13 +1282,16 @@ async function checkForPatchUpdateAsync({ force = false } = {}) {
       return false;
     }
 
-    const hostAppVersion = await hostVersionPromise;
+    const legacyVersion = await hostVersionPromise;
     const checkedAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     const prevDismissed = updateCheckState.dismissedVersion || null;
     const minAntigravityVersion = resolved.minAntigravityVersion || null;
     const minNodeVersion = resolved.minNodeVersion || null;
     const semverNewer = isPatchUpdateNewer(currentVersion, resolved.latestVersion);
-    const hostCompatible = isPatchMinVersionSatisfied(hostAppVersion, minAntigravityVersion);
+    const minInsidersBuild = resolved.minInsidersBuild || null;
+    const host = getUpdateHost(minAntigravityVersion, minInsidersBuild, legacyVersion, 0);
+    const hostAppVersion = host.version;
+    const hostCompatible = host.compatible;
     const nodeCompatible = isPatchMinVersionSatisfied(process.versions.node, minNodeVersion);
     const incompatibleHost = Boolean(semverNewer && !hostCompatible);
     const incompatibleNode = Boolean(semverNewer && !nodeCompatible);
@@ -1300,6 +1303,7 @@ async function checkForPatchUpdateAsync({ force = false } = {}) {
       latestVersion: resolved.latestVersion,
       updateAvailable,
       minAntigravityVersion,
+      minInsidersBuild,
       minNodeVersion,
       hostAppVersion,
       incompatibleHost,
@@ -1411,8 +1415,8 @@ function triggerInPlaceHotUpgradeAsync() {
   if (now - lastUpgradeTriggerAt < UPDATE_UPGRADE_COOLDOWN_MS) return false;
 
   const statusNow = getPublicUpdateStatus();
-  if (statusNow.incompatibleHost && statusNow.minAntigravityVersion) {
-    lastUpgradeError = `Antigravity >= ${statusNow.minAntigravityVersion} required (current: ${statusNow.hostAppVersion || 'unknown'})`;
+  if (statusNow.incompatibleHost && statusNow.hostCompatibilityBlocker) {
+    lastUpgradeError = hostCompatibilityError(statusNow.hostCompatibilityBlocker);
     broadcastUpdateStatusToTargets(getPublicUpdateStatus());
     return false;
   }
@@ -8185,6 +8189,7 @@ function attachTarget(target, endpoint) {
                   latestVersion: updateCheckState.latestVersion,
                   updateAvailable: statusBefore.updateAvailable,
                   minAntigravityVersion: updateCheckState.minAntigravityVersion,
+                  minInsidersBuild: updateCheckState.minInsidersBuild,
                   minNodeVersion: updateCheckState.minNodeVersion,
                   hostAppVersion: statusBefore.hostAppVersion,
                   incompatibleHost: statusBefore.incompatibleHost,
@@ -8208,6 +8213,7 @@ function attachTarget(target, endpoint) {
                 latestVersion: updateCheckState.latestVersion,
                 updateAvailable: statusBefore.updateAvailable,
                 minAntigravityVersion: updateCheckState.minAntigravityVersion,
+                minInsidersBuild: updateCheckState.minInsidersBuild,
                 minNodeVersion: updateCheckState.minNodeVersion,
                 hostAppVersion: statusBefore.hostAppVersion,
                 incompatibleHost: statusBefore.incompatibleHost,
