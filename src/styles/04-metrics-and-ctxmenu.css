@@ -195,6 +195,11 @@ html[data-ag-metrics-active="1"] :is(#antigravity\.agentSidePanelInputBox, [id="
   overflow: visible;
 }
 
+.ag-live-metrics-pill:not(#__ag_s) .ag-ctx-ring.ag-ctx-ring-right {
+  margin-left: 5px;
+  margin-right: 0;
+}
+
 .ag-live-metrics-pill:not(#__ag_s) .ag-ctx-ring-track {
   stroke: color-mix(in srgb, var(--link, var(--primary)) 24%, transparent);
 }
@@ -219,7 +224,6 @@ html[data-ag-metrics-active="1"] :is(#antigravity\.agentSidePanelInputBox, [id="
 
 .ag-live-metrics-pill:not(#__ag_s) .ag-ring-after {
   display: inline-block;
-  font-weight: 600 !important;
 }
 
 .ag-live-metrics-pill:not(#__ag_s) .ag-pill-cache-seg {
@@ -820,28 +824,3 @@ html[data-ag-metrics-active="1"] :is(#antigravity\.agentSidePanelInputBox, [id="
   background-color: var(--ag-ctx-sep);
 }
 /* __AG_CONTEXT_MENU_CSS_END__ */
-
-/* Native 2.38.0+ model-quota-panel header shortcut to Chuanban Token Analytics (always active, including native theme mode) */
-#ag-quota-panel-token-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 20px;
-  padding: 0 7px;
-  margin-left: auto;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
-  background: color-mix(in srgb, var(--primary) 9%, transparent);
-  color: var(--primary);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
-}
-
-#ag-quota-panel-token-btn:hover {
-  background: color-mix(in srgb, var(--primary) 16%, transparent);
-  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
-}

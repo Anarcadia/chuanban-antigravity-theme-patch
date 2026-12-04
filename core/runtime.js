@@ -9557,60 +9557,10 @@
       }
     };
 
-    const ensureNativeQuotaPanelTokenLink = () => {
-      const panel = document.querySelector('[data-testid="model-quota-panel"]');
-      if (!panel || !isVisEl(panel)) return;
-      const headerRow = panel.firstElementChild;
-      if (!headerRow || headerRow.tagName !== 'DIV') return;
-
-      const uiStr = getSelfUiStrings();
-      const labelText = `${uiStr.tokenTab || 'Token Analytics'} ↗`;
-      let btn = headerRow.querySelector('#ag-quota-panel-token-btn');
-      if (!btn) {
-        btn = document.createElement('button');
-        btn.id = 'ag-quota-panel-token-btn';
-        btn.type = 'button';
-        btn.setAttribute('data-ag-token-ui', '1');
-        btn.setAttribute('data-ag-no-i18n', '1');
-        btn.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          try {
-            const popupTarget =
-              panel.closest('[data-base-ui-popup], [data-radix-popper-content-wrapper], [role="dialog"]') || panel;
-            popupTarget.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
-            setTimeout(() => {
-              const stillOpen = document.querySelector('[data-testid="model-quota-panel"]');
-              if (stillOpen && isVisEl(stillOpen)) {
-                const trigger = document.querySelector('[data-testid="context-usage-indicator"]');
-                if (trigger && isVisEl(trigger) && typeof trigger.click === 'function') {
-                  trigger.click();
-                }
-              }
-            }, 60);
-          } catch (e) {}
-          openTokenAnalyticsInAuxPane();
-        });
-        const statusSpinner = headerRow.querySelector('[role="status"]');
-        if (statusSpinner && statusSpinner.parentElement === headerRow) {
-          headerRow.insertBefore(btn, statusSpinner);
-        } else {
-          headerRow.appendChild(btn);
-        }
-      }
-      if (btn.getAttribute('data-ag-label') !== labelText) {
-        btn.setAttribute('data-ag-label', labelText);
-        btn.textContent = labelText;
-      }
-    };
-
     const settingsNavTimer = setInterval(() => {
       if (document.hidden) return;
       if (document.querySelector('[role="dialog"]:not([data-closed]):not([hidden])')) {
         ensureSettingsTokenSidecarNavBtn();
-      }
-      if (document.querySelector('[data-testid="model-quota-panel"]')) {
-        ensureNativeQuotaPanelTokenLink();
       }
     }, 450);
 
