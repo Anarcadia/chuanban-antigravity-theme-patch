@@ -43,7 +43,7 @@ function collectConversations(payload) {
 // 1. Verify core/manifest.json v6.2.x integrity
 {
   const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "core", "manifest.json"), "utf8"));
-  assert.match(manifest.version, /^6\.\d+\.\d+$/);
+  assert.match(manifest.version, /^6\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
   assert.deepEqual(manifest.bundledPlugins, ["chuanban-antigravity-themes", "chuanban-token-analytics"]);
   for (const [name, meta] of Object.entries(manifest.files)) {
     const abs = path.join(REPO_ROOT, "core", name);

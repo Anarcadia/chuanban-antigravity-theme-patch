@@ -489,7 +489,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261204-v6.3.1';
+const BASE_VERSION = '20261204-v6.3.2-alpha.1';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -3797,6 +3797,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     {
       i18n: true,
       metrics: true,
+      quotaBar: true,
       tokenAnalytics: true,
       composerWaxSeal: true,
       perfShield: true,
@@ -3867,7 +3868,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     normalizedSelectors.excludeI18n.trim() &&
     !normalizedSelectors.excludeI18n.includes('ag-live-metrics-pill')
   ) {
-    normalizedSelectors.excludeI18n += ', .ag-live-metrics-pill, [data-ag-metrics-pill]';
+    normalizedSelectors.excludeI18n += ', .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-quota-ui="1"]';
   }
   if (
     typeof normalizedSelectors.excludeI18n === 'string' &&

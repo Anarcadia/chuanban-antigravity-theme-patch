@@ -4,6 +4,20 @@
 
 ---
 
+## [v6.3.2-alpha.1] - 2026-12-04 (Alpha Pre-release)
+
+> **版本定位**：Alpha 预览测试版（新用户 SKILL 自动部署请坚持使用稳定版 `v6.3.1`；老用户可在后台设置页直接点击「检查更新 / 立即热更新」按需尝鲜，随时可 `node install.mjs rollback` 一键回退）  
+> **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（macOS × Windows 11 × Linux）
+
+### Added & Refined (Sidebar Manual Quota Card Preview · Adapted from `@ghang`'s `ghang-antigravity-local-ui`)
+- **内置左下角侧栏纯手动配额卡片（测试版集成 · 致谢 `@ghang` · `src/runtime/08b-sidebar-quota.js` / `src/styles/05-sidebar-quota.css`）**：
+  - **纯手动点击刷新 + 零后台轮询安全策略**：彻底移除全部自动轮询与被动触发路径，日常静置只读本地缓存快照；仅在用户显式单击卡片或详情浮窗左下角刷新按钮时触发一次主动查询（附 15 秒冷却保护），并在 `core/daemon.mjs` 预留 `modules.quotaBar: false` 独立开关及 `window.__ag_teardown_quota_bar_fn` 外部插件无缝接管防冲突钩子；
+  - **静息褪灰 + 悬浮棱镜扫光逐帧显色**：卡片常时静息底色贴合 `var(--sidebar)`，绿色进度条与百分比数字自动褪成柔和浅灰，零视觉干扰；鼠标悬停时伴随 `-22deg` 棱镜微光从左向右掠过卡片，绿色进度条（第 1/2 行 `35ms` 倾角错峰 `clip-path` 扫绿）与右侧百分比数字紧贴光带前沿渐次恢复主题色彩，移出时柔和淡出复位；
+  - **加高卡片与高瘦精简排版**：卡片整体加高至约 `86px`（更充裕的呼吸感），汉字与数字采用高瘦字形方案（`SF Compact Display` / 窄宽轴 `Google Sans Flex` `"wdth" 80` + `仓耳云黑` / `AgSarasaUI`），并将内外卡片全部百分比数字统一降至轻盈 `400` 字重；
+  - **细节打磨**：按压物理回馈（下沉 + 内凹阴影 + 弹簧回弹）、详情浮窗刷新按钮下移至左下角，并移除展开卡片内多余的红色「当前」气泡标签；完整归入 `CORE_WIDGETS` 层，在 8 套皮肤与 `A 原版配色`（浅/深色）下均原生生效。
+
+---
+
 ## [v6.3.1] - 2026-12-04
 
 > **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）

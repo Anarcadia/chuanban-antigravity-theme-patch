@@ -58,7 +58,7 @@ async function runOfflineChecks() {
   assert.ok(fs.existsSync(path.join(PLUGIN_DIR, "plugin.json")), "plugin.json missing");
   const meta = loadJson(path.join(PLUGIN_DIR, "plugin.json"));
   assert.equal(meta.name, "chuanban-antigravity-themes");
-  assert.match(meta.version, /^6\.\d+\.\d+$/);
+  assert.match(meta.version, /^6\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
 
   const themeFiles = fs
     .readdirSync(path.join(PLUGIN_DIR, "themes"))
