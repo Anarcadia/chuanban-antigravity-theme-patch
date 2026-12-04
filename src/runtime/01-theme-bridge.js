@@ -233,10 +233,7 @@
     let hasChatWp = Boolean(bridgeMounted);
     if (!hasChatWp && typeof document.querySelector === 'function') {
       try {
-        hasChatWp = Boolean(
-          document.querySelector('[data-plugin-theme-wallpaper="chat"]') ||
-            document.querySelector('[data-plugin-theme-wallpaper]:not([' + BRIDGE_WALLPAPER_ATTR + '])')
-        );
+        hasChatWp = Boolean(document.querySelector('[data-plugin-theme-wallpaper="chat"]'));
       } catch (e) {}
     }
     if (hasChatWp) {
@@ -295,9 +292,7 @@
     if (styleEl) styleEl.remove();
     const wpEl = document.querySelector && document.querySelector('[' + BRIDGE_WALLPAPER_ATTR + ']');
     if (wpEl) wpEl.remove();
-    if (document.body && document.body.hasAttribute('data-ag-has-chat-wallpaper')) {
-      document.body.removeAttribute('data-ag-has-chat-wallpaper');
-    }
+    syncChatWallpaperBodyAttr(false);
     if (document.documentElement) {
       for (const a of ['data-ag-v7-mode', 'data-ag-v7-theme', 'data-ag-prose', 'data-ag-flat-surface', 'data-ag-zero-ink-bleed']) {
         document.documentElement.removeAttribute(a);
@@ -422,10 +417,28 @@
           ]
         });
         window.__ag_wcv_hole_obs = obs;
+        const onChatWpProbeAnim = (ev) => {
+          if (ev && ev.animationName === 'ag-chat-wp-probe') {
+            const st = window.__ag_v620_bridge_state;
+            syncChatWallpaperBodyAttr(Boolean(st && st.active && st.mode === 'bridge' && document.querySelector('[' + BRIDGE_WALLPAPER_ATTR + ']')));
+          }
+        };
+        document.addEventListener('animationstart', onChatWpProbeAnim, true);
+        // Lightweight unmount sync strictly for yield mode (official plugin chat wallpapers mount/unmount across routes)
+        const yieldWpSyncTimer = setInterval(() => {
+          if (document.hidden) return;
+          const st = window.__ag_v620_bridge_state;
+          if (!st || !st.active || st.mode !== 'yield') return;
+          syncChatWallpaperBodyAttr(false);
+        }, 1000);
         window.__ag_cleanup_fns.push(() => {
           try {
             obs.disconnect();
           } catch (e) {}
+          try {
+            document.removeEventListener('animationstart', onChatWpProbeAnim, true);
+          } catch (e) {}
+          clearInterval(yieldWpSyncTimer);
           window.__ag_wcv_hole_obs = null;
         });
       } catch (e) {}

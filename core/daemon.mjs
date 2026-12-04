@@ -745,7 +745,7 @@ function normalizeInsidersBuildFloor(raw) {
   return /^\d{14}$/.test(s) ? s : null;
 }
 
-function isHostAppVersionCompatible(hostVer, minVer, minInsidersBuild = null) {
+function isHostAppVersionCompatible(hostVer, minVer, minInsidersBuild = null, channel = null) {
   if (!minVer || !hostVer) return true;
   const raw = String(hostVer).trim();
   if (!raw) return true;
@@ -753,6 +753,10 @@ function isHostAppVersionCompatible(hostVer, minVer, minInsidersBuild = null) {
   if (insidersMatch) {
     const floor = normalizeInsidersBuildFloor(minInsidersBuild) || DEFAULT_MIN_INSIDERS_BUILD;
     return insidersMatch[1] >= floor;
+  }
+  // Fail-open for unrecognized non-semver Insiders version schemes (e.g. non-macOS builds) instead of comparing against Stable semver floor
+  if (channel === 'insiders' && !/^(?:[2-9]|\d{2,})\.\d+/.test(raw)) {
+    return true;
   }
   return isPatchMinVersionSatisfied(raw, minVer);
 }
@@ -770,7 +774,7 @@ function evaluateHostAppCompatibility({
   const checkSingle = (ch, ver) => ({
     channel: ch,
     version: ver || null,
-    compatible: isHostAppVersionCompatible(ver, minAntigravityVersion, minInsidersBuild)
+    compatible: isHostAppVersionCompatible(ver, minAntigravityVersion, minInsidersBuild, ch)
   });
 
   if (normChannel === 'stable' || normChannel === 'insiders') {
@@ -789,7 +793,8 @@ function evaluateHostAppCompatibility({
   const running = installed.filter((ch) => activeSet.has(ch));
   const targetChannels = running.length > 0 ? running : installed;
   const checks = targetChannels.map((ch) => checkSingle(ch, versions[ch]));
-  return checks.find((c) => c.compatible) || checks[0];
+  // Shared core/ must be safe for all targeted channels (all running channels, or all installed channels when idle)
+  return checks.find((c) => !c.compatible) || checks[0];
 }
 
 function formatHostIncompatibleError(version, minAntigravityVersion, minInsidersBuild = null) {
@@ -1097,7 +1102,10 @@ function getPublicUpdateStatus() {
 function getUpdateStatusPreloadSig() {
   if (SAFE_MODE || activeConfig?.modules?.updateCheck === false) return 'off';
   const st = getPublicUpdateStatus();
-  return `${st.currentVersion || ''}|${st.latestVersion || ''}|${st.updateAvailable ? 1 : 0}|${st.dismissed ? 1 : 0}|${st.incompatibleHost ? 1 : 0}|${st.incompatibleNode ? 1 : 0}|${st.hostAppVersion || ''}|${st.checkedAt || ''}|${st.checking ? 1 : 0}|${st.upgrading ? 1 : 0}|${st.upgradeError || ''}`;
+  const blocker = st.hostCompatibilityBlocker
+    ? `${st.hostCompatibilityBlocker.channel || ''}:${st.hostCompatibilityBlocker.minimum || ''}:${st.hostCompatibilityBlocker.current || ''}`
+    : '';
+  return `${st.currentVersion || ''}|${st.latestVersion || ''}|${st.updateAvailable ? 1 : 0}|${st.dismissed ? 1 : 0}|${st.incompatibleHost ? 1 : 0}|${blocker}|${st.incompatibleNode ? 1 : 0}|${st.hostAppVersion || ''}|${st.minAntigravityVersion || ''}|${updateCheckState.minInsidersBuild || ''}|${st.minNodeVersion || ''}|${st.checkedAt || ''}|${st.checking ? 1 : 0}|${st.upgrading ? 1 : 0}|${st.upgradeError || ''}`;
 }
 
 function broadcastUpdateStatusToTargets(statusPayload) {

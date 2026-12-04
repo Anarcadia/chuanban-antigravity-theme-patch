@@ -665,3 +665,28 @@ html[data-ag-theme-mode="dark"] #ag-theme-btn-tooltip {
   background-color: var(--ag-ctx-sep);
 }
 /* __AG_CONTEXT_MENU_CSS_END__ */
+
+/* Native 2.38.0+ model-quota-panel header shortcut to Chuanban Token Analytics (always active, including native theme mode) */
+#ag-quota-panel-token-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  margin-left: auto;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
+  background: color-mix(in srgb, var(--primary) 9%, transparent);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+#ag-quota-panel-token-btn:hover {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+}

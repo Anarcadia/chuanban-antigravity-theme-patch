@@ -91,7 +91,10 @@ function runMatrix(label, api) {
     true
   );
 
-  // 6. Co-installed auto mode: stale idle Insiders must NOT block healthy Stable
+  // 5b. Unrecognized non-semver Insiders build format fails open instead of comparing against Stable semver floor
+  assert.equal(api.isHostAppVersionCompatible('1.0.custom-nightly', minAg, '20261203010653', 'insiders'), true);
+
+  // 6. Co-installed auto mode when idle (no running process): shared core/ blocks if ANY installed channel is incompatible
   const staleInsidersHosts = { stable: '2.37.0', insiders: '1.0.20261001000000' };
   const autoIdle = api.evaluateHostAppCompatibility({
     channel: 'auto',
@@ -99,9 +102,30 @@ function runMatrix(label, api) {
     activeChannels: [],
     minAntigravityVersion: minAg
   });
-  assert.equal(autoIdle.compatible, true);
-  assert.equal(autoIdle.channel, 'stable');
-  assert.equal(autoIdle.version, '2.37.0');
+  assert.equal(autoIdle.compatible, false);
+  assert.equal(autoIdle.channel, 'insiders');
+  assert.equal(autoIdle.version, '1.0.20261001000000');
+
+  // 6b. Co-installed auto mode when ONLY healthy Stable is running: stale idle Insiders must NOT block it
+  const autoOnlyHealthyRunning = api.evaluateHostAppCompatibility({
+    channel: 'auto',
+    channelVersions: staleInsidersHosts,
+    activeChannels: ['stable'],
+    minAntigravityVersion: minAg
+  });
+  assert.equal(autoOnlyHealthyRunning.compatible, true);
+  assert.equal(autoOnlyHealthyRunning.channel, 'stable');
+  assert.equal(autoOnlyHealthyRunning.version, '2.37.0');
+
+  // 6c. Co-installed auto mode when BOTH channels are running and one is stale: block with the stale blocker
+  const autoBothRunningOneStale = api.evaluateHostAppCompatibility({
+    channel: 'auto',
+    channelVersions: staleInsidersHosts,
+    activeChannels: ['stable', 'insiders'],
+    minAntigravityVersion: minAg
+  });
+  assert.equal(autoBothRunningOneStale.compatible, false);
+  assert.equal(autoBothRunningOneStale.channel, 'insiders');
 
   // 7. Co-installed auto mode: if ONLY the stale Insiders is running, block it
   const autoOnlyStaleRunning = api.evaluateHostAppCompatibility({
@@ -113,16 +137,26 @@ function runMatrix(label, api) {
   assert.equal(autoOnlyStaleRunning.compatible, false);
   assert.equal(autoOnlyStaleRunning.channel, 'insiders');
 
-  // 8. Co-installed auto mode: stale idle Stable must NOT block healthy Insiders
+  // 8. Co-installed auto mode: when ONLY healthy Insiders is running, stale idle Stable must NOT block it
   const staleStableHosts = { stable: '2.33.0', insiders: '1.0.20261203010653' };
   const autoHealthyInsiders = api.evaluateHostAppCompatibility({
+    channel: 'auto',
+    channelVersions: staleStableHosts,
+    activeChannels: ['insiders'],
+    minAntigravityVersion: minAg
+  });
+  assert.equal(autoHealthyInsiders.compatible, true);
+  assert.equal(autoHealthyInsiders.channel, 'insiders');
+
+  // 8b. Co-installed auto mode when idle: stale Stable blocks shared core/
+  const autoIdleStaleStable = api.evaluateHostAppCompatibility({
     channel: 'auto',
     channelVersions: staleStableHosts,
     activeChannels: [],
     minAntigravityVersion: minAg
   });
-  assert.equal(autoHealthyInsiders.compatible, true);
-  assert.equal(autoHealthyInsiders.channel, 'insiders');
+  assert.equal(autoIdleStaleStable.compatible, false);
+  assert.equal(autoIdleStaleStable.channel, 'stable');
 
   // 9. Explicit channels stay strictly isolated (never borrow the other channel)
   const explicitInsiders = api.evaluateHostAppCompatibility({
@@ -238,10 +272,15 @@ async function runCliSandboxCheck() {
     assert.equal(stableStillOk.incompatibleHost, false);
     assert.equal(stableStillOk.updateAvailable, true);
 
-    const autoStillOk = await runCheck(['--channel', 'auto']);
+    const autoCheckWhenHighInsidersFloor = await runCheck(['--channel', 'auto']);
     if (stableStillOk.hostAppVersion) {
-      assert.equal(autoStillOk.incompatibleHost, false);
-      assert.equal(autoStillOk.updateAvailable, true);
+      // When only Stable is running, activeChannels=['stable'] keeps auto compatible;
+      // when idle with an outdated Insiders also installed, auto blocks with Insiders as blocker.
+      if (autoCheckWhenHighInsidersFloor.incompatibleHost) {
+        assert.equal(autoCheckWhenHighInsidersFloor.updateAvailable, false);
+      } else {
+        assert.equal(autoCheckWhenHighInsidersFloor.updateAvailable, true);
+      }
     }
 
     console.log(

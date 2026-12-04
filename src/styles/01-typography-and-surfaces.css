@@ -182,6 +182,20 @@ body[data-agy-font]:not([data-has-browser-hole="true"]):not([data-has-drawer-bro
   background-color: var(--background) !important;
 }
 
+/* Zero-cost mount sentinel so yield-mode async official chat wallpapers sync body[data-ag-has-chat-wallpaper] immediately without a subtree MutationObserver */
+@keyframes ag-chat-wp-probe {
+  from {
+    opacity: 0.9999;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+[data-plugin-theme-wallpaper="chat"]:not([data-ag-chuanban-bridge-wallpaper]) {
+  animation: ag-chat-wp-probe 1ms linear 1;
+}
+
 body[data-has-browser-hole="true"],
 .theme-standalone[data-has-browser-hole="true"] {
   background-color: transparent !important;

@@ -333,7 +333,18 @@
           ev.preventDefault();
           ev.stopPropagation();
           try {
-            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+            const popupTarget =
+              panel.closest('[data-base-ui-popup], [data-radix-popper-content-wrapper], [role="dialog"]') || panel;
+            popupTarget.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+            setTimeout(() => {
+              const stillOpen = document.querySelector('[data-testid="model-quota-panel"]');
+              if (stillOpen && isVisEl(stillOpen)) {
+                const trigger = document.querySelector('[data-testid="context-usage-indicator"]');
+                if (trigger && isVisEl(trigger) && typeof trigger.click === 'function') {
+                  trigger.click();
+                }
+              }
+            }, 60);
           } catch (e) {}
           openTokenAnalyticsInAuxPane();
         });
@@ -2420,6 +2431,11 @@
         return Boolean(rect && rect.width >= 4 && rect.height >= 4);
       };
 
+      const isExactNewChatText = (str) => {
+        const s = String(str || '').trim().toLowerCase();
+        return s === 'new conversation' || s === 'new chat' || s === '新建对话' || s === '新对话';
+      };
+
       const isNonNewChatActionLabel = (str) => {
         const s = String(str || '').trim().toLowerCase();
         if (!s) return false;
@@ -2432,12 +2448,19 @@
           s.includes('remove') ||
           s.includes('collapse') ||
           s.includes('expand') ||
+          s.includes('pin') ||
+          s.includes('unpin') ||
+          s.includes('rename') ||
+          s.includes('archive') ||
           s.includes('更多') ||
           s.includes('菜单') ||
           s.includes('设置') ||
           s.includes('删除') ||
           s.includes('折叠') ||
-          s.includes('展开')
+          s.includes('展开') ||
+          s.includes('置顶') ||
+          s.includes('重命名') ||
+          s.includes('归档')
         );
       };
 
@@ -2466,23 +2489,28 @@
             const hdr = headers[i];
             if (!matchProjectLabel(hdr.textContent, wsLower, exactOnly)) continue;
             const row = findProjectRowScope(hdr);
-            const btns = Array.from(row.querySelectorAll('button, a')).filter((btn) => btn !== hdr);
+            const btns = Array.from(row.querySelectorAll('button, a')).filter((btn) => {
+              if (btn === hdr) return false;
+              if (btn.matches && btn.matches('a[href^="/c/"]')) return false;
+              if (btn.closest && btn.closest('[data-testid^="conversation-row"], a[href^="/c/"]')) return false;
+              return true;
+            });
             // Pass 1: explicit new-chat label/testid (even if hover-revealed with opacity:0)
             for (const btn of btns) {
               if (!isClickableForHoverAction(btn)) continue;
-              const meta = [
+              const attrMeta = [
                 btn.getAttribute('aria-label'),
                 btn.getAttribute('title'),
                 btn.getAttribute('data-testid'),
-                btn.textContent,
               ].join(' ');
-              if (isNewChatLabel(meta)) {
+              if (isNewChatLabel(attrMeta) || isExactNewChatText(btn.textContent)) {
                 btn.click();
                 return true;
               }
             }
-            // Pass 2: fallback icon button, excluding menu/more/expand controls
+            // Pass 2: fallback icon button, strictly <button> and excluding menu/more/expand/pin controls
             for (const btn of btns) {
+              if (btn.tagName !== 'BUTTON') continue;
               if (!isClickableForHoverAction(btn)) continue;
               if (btn.getAttribute('aria-haspopup')) continue;
               const meta = [
@@ -2497,32 +2525,6 @@
                 return true;
               }
             }
-          }
-        }
-        return false;
-      };
-
-      const trySelectProjectCardInHome = () => {
-        if (!wsName) return false;
-        const wsLower = wsName.toLowerCase();
-        const cards = Array.from(
-          document.querySelectorAll('.agy-home button[data-project-card="true"], button[data-project-card="true"]')
-        );
-        for (const exactOnly of [true, false]) {
-          for (const card of cards) {
-            if (!isVisibleEl(card)) continue;
-            const labelEl = card.querySelector('[data-project-label]') || card;
-            if (!matchProjectLabel(labelEl.textContent, wsLower, exactOnly)) continue;
-            const alreadySelected =
-              card.getAttribute('aria-pressed') === 'true' ||
-              card.getAttribute('aria-selected') === 'true' ||
-              card.getAttribute('data-selected') === 'true' ||
-              card.getAttribute('data-active') === 'true';
-            if (!alreadySelected) {
-              card.click();
-              return true;
-            }
-            return false;
           }
         }
         return false;
@@ -2706,7 +2708,7 @@
         if (editable) {
           if (!retriedWorkspaceSelect) {
             retriedWorkspaceSelect = true;
-            if (trySelectProjectCardInHome() || tryTriggerProjectNewChat()) {
+            if (tryTriggerProjectNewChat()) {
               setTimeout(pollForFreshComposer, 160);
               return;
             }

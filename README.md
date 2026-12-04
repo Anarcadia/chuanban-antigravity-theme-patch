@@ -124,12 +124,14 @@
 
 已部署包含 `upgrade` 能力的版本后，后续更新可直接点击「系统设置 → 外观界面」底部版本行的 **「立即热升级」** 或执行 `node install.mjs upgrade`（加 `--check` 可仅做只读检查）：安装器会从 Cloudflare R2 / GitHub Release 自动拉取 `~350 KB` 增量更新包并校验双重 SHA-256、备份旧版 `core/` 与保留 `user/` 配置后由新版脚本自举接管完成热重注（实机验活目标版本号不通过自动回滚，**绝不强杀重启客户端**）。若当前环境早于该机制、尚未内置 `upgrade` 子命令，首次接入仍按下方引导拉取仓库执行一次 `node install.mjs install` 即可启用：
 
+> **macOS Insiders 通道升级提示**：正式版继续按语义化版本检查（`2.34.0+`），Antigravity Insiders 按发布清单中的 `minInsidersBuild` 构建号独立检查；两版同时安装且使用 `auto` 时，单版运行按运行中通道检查，双版同开或均未运行时要求共用的 `core/` 满足全部目标通道要求（也可用 `--channel stable` / `--channel insiders` 单独检查或升级）。**若此前使用的是 `v6.2.2` 及以下版本且仅安装了 macOS Insiders**，旧版安装器仍会将 Insiders 时间戳构建号与正式版 `2.34.0` 比较导致热升级被拦，需先通过最新完整安装包或 `git pull` 执行一次 `node install.mjs install` 完成过渡，后续即可恢复正常一键热升级。
+
 > **💬 复制发给 Agent（老用户无缝升级）**：
 > 请帮我拉取最新的 `https://github.com/Anarcadia/chuanban-antigravity-theme-patch.git`（或读取最新解压目录），阅读其中的 `SKILL.md` 后直接运行 `node install.mjs install` 升级至 `v6.1.4`（若我此前使用的是早期单文件版脚本且有自定义字号/配色，请先迁移到 `~/.gemini/antigravity/theme-patch/user/`）。若安装后 `cdpStatus` 为 `"missing_opt_in_flag"` 且你正在 Antigravity 内部会话中运行，请勿直接中断当前对话，告诉我空闲时运行 `node ~/.gemini/antigravity/theme-patch/install.mjs relaunch`（或手动重开一次客户端）即可；端口已就绪则直接运行 `node install.mjs verify` 验收。
 
 ### 三、日常定制与排障话术
 
--   **🎨 切换风格、语言或微调字号**：日常切换主题与中英文可直接在「系统设置 → 外观界面」点击对应按钮；如需修改扩展预设或字号，可让 Agent 按 `SKILL.md` 修改 `user/config.json`（如调大 `"--ag-chat-font-size"`）。
+-   **🎨 切换风格、语言、官方圆环或微调字号**：日常切换主题与中英文可直接在「系统设置 → 外观界面」点击对应按钮；安装时若宿主未配置官方右下角上下文/额度圆环，将自动安全开启（卸载时若由本补丁开启会自动还原；若希望禁止自动开启，可在 `user/config.json` 的 `modules` 中设置 `"autoEnableContextUsageIndicator": false`）；如需修改扩展预设或字号，可让 Agent 按 `SKILL.md` 修改 `user/config.json`（如调大 `"--ag-chat-font-size"`）。
 -   **🇨🇳 自定义词条覆盖**：在 `~/.gemini/antigravity/theme-patch/user/i18n.override.json` 中写入 `"英文原词": "自定义中文"`，保存后自动热生效。
 -   **🔤 字体缺失或事后重新修复安装**：若首次安装跳过了字体、更换新电脑或 Windows 提示字体未注册，可在浏览器打开 [**飞书国内免代理字体下载页**](https://www.feishu.cn/wiki/V2lbwB8ykiLLXrkzY41cXjQ1nXc) 将全部字体文件下载到同一目录（无需解压），再让 Agent 运行 `node ~/.gemini/antigravity/theme-patch/install.mjs install-fonts --from "<下载目录>"` 一键补装注册。
 -   **🔍 故障定界、一键更新、回滚与卸载**：可在「系统设置 → 外观界面」底部版本行直接点击 **「立即热升级」**（或让 Agent 运行 `node install.mjs upgrade --check` / `upgrade`）事务性原地升级，亦可随时关闭 `modules.updateCheck`；运行 `node install.mjs doctor` 与 `node install.mjs verify --safe-mode` 排查配置冲突；退回上一版本运行 `node install.mjs rollback`，彻底卸载还原运行 `node install.mjs uninstall`。

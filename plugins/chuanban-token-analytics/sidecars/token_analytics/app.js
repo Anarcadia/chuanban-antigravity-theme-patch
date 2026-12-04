@@ -24,6 +24,7 @@
   };
 
   let searchDebounceTimer = 0;
+  let loadSeq = 0;
   let lastMouseX = 0;
   let lastMouseY = 0;
   let dayRecordByDate = new Map();
@@ -38,8 +39,8 @@
   const I18N = {
     zh: {
       title: "Token 统计",
-      sub: "不主动查询官方接口，仅识别本地数据库进行离线被动计算，降低违规风险",
-      subTip: "数据源：只读扫描本机 ~/.gemini/antigravity、antigravity-insiders、antigravity-cli 的 conversations/*.db 与 conversation_summaries.db，零外部网络请求",
+      sub: "默认纯本地离线解析会话数据库；实时配额仅在手动点击时按需调用官方 CLI（绝不后台轮询）",
+      subTip: "数据源：只读扫描本机 ~/.gemini/antigravity、antigravity-insiders、antigravity-cli 的 conversations/*.db 与 conversation_summaries.db；默认零网络请求，仅在点击「实时配额」时执行一次官方 agy usage --json",
       customPricingBadge: "自定义单价生效",
       rangeLabels: { today: "今天", "7d": "7天", "30d": "30天", "90d": "90天", all: "全部" },
       metricLabels: { weighted: "等效成本", total: "总 Token", billable: "净增消耗", calls: "调用次数" },
@@ -134,8 +135,8 @@
     },
     en: {
       title: "Token Analytics",
-      sub: "No active official API queries — passively computed offline from local databases to minimize account risk",
-      subTip: "Read-only scan of local ~/.gemini/antigravity, antigravity-insiders & antigravity-cli conversations/*.db and conversation_summaries.db with zero external network requests",
+      sub: "Offline local database analytics by default; live quota only queries official CLI on manual click (zero polling)",
+      subTip: "Read-only scan of local ~/.gemini/antigravity, antigravity-insiders & antigravity-cli conversations/*.db and conversation_summaries.db; offline by default, runs official agy usage --json only when you click Live Quota",
       customPricingBadge: "Custom Pricing",
       rangeLabels: { today: "Today", "7d": "7d", "30d": "30d", "90d": "90d", all: "All" },
       metricLabels: { weighted: "Equiv. Cost", total: "Total Tokens", billable: "Net New", calls: "API Calls" },
@@ -1105,8 +1106,13 @@
   }
 
   // --- Official On-Demand Quota Zone (`agy usage --json`) ---
-  function fmtQuotaCountdown(resetSec, en) {
-    if (!resetSec) return en ? "Full · Standby" : "满额未计时";
+  function fmtQuotaCountdown(resetSec, en, remainingFraction = null) {
+    if (!resetSec) {
+      if (typeof remainingFraction === "number" && remainingFraction >= 0.999) {
+        return en ? "Full · Standby" : "满额未计时";
+      }
+      return "--";
+    }
     const diff = Math.max(0, Math.floor(resetSec - Date.now() / 1000));
     if (diff <= 0) return en ? "Resetting" : "待刷新";
     const d = Math.floor(diff / 86400);
@@ -1137,12 +1143,15 @@
       };
     }
     if (!resetSec || !windowSec) {
-      return {
-        markerPct: null,
-        level: "ok",
-        badge: en ? "Standby" : "满额待命",
-        text: en ? "Cycle timer starts on first use" : "尚未使用，首次调用后开始计时",
-      };
+      if (remainingFraction >= 0.999) {
+        return {
+          markerPct: null,
+          level: "ok",
+          badge: en ? "Standby" : "满额待命",
+          text: en ? "Cycle timer starts on first use" : "尚未使用，首次调用后开始计时",
+        };
+      }
+      return null;
     }
     const remTimeSec = Math.max(0, resetSec - nowSec);
     const timeRemFrac = Math.max(0, Math.min(1, remTimeSec / windowSec));
@@ -1359,26 +1368,30 @@
         const isWeeklyExhausted = Boolean(bWk && bWk.remainingFraction !== null && bWk.remainingFraction <= 0);
 
         const renderBar = (b, label, isWeekly) => {
-          if (!b || b.remainingFraction === null) return "";
-          const pct = Math.round(b.remainingFraction * 100);
+          if (!b) return "";
+          const hasFrac = typeof b.remainingFraction === "number" && Number.isFinite(b.remainingFraction);
+          if (!hasFrac && !b.resetSec) return "";
+          const pct = hasFrac ? Math.round(b.remainingFraction * 100) : null;
           const locked = !isWeekly && isWeeklyExhausted;
-          const lvl = locked ? "locked" : pct <= 10 ? "crit" : pct <= 25 ? "warn" : "ok";
-          const pctText = locked ? "--" : `${pct}%`;
+          const lvl = locked ? "locked" : pct === null ? "ok" : pct <= 10 ? "crit" : pct <= 25 ? "warn" : "ok";
+          const pctText = locked || pct === null ? "--" : `${pct}%`;
           const resetRight = locked
             ? en
               ? "Weekly 0%"
               : "周额度已用完"
-            : fmtQuotaCountdown(b.resetSec, en);
-          const pace = computeQuotaPace({
-            remainingFraction: b.remainingFraction,
-            resetSec: b.resetSec,
-            windowSec: b.windowSec,
-            nowSec,
-            blockedByWeekly: locked,
-            en,
-          });
-          const fillW = locked ? 0 : Math.max(0, Math.min(100, pct));
-          const showMarker = !locked && pace?.markerPct !== null && pace?.markerPct !== undefined && pct > 0;
+            : fmtQuotaCountdown(b.resetSec, en, b.remainingFraction);
+          const pace = hasFrac
+            ? computeQuotaPace({
+                remainingFraction: b.remainingFraction,
+                resetSec: b.resetSec,
+                windowSec: b.windowSec,
+                nowSec,
+                blockedByWeekly: locked,
+                en,
+              })
+            : null;
+          const fillW = locked || pct === null ? 0 : Math.max(0, Math.min(100, pct));
+          const showMarker = !locked && pace?.markerPct !== null && pace?.markerPct !== undefined && pct !== null && pct > 0;
           const rowTip = b.description || (pace ? pace.text : "");
 
           return (
@@ -1498,6 +1511,7 @@
   }
 
   async function load({ force = false } = {}) {
+    const seq = ++loadSeq;
     const btn = $("refresh-btn");
     const banner = $("status-banner");
     btn.classList.add("spinning");
@@ -1518,16 +1532,20 @@
         ...(convId ? { conversationId: convId } : {}),
       });
       const data = await apiGet(`/api/analytics?${qs.toString()}`);
+      if (seq !== loadSeq) return;
       if (!data.ok) throw new Error(data.error || "Failed to load analytics");
       state.data = data;
       state.lang = data.uiLang === "en" ? "en" : "zh-CN";
       renderAllFromData();
     } catch (err) {
+      if (seq !== loadSeq) return;
       banner.textContent = `${t().loadFailed}${err.message}`;
       banner.classList.remove("hidden");
       banner.classList.add("error");
     } finally {
-      btn.classList.remove("spinning");
+      if (seq === loadSeq) {
+        btn.classList.remove("spinning");
+      }
     }
   }
 
@@ -1700,6 +1718,7 @@
       const p = poolBtn.dataset.quotaPool || "";
       if (p) {
         state.pool = state.pool === p ? "" : p;
+        state.model = "";
         load();
       }
     }
@@ -1794,7 +1813,7 @@
             : "公开 API 标价";
       return (
         `<div class="tt-hdr"><span>${esc(m.model)}</span><span class="mono tt-accent">≈ ${fmtUsd(m.costUsd)}</span></div>` +
-        `<div class="tt-row"><span>${en ? "Rate ($/1M)" : "单价 ($/百万)"}</span><strong class="mono">${r.in} / ${r.cache} / ${r.out}</strong></div>` +
+        `<div class="tt-row"><span>${en ? "Rate ($/1M)" : "单价 ($/百万)"}</span><strong class="mono">${Number(r.in) || 0} / ${Number(r.cache) || 0} / ${Number(r.out) || 0}</strong></div>` +
         `<div class="tt-row"><span>${en ? "Rate Source" : "定价口径"}</span><strong>${esc(rateTag)}</strong></div>` +
         `<div class="tt-row tt-divider"><span>${en ? "Uncached In" : "新输入"}</span><strong class="mono">${fmtTok(m.input)}</strong></div>` +
         `<div class="tt-row"><span>${en ? "Cache Read" : "缓存命中"}</span><strong class="mono">${fmtTok(m.cacheRead)}</strong></div>` +

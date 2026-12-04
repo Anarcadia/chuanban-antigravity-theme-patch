@@ -181,6 +181,15 @@ if (!isNoListen && !isStandalone) {
       return;
     }
     if (url.pathname === "/api/quota") {
+      const hostHdr = String(req.headers.host || "").toLowerCase();
+      const hostOk = !hostHdr || /^(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(hostHdr);
+      const originHdr = String(req.headers.origin || "").trim();
+      const originOk = !originHdr || /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(originHdr);
+      if (!hostOk || !originOk) {
+        res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: "Forbidden cross-origin quota request" }));
+        return;
+      }
       const q = Object.fromEntries(url.searchParams.entries());
       handleQuota(q)
         .then((payload) => {
