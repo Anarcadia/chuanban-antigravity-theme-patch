@@ -4,6 +4,21 @@
 
 ---
 
+## [v6.3.1] - 2026-12-04
+
+> **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）
+
+### Added & Fixed (Unified Bottom-Bar Metrics & Quota Bridge + Gemini 4 Official API Rates)
+- **输入框底栏融合胶囊与上下文明细升级（`core/daemon.mjs` / `src/runtime/06-metrics-pill.js` / `src/styles/04-metrics-and-ctxmenu.css`）**：
+  - **单一融合胶囊 + 悬停明细 / 点击直达官方配额弹窗**：底栏胶囊升级为紧凑圆环占用率 + 缓存命中率（完整模式含 `tok/s` 与 `Out`）及 `step_type=23` 自动压缩后的 `已压 / Cmp` 徽标；鼠标悬停弹出全新**上下文窗口三段拆解条**（`指令与工具` / `对话上下文` / `剩余可用`，按 `gen_metadata` breakdown 精确对齐 API 已用总量）与缓存/速度/耗时/思考占比卡片；左键点击胶囊则将隐形零占位官方 `[data-testid="context-usage-indicator"]` 锚点对齐至胶囊中心并透传唤起 Antigravity 原生「上下文 + 实时模型配额」弹窗（二次点击经 `pointerdown` 状态锁干净收起、无回弹，弹窗开启时自动屏蔽自定义浮层防重叠；无官方按钮时自动退化为点击固定咱们卡片 + `Esc` 关闭）；
+  - **按输入框粒度（per-box）接管，杜绝远程 SSH / 空白对话双盲区**：仅在对应输入框实际挂载并显示胶囊时打上 `data-ag-pill-visible="1"` 接管底栏排布与官方圆环；远程 SSH 工作区、空白新对话或关闭指标模块时自动卸下属性与内联定位，100% 保留 Antigravity 原生底栏与官方上下文圆圈；
+  - **右侧底栏排布与折行精度优化**：以 `measureNaturalRightWidth` 跳过隐形官方节点、将 `permissions-selector-trigger` 置左、胶囊居中、发送区靠右，同时收紧折行阈值（`108px / 124px`）减少窄分屏误折行。
+- **更新「Token 统计」Gemini 4 2026-12-01 最新官方公开单价（参考 PR #67 by `@37chengshan` · `plugins/chuanban-token-analytics/`）**：
+  - 将 `resolveModelPricing` 更新为 2026-12-01 生效的 Google 官方标准 API 费率：`Gemini 4 Carbon / Argon` **`$4.00 / $0.20 / $20.00`**、`Gemini 4 Neon` **`$3.00 / $0.15 / $15.00`**、`Gemini 4 Hydrogen` **`$1.50 / $0.075 / $7.50`**，并细化 `Orchestrator (<Model>)` 匹配与 `approx` 标记（`user/config.json` 自定义 `tokenPricing` 依然最高优先）；
+  - 首张 KPI 卡保持原有四卡等高清爽结构，仅将右侧价签文案明确为「API 参考价 / API Estimate」，并补齐对应单测。
+
+---
+
 ## [v6.3.0] - 2026-12-04
 
 > **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）

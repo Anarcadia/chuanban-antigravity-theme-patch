@@ -130,6 +130,44 @@ function fmtMd(ymd) {
   console.log("✓ Multidate Test 1 passed: parseSelectedDates sorting, deduplication & calendar validation verified.");
 }
 
+// 1b. Unit test: Gemini 4 published API pricing (2026-12-01) & custom tokenPricing override
+{
+  const { resolveModelPricing, parseCustomPricingRules } = await import(
+    pathToFileURL(path.join(SIDECAR_DIR, "sqlite_reader.mjs")).href
+  );
+  for (const [model, input, cache, output] of [
+    ["Gemini 4 Carbon (High)", 4.0, 0.2, 20.0],
+    ["gemini-4-argon", 4.0, 0.2, 20.0],
+    ["Gemini 4 Neon (Medium)", 3.0, 0.15, 15.0],
+    ["gemini-4-hydrogen-high", 1.5, 0.075, 7.5],
+  ]) {
+    assert.deepEqual(resolveModelPricing(model, "Gemini"), {
+      in: input,
+      cache,
+      out: output,
+      approx: false,
+      custom: false,
+    });
+  }
+  assert.deepEqual(resolveModelPricing("Orchestrator (Neon)", "Gemini"), {
+    in: 3.0,
+    cache: 0.15,
+    out: 15.0,
+    approx: true,
+    custom: false,
+  });
+  assert.equal(resolveModelPricing("Orchestrator", "Gemini").approx, true);
+  const customRules = parseCustomPricingRules({ "Gemini 4 Carbon": [9, 0.7, 30] });
+  assert.deepEqual(resolveModelPricing("Gemini 4 Carbon (Medium)", "Gemini", customRules), {
+    in: 9,
+    cache: 0.7,
+    out: 30,
+    approx: false,
+    custom: true,
+  });
+  console.log("✓ Pricing Test 1b passed: Gemini 4 rates, Orchestrator & custom tokenPricing override verified.");
+}
+
 // 2. End-to-end SQLite union filtering + UI interaction in isolated child environment
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-ta-multidate-test-"));
 try {

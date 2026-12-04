@@ -489,7 +489,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261204-v6.3.0';
+const BASE_VERSION = '20261204-v6.3.1';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -5553,6 +5553,78 @@ function loadChildScalarMetrics(childId, conversationsDir, knownStatSig = null, 
   }
 }
 
+function extractConvTokensFromBreakdown(buf) {
+  if (!(buf instanceof Uint8Array) || buf.length === 0) return null;
+  let totalConv = 0;
+  let foundAnyGroup = false;
+  let pos = 0;
+  const readVarint = (b, start, end) => {
+    let v = 0;
+    let shift = 0;
+    let p = start;
+    while (p < end) {
+      const byte = b[p++];
+      v += (byte & 0x7f) * 2 ** shift;
+      if ((byte & 0x80) === 0) return [v, p];
+      shift += 7;
+      if (shift > 53) return [0, end];
+    }
+    return [v, p];
+  };
+  while (pos < buf.length) {
+    let tag;
+    [tag, pos] = readVarint(buf, pos, buf.length);
+    const field = tag >>> 3;
+    const wire = tag & 7;
+    if (wire === 0) {
+      [, pos] = readVarint(buf, pos, buf.length);
+    } else if (wire === 2) {
+      let len;
+      [len, pos] = readVarint(buf, pos, buf.length);
+      const subEnd = Math.min(buf.length, pos + len);
+      if (field === 1) {
+        foundAnyGroup = true;
+        let gPos = pos;
+        let gType = 0;
+        let gTok = 0;
+        while (gPos < subEnd) {
+          let gTag;
+          [gTag, gPos] = readVarint(buf, gPos, subEnd);
+          const gField = gTag >>> 3;
+          const gWire = gTag & 7;
+          if (gWire === 0) {
+            let gVal;
+            [gVal, gPos] = readVarint(buf, gPos, subEnd);
+            if (gField === 2) gType = gVal;
+            else if (gField === 4) gTok = gVal;
+          } else if (gWire === 2) {
+            let gLen;
+            [gLen, gPos] = readVarint(buf, gPos, subEnd);
+            gPos = Math.min(subEnd, gPos + gLen);
+          } else if (gWire === 5) {
+            gPos += 4;
+          } else if (gWire === 1) {
+            gPos += 8;
+          } else {
+            break;
+          }
+        }
+        if (gType === 7 && gTok > 0) {
+          totalConv += gTok;
+        }
+      }
+      pos = subEnd;
+    } else if (wire === 5) {
+      pos += 4;
+    } else if (wire === 1) {
+      pos += 8;
+    } else {
+      break;
+    }
+  }
+  return foundAnyGroup ? totalConv : null;
+}
+
 function parseGenMetadataRow(r) {
   const top = parseProto(r.data);
   const chatRaw = top.get(1);
@@ -5564,6 +5636,7 @@ function parseGenMetadataRow(r) {
   const ctxWinRaw = chatStart.get(10);
   const ctxWin = ctxWinRaw instanceof Uint8Array ? parseProto(ctxWinRaw) : new Map();
   const estCtx = ctxWin.get(1) || 0;
+  const convCtx = extractConvTokensFromBreakdown(ctxWin.get(3));
   const maxCtx = ctxWin.get(4) || 0;
   const ttftRaw = chat.get(11);
   const ttftMap = ttftRaw instanceof Uint8Array ? parseProto(ttftRaw) : new Map();
@@ -5592,6 +5665,7 @@ function parseGenMetadataRow(r) {
     cacheRead,
     ctx: inTok + cacheRead,
     estCtx,
+    convCtx,
     maxCtx,
     thinkTok,
     respTok,
@@ -5779,7 +5853,24 @@ function parseConversationMetrics(cascadeId, endpointOrDir, precomputedState = n
         };
       }
 
-      return { empty: false, inc, userStepsCount: effectiveTurnsCount, isSubagentWakeTurns, rawTurnSteps };
+      const compactStat = db
+        .prepare('SELECT COALESCE(MAX(idx), -1) AS lastCompactIdx FROM steps WHERE step_type = 23 AND status = 3')
+        .get();
+      const lastCompactIdx = compactStat?.lastCompactIdx ?? -1;
+      const postCompactCnt =
+        lastCompactIdx >= 0
+          ? (db.prepare('SELECT COUNT(*) AS cnt FROM steps WHERE step_type = 15 AND idx > ?').get(lastCompactIdx)?.cnt ?? 0)
+          : 0;
+      const compactedSinceLastCall = lastCompactIdx >= 0 && postCompactCnt === 0;
+
+      return {
+        empty: false,
+        inc,
+        userStepsCount: effectiveTurnsCount,
+        isSubagentWakeTurns,
+        rawTurnSteps,
+        compactedSinceLastCall
+      };
     });
 
     if (parentDbRes.empty) {
@@ -5798,7 +5889,7 @@ function parseConversationMetrics(cascadeId, endpointOrDir, precomputedState = n
       return emptyPayload;
     }
 
-    const { inc, userStepsCount, isSubagentWakeTurns, rawTurnSteps } = parentDbRes;
+    const { inc, userStepsCount, isSubagentWakeTurns, rawTurnSteps, compactedSinceLastCall } = parentDbRes;
     markUncSlowIfExceeded(uncParent, tParentWallStart, 1500);
     setIncrementalMetrics(dbPath, inc);
 
@@ -5955,6 +6046,52 @@ function parseConversationMetrics(cascadeId, endpointOrDir, precomputedState = n
     const isFullMetrics = activeConfig.metricsMode === 'full';
     const turnsUnitEn = isSubagentWakeTurns ? (userStepsCount === 1 ? 'wake' : 'wakes') : (userStepsCount === 1 ? 'turn' : 'turns');
     const turnsUnitZh = isSubagentWakeTurns ? '次唤醒' : '轮提问';
+    const clampedPct = Math.max(0, Math.min(100, ctxPct));
+    const ringVisualPct = last.ctx > 0 && clampedPct < 5 ? 5 : clampedPct;
+    const ringCircum = 36.44;
+    const ringOffset = (ringCircum * (1 - ringVisualPct / 100)).toFixed(2);
+    const ringSvg = `<svg class="ag-ctx-ring ${ctxClass}" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle class="ag-ctx-ring-track" cx="8" cy="8" r="5.8" fill="none" stroke-width="2.1"/><circle class="ag-ctx-ring-fill" cx="8" cy="8" r="5.8" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="${ringCircum}" stroke-dashoffset="${ringOffset}" transform="rotate(-90 8 8)"/></svg>`;
+    const cachePctInt = Math.max(0, Math.min(100, Math.round(Number(lastCacheRate) || 0)));
+    const resolveCacheTier = (rateVal) =>
+      rateVal >= 95 ? 'good' : rateVal >= 90 ? 'fair' : rateVal >= 50 ? 'low' : 'bad';
+    const lastCacheTier = resolveCacheTier(Number(lastCacheRate) || 0);
+    const sessionCacheTier = resolveCacheTier(Number(sessionCacheRate) || 0);
+    const ctxVolTier = last.ctx > 400000 ? 'bad' : last.ctx >= 200000 ? 'fair' : 'good';
+    const compactPillTag = compactedSinceLastCall
+      ? `<span class="ag-sep">·</span><span class="ag-ctx-compacted-dot" title="${isEnMetrics ? 'Compacted since last response' : '上一轮刚完成上下文自动压缩'}">${isEnMetrics ? 'Cmp' : '已压'}</span>`
+      : '';
+
+    // Official Context Window Breakdown aligned to API-verified `last.ctx` so Instr + Conv === Used
+    const hasBreakdown = typeof last.convCtx === 'number' && last.estCtx > 0;
+    const rawInstrEst = hasBreakdown ? Math.max(0, last.estCtx - Math.min(last.convCtx, last.estCtx)) : 0;
+    const instrTok = hasBreakdown ? Math.min(last.ctx, Math.round(last.ctx * (rawInstrEst / last.estCtx))) : 0;
+    const convTok = hasBreakdown ? Math.max(0, last.ctx - instrTok) : last.ctx;
+    const freeTok = Math.max(0, contextLimitTokens - last.ctx);
+    const instrBarPct = contextLimitTokens > 0 ? Math.min(100, (instrTok / contextLimitTokens) * 100) : 0;
+    const convBarPct = contextLimitTokens > 0 ? Math.min(100 - instrBarPct, (convTok / contextLimitTokens) * 100) : 0;
+
+    const ctxBreakdownSectionEn = [
+      `<div class="ag-tt-hdr"><span>Context Window</span><span class="ag-tt-hdr-meta ag-tt-num-${ctxVolTier}">${clampedPct}% used · ${fmtTok(last.ctx)} / ${limitStr}</span></div>`,
+      `<div class="ag-tt-ctx-stack" role="img"><span class="ag-tt-ctx-seg-instr" style="width:${instrBarPct.toFixed(1)}%"></span><span class="ag-tt-ctx-seg-conv ${ctxClass}" style="width:${convBarPct.toFixed(1)}%"></span></div>`,
+      hasBreakdown
+        ? `<div class="ag-tt-ctx-legend"><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-instr"></i>Instructions &amp; tools <b>${fmtTok(instrTok)}</b></span><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-conv"></i>Conversation <b>${fmtTok(convTok)}</b></span><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-free"></i>Free <b>${fmtTok(freeTok)}</b></span></div>`
+        : `<div class="ag-tt-ctx-legend"><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-conv"></i>Used <b>${fmtTok(last.ctx)}</b></span><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-free"></i>Free <b>${fmtTok(freeTok)}</b></span></div>`,
+      compactedSinceLastCall
+        ? `<div class="ag-tt-compact-note">⟳ Compacted since the last response; counts update after the next turn.</div>`
+        : ''
+    ].join('');
+
+    const ctxBreakdownSectionZh = [
+      `<div class="ag-tt-hdr"><span>上下文窗口</span><span class="ag-tt-hdr-meta ag-tt-num-${ctxVolTier}">已用 ${clampedPct}% · ${fmtTok(last.ctx)} / ${limitStr}</span></div>`,
+      `<div class="ag-tt-ctx-stack" role="img"><span class="ag-tt-ctx-seg-instr" style="width:${instrBarPct.toFixed(1)}%"></span><span class="ag-tt-ctx-seg-conv ${ctxClass}" style="width:${convBarPct.toFixed(1)}%"></span></div>`,
+      hasBreakdown
+        ? `<div class="ag-tt-ctx-legend"><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-instr"></i>指令与工具 <b>${fmtTok(instrTok)}</b></span><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-conv"></i>对话上下文 <b>${fmtTok(convTok)}</b></span><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-free"></i>剩余可用 <b>${fmtTok(freeTok)}</b></span></div>`
+        : `<div class="ag-tt-ctx-legend"><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-conv"></i>当前已用 <b>${fmtTok(last.ctx)}</b></span><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-free"></i>剩余可用 <b>${fmtTok(freeTok)}</b></span></div>`,
+      compactedSinceLastCall
+        ? `<div class="ag-tt-compact-note">⟳ 上一轮回复后已完成上下文自动压缩，下一轮将刷新水位。</div>`
+        : ''
+    ].join('');
+
     let inlineHtml = '';
     let tooltipHtml = '';
 
@@ -5962,13 +6099,15 @@ function parseConversationMetrics(cascadeId, endpointOrDir, precomputedState = n
       const subInlineHtml =
         childCount > 0 ? `<span class="ag-sep">·</span><span class="ag-sub-badge">+${childCount} sub</span>` : '';
       inlineHtml = [
+        ringSvg,
+        `<span class="ag-ring-after ${ctxClass}">${clampedPct}%</span>`,
+        `<span class="ag-sep">·</span>`,
+        `<span class="ag-pill-cache-seg">${isEnMetrics ? 'Cache' : '缓'} ${cachePctInt}%</span>`,
+        `<span class="ag-sep">·</span>`,
         `<span>${Math.round(displayTps)} tok/s</span>`,
         `<span class="ag-sep">·</span>`,
-        `<span>${useStream ? 'TTFT' : 'Hold'} ${last.ttft.toFixed(1)}s</span>`,
-        `<span class="ag-sep">·</span>`,
-        `<span>Ctx ${fmtTok(last.ctx)}/${limitStr} <span class="${ctxClass}">(${ctxPct}%)</span></span>`,
-        `<span class="ag-sep">·</span>`,
         `<span>Out ${fmtTok(last.outTok)}</span>`,
+        compactPillTag,
         subInlineHtml,
         zhWarnInlineHtml
       ].join('');
@@ -6017,44 +6156,39 @@ function parseConversationMetrics(cascadeId, endpointOrDir, precomputedState = n
 
       tooltipHtml = isEnMetrics
         ? [
-            `<div class="ag-tt-hdr">Latest Call (Gen #${last.idx + 1})</div>`,
+            ctxBreakdownSectionEn,
+            `<div class="ag-tt-hdr ag-tt-sec">Latest Call (Gen #${last.idx + 1})</div>`,
             `<div class="ag-tt-row"><span class="ag-tt-lbl">Throughput</span><span class="ag-tt-val">${useStream ? `Stream ${rawStreamTps.toFixed(1)} tok/s | ` : ''}E2E ${e2eTps.toFixed(1)} tok/s</span></div>`,
             `<div class="ag-tt-row"><span class="ag-tt-lbl">Latency</span><span class="ag-tt-val">${useStream ? `TTFT ${last.ttft.toFixed(2)}s | Stream ${last.stream.toFixed(2)}s | Total ${last.totDur.toFixed(2)}s` : `Wait ${last.ttft.toFixed(2)}s | Flush ${last.stream.toFixed(2)}s | Total ${last.totDur.toFixed(2)}s`}</span></div>`,
             `<div class="ag-tt-row"><span class="ag-tt-lbl">Context</span><span class="ag-tt-val">${fmtNum(last.ctx)} (New ${fmtNum(last.inTok)} + Cache ${fmtNum(last.cacheRead)}, ${lastCacheRate}%)</span></div>`,
             `<div class="ag-tt-row"><span class="ag-tt-lbl">Step Output</span><span class="ag-tt-val">${stepOutValEn}</span></div>`,
             turnRowHtml,
             `<div class="ag-tt-hdr ag-tt-sec">Session Total (${userStepsCount} ${turnsUnitEn} / ${valid.length} calls)</div>`,
-            `<div class="ag-tt-row"><span class="ag-tt-lbl">Compaction</span><span class="ag-tt-val">${fmtTok(last.ctx)} / ${limitStr} (${ctxPct}%) · ${fmtTok(remainCtx)} left</span></div>`,
             `<div class="ag-tt-row"><span class="ag-tt-lbl">Total Input</span><span class="ag-tt-val">New ${fmtTok(totalIn)} + Cache ${fmtTok(totalCache)} (${sessionCacheRate}% hit)</span></div>`,
             subRowHtml,
             outputRowHtml
           ].join('')
         : [
-            `<div class="ag-tt-hdr">本轮最新调用 (Gen #${last.idx + 1})</div>`,
+            ctxBreakdownSectionZh,
+            `<div class="ag-tt-hdr ag-tt-sec">本轮最新调用 (Gen #${last.idx + 1})</div>`,
             `<div class="ag-tt-row"><span class="ag-tt-lbl">生成速度</span><span class="ag-tt-val">${useStream ? `流式 ${rawStreamTps.toFixed(1)} tok/s | ` : ''}端到端（含等待） ${e2eTps.toFixed(1)} tok/s</span></div>`,
             `<div class="ag-tt-row"><span class="ag-tt-lbl">响应耗时</span><span class="ag-tt-val">${useStream ? `TTFT ${last.ttft.toFixed(2)}s | 流式 ${last.stream.toFixed(2)}s | 总计 ${last.totDur.toFixed(2)}s` : `等待 ${last.ttft.toFixed(2)}s | 刷出 ${last.stream.toFixed(2)}s | 总计 ${last.totDur.toFixed(2)}s`}</span></div>`,
             `<div class="ag-tt-row"><span class="ag-tt-lbl">当前上下文</span><span class="ag-tt-val">${fmtNum(last.ctx)} (新增 ${fmtNum(last.inTok)} + 缓存 ${fmtNum(last.cacheRead)}, ${lastCacheRate}%)</span></div>`,
             `<div class="ag-tt-row"><span class="ag-tt-lbl">本步输出量</span><span class="ag-tt-val">${stepOutValZh}</span></div>`,
             turnRowHtml,
             `<div class="ag-tt-hdr ag-tt-sec">当前会话累计 (${userStepsCount} ${turnsUnitZh} / ${valid.length} 次有效调用)</div>`,
-            `<div class="ag-tt-row"><span class="ag-tt-lbl">压缩水位线</span><span class="ag-tt-val">${fmtTok(last.ctx)} / ${limitStr} (${ctxPct}%) · 距压缩余 ${fmtTok(remainCtx)}</span></div>`,
             `<div class="ag-tt-row"><span class="ag-tt-lbl">累计输入量</span><span class="ag-tt-val">新增 ${fmtTok(totalIn)} + 缓存读取 ${fmtTok(totalCache)} (命中率 ${sessionCacheRate}%)</span></div>`,
             subRowHtml,
             outputRowHtml,
             zhWarnRowHtml
           ].join('');
     } else {
-      const clampedPct = Math.max(0, Math.min(100, ctxPct));
-      const ringVisualPct = last.ctx > 0 && clampedPct < 5 ? 5 : clampedPct;
-      const ringCircum = 36.44;
-      const ringOffset = (ringCircum * (1 - ringVisualPct / 100)).toFixed(2);
-      const ringSvg = `<svg class="ag-ctx-ring ${ctxClass}" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle class="ag-ctx-ring-track" cx="8" cy="8" r="5.8" fill="none" stroke-width="2.1"/><circle class="ag-ctx-ring-fill" cx="8" cy="8" r="5.8" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="${ringCircum}" stroke-dashoffset="${ringOffset}" transform="rotate(-90 8 8)"/></svg>`;
-
       inlineHtml = [
         ringSvg,
-        `<span class="ag-ring-after">${Math.round(displayTps)} tok/s</span>`,
+        `<span class="ag-ring-after ${ctxClass}">${clampedPct}%</span>`,
         `<span class="ag-sep">·</span>`,
-        `<span>${useStream ? 'TTFT' : 'Hold'} ${last.ttft.toFixed(1)}s</span>`,
+        `<span class="ag-pill-cache-seg">${isEnMetrics ? 'Cache' : '缓'} ${cachePctInt}%</span>`,
+        compactPillTag,
         zhWarnInlineHtml
       ].join('');
 
@@ -6072,12 +6206,6 @@ function parseConversationMetrics(cascadeId, endpointOrDir, precomputedState = n
       const thinkRatioPct = splitSum > 0 ? Math.round(((effectiveTurnThink || 0) / splitSum) * 100) : 0;
       const respRatioPct = 100 - thinkRatioPct;
 
-      const resolveCacheTier = (rateVal) =>
-        rateVal >= 95 ? 'good' : rateVal >= 90 ? 'fair' : rateVal >= 50 ? 'low' : 'bad';
-      const lastCacheTier = resolveCacheTier(Number(lastCacheRate) || 0);
-      const sessionCacheTier = resolveCacheTier(Number(sessionCacheRate) || 0);
-      const ctxVolTier = last.ctx > 400000 ? 'bad' : last.ctx >= 200000 ? 'fair' : 'good';
-
       const compactSplitRowEn = effectiveThinkUnreported
         ? `<div class="ag-tt-row ag-tt-row-merged"><span class="ag-tt-lbl">Output</span><span class="ag-tt-val">${fmtTok(effectiveTurnOut)} <span class="ag-tt-lbl">(Think+Resp merged)</span></span></div>`
         : `<div class="ag-tt-row ag-tt-row-merged"><span class="ag-tt-lbl">Output Split</span><span class="ag-tt-split-group"><span class="ag-tt-split-ratio ag-tt-think-lbl">Think ${thinkRatioPct}%</span><span class="ag-tt-split-track"><span class="ag-tt-split-think" style="width:${thinkRatioPct}%"></span><span class="ag-tt-split-resp" style="width:${respRatioPct}%"></span></span><span class="ag-tt-split-ratio ag-tt-resp-lbl">Resp ${respRatioPct}%</span></span></div>`;
@@ -6089,22 +6217,20 @@ function parseConversationMetrics(cascadeId, endpointOrDir, precomputedState = n
 
       tooltipHtml = isEnMetrics
         ? [
-            `<div class="ag-tt-hdr"><span>Current Turn</span><span class="ag-tt-hdr-meta">${turnHdrLabelEn} · ${effectiveTurnSteps} ${effectiveTurnSteps === 1 ? 'step' : 'steps'} · ${turnDurStr}</span></div>`,
+            ctxBreakdownSectionEn,
+            `<div class="ag-tt-hdr ag-tt-sec"><span>Cache &amp; Telemetry</span><span class="ag-tt-hdr-meta">${turnHdrLabelEn} · ${effectiveTurnSteps} ${effectiveTurnSteps === 1 ? 'step' : 'steps'} · ${userStepsCount} ${turnsUnitEn}</span></div>`,
+            `<div class="ag-tt-row ag-tt-row-merged"><span class="ag-tt-lbl">Prompt Cache</span><span class="ag-tt-compact-right"><span class="ag-tt-val">+${fmtTok(effectiveTurnIn)} new</span><span class="ag-tt-cache-tag ag-cache-${lastCacheTier}">Turn ${lastCacheRate}%</span><span class="ag-tt-lbl">· Avg <b class="ag-tt-num-${sessionCacheTier}">${sessionCacheRate}%</b></span></span></div>`,
             `<div class="ag-tt-row"><span class="ag-tt-lbl">Throughput</span><span class="ag-tt-val">${useStream ? `Stream ${rawStreamTps.toFixed(1)} tok/s | ` : ''}E2E ${e2eTps.toFixed(1)} tok/s</span></div>`,
             `<div class="ag-tt-row"><span class="ag-tt-lbl">Latency</span><span class="ag-tt-val">${useStream ? `TTFT ${last.ttft.toFixed(2)}s | Stream ${last.stream.toFixed(2)}s | Total ${last.totDur.toFixed(2)}s` : `Wait ${last.ttft.toFixed(2)}s | Flush ${last.stream.toFixed(2)}s | Total ${last.totDur.toFixed(2)}s`}</span></div>`,
-            `<div class="ag-tt-row ag-tt-row-merged"><span class="ag-tt-lbl">Net Input</span><span class="ag-tt-compact-right"><span class="ag-tt-val">+${fmtTok(effectiveTurnIn)}</span><span class="ag-tt-cache-tag ag-cache-${lastCacheTier}">Cache ${lastCacheRate}%</span></span></div>`,
-            compactSplitRowEn,
-            `<div class="ag-tt-hdr ag-tt-sec"><span>Session Total</span><span class="ag-tt-hdr-meta">${userStepsCount} ${turnsUnitEn} / ${valid.length} calls</span></div>`,
-            `<div class="ag-tt-row ag-tt-row-merged"><span class="ag-tt-bar-group"><span class="ag-tt-ctx-bar"><span class="ag-tt-ctx-fill ${ctxClass}" style="width:${clampedPct}%"></span></span><span class="ag-tt-bar-lbl ag-tt-num-${ctxVolTier}">${fmtTok(last.ctx)}/${limitStr} (${ctxPct}%)</span></span><span class="ag-tt-nowrap"><span class="ag-tt-lbl">Avg Cache </span><span class="ag-tt-val ag-tt-num-${sessionCacheTier}">${sessionCacheRate}%</span></span></div>`
+            compactSplitRowEn
           ].join('')
         : [
-            `<div class="ag-tt-hdr"><span>当前轮次</span><span class="ag-tt-hdr-meta">${turnHdrLabelZh} 总${effectiveTurnSteps}步 共耗时${turnDurStr}</span></div>`,
+            ctxBreakdownSectionZh,
+            `<div class="ag-tt-hdr ag-tt-sec"><span>缓存与轮次指标</span><span class="ag-tt-hdr-meta">${turnHdrLabelZh} (${effectiveTurnSteps}步/${turnDurStr}) · 累计${userStepsCount}${turnsUnitZh}</span></div>`,
+            `<div class="ag-tt-row ag-tt-row-merged"><span class="ag-tt-lbl">缓存与净增</span><span class="ag-tt-compact-right"><span class="ag-tt-val">净增 +${fmtTok(effectiveTurnIn)}</span><span class="ag-tt-cache-tag ag-cache-${lastCacheTier}">本轮 ${lastCacheRate}%</span><span class="ag-tt-lbl">· 均缓 <b class="ag-tt-num-${sessionCacheTier}">${sessionCacheRate}%</b></span></span></div>`,
             `<div class="ag-tt-row"><span class="ag-tt-lbl">生成速度</span><span class="ag-tt-val">${useStream ? `流式 ${rawStreamTps.toFixed(1)} tok/s | ` : ''}端到端 ${e2eTps.toFixed(1)} tok/s</span></div>`,
             `<div class="ag-tt-row"><span class="ag-tt-lbl">响应耗时</span><span class="ag-tt-val">${useStream ? `TTFT ${last.ttft.toFixed(2)}s | 流式 ${last.stream.toFixed(2)}s | 总计 ${last.totDur.toFixed(2)}s` : `等待 ${last.ttft.toFixed(2)}s | 刷出 ${last.stream.toFixed(2)}s | 总计 ${last.totDur.toFixed(2)}s`}</span></div>`,
-            `<div class="ag-tt-row ag-tt-row-merged"><span class="ag-tt-lbl">本轮净增</span><span class="ag-tt-compact-right"><span class="ag-tt-val">+${fmtTok(effectiveTurnIn)}</span><span class="ag-tt-cache-tag ag-cache-${lastCacheTier}">缓存率 ${lastCacheRate}%</span></span></div>`,
             compactSplitRowZh,
-            `<div class="ag-tt-hdr ag-tt-sec"><span>会话总计</span><span class="ag-tt-hdr-meta">${userStepsCount} ${turnsUnitZh} / ${valid.length} 次调用</span></div>`,
-            `<div class="ag-tt-row ag-tt-row-merged"><span class="ag-tt-bar-group"><span class="ag-tt-ctx-bar"><span class="ag-tt-ctx-fill ${ctxClass}" style="width:${clampedPct}%"></span></span><span class="ag-tt-bar-lbl ag-tt-num-${ctxVolTier}">${fmtTok(last.ctx)}/${limitStr} (${ctxPct}%)</span></span><span class="ag-tt-nowrap"><span class="ag-tt-lbl">全轮次平均缓存 </span><span class="ag-tt-val ag-tt-num-${sessionCacheTier}">${sessionCacheRate}%</span></span></div>`,
             zhWarnRowHtml
           ].join('');
     }
