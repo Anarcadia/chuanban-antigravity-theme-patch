@@ -62,6 +62,35 @@ html:is([data-ag-preset="absolutely"], [data-ag-preset="claude-desktop-purewhite
   --ag-qb-compact-hover-bg: rgba(31, 30, 29, 0.055);
 }
 
+html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) body:not(.dark) {
+  --ag-qb-card-bg: rgba(250, 252, 250, 0.84);
+  --ag-qb-card-hover-bg: rgba(253, 254, 253, 0.96);
+  --ag-qb-border: rgba(28, 44, 33, 0.12);
+  --ag-qb-border-hover: rgba(28, 44, 33, 0.22);
+  --ag-qb-text: #141614;
+  --ag-qb-muted: #566258;
+  --ag-qb-track: rgba(28, 44, 33, 0.105);
+  --ag-qb-ring-track: rgba(28, 44, 33, 0.145);
+  --ag-qb-ok: #3E8256;
+  --ag-qb-warn: #B8843B;
+  --ag-qb-crit: #C44A42;
+  /* Transitional cool sage-white between sidebar (#E9EDE9) and main page (#FAFBF9) */
+  --ag-qb-tt-bg: #F3F6F3;
+  --ag-qb-tt-shadow: 0 12px 30px rgba(20, 32, 24, 0.12), 0 1px 3px rgba(20, 32, 24, 0.065);
+  --ag-qb-badge-bg: rgba(56, 107, 75, 0.11);
+  --ag-qb-badge-text: #2D5A3E;
+  --ag-qb-pill-bg: rgba(28, 44, 33, 0.055);
+  --ag-qb-pill-hover-bg: rgba(28, 44, 33, 0.1);
+  --ag-qb-seg-active-bg: #FAFBF9;
+  /* Compact dual-ring palette — Meadow Inkstone (草墨松绿 × 嫩苔青绿) */
+  --ag-qb-compact-outer-ok: #386B4B;
+  --ag-qb-compact-inner-ok: #4E9E60;
+  --ag-qb-compact-warn: #B8843B;
+  --ag-qb-compact-crit: #C44A42;
+  --ag-qb-compact-track: rgba(28, 44, 33, 0.15);
+  --ag-qb-compact-hover-bg: rgba(28, 44, 33, 0.06);
+}
+
 html[data-ag-preset="native"]:not([data-ag-theme-mode="dark"]) body:not(.dark) {
   --ag-qb-card-bg: color-mix(in srgb, var(--background, #ffffff) 94%, var(--foreground, #1f2328) 4%);
   --ag-qb-card-hover-bg: color-mix(in srgb, var(--background, #ffffff) 88%, var(--foreground, #1f2328) 8%);
@@ -144,6 +173,37 @@ html[data-ag-preset="native"]:not([data-ag-theme-mode="dark"]) body:not(.dark) {
   --ag-qb-compact-crit: #E0735C;
   --ag-qb-compact-track: rgba(243, 240, 228, 0.16);
   --ag-qb-compact-hover-bg: rgba(243, 240, 228, 0.08);
+}
+
+:is(
+  html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body,
+  html[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark
+) {
+  --ag-qb-card-bg: rgba(234, 239, 234, 0.045);
+  --ag-qb-card-hover-bg: rgba(234, 239, 234, 0.085);
+  --ag-qb-border: rgba(234, 239, 234, 0.11);
+  --ag-qb-border-hover: rgba(234, 239, 234, 0.22);
+  --ag-qb-text: #EAEFEA;
+  --ag-qb-muted: #96A398;
+  --ag-qb-track: rgba(234, 239, 234, 0.12);
+  --ag-qb-ring-track: rgba(234, 239, 234, 0.16);
+  --ag-qb-ok: #73CD94;
+  --ag-qb-warn: #E5A93C;
+  --ag-qb-crit: #EC625E;
+  --ag-qb-tt-bg: #1C211D;
+  --ag-qb-tt-shadow: 0 14px 36px rgba(0, 0, 0, 0.54), 0 0 0 1px rgba(234, 239, 234, 0.085);
+  --ag-qb-badge-bg: rgba(115, 205, 148, 0.14);
+  --ag-qb-badge-text: #8AD7A5;
+  --ag-qb-pill-bg: rgba(234, 239, 234, 0.06);
+  --ag-qb-pill-hover-bg: rgba(234, 239, 234, 0.11);
+  --ag-qb-seg-active-bg: rgba(234, 239, 234, 0.14);
+  /* Compact dual-ring palette — Forest Night dark (幽林松绿 × 浅苔青) */
+  --ag-qb-compact-outer-ok: #5DAE76;
+  --ag-qb-compact-inner-ok: #8AD7A5;
+  --ag-qb-compact-warn: #E5A93C;
+  --ag-qb-compact-crit: #EC625E;
+  --ag-qb-compact-track: rgba(234, 239, 234, 0.16);
+  --ag-qb-compact-hover-bg: rgba(234, 239, 234, 0.08);
 }
 
 :is(
