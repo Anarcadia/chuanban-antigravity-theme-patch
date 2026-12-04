@@ -6,7 +6,7 @@
     dailyMode: "heatmap", // heatmap | bars
     tab: "models", // models | scenarios | projects | conversations
     modelGroup: "models", // models | pools
-    date: "",
+    dates: new Set(),
     pool: "",
     model: "",
     project: "",
@@ -17,6 +17,10 @@
     lang: "zh-CN",
     data: null,
     expandedConvs: new Set(),
+    quotaOpen: false,
+    quotaBarDismissed: false,
+    quotaLoading: false,
+    quotaResp: null,
   };
 
   let searchDebounceTimer = 0;
@@ -117,10 +121,16 @@
       sortLowCache: "低缓存命中优先",
       sortConvs: "按会话数排序",
       sortRecent: "按最近活跃排序",
+      activeFiltersLabel: "当前联动筛选",
+      clearFilter: "清除",
       clearFilters: "清除全部筛选",
       empty: "当前筛选条件下暂无记录",
       spotlightTag: "当前会话实时统计",
       loadFailed: "加载失败：",
+      quotaBtnLabel: "实时配额",
+      quotaTipTitle: "官方实时配额（手动按需）",
+      quotaTipFormula: "调用本机官方公开 CLI：agy usage --json（零后台轮询 · 60s 缓存防抖）",
+      quotaTipDesc: "默认完全离线不请求；仅在您手动点击查询或刷新时运行一次官方 CLI 获取实时剩余额度。",
     },
     en: {
       title: "Token Analytics",
@@ -207,10 +217,16 @@
       sortLowCache: "Sort: Low Cache Hit",
       sortConvs: "Sort: Conversations",
       sortRecent: "Sort: Most Recent",
+      activeFiltersLabel: "Filtered by",
+      clearFilter: "Clear",
       clearFilters: "Clear all filters",
       empty: "No matching records in current filter",
       spotlightTag: "Current Conversation",
       loadFailed: "Failed to load: ",
+      quotaBtnLabel: "Live Quota",
+      quotaTipTitle: "Official Live Quota (Manual On-Demand)",
+      quotaTipFormula: "Runs official public CLI: agy usage --json (0 auto-polling · 60s cache)",
+      quotaTipDesc: "100% offline by default; invokes the official CLI only when you explicitly click Query or Refresh.",
     },
   };
 
@@ -319,6 +335,8 @@
     $("leg-out").textContent = s.legOut;
     $("footer-disclaimer").textContent = s.footerDisclaimer;
     $("refresh-btn").setAttribute("aria-label", s.refreshTipTitle);
+    const qLbl = $("quota-toggle-label");
+    if (qLbl) qLbl.textContent = s.quotaBtnLabel;
 
     document.querySelectorAll("#range-group .seg-btn").forEach((b) => {
       const k = b.dataset.range;
@@ -379,20 +397,68 @@
     });
   }
 
+  function getSortedDates() {
+    return [...state.dates].sort();
+  }
+
+  function toUtcDayIndex(ymd) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+    if (!m) return NaN;
+    return Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000);
+  }
+
+  function fmtMonthDay(ymd) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+    if (!m) return ymd;
+    return `${Number(m[2])}/${Number(m[3])}`;
+  }
+
+  function formatSelectedDatesSummary(sortedDates, en = false) {
+    if (!sortedDates.length) return "";
+    const ranges = [];
+    let start = sortedDates[0];
+    let prev = sortedDates[0];
+    let prevIdx = toUtcDayIndex(prev);
+
+    for (let i = 1; i < sortedDates.length; i++) {
+      const cur = sortedDates[i];
+      const curIdx = toUtcDayIndex(cur);
+      if (curIdx === prevIdx + 1) {
+        prev = cur;
+        prevIdx = curIdx;
+      } else {
+        ranges.push(start === prev ? fmtMonthDay(start) : `${fmtMonthDay(start)}–${fmtMonthDay(prev)}`);
+        start = cur;
+        prev = cur;
+        prevIdx = curIdx;
+      }
+    }
+    ranges.push(start === prev ? fmtMonthDay(start) : `${fmtMonthDay(start)}–${fmtMonthDay(prev)}`);
+    return ranges.join(en ? ", " : "、");
+  }
+
   function renderActiveFilters() {
     const bar = $("active-filters-bar");
+    const s = t();
+    const en = isEn();
     const chips = [];
-    if (state.date) {
-      chips.push({ kind: "date", label: isEn() ? `Date: ${state.date}` : `日期：${state.date}` });
+    const sortedDates = getSortedDates();
+    if (sortedDates.length > 0) {
+      const summary = formatSelectedDatesSummary(sortedDates, en);
+      const prefix = en ? (sortedDates.length > 1 ? "Dates: " : "Date: ") : "日期：";
+      const fullTip = en
+        ? `${sortedDates.length} day(s) selected: ${sortedDates.join(", ")}`
+        : `已选 ${sortedDates.length} 天：${sortedDates.join("、")}`;
+      chips.push({ kind: "date", label: `${prefix}${summary}`, title: fullTip });
     }
     if (state.pool) {
-      chips.push({ kind: "pool", label: isEn() ? `Pool: ${displayPoolName(state.pool)}` : `配额池：${displayPoolName(state.pool)}` });
+      chips.push({ kind: "pool", label: en ? `Pool: ${displayPoolName(state.pool)}` : `配额池：${displayPoolName(state.pool)}` });
     }
     if (state.model) {
-      chips.push({ kind: "model", label: isEn() ? `Model: ${state.model}` : `模型：${state.model}` });
+      chips.push({ kind: "model", label: en ? `Model: ${state.model}` : `模型：${state.model}` });
     }
     if (state.project) {
-      chips.push({ kind: "project", label: isEn() ? `Project: ${state.projectName || state.project}` : `项目：${state.projectName || state.project}` });
+      chips.push({ kind: "project", label: en ? `Project: ${state.projectName || state.project}` : `项目：${state.projectName || state.project}` });
     }
     if (chips.length === 0) {
       bar.classList.add("hidden");
@@ -400,16 +466,16 @@
       return;
     }
     bar.classList.remove("hidden");
+    const clearLbl = chips.length > 1 ? s.clearFilters : s.clearFilter;
     bar.innerHTML =
+      `<span class="filters-bar-label">${esc(s.activeFiltersLabel)}</span>` +
       chips
         .map(
           (c) =>
-            `<button type="button" class="filter-chip" data-clear-filter="${c.kind}"><span>${esc(c.label)}</span><span aria-hidden="true">×</span></button>`
+            `<button type="button" class="filter-chip" data-clear-filter="${c.kind}"${c.title ? ` title="${esc(c.title)}"` : ""}><span>${esc(c.label)}</span><span aria-hidden="true">×</span></button>`
         )
         .join("") +
-      (chips.length > 1
-        ? `<button type="button" class="filter-chip-clear" data-clear-filter="all">${esc(t().clearFilters)}</button>`
-        : "");
+      `<button type="button" class="filter-chip-clear" data-clear-filter="all">${esc(clearLbl)}</button>`;
   }
 
   function renderSpotlight(cur) {
@@ -528,6 +594,7 @@
 
   function renderDailyTrend(items, kpi) {
     const en = isEn();
+    const hasSelectedDates = state.dates.size > 0;
     const byDate = new Map((items || []).map((d) => [d.date, d]));
     dayRecordByDate = new Map();
 
@@ -560,7 +627,7 @@
         calls: 0,
         costUsd: 0,
         topProject: "",
-        inRange: state.date ? key === state.date : state.range === "all",
+        inRange: hasSelectedDates ? state.dates.has(key) : state.range === "all",
       };
       const val = getMetricVal(rec);
       if (val > maxVal) maxVal = val;
@@ -580,11 +647,11 @@
     $("heatmap-sub").textContent =
       state.dailyMode === "heatmap"
         ? en
-          ? `Last 26 weeks (${active26w} active days · click a cell to filter by date)`
-          : `近 26 周共活跃 ${active26w} 天（高亮当前时间窗 · 点击方格按日下钻）`
+          ? `Last 26 weeks (${active26w} active days · click cells to toggle multi-date filter)`
+          : `近 26 周共活跃 ${active26w} 天（高亮当前时间窗 · 点击方格可多选日期筛选）`
         : en
-          ? "Last 14 local days (click a bar to filter by date)"
-          : "最近 14 个自然日明细（点击柱条按日下钻）";
+          ? "Last 14 local days (click bars to toggle multi-date filter)"
+          : "最近 14 个自然日明细（点击柱条可多选日期筛选）";
 
     $("heatmap-streak").textContent = en
       ? `Streak: ${kpi.streakDays || 0}d · Peak (26w): ${fmtMetricVal(maxVal)}`
@@ -612,15 +679,16 @@
             const r = d.metricVal / maxVal;
             lv = r > 0.72 ? 4 : r > 0.42 ? 3 : r > 0.16 ? 2 : 1;
           }
+          const isSelected = state.dates.has(d.date);
           const cls = [
             "hm-cell",
             `lv-${lv}`,
-            state.date === d.date ? "selected" : "",
-            !d.inRange && !state.date ? "out-range" : "",
+            isSelected ? "selected" : "",
+            hasSelectedDates ? (!isSelected ? "unselected-dim" : "") : !d.inRange ? "out-range" : "",
           ]
             .filter(Boolean)
             .join(" ");
-          return `<i class="${cls}" data-hm-date="${d.date}" data-tip-kind="day"></i>`;
+          return `<i class="${cls}" data-hm-date="${d.date}" data-tip-kind="day" aria-pressed="${isSelected}"></i>`;
         })
         .join("");
       colsHtml.push(`<div class="hm-col">${cellsHtml}</div>`);
@@ -635,9 +703,16 @@
     $("bars-chart").innerHTML = last14
       .map((d) => {
         const pct = d.metricVal > 0 ? Math.max(5, Math.round((d.metricVal / max14) * 100)) : 2;
-        const sel = state.date === d.date ? " selected" : "";
+        const isSelected = state.dates.has(d.date);
+        const cls = [
+          "day-bar-col",
+          isSelected ? "selected" : "",
+          hasSelectedDates && !isSelected ? "unselected-dim" : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
         return `
-          <div class="day-bar-col${sel}" data-hm-date="${d.date}" data-tip-kind="day">
+          <div class="${cls}" data-hm-date="${d.date}" data-tip-kind="day" aria-pressed="${isSelected}">
             <div class="day-bar-track">
               <div class="day-bar-fill" style="height:${pct}%"></div>
             </div>
@@ -1029,12 +1104,389 @@
     }
   }
 
+  // --- Official On-Demand Quota Zone (`agy usage --json`) ---
+  function fmtQuotaCountdown(resetSec, en) {
+    if (!resetSec) return en ? "Full · Standby" : "满额未计时";
+    const diff = Math.max(0, Math.floor(resetSec - Date.now() / 1000));
+    if (diff <= 0) return en ? "Resetting" : "待刷新";
+    const d = Math.floor(diff / 86400);
+    const h = Math.floor((diff % 86400) / 3600);
+    const m = Math.floor((diff % 3600) / 60);
+    if (d > 0) return en ? `resets in ${d}d ${h}h` : `${d}天${h}小时 后重置`;
+    if (h > 0) return en ? `resets in ${h}h ${m}m` : `${h}小时${m}分 后重置`;
+    return en ? `resets in ${Math.max(1, m)}m` : `${Math.max(1, m)}分钟 后重置`;
+  }
+
+  function computeQuotaPace({ remainingFraction, resetSec, windowSec, nowSec, blockedByWeekly, en }) {
+    if (blockedByWeekly) {
+      return {
+        markerPct: null,
+        level: "muted",
+        badge: en ? "Paused" : "暂不可用",
+        text: en ? "Weekly quota depleted; resumes on weekly reset" : "周额度已用完，需等待周限额重置后恢复",
+      };
+    }
+    if (remainingFraction === null || remainingFraction === undefined) return null;
+    const pct = Math.round(remainingFraction * 100);
+    if (pct <= 0) {
+      return {
+        markerPct: null,
+        level: "crit",
+        badge: en ? "Depleted" : "已用完",
+        text: en ? "Waiting for cycle reset" : "本周期额度已耗尽，等待重置",
+      };
+    }
+    if (!resetSec || !windowSec) {
+      return {
+        markerPct: null,
+        level: "ok",
+        badge: en ? "Standby" : "满额待命",
+        text: en ? "Cycle timer starts on first use" : "尚未使用，首次调用后开始计时",
+      };
+    }
+    const remTimeSec = Math.max(0, resetSec - nowSec);
+    const timeRemFrac = Math.max(0, Math.min(1, remTimeSec / windowSec));
+    const markerPct = Math.round(timeRemFrac * 100);
+    const margin = remainingFraction - timeRemFrac;
+
+    if (pct <= 10) {
+      return {
+        markerPct,
+        level: "crit",
+        badge: en ? "Low" : "余量紧张",
+        text: en ? `Only ${pct}% left before reset` : `仅剩 ${pct}%，建议关注重置倒计时`,
+      };
+    }
+    if (margin >= -0.05) {
+      const relZh =
+        pct > markerPct
+          ? `余量 ${pct}% 领先剩余时间 ${markerPct}%，按当前节奏够用`
+          : pct === markerPct
+            ? `余量 ${pct}% 与剩余时间 ${markerPct}% 持平，按当前节奏够用`
+            : `余量 ${pct}% 接近剩余时间 ${markerPct}%，按当前节奏基本够用`;
+      return {
+        markerPct,
+        level: "ok",
+        badge: en ? "On track" : "进度充裕",
+        text: en ? `${pct}% quota left vs ${markerPct}% time left` : relZh,
+      };
+    }
+    return {
+      markerPct,
+      level: pct <= 25 || margin < -0.22 ? "warn" : "ok",
+      badge: pct <= 25 || margin < -0.22 ? (en ? "Burning fast" : "消耗偏快") : en ? "Slightly fast" : "略快于时间",
+      text: en
+        ? `${pct}% quota left vs ${markerPct}% time left`
+        : `余量 ${pct}% 低于剩余时间 ${markerPct}%，可结合下方明细排查高耗会话`,
+    };
+  }
+
+  function updateQuotaTopbarButton() {
+    const btn = $("quota-toggle-btn");
+    if (!btn) return;
+    btn.setAttribute("data-active", state.quotaOpen ? "1" : "0");
+    btn.setAttribute("aria-expanded", state.quotaOpen ? "true" : "false");
+
+    const groups = state.quotaResp?.quota?.groups || [];
+    let minPct = null;
+    for (const g of groups) {
+      for (const b of g.buckets || []) {
+        if (typeof b.remainingFraction === "number") {
+          const p = Math.round(b.remainingFraction * 100);
+          if (minPct === null || p < minPct) minPct = p;
+        }
+      }
+    }
+    if (minPct === null) {
+      btn.removeAttribute("data-lvl");
+    } else if (minPct <= 10) {
+      btn.setAttribute("data-lvl", "crit");
+    } else if (minPct <= 25) {
+      btn.setAttribute("data-lvl", "warn");
+    } else {
+      btn.setAttribute("data-lvl", "ok");
+    }
+  }
+
+  function formatQuotaErrorMsg(resp, en) {
+    const code = resp?.errorCode || "";
+    if (code === "cli_not_found") {
+      return en
+        ? "Official `agy` CLI not found on PATH. Install Antigravity CLI (>= 1.5.22), or enable the built-in bottom-right indicator in Settings -> Appearance -> Advanced Settings -> Context and quota indicator."
+        : "未检测到本机官方 `agy` CLI。请安装 Antigravity CLI（>= 1.5.22），或直接在「设置 → 外观 → 高级设置」开启客户端原生「上下文与配额指示器」圆环。";
+    }
+    if (code === "cli_outdated") {
+      return en
+        ? "Installed `agy` CLI is older than 1.5.22 and does not support `agy usage --json`. Run `agy update` to upgrade."
+        : "当前 `agy` CLI 版本低于 1.5.22，暂不支持 `agy usage --json`，请在终端执行 `agy update` 升级。";
+    }
+    if (code === "cli_not_logged_in") {
+      return en
+        ? "Official `agy` CLI is not signed in yet. Sign in via `agy` or check the built-in bottom-right quota ring."
+        : "本机 `agy` CLI 尚未登录账号，请先完成登录，或通过客户端右下角原生圆环查看。";
+    }
+    if (code === "cli_timeout") {
+      return en
+        ? "Official `agy usage --json` timed out. Check your network proxy and try again."
+        : "调用官方 `agy usage --json` 超时，请检查网络代理后重试。";
+    }
+    return (en ? "Official CLI query failed: " : "官方 CLI 查询失败：") + (resp?.error || "unknown error");
+  }
+
+  function renderQuotaZone() {
+    const sec = $("quota-section");
+    if (!sec) return;
+    const en = isEn();
+    updateQuotaTopbarButton();
+
+    // Collapsed & dismissed rest bar -> keep completely hidden until topbar pill is clicked
+    if (!state.quotaOpen && state.quotaBarDismissed) {
+      sec.classList.add("hidden");
+      sec.innerHTML = "";
+      return;
+    }
+    sec.classList.remove("hidden");
+
+    const resp = state.quotaResp;
+    const groups = resp?.quota?.groups || [];
+    const hasData = Boolean(resp?.hasData && groups.length > 0);
+
+    // Compact 1-line rest bar when collapsed (zero auto-fetching!)
+    if (!state.quotaOpen) {
+      const stamp = resp?.fetchedAtMs
+        ? new Date(resp.fetchedAtMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        : "";
+      const summaryPieces = hasData
+        ? groups
+            .map((g) => {
+              const wk = g.buckets.find((b) => b.window === "weekly") || g.buckets[0];
+              const pct = wk && typeof wk.remainingFraction === "number" ? `${Math.round(wk.remainingFraction * 100)}%` : "--";
+              return `${displayPoolName(g.poolKey)} ${en ? "Wk" : "周"} ${pct}`;
+            })
+            .join(" · ")
+        : "";
+      sec.innerHTML =
+        `<div class="ta-q-rest-bar">` +
+        `  <div class="ta-q-rest-left">` +
+        `    <span class="ta-q-rest-title">${en ? "Official Live Quota" : "官方实时配额"}</span>` +
+        `    <span class="ta-q-rest-sub">${
+          hasData
+            ? esc(en ? `${summaryPieces} (snapshot ${stamp})` : `${summaryPieces}（${stamp} 手动快照）`)
+            : esc(
+                en
+                  ? "Optional · Runs official `agy usage --json` only when clicked (0 auto-polling)"
+                  : "可选按需 · 仅手动点击时调用官方 agy usage --json（默认纯离线零请求）"
+              )
+        }</span>` +
+        `  </div>` +
+        `  <div class="ta-q-rest-actions">` +
+        `    <button type="button" class="ta-q-action-btn" data-quota-action="${hasData ? "expand" : "query"}">${
+          hasData ? (en ? "Expand" : "展开详情") : en ? "Query Quota" : "查询实时配额"
+        }</button>` +
+        `    <button type="button" class="ta-q-ghost-btn" data-quota-action="dismiss" aria-label="${en ? "Hide" : "收起"}">${
+          en ? "Hide" : "隐藏"
+        }</button>` +
+        `  </div>` +
+        `</div>`;
+      return;
+    }
+
+    const stamp = resp?.fetchedAtMs
+      ? new Date(resp.fetchedAtMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      : "";
+    const bankedTotal = (resp?.quota?.bankedResets || []).reduce((acc, r) => acc + (Number(r.remainingCount) || 0), 0);
+    const throttledNote = resp?.throttled && resp?.cooldownRemainingSec
+      ? en
+        ? ` · cooldown ${resp.cooldownRemainingSec}s`
+        : ` · 冷却 ${resp.cooldownRemainingSec}s`
+      : "";
+
+    const headerHtml =
+      `<div class="ta-q-sec-bar">` +
+      `  <div class="ta-q-sec-left">` +
+      `    <h2 class="ta-q-sec-title">${en ? "Official Model Pool Quotas" : "官方实时模型池额度"}</h2>` +
+      `    <span class="ta-q-sec-sub">${
+        en
+          ? "Tick = cycle time remaining (bar past tick = on track) · via official agy usage"
+          : "竖线 = 周期剩余时间比例（彩条过线即够用）· 数据源：官方 agy usage"
+      }</span>` +
+      `  </div>` +
+      `  <div class="ta-q-sec-right">` +
+      (bankedTotal > 0
+        ? `<span class="ta-q-banked-pill">${en ? `${bankedTotal} banked resets` : `储备重置券 ${bankedTotal} 次`}</span>`
+        : "") +
+      (stamp ? `<span class="ta-q-stamp mono">${esc(stamp)}${esc(throttledNote)}</span>` : "") +
+      `    <button type="button" class="ta-q-action-btn" data-quota-action="refresh" ${state.quotaLoading ? "disabled" : ""}>${
+        state.quotaLoading ? (en ? "Querying…" : "查询中…") : en ? "Refresh" : "刷新配额"
+      }</button>` +
+      `    <button type="button" class="ta-q-ghost-btn" data-quota-action="collapse">${en ? "Collapse" : "收起"}</button>` +
+      `  </div>` +
+      `</div>`;
+
+    if (state.quotaLoading && !hasData) {
+      sec.innerHTML =
+        headerHtml +
+        `<div class="ta-q-note"><span>${
+          en
+            ? "Running official `agy usage --json` once…"
+            : "正在按需调用官方 `agy usage --json` 获取实时额度…"
+        }</span></div>`;
+      return;
+    }
+
+    if (!hasData) {
+      const isErr = Boolean(resp && resp.ok === false);
+      const msg = isErr
+        ? formatQuotaErrorMsg(resp, en)
+        : en
+          ? "Click Refresh to query official account quota once via `agy usage --json`."
+          : "点击右上角「刷新配额」按需执行一次官方 `agy usage --json` 查询。";
+      sec.innerHTML =
+        headerHtml +
+        `<div class="ta-q-note ${isErr ? "is-error" : ""}"><span>${esc(msg)}</span></div>`;
+      return;
+    }
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const cardsHtml = groups
+      .map((g) => {
+        const poolTitle = displayPoolName(g.poolKey);
+        const canFilterPool = g.poolKey === "Gemini" || g.poolKey === "Claude" || g.poolKey === "Argon";
+        const isPoolActive = canFilterPool && state.pool === g.poolKey;
+        const bWk = g.buckets.find((b) => b.window === "weekly");
+        const b5h = g.buckets.find((b) => b.window === "5h");
+        const extraBuckets = g.buckets.filter((b) => b !== bWk && b !== b5h);
+        const isWeeklyExhausted = Boolean(bWk && bWk.remainingFraction !== null && bWk.remainingFraction <= 0);
+
+        const renderBar = (b, label, isWeekly) => {
+          if (!b || b.remainingFraction === null) return "";
+          const pct = Math.round(b.remainingFraction * 100);
+          const locked = !isWeekly && isWeeklyExhausted;
+          const lvl = locked ? "locked" : pct <= 10 ? "crit" : pct <= 25 ? "warn" : "ok";
+          const pctText = locked ? "--" : `${pct}%`;
+          const resetRight = locked
+            ? en
+              ? "Weekly 0%"
+              : "周额度已用完"
+            : fmtQuotaCountdown(b.resetSec, en);
+          const pace = computeQuotaPace({
+            remainingFraction: b.remainingFraction,
+            resetSec: b.resetSec,
+            windowSec: b.windowSec,
+            nowSec,
+            blockedByWeekly: locked,
+            en,
+          });
+          const fillW = locked ? 0 : Math.max(0, Math.min(100, pct));
+          const showMarker = !locked && pace?.markerPct !== null && pace?.markerPct !== undefined && pct > 0;
+          const rowTip = b.description || (pace ? pace.text : "");
+
+          return (
+            `<div class="ta-q-row ${locked ? "ta-q-row--locked" : ""}" title="${esc(rowTip)}">` +
+            `  <div class="ta-q-top">` +
+            `    <span class="ta-q-lbl">${esc(label)}</span>` +
+            `    <span class="ta-q-right mono">` +
+            `      <strong class="ta-q-pct" data-lvl="${lvl}">${pctText}</strong>` +
+            `      <span class="ta-q-cd">${esc(resetRight)}</span>` +
+            `    </span>` +
+            `  </div>` +
+            `  <div class="ta-q-track" data-locked="${locked ? "1" : "0"}">` +
+            `    <div class="ta-q-track-clip"><div class="ta-q-fill" data-lvl="${lvl}" style="width:${fillW}%"></div></div>` +
+            (showMarker ? `<span class="ta-q-marker" style="left:${pace.markerPct}%"></span>` : "") +
+            `  </div>` +
+            (pace
+              ? `<div class="ta-q-forecast">` +
+                `  <span class="ta-q-fbadge" data-lvl="${esc(pace.level)}">${esc(pace.badge)}</span>` +
+                `  <span class="ta-q-ftext" data-lvl="${esc(pace.level)}">${esc(pace.text)}</span>` +
+                `</div>`
+              : "") +
+            `</div>`
+          );
+        };
+
+        const rows = [];
+        if (bWk) rows.push(renderBar(bWk, en ? "Weekly Limit" : "周限额", true));
+        if (b5h) rows.push(renderBar(b5h, en ? "5-Hour Limit" : "5h 限额", false));
+        for (const eb of extraBuckets) {
+          rows.push(renderBar(eb, eb.name || eb.window, false));
+        }
+
+        const modelsShort = g.description
+          ? g.description.replace(/^Models within this group:\s*/i, "")
+          : "";
+
+        return (
+          `<article class="ta-q-card ${isPoolActive ? "active" : ""}">` +
+          `  <div class="ta-q-head">` +
+          `    <div class="ta-q-title-wrap">` +
+          `      <span class="ta-pool-dot" data-pool="${esc(g.poolKey)}"></span>` +
+          `      <span class="ta-q-name">${esc(poolTitle)}</span>` +
+          `    </div>` +
+          (canFilterPool
+            ? `<button type="button" class="ta-q-filter-btn" data-quota-pool="${esc(g.poolKey)}">${
+                isPoolActive ? (en ? "Filtered ×" : "已筛选 ×") : en ? "Filter Pool" : "筛选此池"
+              }</button>`
+            : "") +
+          `  </div>` +
+          (modelsShort ? `<div class="ta-q-models" title="${esc(modelsShort)}">${esc(modelsShort)}</div>` : "") +
+          `  <div class="ta-q-sep"></div>` +
+          rows.filter(Boolean).join(`<div class="ta-q-sep"></div>`) +
+          `</article>`
+        );
+      })
+      .join("");
+
+    const errWarnHtml =
+      resp && resp.ok === false
+        ? `<div class="ta-q-note is-error"><span>${esc(formatQuotaErrorMsg(resp, en))}</span></div>`
+        : "";
+
+    sec.innerHTML = headerHtml + errWarnHtml + `<div class="ta-q-grid">${cardsHtml}</div>`;
+  }
+
+  async function syncCachedQuotaSilently() {
+    // Pure memory check on sidecar — NEVER spawns CLI or touches network
+    try {
+      const resp = await apiGet("/api/quota");
+      if (resp && resp.hasData) {
+        state.quotaResp = resp;
+      }
+    } catch {}
+    renderQuotaZone();
+  }
+
+  async function requestOfficialQuota({ force = false } = {}) {
+    if (state.quotaLoading) return;
+    state.quotaOpen = true;
+    state.quotaBarDismissed = false;
+    state.quotaLoading = true;
+    renderQuotaZone();
+    try {
+      const qs = new URLSearchParams({ refresh: "1", ...(force ? { force: "1" } : {}) });
+      const resp = await apiGet(`/api/quota?${qs.toString()}`);
+      state.quotaResp = resp;
+    } catch (err) {
+      state.quotaResp = {
+        ok: false,
+        hasData: Boolean(state.quotaResp?.hasData),
+        quota: state.quotaResp?.quota || null,
+        fetchedAtMs: state.quotaResp?.fetchedAtMs || 0,
+        errorCode: "cli_error",
+        error: err?.message || "Request failed",
+      };
+    } finally {
+      state.quotaLoading = false;
+      renderQuotaZone();
+    }
+  }
+
   function renderAllFromData() {
     const data = state.data;
     if (!data) return;
     applyStaticI18n();
     renderScopeControls(data.containers);
     renderActiveFilters();
+    renderQuotaZone();
     renderSpotlight(data.currentConversation);
     renderKpis(data.kpi);
     renderDailyTrend(data.heatmap, data.kpi);
@@ -1054,10 +1506,11 @@
 
     try {
       const convId = window.sidecar?.conversationId || new URLSearchParams(location.search).get("conversationId") || "";
+      const sortedDates = getSortedDates();
       const qs = new URLSearchParams({
         scope: state.scope,
         range: state.range,
-        ...(state.date ? { date: state.date } : {}),
+        ...(sortedDates.length > 0 ? { dates: sortedDates.join(",") } : {}),
         ...(state.pool ? { pool: state.pool } : {}),
         ...(state.model ? { model: state.model } : {}),
         ...(state.project ? { project: state.project } : {}),
@@ -1083,7 +1536,7 @@
     const btn = e.target.closest("[data-range]");
     if (!btn) return;
     state.range = btn.dataset.range;
-    state.date = "";
+    state.dates.clear();
     document.querySelectorAll("#range-group .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
     load();
   });
@@ -1117,13 +1570,13 @@
     if (!btn) return;
     const k = btn.dataset.clearFilter;
     if (k === "all") {
-      state.date = "";
+      state.dates.clear();
       state.pool = "";
       state.model = "";
       state.project = "";
       state.projectName = "";
     } else if (k === "date") {
-      state.date = "";
+      state.dates.clear();
     } else if (k === "pool") {
       state.pool = "";
     } else if (k === "model") {
@@ -1139,7 +1592,9 @@
     const cell = e.target.closest("[data-hm-date]");
     if (!cell) return;
     const dt = cell.dataset.hmDate;
-    state.date = state.date === dt ? "" : dt;
+    if (!dt) return;
+    if (state.dates.has(dt)) state.dates.delete(dt);
+    else state.dates.add(dt);
     load();
   };
   $("heatmap-grid").addEventListener("click", onDailyClick);
@@ -1205,6 +1660,51 @@
     load({ force: Boolean(e.shiftKey) });
   });
 
+  $("quota-toggle-btn")?.addEventListener("click", () => {
+    if (state.quotaOpen) {
+      state.quotaOpen = false;
+      renderQuotaZone();
+    } else if (state.quotaResp?.hasData) {
+      state.quotaOpen = true;
+      state.quotaBarDismissed = false;
+      renderQuotaZone();
+    } else {
+      requestOfficialQuota({ force: false });
+    }
+  });
+
+  $("quota-section")?.addEventListener("click", (e) => {
+    const actionBtn = e.target.closest("[data-quota-action]");
+    if (actionBtn) {
+      const act = actionBtn.dataset.quotaAction;
+      if (act === "query") {
+        requestOfficialQuota({ force: false });
+      } else if (act === "refresh") {
+        requestOfficialQuota({ force: true });
+      } else if (act === "expand") {
+        state.quotaOpen = true;
+        state.quotaBarDismissed = false;
+        renderQuotaZone();
+      } else if (act === "collapse") {
+        state.quotaOpen = false;
+        renderQuotaZone();
+      } else if (act === "dismiss") {
+        state.quotaOpen = false;
+        state.quotaBarDismissed = true;
+        renderQuotaZone();
+      }
+      return;
+    }
+    const poolBtn = e.target.closest("[data-quota-pool]");
+    if (poolBtn) {
+      const p = poolBtn.dataset.quotaPool || "";
+      if (p) {
+        state.pool = state.pool === p ? "" : p;
+        load();
+      }
+    }
+  });
+
   // --- Zero-Latency Cursor-Following Tooltip (#ag-ta-cursor-tip) ---
   const tip = $("ag-ta-cursor-tip");
 
@@ -1240,6 +1740,10 @@
 
     if (kind === "refresh") {
       return `<div class="tt-title">${esc(s.refreshTipTitle)}</div><div class="tt-formula">${esc(s.refreshTipFormula)}</div><div class="tt-desc">${esc(s.refreshTipDesc)}</div>`;
+    }
+
+    if (kind === "quota-btn") {
+      return `<div class="tt-title">${esc(s.quotaTipTitle)}</div><div class="tt-formula mono">${esc(s.quotaTipFormula)}</div><div class="tt-desc">${esc(s.quotaTipDesc)}</div>`;
     }
 
     if (kind === "claude-pool") {
@@ -1360,5 +1864,6 @@
   }
 
   applyStaticI18n();
+  syncCachedQuotaSilently();
   load();
 })();

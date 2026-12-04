@@ -314,7 +314,7 @@ function buildManifest(baseDir = __dirname) {
       bytes: stat.size
     };
   }
-  const targetVersion = '6.2.2';
+  const targetVersion = '6.2.3';
   const daemonSrc = fs.readFileSync(path.join(coreDir, 'daemon.mjs'), 'utf8');
   const escapedTargetVer = targetVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!new RegExp(`-v${escapedTargetVer}(?:-en)?['"]`).test(daemonSrc)) {
@@ -699,6 +699,13 @@ function buildWin32ShellRegistryPatchPs() {
     `$hkcuClasses = if ($env:AG_WIN32_SHELL_REG_HKCU) { $env:AG_WIN32_SHELL_REG_HKCU } else { 'HKCU:\\Software\\Classes' }`,
     `$hklmClasses = if ($env:AG_WIN32_SHELL_REG_HKLM) { $env:AG_WIN32_SHELL_REG_HKLM } else { 'HKLM:\\Software\\Classes' }`,
     `$shellContainers = @('Directory\\shell', 'Directory\\Background\\shell', '*\\shell', 'Drive\\shell')`,
+    `function Resolve-AgRegTarget([string]$rawPath) {`,
+    `  if ($rawPath -match '^HKCU:\\\\(.+)$') { return @{ Hive = [Microsoft.Win32.Registry]::CurrentUser; Sub = $matches[1].TrimEnd('\\'); Prefix = 'HKCU:\\' + $matches[1].TrimEnd('\\') } }`,
+    `  if ($rawPath -match '^HKLM:\\\\(.+)$') { return @{ Hive = [Microsoft.Win32.Registry]::LocalMachine; Sub = $matches[1].TrimEnd('\\'); Prefix = 'HKLM:\\' + $matches[1].TrimEnd('\\') } }`,
+    `  return $null`,
+    `}`,
+    `$hkcuReg = Resolve-AgRegTarget $hkcuClasses`,
+    `$hklmReg = Resolve-AgRegTarget $hklmClasses`,
     `function Test-AgTargetLeaf([string]$cmdText) {`,
     `  if (-not $cmdText) { return $null }`,
     `  $m = [regex]::Match($cmdText.Trim(), '^(?:"([^"]+\\.exe)"|([^\\s"]+\\.exe))(?:\\s+(.*))?$', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)`,
@@ -711,6 +718,55 @@ function buildWin32ShellRegistryPatchPs() {
     `  return @{ exe = $exe; tail = $tail; hasFlag = ($tail -match '(^|\\s)--remote-debugging-port(=|\\s|$)') }`,
     `}`,
     `function Patch-AgShellVerb([string]$relVerbPath) {`,
+    `  if ($hkcuReg -and $hklmReg) {`,
+    `    $verbSub = "$($hkcuReg.Sub)\\$relVerbPath"; $cmdSub = "$verbSub\\command"`,
+    `    $hklmVerbSub = "$($hklmReg.Sub)\\$relVerbPath"; $hklmCmdSub = "$hklmVerbSub\\command"`,
+    `    $hkcuCmd = "$($hkcuReg.Prefix)\\$relVerbPath\\command"`,
+    `    $hklmCmd = "$($hklmReg.Prefix)\\$relVerbPath\\command"`,
+    `    $hkcuCmdKey = $null; $hklmCmdKey = $null`,
+    `    try {`,
+    `      $hkcuCmdKey = $hkcuReg.Hive.OpenSubKey($cmdSub)`,
+    `      $srcKey = $null; $srcCmdPath = $null`,
+    `      if ($hkcuCmdKey) { $srcKey = $hkcuCmdKey; $srcCmdPath = $hkcuCmd } else { $hklmCmdKey = $hklmReg.Hive.OpenSubKey($hklmCmdSub); if ($hklmCmdKey) { $srcKey = $hklmCmdKey; $srcCmdPath = $hklmCmd } }`,
+    `      if (-not $srcKey) { return }`,
+    `      $rawCmd = [string]$srcKey.GetValue('')`,
+    `      $parsed = Test-AgTargetLeaf $rawCmd`,
+    `      if ($null -eq $parsed) { return }`,
+    `      if ($parsed.hasFlag) { $script:regAlready += $srcCmdPath; return }`,
+    `      $newCmd = if ($parsed.tail) { '"' + $parsed.exe + '" --remote-debugging-port=0 ' + $parsed.tail } else { '"' + $parsed.exe + '" --remote-debugging-port=0' }`,
+    `      $hkcuVerbCheck = $hkcuReg.Hive.OpenSubKey($verbSub)`,
+    `      $createdVerb = ($null -eq $hkcuVerbCheck)`,
+    `      if ($hkcuVerbCheck) { $hkcuVerbCheck.Dispose() }`,
+    `      $shadowedHklm = ($null -eq $hkcuCmdKey)`,
+    `      if ($shadowedHklm) {`,
+    `        $hkcuVerbWrite = $hkcuReg.Hive.CreateSubKey($verbSub, $true)`,
+    `        if ($hkcuVerbWrite) {`,
+    `          try {`,
+    `            $srcVerbKey = $hklmReg.Hive.OpenSubKey($hklmVerbSub)`,
+    `            if ($srcVerbKey) {`,
+    `              try {`,
+    `                $defVerbTitle = $srcVerbKey.GetValue(''); if ($null -ne $defVerbTitle -and [string]$defVerbTitle -ne '') { $hkcuVerbWrite.SetValue('', [string]$defVerbTitle) }`,
+    `                $iconVal = $srcVerbKey.GetValue('Icon'); if ($null -ne $iconVal -and [string]$iconVal -ne '') { $hkcuVerbWrite.SetValue('Icon', [string]$iconVal) }`,
+    `              } finally { $srcVerbKey.Dispose() }`,
+    `            }`,
+    `            if ($createdVerb) { $hkcuVerbWrite.SetValue('ChuanbanThemeCreatedVerbKey', 1, [Microsoft.Win32.RegistryValueKind]::DWord) }`,
+    `          } finally { $hkcuVerbWrite.Dispose() }`,
+    `        }`,
+    `      }`,
+    `      $hkcuCmdWrite = $hkcuReg.Hive.CreateSubKey($cmdSub, $true)`,
+    `      if ($hkcuCmdWrite) {`,
+    `        try {`,
+    `          if ($shadowedHklm) { $hkcuCmdWrite.SetValue('ChuanbanThemeShadowedHklm', 1, [Microsoft.Win32.RegistryValueKind]::DWord) }`,
+    `          $hkcuCmdWrite.SetValue('', $newCmd)`,
+    `          $script:regPatched += $hkcuCmd`,
+    `        } finally { $hkcuCmdWrite.Dispose() }`,
+    `      }`,
+    `    } catch {} finally {`,
+    `      if ($hkcuCmdKey) { $hkcuCmdKey.Dispose() }`,
+    `      if ($hklmCmdKey) { $hklmCmdKey.Dispose() }`,
+    `    }`,
+    `    return`,
+    `  }`,
     `  $hkcuVerb = Join-Path $hkcuClasses $relVerbPath`,
     `  $hkcuCmd = Join-Path $hkcuVerb 'command'`,
     `  $hklmVerb = Join-Path $hklmClasses $relVerbPath`,
@@ -743,10 +799,17 @@ function buildWin32ShellRegistryPatchPs() {
     `}`,
     `foreach ($container in $shellContainers) {`,
     `  $verbNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)`,
-    `  foreach ($root in @($hkcuClasses, $hklmClasses)) {`,
-    `    $cPath = Join-Path $root $container`,
-    `    if (Test-Path -LiteralPath $cPath) {`,
-    `      Get-ChildItem -LiteralPath $cPath -ErrorAction SilentlyContinue | ForEach-Object { [void]$verbNames.Add($_.PSChildName) }`,
+    `  if ($hkcuReg -and $hklmReg) {`,
+    `    foreach ($rr in @($hkcuReg, $hklmReg)) {`,
+    `      $ck = $rr.Hive.OpenSubKey("$($rr.Sub)\\$container")`,
+    `      if ($ck) { try { foreach ($sn in $ck.GetSubKeyNames()) { [void]$verbNames.Add($sn) } } finally { $ck.Dispose() } }`,
+    `    }`,
+    `  } else {`,
+    `    foreach ($root in @($hkcuClasses, $hklmClasses)) {`,
+    `      $cPath = Join-Path $root $container`,
+    `      if (Test-Path -LiteralPath $cPath) {`,
+    `        Get-ChildItem -LiteralPath $cPath -ErrorAction SilentlyContinue | ForEach-Object { [void]$verbNames.Add($_.PSChildName) }`,
+    `      }`,
     `    }`,
     `  }`,
     `  foreach ($vn in $verbNames) { Patch-AgShellVerb (Join-Path $container $vn) }`,
@@ -761,7 +824,35 @@ function buildWin32ShellRegistryCleanPs() {
   return [
     `$hkcuClasses = if ($env:AG_WIN32_SHELL_REG_HKCU) { $env:AG_WIN32_SHELL_REG_HKCU } else { 'HKCU:\\Software\\Classes' }`,
     `$shellContainers = @('Directory\\shell', 'Directory\\Background\\shell', '*\\shell', 'Drive\\shell')`,
+    `function Resolve-AgRegTargetClean([string]$rawPath) {`,
+    `  if ($rawPath -match '^HKCU:\\\\(.+)$') { return @{ Hive = [Microsoft.Win32.Registry]::CurrentUser; Sub = $matches[1].TrimEnd('\\') } }`,
+    `  if ($rawPath -match '^HKLM:\\\\(.+)$') { return @{ Hive = [Microsoft.Win32.Registry]::LocalMachine; Sub = $matches[1].TrimEnd('\\') } }`,
+    `  return $null`,
+    `}`,
+    `$hkcuRegClean = Resolve-AgRegTargetClean $hkcuClasses`,
     `function Clean-AgShellVerb([string]$relVerbPath) {`,
+    `  if ($hkcuRegClean) {`,
+    `    $verbSub = "$($hkcuRegClean.Sub)\\$relVerbPath"; $cmdSub = "$verbSub\\command"`,
+    `    $cmdKey = $null`,
+    `    try {`,
+    `      $cmdKey = $hkcuRegClean.Hive.OpenSubKey($cmdSub, $true)`,
+    `      if (-not $cmdKey) { return }`,
+    `      $rawCmd = [string]$cmdKey.GetValue('')`,
+    `      if ($rawCmd -notmatch 'Antigravity( - Insiders)?\\.exe') { return }`,
+    `      $shadowed = ($cmdKey.GetValue('ChuanbanThemeShadowedHklm') -eq 1)`,
+    `      if ($shadowed) {`,
+    `        $createdByUs = $false`,
+    `        $verbKey = $hkcuRegClean.Hive.OpenSubKey($verbSub)`,
+    `        if ($verbKey) { try { $createdByUs = ($verbKey.GetValue('ChuanbanThemeCreatedVerbKey') -eq 1) } finally { $verbKey.Dispose() } }`,
+    `        $cmdKey.Dispose(); $cmdKey = $null`,
+    `        if ($createdByUs) { $hkcuRegClean.Hive.DeleteSubKeyTree($verbSub, $false) } else { $hkcuRegClean.Hive.DeleteSubKeyTree($cmdSub, $false) }`,
+    `        return`,
+    `      }`,
+    `      $cleaned = ([regex]::Replace($rawCmd, '(?i)(?<=\\s)--remote-debugging-port(=\\d+)?(?=\\s|$)', '') -replace '\\s{2,}', ' ').Trim()`,
+    `      if ($cleaned -ne $rawCmd.Trim()) { $cmdKey.SetValue('', $cleaned) }`,
+    `    } catch {} finally { if ($cmdKey) { $cmdKey.Dispose() } }`,
+    `    return`,
+    `  }`,
     `  $hkcuVerb = Join-Path $hkcuClasses $relVerbPath`,
     `  $hkcuCmd = Join-Path $hkcuVerb 'command'`,
     `  if (-not (Test-Path -LiteralPath $hkcuCmd)) { return }`,
@@ -784,9 +875,17 @@ function buildWin32ShellRegistryCleanPs() {
     `  } catch {}`,
     `}`,
     `foreach ($container in $shellContainers) {`,
-    `  $cPath = Join-Path $hkcuClasses $container`,
-    `  if (Test-Path -LiteralPath $cPath) {`,
-    `    Get-ChildItem -LiteralPath $cPath -ErrorAction SilentlyContinue | ForEach-Object { Clean-AgShellVerb (Join-Path $container $_.PSChildName) }`,
+    `  if ($hkcuRegClean) {`,
+    `    $ck = $hkcuRegClean.Hive.OpenSubKey("$($hkcuRegClean.Sub)\\$container")`,
+    `    if ($ck) {`,
+    `      $subs = @(); try { $subs = $ck.GetSubKeyNames() } finally { $ck.Dispose() }`,
+    `      foreach ($sn in $subs) { Clean-AgShellVerb "$container\\$sn" }`,
+    `    }`,
+    `  } else {`,
+    `    $cPath = Join-Path $hkcuClasses $container`,
+    `    if (Test-Path -LiteralPath $cPath) {`,
+    `      Get-ChildItem -LiteralPath $cPath -ErrorAction SilentlyContinue | ForEach-Object { Clean-AgShellVerb (Join-Path $container $_.PSChildName) }`,
+    `    }`,
     `  }`,
     `}`,
     `foreach ($appRel in @('Applications\\Antigravity.exe\\shell\\open', 'Applications\\Antigravity - Insiders.exe\\shell\\open', 'antigravity\\shell\\open', 'antigravity-insiders\\shell\\open')) {`,
@@ -1727,7 +1826,7 @@ function ensureCdpLaunchers(channel = 'auto', options = {}) {
     const r = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', psPatch], {
       windowsHide: true,
       encoding: 'utf8',
-      timeout: 8000
+      timeout: 15000
     });
     try {
       const parsed = JSON.parse(String(r.stdout || '').trim() || '{}');
@@ -1838,7 +1937,7 @@ function removeCdpLaunchers() {
     spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', psClean], {
       windowsHide: true,
       stdio: 'ignore',
-      timeout: 8000
+      timeout: 15000
     });
     return;
   }
@@ -2335,6 +2434,77 @@ function removeDirSafe(dirPath) {
 
 function resolveHostPluginsDir() {
   return path.join(os.homedir(), '.gemini', 'config', 'plugins');
+}
+
+function resolveHostConfigJsonPath() {
+  return path.join(os.homedir(), '.gemini', 'config', 'config.json');
+}
+
+/**
+ * Antigravity 2.38.0+ defaults `userSettings.contextUsageIndicatorEnabled` to off
+ * when unset (`undefined`). For users who have NOT explicitly disabled it (`false`),
+ * enable the native bottom-right context & quota ring once by default so the official
+ * indicator works out of the box without any custom polling.
+ */
+function ensureHostContextUsageIndicatorDefault({ deployToHostConfig = true, enabled = true, configPath = null } = {}) {
+  if (!deployToHostConfig) {
+    return { action: 'skipped-sandbox', path: null };
+  }
+  if (enabled === false) {
+    return { action: 'skipped-disabled-by-config', path: null };
+  }
+  const hostCfgPath = configPath || resolveHostConfigJsonPath();
+  if (!fs.existsSync(hostCfgPath)) {
+    return { action: 'skipped-missing-host-config', path: hostCfgPath };
+  }
+  let raw;
+  let origMode = null;
+  try {
+    origMode = fs.statSync(hostCfgPath).mode & 0o777;
+    raw = fs.readFileSync(hostCfgPath, 'utf8');
+  } catch (err) {
+    return { action: 'error-read', path: hostCfgPath, error: String(err?.message || err) };
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(raw.replace(/^\uFEFF/, ''));
+  } catch {
+    return { action: 'skipped-invalid-json', path: hostCfgPath };
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { action: 'skipped-invalid-json', path: hostCfgPath };
+  }
+  const currentVal = parsed.userSettings?.contextUsageIndicatorEnabled;
+  if (currentVal === true) {
+    return { action: 'already-enabled', path: hostCfgPath };
+  }
+  if (currentVal === false) {
+    // Strictly respect explicit user opt-out
+    return { action: 'preserved-user-disabled', path: hostCfgPath };
+  }
+  if (!parsed.userSettings || typeof parsed.userSettings !== 'object' || Array.isArray(parsed.userSettings)) {
+    parsed.userSettings = {};
+  }
+  parsed.userSettings.contextUsageIndicatorEnabled = true;
+  const tmpPath = `${hostCfgPath}.tmp-ag-${process.pid}-${Date.now()}`;
+  try {
+    fs.writeFileSync(tmpPath, JSON.stringify(parsed, null, 2) + '\n', {
+      encoding: 'utf8',
+      ...(origMode ? { mode: origMode } : {})
+    });
+    atomicRenameWithWinRetrySync(tmpPath, hostCfgPath);
+    if (origMode && process.platform !== 'win32') {
+      try {
+        fs.chmodSync(hostCfgPath, origMode);
+      } catch {}
+    }
+    return { action: 'enabled-default', path: hostCfgPath };
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {}
+    return { action: 'error-write', path: hostCfgPath, error: String(err?.message || err) };
+  }
 }
 
 function readPluginJsonSafe(pluginDir) {
@@ -3239,6 +3409,10 @@ async function runInstall() {
     deployToHostConfig: !isCustomSandboxTarget,
     enableTokenSidecar: currentCfg.modules?.tokenAnalytics !== false
   });
+  const contextUsageIndicatorStatus = ensureHostContextUsageIndicatorDefault({
+    deployToHostConfig: !isCustomSandboxTarget,
+    enabled: currentCfg.modules?.autoEnableContextUsageIndicator !== false
+  });
 
   const realDaemon = path.join(targetCore, 'daemon.mjs');
   let argvStatus = { skipped: true, reason: 'custom-target-dir' };
@@ -3383,6 +3557,7 @@ async function runInstall() {
         argvStatus,
         launcherStatus,
         officialPluginsStatus,
+        contextUsageIndicatorStatus,
         serviceInfo,
         autoRelaunch: autoRelaunchStatus,
         fonts: fontsReport,

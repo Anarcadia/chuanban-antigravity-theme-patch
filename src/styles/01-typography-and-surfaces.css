@@ -174,9 +174,11 @@ body[data-agy-font="google-sans"] {
   color: var(--foreground) !important;
 }
 
-/* Antigravity 2.37.0+ Three-Layer WebContentsView Browser-Hole Transparency Guard */
-body:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]):not(:has([data-plugin-theme-wallpaper="chat"])),
-body[data-agy-font]:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]):not(:has([data-plugin-theme-wallpaper="chat"])) {
+/* Antigravity 2.37.0+ Three-Layer WebContentsView Browser-Hole Transparency Guard
+ * Uses plain `data-ag-has-chat-wallpaper="1"` synced by `01-theme-bridge.js` instead of root-level `body:not(:has(...))`
+ * to prevent Blink full-document `:has()` invalidation storms during rapid DOM updates (e.g. `.pdf-sdk-root`, Issue #61). */
+body:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]):not([data-ag-has-chat-wallpaper="1"]),
+body[data-agy-font]:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]):not([data-ag-has-chat-wallpaper="1"]) {
   background-color: var(--background) !important;
 }
 

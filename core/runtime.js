@@ -348,7 +348,7 @@
   }
 
   const DEFAULT_EXCLUDE_I18N =
-    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
+    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
 
   function cleanupTokenAnalyticsDom() {
     try {
@@ -360,6 +360,8 @@
       });
       const navSec = document.getElementById('ag-token-nav-section');
       if (navSec) navSec.remove();
+      const quotaTokenBtn = document.getElementById('ag-quota-panel-token-btn');
+      if (quotaTokenBtn) quotaTokenBtn.remove();
       const panelEl = document.getElementById('ag-token-analytics-panel') || window.__ag_ta_last_panel_el;
       if (panelEl) {
         if (panelEl._agTaResizeObs) {
@@ -1208,7 +1210,7 @@
   // ============================================================================
   // 0.8 v6.2.0 Single-Source-of-Truth Theme Bridge (`bridge` ↔ `yield` Dual-Mode)
   // ============================================================================
-  const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.2.2","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
+  const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.2.3","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
   const CHUANBAN_WALLPAPER_DATA_URIS = {"assets/wallpapers/meadow-limestone-wallpaper.webp":"data:image/webp;base64,UklGRkQjAABXRUJQVlA4IDgjAABQyAOdASoACgAHPikUiUOhoSEQBAAYAoS0t3C7sI2UC//793egAT2Ae+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77VgAA/v/4sWf5gBdwMBkgAAAAAs8DAZIAAAAAAGKIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAKcQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAAAAWohYhYhYhYhYhYhYhYhYLCIWIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAsRCxCxCxCxCxCxCxCxCwIAAAAAFA3iYbxMN4mG8TDeJhvEw3iYbxMN4mG8BAAAAAAHyIWIWIWIWIWIWIWIWIWBAAAAAAP0QsQsQsQsQsQsQsQsQsCAAAAAAAAAAAAArG4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6BAAAAAAAAAAAABaiFiFiFiFiFiFiFiFiFgsIhYhYhYhYhYhYhYhYhYEAAAAAAAAAAAACxELELELELELELELELELAgAAAAAUDeJhvEw3iYbxMN4mG8TDeJhvEw3iYbwEAAAAAAfIhYhYhYhYhYhYhYhYhYEAAAAAA/RCxCxCxCxCxCxCxCxCwIAAAAAAAAAAAACsbj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfoEAAAAAAAAAAAAFqIWIWIWIWIWIWIWIWIWCwiFiFiFiFiFiFiFiFiFgQAAAAAAAAAAAALEQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAAAAWohYhYhYhYhYhYhYhYhYLCIWIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAsRCxCxCxCxCxCxCxCxCwIAAAAAFA3iYbxMN4mG8TDeJhvEw3iYbxMN4mG8BAAAAAAHyIWIWIWIWIWIWIWIWIWBAAAAAAP0QsQsQsQsQsQsQsQsQsCAAAAAAAAAAAAArG4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6BAAAAAAAAAAAABaiFiFiFiFiFiFiFiFiFgsIhYhYhYhYhYhYhYhYhYEAAAAAAAAAAAACxELELELELELELELELELAgAAAAAUDeJhvEw3iYbxMN4mG8TDeJhvEw3iYbwEAAAAAAfIhYhYhYhYhYhYhYhYhYEAAAAAA/RCxCxCxCxCxCxCxCxCwIAAAAAAAAAAAACsbj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfoEAAAAAAAAAAAAFqIWIWIWIWIWIWIWIWIWCwiFiFiFiFiFiFiFiFiFgQAAAAAAAAAAAALEQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAA"};
 
   const BRIDGE_VARS_STYLE_ID = 'ag-theme-bridge-vars';
@@ -1435,6 +1437,26 @@
     return Boolean(document.querySelector && document.querySelector('.theme-standalone[data-has-browser-hole="true"]'));
   }
 
+  function syncChatWallpaperBodyAttr(bridgeMounted = false) {
+    if (IS_SWARM_PLUGIN_FRAME || !document.body) return;
+    let hasChatWp = Boolean(bridgeMounted);
+    if (!hasChatWp && typeof document.querySelector === 'function') {
+      try {
+        hasChatWp = Boolean(
+          document.querySelector('[data-plugin-theme-wallpaper="chat"]') ||
+            document.querySelector('[data-plugin-theme-wallpaper]:not([' + BRIDGE_WALLPAPER_ATTR + '])')
+        );
+      } catch (e) {}
+    }
+    if (hasChatWp) {
+      if (document.body.getAttribute('data-ag-has-chat-wallpaper') !== '1') {
+        document.body.setAttribute('data-ag-has-chat-wallpaper', '1');
+      }
+    } else if (document.body.hasAttribute('data-ag-has-chat-wallpaper')) {
+      document.body.removeAttribute('data-ag-has-chat-wallpaper');
+    }
+  }
+
   function syncChuanbanBridgeWallpaper(theme, contrast, yieldOfficial, isNative) {
     if (IS_SWARM_PLUGIN_FRAME || !document.body) return;
     const existing = document.querySelector('[' + BRIDGE_WALLPAPER_ATTR + ']');
@@ -1443,12 +1465,14 @@
 
     if (!wp || !dataUri || hasActiveWcvBrowserHole()) {
       if (existing) existing.remove();
+      syncChatWallpaperBodyAttr(false);
       return;
     }
 
     const isStrong = Number(contrast) === 2;
     const wpSig = `${theme.id}|${wp.src}|${wp.opacity ?? 1}|${wp.rendering || 'auto'}|${isStrong ? 2 : 1}`;
     if (existing && existing.getAttribute('data-ag-wp-sig') === wpSig) {
+      syncChatWallpaperBodyAttr(true);
       return;
     }
 
@@ -1472,6 +1496,7 @@
       if (document.body.prepend) document.body.prepend(host);
       else document.body.appendChild(host);
     }
+    syncChatWallpaperBodyAttr(true);
   }
 
   function clearChuanbanThemeBridge() {
@@ -1479,6 +1504,9 @@
     if (styleEl) styleEl.remove();
     const wpEl = document.querySelector && document.querySelector('[' + BRIDGE_WALLPAPER_ATTR + ']');
     if (wpEl) wpEl.remove();
+    if (document.body && document.body.hasAttribute('data-ag-has-chat-wallpaper')) {
+      document.body.removeAttribute('data-ag-has-chat-wallpaper');
+    }
     if (document.documentElement) {
       for (const a of ['data-ag-v7-mode', 'data-ag-v7-theme', 'data-ag-prose', 'data-ag-flat-surface', 'data-ag-zero-ink-bleed']) {
         document.documentElement.removeAttribute(a);
@@ -4445,6 +4473,7 @@
         incompatHost: Boolean(st.incompatibleHost),
         incompatNode: Boolean(st.incompatibleNode),
         minAg: st.minAntigravityVersion || '',
+        hostBlocker: st.hostCompatibilityBlocker || null,
         minNode: st.minNodeVersion || '',
         hostVer: st.hostAppVersion || '',
         dis: Boolean(st.dismissed),
@@ -4672,9 +4701,12 @@
         if (isIncompatible) {
           if (st.incompatibleHost) {
             const tpl = st.hostAppVersion ? uiStr.updateIncompatHostDesc : uiStr.updateIncompatHostNoCurDesc;
+            const blocker = st.hostCompatibilityBlocker;
+            const insiders = blocker?.channel === 'insiders';
             desc.textContent = tpl
+              .replace('Antigravity', insiders ? 'Antigravity Insiders' : 'Antigravity')
               .replace('{lat}', latVer)
-              .replace('{min}', st.minAntigravityVersion || '2.34.0')
+              .replace('{min}', blocker?.minimum || st.minAntigravityVersion || '2.34.0')
               .replace('{cur}', st.hostAppVersion || '');
           } else {
             desc.textContent = uiStr.updateIncompatNodeDesc
@@ -6499,7 +6531,7 @@
     }
 
     const CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR =
-      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
+      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
     const TEXT_IMMUTABLE_EXCLUDE_SELECTOR =
       'textarea, input, [contenteditable="true"], [data-testid="conversation-navigator-turn"], ' +
       CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR;
@@ -6993,6 +7025,37 @@
       const trimmed = raw.trim();
       if (!trimmed) return null;
       if (isUserEntityBreadcrumbText(contextEl)) return null;
+
+      // 2.38.0+ 上下文与储备重置券容器作用域精准翻译（避免全局 "Conversation"->"对话操作" 语义误译，兼容 React 拆分文本节点）
+      if (contextEl && typeof contextEl.closest === 'function') {
+        if (contextEl.closest('[data-testid="context-usage-panel"]')) {
+          if (trimmed === 'Conversation') return raw.replace(trimmed, () => '对话上下文');
+          if (trimmed === 'Free') return raw.replace(trimmed, () => '剩余可用');
+          if (trimmed === '% used') return raw.replace(trimmed, () => '% 已用');
+          if (trimmed === 'of') return raw.replace(trimmed, () => '/');
+          const mPctUsed = trimmed.match(/^(\d+(?:\.\d+)?)%\s+used$/i);
+          if (mPctUsed) return raw.replace(trimmed, () => mPctUsed[1] + '% 已用');
+          const mOfTok = trimmed.match(/^([0-9.]+[KM]?)\s+of\s+([0-9.]+[KM]?)\s+tokens$/i);
+          if (mOfTok) return raw.replace(trimmed, () => mOfTok[1] + ' / ' + mOfTok[2] + ' tokens');
+        }
+        if (contextEl.closest('[data-testid="banked-resets-count"]')) {
+          if (trimmed === 'available') return raw.replace(trimmed, () => '次可用');
+          const mAvail = trimmed.match(/^(\d+)\s+available$/i);
+          if (mAvail) return raw.replace(trimmed, () => mAvail[1] + ' 次可用');
+        }
+        if (contextEl.closest('[data-testid="banked-resets-section"]')) {
+          const mBankLeft = trimmed.match(/^(\d+)\s+left$/i);
+          if (mBankLeft) return raw.replace(trimmed, () => '剩余 ' + mBankLeft[1] + ' 次');
+          const mBankExp = trimmed.match(/^(.*?)\s*\u00b7\s*Expires\s+(.+?)\s*\((\d+)d\s+left\)$/i);
+          if (mBankExp) {
+            return raw.replace(trimmed, () => mBankExp[1] + ' · ' + mBankExp[2] + ' 到期（剩 ' + mBankExp[3] + ' 天）');
+          }
+          const mBankExpOnly = trimmed.match(/^\u00b7\s*Expires\s+(.+?)\s*\((\d+)d\s+left\)$/i);
+          if (mBankExpOnly) {
+            return raw.replace(trimmed, () => '· ' + mBankExpOnly[1] + ' 到期（剩 ' + mBankExpOnly[2] + ' 天）');
+          }
+        }
+      }
 
       // 1. 无原型静态词典 O(1) 精确匹配（附句尾句号自动回退；函数式 replace 防止 $&/$1 二次展开）
       const scopedShortOk = isMenuScopedShortWordAllowed(trimmed, contextEl);
@@ -7761,6 +7824,16 @@
           const lblZh = dictLookup(lblRaw) || computeTextTranslation(lblRaw, el) || lblRaw;
           return lblZh + ' — 恢复分屏视图';
         }
+      }
+      if (atrim.startsWith('Context window ')) {
+        const mCtxCompact = atrim.match(/^Context window about (\d+)% full, compacted since the last response$/i);
+        if (mCtxCompact) return '上下文窗口已用约 ' + mCtxCompact[1] + '%（自上次回复后已压缩）';
+        const mCtxFull = atrim.match(/^Context window (\d+)% full$/i);
+        if (mCtxFull) return '上下文窗口已用 ' + mCtxFull[1] + '%';
+      }
+      if (atrim.endsWith('of the context window used')) {
+        const mCtxBar = atrim.match(/^(\d+)% of the context window used$/i);
+        if (mCtxBar) return '上下文窗口已使用 ' + mCtxBar[1] + '%';
       }
       const mModel = atrim.match(RE_ARIA_MODEL);
       if (mModel) {
@@ -9264,9 +9337,49 @@
       }
     };
 
+    const ensureNativeQuotaPanelTokenLink = () => {
+      const panel = document.querySelector('[data-testid="model-quota-panel"]');
+      if (!panel || !isVisEl(panel)) return;
+      const headerRow = panel.firstElementChild;
+      if (!headerRow || headerRow.tagName !== 'DIV') return;
+
+      const uiStr = getSelfUiStrings();
+      const labelText = `${uiStr.tokenTab || 'Token Analytics'} ↗`;
+      let btn = headerRow.querySelector('#ag-quota-panel-token-btn');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.id = 'ag-quota-panel-token-btn';
+        btn.type = 'button';
+        btn.setAttribute('data-ag-token-ui', '1');
+        btn.setAttribute('data-ag-no-i18n', '1');
+        btn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          try {
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+          } catch (e) {}
+          openTokenAnalyticsInAuxPane();
+        });
+        const statusSpinner = headerRow.querySelector('[role="status"]');
+        if (statusSpinner && statusSpinner.parentElement === headerRow) {
+          headerRow.insertBefore(btn, statusSpinner);
+        } else {
+          headerRow.appendChild(btn);
+        }
+      }
+      if (btn.getAttribute('data-ag-label') !== labelText) {
+        btn.setAttribute('data-ag-label', labelText);
+        btn.textContent = labelText;
+      }
+    };
+
     const settingsNavTimer = setInterval(() => {
-      if (!document.hidden && document.querySelector('[role="dialog"]:not([data-closed]):not([hidden])')) {
+      if (document.hidden) return;
+      if (document.querySelector('[role="dialog"]:not([data-closed]):not([hidden])')) {
         ensureSettingsTokenSidecarNavBtn();
+      }
+      if (document.querySelector('[data-testid="model-quota-panel"]')) {
+        ensureNativeQuotaPanelTokenLink();
       }
     }, 450);
 
@@ -9276,6 +9389,8 @@
       window.__ag_open_token_analytics_sidecar = null;
       const navBtn = document.getElementById('ag-token-analytics-nav-btn');
       if (navBtn) navBtn.remove();
+      const quotaBtn = document.getElementById('ag-quota-panel-token-btn');
+      if (quotaBtn) quotaBtn.remove();
     });
   }
   /* __AG_TOKEN_ANALYTICS_JS_END__ */
@@ -10159,6 +10274,28 @@
         }
       }
 
+      async function copySelectionWithNativeFallback(selectedText, selectedRange) {
+        if (!selectedText) return false;
+        try {
+          const ae = document.activeElement;
+          if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) {
+            ae.blur();
+          }
+          const sel = window.getSelection ? window.getSelection() : null;
+          if (sel && selectedRange) {
+            const curText = sel.rangeCount > 0 ? sel.toString() : '';
+            if (!curText) {
+              sel.removeAllRanges();
+              sel.addRange(selectedRange.cloneRange());
+            }
+          }
+          if (document.execCommand('copy')) {
+            return true;
+          }
+        } catch (e) {}
+        return copyText(selectedText);
+      }
+
       async function performPaste(snap) {
         if (snap.readOnly) return;
         restoreEditableSelection(snap);
@@ -10738,7 +10875,7 @@
         const linkRaw = target.closest('a[href]');
         const linkEl = linkRaw && /^(https?:|mailto:)/i.test(linkRaw.href || '') ? linkRaw : null;
         const imgTarget = resolveChatImageTarget(target);
-        const { text: selectedText } = getSelectionInside(null);
+        const { text: selectedText, range: selectedRange } = getSelectionInside(null);
 
         if (!linkEl && !imgTarget && !selectedText && target.closest('video, audio, canvas, button, [role="button"], summary, select')) {
           return;
@@ -10771,7 +10908,7 @@
                 label: t.copySelection,
                 icon: 'copy',
                 kbd: `${MOD}C`,
-                onSelect: () => copyText(selectedText)
+                onSelect: () => copySelectionWithNativeFallback(selectedText, selectedRange)
               }
             );
           } else if (linkText && linkText !== href) {
@@ -10793,7 +10930,7 @@
                 label: t.copySelection,
                 icon: 'copy',
                 kbd: `${MOD}C`,
-                onSelect: () => copyText(selectedText)
+                onSelect: () => copySelectionWithNativeFallback(selectedText, selectedRange)
               }
             );
           }
@@ -10803,7 +10940,7 @@
             icon: 'copy',
             kbd: `${MOD}C`,
             disabled: !selectedText,
-            onSelect: () => copyText(selectedText)
+            onSelect: () => copySelectionWithNativeFallback(selectedText, selectedRange)
           });
 
           const preEl = target.closest('pre');
@@ -11298,31 +11435,125 @@
         );
       };
 
-      const triggerNewConversationView = () => {
-        if (wsName) {
-          const wsLower = wsName.toLowerCase();
-          const headers = document.querySelectorAll('[data-testid="project-header"]');
+      const isClickableForHoverAction = (el) => {
+        if (!el || !el.isConnected) return false;
+        const style = window.getComputedStyle?.(el);
+        if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
+        const rect = el.getBoundingClientRect?.();
+        return Boolean(rect && rect.width >= 4 && rect.height >= 4);
+      };
+
+      const isNonNewChatActionLabel = (str) => {
+        const s = String(str || '').trim().toLowerCase();
+        if (!s) return false;
+        return (
+          s.includes('more') ||
+          s.includes('menu') ||
+          s.includes('option') ||
+          s.includes('setting') ||
+          s.includes('delete') ||
+          s.includes('remove') ||
+          s.includes('collapse') ||
+          s.includes('expand') ||
+          s.includes('更多') ||
+          s.includes('菜单') ||
+          s.includes('设置') ||
+          s.includes('删除') ||
+          s.includes('折叠') ||
+          s.includes('展开')
+        );
+      };
+
+      const matchProjectLabel = (text, targetLower, exactOnly) => {
+        const clean = String(text || '').trim().toLowerCase();
+        if (!clean) return false;
+        return exactOnly ? clean === targetLower : clean.includes(targetLower);
+      };
+
+      const findProjectRowScope = (hdr) => {
+        const p1 = hdr.parentElement;
+        if (!p1) return hdr;
+        const p2 = p1.parentElement;
+        if (p2 && p2.querySelectorAll('[data-testid="project-header"]').length === 1) {
+          return p2;
+        }
+        return p1;
+      };
+
+      const tryTriggerProjectNewChat = () => {
+        if (!wsName) return false;
+        const wsLower = wsName.toLowerCase();
+        const headers = Array.from(document.querySelectorAll('[data-testid="project-header"]'));
+        for (const exactOnly of [true, false]) {
           for (let i = 0; i < headers.length; i++) {
             const hdr = headers[i];
-            const hdrText = String(hdr.textContent || '').trim().toLowerCase();
-            if (!hdrText.includes(wsLower)) continue;
-            const row = hdr.parentElement || hdr;
-            const btns = row.querySelectorAll('button, a');
-            for (let j = 0; j < btns.length; j++) {
-              const btn = btns[j];
-              if (btn === hdr || !isVisibleEl(btn)) continue;
+            if (!matchProjectLabel(hdr.textContent, wsLower, exactOnly)) continue;
+            const row = findProjectRowScope(hdr);
+            const btns = Array.from(row.querySelectorAll('button, a')).filter((btn) => btn !== hdr);
+            // Pass 1: explicit new-chat label/testid (even if hover-revealed with opacity:0)
+            for (const btn of btns) {
+              if (!isClickableForHoverAction(btn)) continue;
               const meta = [
                 btn.getAttribute('aria-label'),
                 btn.getAttribute('title'),
                 btn.getAttribute('data-testid'),
                 btn.textContent,
               ].join(' ');
-              if (isNewChatLabel(meta) || btn.querySelector('svg')) {
+              if (isNewChatLabel(meta)) {
+                btn.click();
+                return true;
+              }
+            }
+            // Pass 2: fallback icon button, excluding menu/more/expand controls
+            for (const btn of btns) {
+              if (!isClickableForHoverAction(btn)) continue;
+              if (btn.getAttribute('aria-haspopup')) continue;
+              const meta = [
+                btn.getAttribute('aria-label'),
+                btn.getAttribute('title'),
+                btn.getAttribute('data-testid'),
+                btn.textContent,
+              ].join(' ');
+              if (isNonNewChatActionLabel(meta)) continue;
+              if (btn.querySelector('svg')) {
                 btn.click();
                 return true;
               }
             }
           }
+        }
+        return false;
+      };
+
+      const trySelectProjectCardInHome = () => {
+        if (!wsName) return false;
+        const wsLower = wsName.toLowerCase();
+        const cards = Array.from(
+          document.querySelectorAll('.agy-home button[data-project-card="true"], button[data-project-card="true"]')
+        );
+        for (const exactOnly of [true, false]) {
+          for (const card of cards) {
+            if (!isVisibleEl(card)) continue;
+            const labelEl = card.querySelector('[data-project-label]') || card;
+            if (!matchProjectLabel(labelEl.textContent, wsLower, exactOnly)) continue;
+            const alreadySelected =
+              card.getAttribute('aria-pressed') === 'true' ||
+              card.getAttribute('aria-selected') === 'true' ||
+              card.getAttribute('data-selected') === 'true' ||
+              card.getAttribute('data-active') === 'true';
+            if (!alreadySelected) {
+              card.click();
+              return true;
+            }
+            return false;
+          }
+        }
+        return false;
+      };
+
+      const triggerNewConversationView = () => {
+        if (tryTriggerProjectNewChat()) {
+          return 'targeted';
         }
 
         const directSelectors = [
@@ -11337,7 +11568,7 @@
           const el = document.querySelector(sel);
           if (el && isVisibleEl(el) && typeof el.click === 'function') {
             el.click();
-            return true;
+            return 'fallback';
           }
         }
 
@@ -11351,7 +11582,7 @@
             (el.textContent || '').trim();
           if (isNewChatLabel(label)) {
             el.click();
-            return true;
+            return 'fallback';
           }
         }
 
@@ -11359,10 +11590,10 @@
           if (window.location && window.location.pathname !== '/') {
             window.history.pushState({}, '', '/');
             window.dispatchEvent(new PopStateEvent('popstate'));
-            return true;
+            return 'fallback';
           }
         } catch (e) {}
-        return false;
+        return 'none';
       };
 
       const findMainNewChatEditor = findMainComposerEditorEl;
@@ -11484,7 +11715,8 @@
         setTimeout(trySend, 110);
       };
 
-      triggerNewConversationView();
+      const triggerResult = triggerNewConversationView();
+      let retriedWorkspaceSelect = triggerResult === 'targeted' || !wsName;
 
       let pollCount = 0;
       const pollForFreshComposer = () => {
@@ -11495,6 +11727,13 @@
           !document.querySelector('.agy-home');
         const editable = onOldConversation ? null : findMainNewChatEditor();
         if (editable) {
+          if (!retriedWorkspaceSelect) {
+            retriedWorkspaceSelect = true;
+            if (trySelectProjectCardInHome() || tryTriggerProjectNewChat()) {
+              setTimeout(pollForFreshComposer, 160);
+              return;
+            }
+          }
           try {
             editable.focus();
           } catch (e) {}

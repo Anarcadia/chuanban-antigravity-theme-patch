@@ -32,6 +32,16 @@
           <div class="topbar-actions">
             <span id="single-scope-tag" class="scope-tag hidden"></span>
             <button
+              id="quota-toggle-btn"
+              class="quota-pill-btn"
+              type="button"
+              data-tip-kind="quota-btn"
+              aria-expanded="false"
+            >
+              <span class="quota-pill-dot" aria-hidden="true"></span>
+              <span id="quota-toggle-label">实时配额</span>
+            </button>
+            <button
               id="refresh-btn"
               class="icon-btn"
               type="button"
@@ -73,6 +83,9 @@
       <main id="content" class="content">
         <div id="status-banner" class="status-banner hidden"></div>
 
+        <!-- Optional On-Demand Official Quota Zone (Manual `agy usage --json`, Zero Auto-Polling) -->
+        <section id="quota-section" class="quota-zone"></section>
+
         <!-- Current Conversation Spotlight -->
         <section id="current-conv-section" class="card spotlight hidden"></section>
 
@@ -84,7 +97,7 @@
           <div class="card-head">
             <div class="card-head-left">
               <h2 id="trend-title" class="card-title">每日消耗趋势</h2>
-              <p id="heatmap-sub" class="card-sub">展示近 26 周活跃度（高亮当前时间窗，点击方格可按日下钻）</p>
+              <p id="heatmap-sub" class="card-sub">展示近 26 周活跃度（高亮当前时间窗，点击方格可多选日期筛选）</p>
             </div>
             <div class="card-head-right">
               <div id="daily-mode-group" class="segmented compact" role="group" aria-label="趋势视图">

@@ -203,7 +203,7 @@
     }
 
     const CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR =
-      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
+      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
     const TEXT_IMMUTABLE_EXCLUDE_SELECTOR =
       'textarea, input, [contenteditable="true"], [data-testid="conversation-navigator-turn"], ' +
       CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR;
@@ -697,6 +697,37 @@
       const trimmed = raw.trim();
       if (!trimmed) return null;
       if (isUserEntityBreadcrumbText(contextEl)) return null;
+
+      // 2.38.0+ 上下文与储备重置券容器作用域精准翻译（避免全局 "Conversation"->"对话操作" 语义误译，兼容 React 拆分文本节点）
+      if (contextEl && typeof contextEl.closest === 'function') {
+        if (contextEl.closest('[data-testid="context-usage-panel"]')) {
+          if (trimmed === 'Conversation') return raw.replace(trimmed, () => '对话上下文');
+          if (trimmed === 'Free') return raw.replace(trimmed, () => '剩余可用');
+          if (trimmed === '% used') return raw.replace(trimmed, () => '% 已用');
+          if (trimmed === 'of') return raw.replace(trimmed, () => '/');
+          const mPctUsed = trimmed.match(/^(\d+(?:\.\d+)?)%\s+used$/i);
+          if (mPctUsed) return raw.replace(trimmed, () => mPctUsed[1] + '% 已用');
+          const mOfTok = trimmed.match(/^([0-9.]+[KM]?)\s+of\s+([0-9.]+[KM]?)\s+tokens$/i);
+          if (mOfTok) return raw.replace(trimmed, () => mOfTok[1] + ' / ' + mOfTok[2] + ' tokens');
+        }
+        if (contextEl.closest('[data-testid="banked-resets-count"]')) {
+          if (trimmed === 'available') return raw.replace(trimmed, () => '次可用');
+          const mAvail = trimmed.match(/^(\d+)\s+available$/i);
+          if (mAvail) return raw.replace(trimmed, () => mAvail[1] + ' 次可用');
+        }
+        if (contextEl.closest('[data-testid="banked-resets-section"]')) {
+          const mBankLeft = trimmed.match(/^(\d+)\s+left$/i);
+          if (mBankLeft) return raw.replace(trimmed, () => '剩余 ' + mBankLeft[1] + ' 次');
+          const mBankExp = trimmed.match(/^(.*?)\s*\u00b7\s*Expires\s+(.+?)\s*\((\d+)d\s+left\)$/i);
+          if (mBankExp) {
+            return raw.replace(trimmed, () => mBankExp[1] + ' · ' + mBankExp[2] + ' 到期（剩 ' + mBankExp[3] + ' 天）');
+          }
+          const mBankExpOnly = trimmed.match(/^\u00b7\s*Expires\s+(.+?)\s*\((\d+)d\s+left\)$/i);
+          if (mBankExpOnly) {
+            return raw.replace(trimmed, () => '· ' + mBankExpOnly[1] + ' 到期（剩 ' + mBankExpOnly[2] + ' 天）');
+          }
+        }
+      }
 
       // 1. 无原型静态词典 O(1) 精确匹配（附句尾句号自动回退；函数式 replace 防止 $&/$1 二次展开）
       const scopedShortOk = isMenuScopedShortWordAllowed(trimmed, contextEl);
@@ -1465,6 +1496,16 @@
           const lblZh = dictLookup(lblRaw) || computeTextTranslation(lblRaw, el) || lblRaw;
           return lblZh + ' — 恢复分屏视图';
         }
+      }
+      if (atrim.startsWith('Context window ')) {
+        const mCtxCompact = atrim.match(/^Context window about (\d+)% full, compacted since the last response$/i);
+        if (mCtxCompact) return '上下文窗口已用约 ' + mCtxCompact[1] + '%（自上次回复后已压缩）';
+        const mCtxFull = atrim.match(/^Context window (\d+)% full$/i);
+        if (mCtxFull) return '上下文窗口已用 ' + mCtxFull[1] + '%';
+      }
+      if (atrim.endsWith('of the context window used')) {
+        const mCtxBar = atrim.match(/^(\d+)% of the context window used$/i);
+        if (mCtxBar) return '上下文窗口已使用 ' + mCtxBar[1] + '%';
       }
       const mModel = atrim.match(RE_ARIA_MODEL);
       if (mModel) {

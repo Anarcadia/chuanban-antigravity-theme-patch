@@ -155,11 +155,36 @@ div.agy-home :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSid
   color: var(--ag-composer-top-hover-fg, var(--foreground)) !important;
 }
 
-.agy-composer-footer button:not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]):not(.ag-live-metrics-pill),
-.surface-composer [data-testid="input-box-bottom-toolbar"] button:not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]):not(.ag-live-metrics-pill) {
+.agy-composer-footer button:not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]):not([data-testid="context-usage-indicator"]):not(.ag-live-metrics-pill),
+.surface-composer [data-testid="input-box-bottom-toolbar"] button:not([data-testid="send-button"]):not(.agy-send-button):not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]):not([data-testid="context-usage-indicator"]):not(.ag-live-metrics-pill) {
   font-weight: var(--ag-ui-w-ctrl, 500) !important;
   color: var(--ag-composer-ctrl-fg, var(--secondary-foreground, var(--foreground))) !important;
   text-shadow: var(--ag-ink-shadow-sm);
+}
+
+/* Native 2.38.0+ model-quota-panel header shortcut to Chuanban Token Analytics */
+#ag-quota-panel-token-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  margin-left: auto;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
+  background: color-mix(in srgb, var(--primary) 9%, transparent);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+#ag-quota-panel-token-btn:hover {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
 }
 
 /* Optical breathing room between model name and thinking-effort / planner suffix */
@@ -267,6 +292,7 @@ html:not([data-ag-perf-shield="off"]) [data-testid="status-loading-spinner"] > s
 }
 
 html:not([data-ag-perf-shield="off"])[data-ag-window-hidden="1"] [data-testid="status-loading-spinner"] > span,
+html:not([data-ag-perf-shield="off"])[data-ag-window-hidden="1"] .shimmer-text-mask,
 html:not([data-ag-perf-shield="off"])[data-ag-window-hidden="1"] .shimmer-text-content {
   animation-play-state: paused !important;
 }

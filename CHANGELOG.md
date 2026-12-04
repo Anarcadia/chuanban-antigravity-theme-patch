@@ -4,6 +4,29 @@
 
 ---
 
+## [v6.2.3] - 2026-12-04
+
+> **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261201+`（macOS × Windows 11 × Linux）
+
+### Added & Fixed (Antigravity `2.38.0` Full Alignment, Windows Perf/Registry Fixes & Token Analytics Upgrades)
+- **全面适配 Antigravity `2.38.0`（根治冰雪特效遮挡输入框、默认开启官方配额圆环、汉化与防误译追平）**：
+  - **修复 `2.38.0` 冬季飘雪彩蛋层遮挡输入框（#64 by `@Kanade-Tachibana2525` · `src/styles/02-composer-and-perf.css`）**：对 5 条输入框顶栏托盘与顶部控件选择器统一追加 `:not(:where([data-testid^="holiday-"], .pointer-events-none.absolute.inset-0))`（零特异性膨胀），彻底避免 `holiday-snow-overlay`（`z-[2] inset-0`）被误判为托盘涂满实色背景盖住输入框、削平卡片顶圆角或污染 `Hide snow` 胶囊样式；
+  - **默认安全开启官方右下角「上下文与配额指示器」圆环 + 预警色保护与浮窗互跳（`install.mjs` / `02-composer-and-perf.css` / `08-context-menu-and-amark.js`）**：安装/热升级时通过 `ensureHostContextUsageIndicatorDefault()` 仅在 `~/.gemini/config/config.json` 未设置 `userSettings.contextUsageIndicatorEnabled` 时原子开启 `true`（若用户已手动关闭 `false` 则严格尊重绝不覆写，且支持 `user/config.json` `modules.autoEnableContextUsageIndicator: false` 显式关闭）；排除 `[data-testid="context-usage-indicator"]` 保留 `>=80%` 琥珀色警告环，并在原生配额浮窗 `[data-testid="model-quota-panel"]` 顶栏轻量挂载 **`Token 统计 ↗`** 跳转按钮；
+  - **补齐 `2.38.0` 汉化与防误译白名单（`00-bootstrap.js` / `07-i18n-engine.js` / `base-zh-CN.json`）**：针对 `[data-testid="context-usage-panel"]` 做作用域精准汉化（修正 `Conversation` 被全局译为“对话操作”的误译，精准译为 `对话上下文`、`Free` → `剩余可用`、`% used` → `% 已用`），补齐 `Seasonal touches` / `Banked Resets` / `Hide name and email` / 自动化 `Runs in` 等 18 条词条与动态正则（词典总计 **`2,410`** 条零碰撞），并将 7 个 `2.38.0` 新增用户路径/URI/命令 `data-testid` 及 `.pdf-sdk-root` 纳入免翻隔离。
+- **根治 Windows 侧边栏 PDF 严重卡顿、Win32 30s PowerShell 死循环与 UI 细节缺陷**：
+  - **根治 `v6.2.2` 非原版配色下侧边栏打开 PDF（`.pdf-sdk-root`）严重卡顿（#61 by `@isshiki615` · `01-typography-and-surfaces.css` / `01-theme-bridge.js` / `00-bootstrap.js` / `07-i18n-engine.js`）**：移除 `body` 根级 `:not(:has([data-plugin-theme-wallpaper="chat"]))` 改为由 `01-theme-bridge.js` 同步普通属性 `body[data-ag-has-chat-wallpaper="1"]`，消除 Blink 全文档 `:has()` 祖先失效风暴，同时将 `.pdf-sdk-root` 纳入免翻白名单；
+  - **优化 Win32 右键注册表自愈并根治每 30 秒 PowerShell 死循环（#63 by `@rsea2z` · `core/daemon.mjs` / `install.mjs`）**：将 PowerShell `Registry` Provider 逐键查询替换为直调 .NET `[Microsoft.Win32.Registry]` API、适度放宽超时至 `30s`/`15s`，并在 `daemon.mjs` 为连续失败引入 `[60s, 300s, 900s, 3600s]` 指数退避与日志记录；
+  - **修复切后台后步骤流光标题晃动与右键复制代码带出多余换行空格（#65 by `@ghang` · `02-composer-and-perf.css` / `08-context-menu-and-amark.js`）**：在 `perfShield` 隐藏态同步暂停外层 `.shimmer-text-mask` 保证内外层同相，并在右键复制选中文本时优先走原生 `document.execCommand('copy')`（失败回退 `copyText`）；
+  - **支持 Antigravity Insiders 时间戳构建号分通道更新兼容性校验（#60 by `@linziyanleo` & 本地融合 · `core/daemon.mjs` / `install.mjs` / `05-settings-switcher.js` / `verify-insiders-update.mjs`）**：区分正式版 `2.34.0+` 与 macOS Insiders `1.0.YYYYMMDDHHMMSS` 构建号独立下限，设置页按阻塞通道精准展示最低版本/构建要求；
+  - **加固 Amark 全屏一键新建对话工作区定向匹配（`08-context-menu-and-amark.js`）**：过滤非新建对话的悬停菜单/更多/折叠图标，并在回落主页时自动补选目标项目卡片。
+- **升级「Token 统计」原生 Sidecar 看板（多端统计、多日并集筛选与合规按需官方配额）**：
+  - **支持 `step_type=23` 压缩计价、持久化磁盘索引与 `All / App / Stable / Insiders / CLI` 4 桶数据源切换（#59 by `@37chengshan`）**；
+  - **每日趋势（26 周热力图 & 近 14 天柱图）支持免修饰键直接点选多日期并集联动筛选（#62 by `@37chengshan`）**，顶栏连续日期自动合并折叠并支持一键清除；
+  - **新增可选按需「官方实时模型池额度」卡片（`quota_cli.mjs` / `main.mjs` / `app.js` / `styles.css`）**：默认保持 100% 纯离线零请求、零后台轮询；仅在用户主动点击顶栏 `实时配额` 或 `查询实时配额` 时经 `execFile` 调用官方公开 CLI **`agy usage --json`**（`60s` 缓存 + `15s` 防抖），以响应式双池进度条、周期剩余时间参考竖线、周限额归零自动锁灰 `5h` 条与「筛选此池」联动展示 `Gemini` 与 `Claude & GPT` 实时余量；
+  - **文档同步（#58 by `@shixiaogaoya`）**：`README.md` 收录 `chuanban-antigravity-diag` v2.0.0 并明确离线与实时配额风险边界。
+
+---
+
 ## [v6.2.2] - 2026-12-02
 
 > **适用版本**：Antigravity `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（macOS `2.37.0` & Insiders × Windows 11 `2.37.0` / `2.36.0+` × Linux）

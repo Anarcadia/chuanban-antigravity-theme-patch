@@ -1319,6 +1319,7 @@
         incompatHost: Boolean(st.incompatibleHost),
         incompatNode: Boolean(st.incompatibleNode),
         minAg: st.minAntigravityVersion || '',
+        hostBlocker: st.hostCompatibilityBlocker || null,
         minNode: st.minNodeVersion || '',
         hostVer: st.hostAppVersion || '',
         dis: Boolean(st.dismissed),
@@ -1546,9 +1547,12 @@
         if (isIncompatible) {
           if (st.incompatibleHost) {
             const tpl = st.hostAppVersion ? uiStr.updateIncompatHostDesc : uiStr.updateIncompatHostNoCurDesc;
+            const blocker = st.hostCompatibilityBlocker;
+            const insiders = blocker?.channel === 'insiders';
             desc.textContent = tpl
+              .replace('Antigravity', insiders ? 'Antigravity Insiders' : 'Antigravity')
               .replace('{lat}', latVer)
-              .replace('{min}', st.minAntigravityVersion || '2.34.0')
+              .replace('{min}', blocker?.minimum || st.minAntigravityVersion || '2.34.0')
               .replace('{cur}', st.hostAppVersion || '');
           } else {
             desc.textContent = uiStr.updateIncompatNodeDesc

@@ -314,9 +314,49 @@
       }
     };
 
+    const ensureNativeQuotaPanelTokenLink = () => {
+      const panel = document.querySelector('[data-testid="model-quota-panel"]');
+      if (!panel || !isVisEl(panel)) return;
+      const headerRow = panel.firstElementChild;
+      if (!headerRow || headerRow.tagName !== 'DIV') return;
+
+      const uiStr = getSelfUiStrings();
+      const labelText = `${uiStr.tokenTab || 'Token Analytics'} ↗`;
+      let btn = headerRow.querySelector('#ag-quota-panel-token-btn');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.id = 'ag-quota-panel-token-btn';
+        btn.type = 'button';
+        btn.setAttribute('data-ag-token-ui', '1');
+        btn.setAttribute('data-ag-no-i18n', '1');
+        btn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          try {
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+          } catch (e) {}
+          openTokenAnalyticsInAuxPane();
+        });
+        const statusSpinner = headerRow.querySelector('[role="status"]');
+        if (statusSpinner && statusSpinner.parentElement === headerRow) {
+          headerRow.insertBefore(btn, statusSpinner);
+        } else {
+          headerRow.appendChild(btn);
+        }
+      }
+      if (btn.getAttribute('data-ag-label') !== labelText) {
+        btn.setAttribute('data-ag-label', labelText);
+        btn.textContent = labelText;
+      }
+    };
+
     const settingsNavTimer = setInterval(() => {
-      if (!document.hidden && document.querySelector('[role="dialog"]:not([data-closed]):not([hidden])')) {
+      if (document.hidden) return;
+      if (document.querySelector('[role="dialog"]:not([data-closed]):not([hidden])')) {
         ensureSettingsTokenSidecarNavBtn();
+      }
+      if (document.querySelector('[data-testid="model-quota-panel"]')) {
+        ensureNativeQuotaPanelTokenLink();
       }
     }, 450);
 
@@ -326,6 +366,8 @@
       window.__ag_open_token_analytics_sidecar = null;
       const navBtn = document.getElementById('ag-token-analytics-nav-btn');
       if (navBtn) navBtn.remove();
+      const quotaBtn = document.getElementById('ag-quota-panel-token-btn');
+      if (quotaBtn) quotaBtn.remove();
     });
   }
   /* __AG_TOKEN_ANALYTICS_JS_END__ */
@@ -1209,6 +1251,28 @@
         }
       }
 
+      async function copySelectionWithNativeFallback(selectedText, selectedRange) {
+        if (!selectedText) return false;
+        try {
+          const ae = document.activeElement;
+          if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) {
+            ae.blur();
+          }
+          const sel = window.getSelection ? window.getSelection() : null;
+          if (sel && selectedRange) {
+            const curText = sel.rangeCount > 0 ? sel.toString() : '';
+            if (!curText) {
+              sel.removeAllRanges();
+              sel.addRange(selectedRange.cloneRange());
+            }
+          }
+          if (document.execCommand('copy')) {
+            return true;
+          }
+        } catch (e) {}
+        return copyText(selectedText);
+      }
+
       async function performPaste(snap) {
         if (snap.readOnly) return;
         restoreEditableSelection(snap);
@@ -1788,7 +1852,7 @@
         const linkRaw = target.closest('a[href]');
         const linkEl = linkRaw && /^(https?:|mailto:)/i.test(linkRaw.href || '') ? linkRaw : null;
         const imgTarget = resolveChatImageTarget(target);
-        const { text: selectedText } = getSelectionInside(null);
+        const { text: selectedText, range: selectedRange } = getSelectionInside(null);
 
         if (!linkEl && !imgTarget && !selectedText && target.closest('video, audio, canvas, button, [role="button"], summary, select')) {
           return;
@@ -1821,7 +1885,7 @@
                 label: t.copySelection,
                 icon: 'copy',
                 kbd: `${MOD}C`,
-                onSelect: () => copyText(selectedText)
+                onSelect: () => copySelectionWithNativeFallback(selectedText, selectedRange)
               }
             );
           } else if (linkText && linkText !== href) {
@@ -1843,7 +1907,7 @@
                 label: t.copySelection,
                 icon: 'copy',
                 kbd: `${MOD}C`,
-                onSelect: () => copyText(selectedText)
+                onSelect: () => copySelectionWithNativeFallback(selectedText, selectedRange)
               }
             );
           }
@@ -1853,7 +1917,7 @@
             icon: 'copy',
             kbd: `${MOD}C`,
             disabled: !selectedText,
-            onSelect: () => copyText(selectedText)
+            onSelect: () => copySelectionWithNativeFallback(selectedText, selectedRange)
           });
 
           const preEl = target.closest('pre');
@@ -2348,31 +2412,125 @@
         );
       };
 
-      const triggerNewConversationView = () => {
-        if (wsName) {
-          const wsLower = wsName.toLowerCase();
-          const headers = document.querySelectorAll('[data-testid="project-header"]');
+      const isClickableForHoverAction = (el) => {
+        if (!el || !el.isConnected) return false;
+        const style = window.getComputedStyle?.(el);
+        if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
+        const rect = el.getBoundingClientRect?.();
+        return Boolean(rect && rect.width >= 4 && rect.height >= 4);
+      };
+
+      const isNonNewChatActionLabel = (str) => {
+        const s = String(str || '').trim().toLowerCase();
+        if (!s) return false;
+        return (
+          s.includes('more') ||
+          s.includes('menu') ||
+          s.includes('option') ||
+          s.includes('setting') ||
+          s.includes('delete') ||
+          s.includes('remove') ||
+          s.includes('collapse') ||
+          s.includes('expand') ||
+          s.includes('更多') ||
+          s.includes('菜单') ||
+          s.includes('设置') ||
+          s.includes('删除') ||
+          s.includes('折叠') ||
+          s.includes('展开')
+        );
+      };
+
+      const matchProjectLabel = (text, targetLower, exactOnly) => {
+        const clean = String(text || '').trim().toLowerCase();
+        if (!clean) return false;
+        return exactOnly ? clean === targetLower : clean.includes(targetLower);
+      };
+
+      const findProjectRowScope = (hdr) => {
+        const p1 = hdr.parentElement;
+        if (!p1) return hdr;
+        const p2 = p1.parentElement;
+        if (p2 && p2.querySelectorAll('[data-testid="project-header"]').length === 1) {
+          return p2;
+        }
+        return p1;
+      };
+
+      const tryTriggerProjectNewChat = () => {
+        if (!wsName) return false;
+        const wsLower = wsName.toLowerCase();
+        const headers = Array.from(document.querySelectorAll('[data-testid="project-header"]'));
+        for (const exactOnly of [true, false]) {
           for (let i = 0; i < headers.length; i++) {
             const hdr = headers[i];
-            const hdrText = String(hdr.textContent || '').trim().toLowerCase();
-            if (!hdrText.includes(wsLower)) continue;
-            const row = hdr.parentElement || hdr;
-            const btns = row.querySelectorAll('button, a');
-            for (let j = 0; j < btns.length; j++) {
-              const btn = btns[j];
-              if (btn === hdr || !isVisibleEl(btn)) continue;
+            if (!matchProjectLabel(hdr.textContent, wsLower, exactOnly)) continue;
+            const row = findProjectRowScope(hdr);
+            const btns = Array.from(row.querySelectorAll('button, a')).filter((btn) => btn !== hdr);
+            // Pass 1: explicit new-chat label/testid (even if hover-revealed with opacity:0)
+            for (const btn of btns) {
+              if (!isClickableForHoverAction(btn)) continue;
               const meta = [
                 btn.getAttribute('aria-label'),
                 btn.getAttribute('title'),
                 btn.getAttribute('data-testid'),
                 btn.textContent,
               ].join(' ');
-              if (isNewChatLabel(meta) || btn.querySelector('svg')) {
+              if (isNewChatLabel(meta)) {
+                btn.click();
+                return true;
+              }
+            }
+            // Pass 2: fallback icon button, excluding menu/more/expand controls
+            for (const btn of btns) {
+              if (!isClickableForHoverAction(btn)) continue;
+              if (btn.getAttribute('aria-haspopup')) continue;
+              const meta = [
+                btn.getAttribute('aria-label'),
+                btn.getAttribute('title'),
+                btn.getAttribute('data-testid'),
+                btn.textContent,
+              ].join(' ');
+              if (isNonNewChatActionLabel(meta)) continue;
+              if (btn.querySelector('svg')) {
                 btn.click();
                 return true;
               }
             }
           }
+        }
+        return false;
+      };
+
+      const trySelectProjectCardInHome = () => {
+        if (!wsName) return false;
+        const wsLower = wsName.toLowerCase();
+        const cards = Array.from(
+          document.querySelectorAll('.agy-home button[data-project-card="true"], button[data-project-card="true"]')
+        );
+        for (const exactOnly of [true, false]) {
+          for (const card of cards) {
+            if (!isVisibleEl(card)) continue;
+            const labelEl = card.querySelector('[data-project-label]') || card;
+            if (!matchProjectLabel(labelEl.textContent, wsLower, exactOnly)) continue;
+            const alreadySelected =
+              card.getAttribute('aria-pressed') === 'true' ||
+              card.getAttribute('aria-selected') === 'true' ||
+              card.getAttribute('data-selected') === 'true' ||
+              card.getAttribute('data-active') === 'true';
+            if (!alreadySelected) {
+              card.click();
+              return true;
+            }
+            return false;
+          }
+        }
+        return false;
+      };
+
+      const triggerNewConversationView = () => {
+        if (tryTriggerProjectNewChat()) {
+          return 'targeted';
         }
 
         const directSelectors = [
@@ -2387,7 +2545,7 @@
           const el = document.querySelector(sel);
           if (el && isVisibleEl(el) && typeof el.click === 'function') {
             el.click();
-            return true;
+            return 'fallback';
           }
         }
 
@@ -2401,7 +2559,7 @@
             (el.textContent || '').trim();
           if (isNewChatLabel(label)) {
             el.click();
-            return true;
+            return 'fallback';
           }
         }
 
@@ -2409,10 +2567,10 @@
           if (window.location && window.location.pathname !== '/') {
             window.history.pushState({}, '', '/');
             window.dispatchEvent(new PopStateEvent('popstate'));
-            return true;
+            return 'fallback';
           }
         } catch (e) {}
-        return false;
+        return 'none';
       };
 
       const findMainNewChatEditor = findMainComposerEditorEl;
@@ -2534,7 +2692,8 @@
         setTimeout(trySend, 110);
       };
 
-      triggerNewConversationView();
+      const triggerResult = triggerNewConversationView();
+      let retriedWorkspaceSelect = triggerResult === 'targeted' || !wsName;
 
       let pollCount = 0;
       const pollForFreshComposer = () => {
@@ -2545,6 +2704,13 @@
           !document.querySelector('.agy-home');
         const editable = onOldConversation ? null : findMainNewChatEditor();
         if (editable) {
+          if (!retriedWorkspaceSelect) {
+            retriedWorkspaceSelect = true;
+            if (trySelectProjectCardInHome() || tryTriggerProjectNewChat()) {
+              setTimeout(pollForFreshComposer, 160);
+              return;
+            }
+          }
           try {
             editable.focus();
           } catch (e) {}
