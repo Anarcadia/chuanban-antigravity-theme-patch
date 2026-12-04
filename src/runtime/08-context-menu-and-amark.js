@@ -1209,6 +1209,28 @@
         }
       }
 
+      async function copySelectionWithNativeFallback(selectedText, selectedRange) {
+        if (!selectedText) return false;
+        try {
+          const ae = document.activeElement;
+          if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) {
+            ae.blur();
+          }
+          const sel = window.getSelection ? window.getSelection() : null;
+          if (sel && selectedRange) {
+            const curText = sel.rangeCount > 0 ? sel.toString() : '';
+            if (!curText) {
+              sel.removeAllRanges();
+              sel.addRange(selectedRange.cloneRange());
+            }
+          }
+          if (document.execCommand('copy')) {
+            return true;
+          }
+        } catch (e) {}
+        return copyText(selectedText);
+      }
+
       async function performPaste(snap) {
         if (snap.readOnly) return;
         restoreEditableSelection(snap);
@@ -1788,7 +1810,7 @@
         const linkRaw = target.closest('a[href]');
         const linkEl = linkRaw && /^(https?:|mailto:)/i.test(linkRaw.href || '') ? linkRaw : null;
         const imgTarget = resolveChatImageTarget(target);
-        const { text: selectedText } = getSelectionInside(null);
+        const { text: selectedText, range: selectedRange } = getSelectionInside(null);
 
         if (!linkEl && !imgTarget && !selectedText && target.closest('video, audio, canvas, button, [role="button"], summary, select')) {
           return;
@@ -1821,7 +1843,7 @@
                 label: t.copySelection,
                 icon: 'copy',
                 kbd: `${MOD}C`,
-                onSelect: () => copyText(selectedText)
+                onSelect: () => copySelectionWithNativeFallback(selectedText, selectedRange)
               }
             );
           } else if (linkText && linkText !== href) {
@@ -1843,7 +1865,7 @@
                 label: t.copySelection,
                 icon: 'copy',
                 kbd: `${MOD}C`,
-                onSelect: () => copyText(selectedText)
+                onSelect: () => copySelectionWithNativeFallback(selectedText, selectedRange)
               }
             );
           }
@@ -1853,7 +1875,7 @@
             icon: 'copy',
             kbd: `${MOD}C`,
             disabled: !selectedText,
-            onSelect: () => copyText(selectedText)
+            onSelect: () => copySelectionWithNativeFallback(selectedText, selectedRange)
           });
 
           const preEl = target.closest('pre');

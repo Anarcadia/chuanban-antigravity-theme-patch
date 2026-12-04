@@ -267,6 +267,7 @@ html:not([data-ag-perf-shield="off"]) [data-testid="status-loading-spinner"] > s
 }
 
 html:not([data-ag-perf-shield="off"])[data-ag-window-hidden="1"] [data-testid="status-loading-spinner"] > span,
+html:not([data-ag-perf-shield="off"])[data-ag-window-hidden="1"] .shimmer-text-mask,
 html:not([data-ag-perf-shield="off"])[data-ag-window-hidden="1"] .shimmer-text-content {
   animation-play-state: paused !important;
 }
