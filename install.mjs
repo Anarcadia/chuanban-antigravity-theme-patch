@@ -2707,17 +2707,62 @@ function removeBundledOfficialPlugins() {
   return removed;
 }
 
+function decodeLogBufferWithWinGbkFallback(buf, slicedFromMidFile = false) {
+  if (!buf || buf.length === 0) return '';
+  let utf8Fatal = null;
+  let gbkDecoder = null;
+  try {
+    utf8Fatal = new TextDecoder('utf-8', { fatal: true });
+  } catch {}
+  const decodeLine = (lineBuf, isFirstLine) => {
+    let view = lineBuf;
+    if (isFirstLine && slicedFromMidFile) {
+      let skip = 0;
+      while (skip < view.length && (view[skip] & 0xc0) === 0x80) skip += 1;
+      if (skip > 0) view = view.subarray(skip);
+    }
+    if (utf8Fatal) {
+      try {
+        return utf8Fatal.decode(view);
+      } catch {}
+    } else {
+      const s = view.toString('utf8');
+      if (!s.includes('\uFFFD')) return s;
+    }
+    try {
+      if (!gbkDecoder) gbkDecoder = new TextDecoder('gb18030', { fatal: false });
+      return gbkDecoder.decode(view);
+    } catch {
+      return view.toString('utf8');
+    }
+  };
+
+  const parts = [];
+  let start = 0;
+  let lineIdx = 0;
+  for (let i = 0; i < buf.length; i += 1) {
+    if (buf[i] === 0x0a) {
+      parts.push(decodeLine(buf.subarray(start, i), lineIdx === 0));
+      start = i + 1;
+      lineIdx += 1;
+    }
+  }
+  parts.push(decodeLine(buf.subarray(start), lineIdx === 0));
+  return parts.join('\n');
+}
+
 function readFileTailUtf8(filePath, maxBytes = 8192) {
   try {
     if (!fs.existsSync(filePath)) return null;
     const stat = fs.statSync(filePath);
     if (!stat.isFile() || stat.size <= 0) return '';
     const size = Math.min(stat.size, maxBytes);
+    const offset = Math.max(0, stat.size - size);
     const fd = fs.openSync(filePath, 'r');
     try {
       const buf = Buffer.alloc(size);
-      fs.readSync(fd, buf, 0, size, Math.max(0, stat.size - size));
-      return buf.toString('utf8');
+      fs.readSync(fd, buf, 0, size, offset);
+      return decodeLogBufferWithWinGbkFallback(buf, offset > 0);
     } finally {
       fs.closeSync(fd);
     }
@@ -2755,8 +2800,8 @@ function inspectTokenAnalyticsSidecarHealth(targetInstallDir) {
   );
   const entryPath = resolveTokenAnalyticsEntryPath(targetInstallDir);
   const cliPath = targetInstallDir ? path.join(targetInstallDir, 'install.mjs') : path.join(__dirname, 'install.mjs');
-  const workaroundCommand = `node ${JSON.stringify(cliPath)} token-analytics`;
-  const standaloneCommand = `node ${JSON.stringify(entryPath)} --standalone --port 0 --open`;
+  const workaroundCommand = `node ${formatCliPathArg(cliPath)} token-analytics`;
+  const standaloneCommand = `node ${formatCliPathArg(entryPath)} --standalone --port 0 --open`;
 
   const tail = readFileTailUtf8(logPath, 8192);
   if (tail === null) {
