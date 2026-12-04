@@ -196,7 +196,13 @@ const getField = (fields, n) => fields.find((x) => x.f === n);
 const getAllFields = (fields, n) => fields.filter((x) => x.f === n);
 const fieldToStr = (fld) => (fld?.buf ? textDecoder.decode(fld.buf) : "");
 
-// --- Offline API Pricing (aligned with v6.1.7, supports user/config.json tokenPricing override) ---
+// Community Ultra 20x measurement: https://linux.do/t/topic/3186844
+const DEFAULT_WEEKLY_POOL_WTU = 400_000_000;
+// Reference conversion: $10,436/month (SemiAnalysis Neon benchmark) / 4.33 weeks / 400M WTU ≈ $6/M WTU.
+// https://x.com/SemiAnalysis_/status/2128294227326926985
+const QUOTA_USD_PER_M_WTU = 6;
+
+// --- Offline API pricing (supports user/config.json tokenPricing override) ---
 export function parseCustomPricingRules(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
   const out = [];
@@ -256,6 +262,7 @@ export function readHostPatchConfig(customConfigPath = "") {
             ? raw.modules.i18n
             : null;
         const customRules = parseCustomPricingRules(raw.tokenPricing);
+        const poolWtu = raw.quotaPricing?.weeklyPoolWeightedTokens;
         return {
           found: true,
           path: cfgPath,
@@ -263,11 +270,15 @@ export function readHostPatchConfig(customConfigPath = "") {
           i18nEnabled,
           customRules,
           rawTokenPricing: raw.tokenPricing && typeof raw.tokenPricing === "object" ? raw.tokenPricing : null,
+          weeklyPoolWeightedTokens: Number.isSafeInteger(poolWtu) && poolWtu > 0 ? poolWtu : DEFAULT_WEEKLY_POOL_WTU,
         };
       }
     } catch {}
   }
-  return { found: false, path: "", uiLang: "", i18nEnabled: null, customRules: [], rawTokenPricing: null };
+  return {
+    found: false, path: "", uiLang: "", i18nEnabled: null, customRules: [], rawTokenPricing: null,
+    weeklyPoolWeightedTokens: DEFAULT_WEEKLY_POOL_WTU,
+  };
 }
 
 export function resolveModelPricing(modelName, poolName, customRules = []) {
@@ -288,14 +299,19 @@ export function resolveModelPricing(modelName, poolName, customRules = []) {
   if (s.includes("haiku")) return { in: 1.0, cache: 0.1, out: 5.0, approx: false, custom: false };
   if (s.includes("gpt-oss 120b") || s.includes("gpt-oss-120b")) return { in: 0.15, cache: 0.04, out: 0.6, approx: false, custom: false };
   if (s.includes("gpt-oss 20b") || s.includes("gpt-oss-20b") || s.includes("gpt-oss")) return { in: 0.075, cache: 0.02, out: 0.3, approx: false, custom: false };
-  if (s.includes("hydrogen")) return { in: 0.75, cache: 0.075, out: 3.75, approx: true, custom: false };
+  // Gemini 4 standard rates in USD per million tokens, as of 2026-12-01.
+  // https://ai.google.dev/gemini-api/docs/pricing · https://cloud.google.com/model-garden/pricing
+  const orchestrated = s.includes("orchestrator");
+  if (s.includes("hydrogen")) return { in: 1.5, cache: 0.075, out: 7.5, approx: orchestrated, custom: false };
+  if (s.includes("carbon") || s.includes("argon")) return { in: 4.0, cache: 0.2, out: 20.0, approx: orchestrated, custom: false };
+  if (s.includes("neon")) return { in: 3.0, cache: 0.15, out: 15.0, approx: orchestrated, custom: false };
   if (s.includes("3.8 flash") || s.includes("3.8-flash")) return { in: 0.75, cache: 0.075, out: 3.75, approx: false, custom: false };
   if (s.includes("3.7 flash") || s.includes("3.7-flash") || s.includes("3.6 flash")) return { in: 0.75, cache: 0.075, out: 3.75, approx: true, custom: false };
   if (s.includes("flash lite") || s.includes("flash-lite")) return { in: 0.3, cache: 0.03, out: 2.5, approx: false, custom: false };
   if (s.includes("flash")) return { in: 0.3, cache: 0.03, out: 2.5, approx: false, custom: false };
   if (s.includes("2.5 pro") || s.includes("2.5-pro")) return { in: 1.25, cache: 0.125, out: 10.0, approx: false, custom: false };
   if (s.includes("3 pro") || s.includes("3.1 pro") || s.includes("3-pro") || s.includes("3.1-pro")) return { in: 2.0, cache: 0.2, out: 12.0, approx: false, custom: false };
-  if (s.includes("carbon") || s.includes("neon") || s.includes("argon") || s.includes("orchestrator") || s.includes("gemini 4")) {
+  if (orchestrated || s.includes("gemini 4") || s.includes("gemini-4")) {
     return { in: 2.0, cache: 0.2, out: 12.0, approx: true, custom: false };
   }
   if (p === "Claude") return { in: 2.0, cache: 0.1, out: 10.0, approx: true, custom: false };
@@ -1748,6 +1764,9 @@ export function computeAnalytics({
     kpi: {
       ...kpi,
       cacheHitRate,
+      quotaUsd: (kpi.weightedTokens / 1e6) * QUOTA_USD_PER_M_WTU,
+      weeklyPoolWeightedTokens: hostCfg.weeklyPoolWeightedTokens,
+      weeklyPoolShare: kpi.weightedTokens / hostCfg.weeklyPoolWeightedTokens,
     },
     heatmap: heatmapOut,
     models: [...modelMap.values()].sort((a, b) => b.weighted - a.weighted || b.total - a.total).slice(0, 40),

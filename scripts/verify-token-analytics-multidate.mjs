@@ -5,7 +5,7 @@
  * Verifies:
  *   1. `parseSelectedDates`: single/multiple dates, arrays/Sets, deduplication, sorting & invalid calendar rejection
  *   2. `computeAnalytics` & `handleAnalytics`: union filtering across selected dates for all 4 KPI cards,
- *      models, pools, scenarios, projects, parent+subagent conversations, and 26-week heatmap `inRange` flags
+ *      API and quota estimates, models, pools, scenarios, projects, parent+subagent conversations, and heatmap flags
  *   3. `app.js` interactive state machine & DOM rendering:
  *      - Modifier-free direct click toggle (select / unselect) on both 26-week heatmap cells and 14-day bars
  *      - Contiguous date interval merging (`12/1–12/3、12/5` in zh-CN / `12/1–12/3, 12/5` in en)
@@ -128,6 +128,27 @@ function fmtMd(ymd) {
   );
   assert.deepEqual(parseSelectedDates("2024-02-29,2025-02-29"), ["2024-02-29"], "Only valid leap day should pass");
   console.log("✓ Multidate Test 1 passed: parseSelectedDates sorting, deduplication & calendar validation verified.");
+}
+
+// Standard Gemini 4 rates and the existing custom override.
+{
+  const { resolveModelPricing, parseCustomPricingRules } = await import(pathToFileURL(path.join(SIDECAR_DIR, "sqlite_reader.mjs")).href);
+  for (const [model, input, cache, output] of [
+    ["Gemini 4 Carbon (High)", 4, 0.20, 20],
+    ["gemini-4-argon", 4, 0.20, 20],
+    ["Gemini 4 Neon (Medium)", 3, 0.15, 15],
+    ["gemini-4-hydrogen-high", 1.50, 0.075, 7.50],
+  ]) {
+    assert.deepEqual(resolveModelPricing(model, "Gemini"), {
+      in: input, cache, out: output, approx: false, custom: false,
+    });
+  }
+  assert.equal(resolveModelPricing("Orchestrator (Neon)", "Gemini").in, 3);
+  assert.equal(resolveModelPricing("Orchestrator", "Gemini").approx, true);
+  const customRules = parseCustomPricingRules({ "Gemini 4 Carbon": [9, 0.7, 30] });
+  assert.deepEqual(resolveModelPricing("Gemini 4 Carbon (Medium)", "Gemini", customRules), {
+    in: 9, cache: 0.7, out: 30, approx: false, custom: true,
+  });
 }
 
 // 2. End-to-end SQLite union filtering + UI interaction in isolated child environment
@@ -346,6 +367,9 @@ try {
     assert.equal(unionRes.kpi.totalTokens, 156000);
     assert.equal(unionRes.kpi.billableTokens, 41000);
     assert.equal(unionRes.kpi.weightedTokens, 82500);
+    assert.equal(unionRes.kpi.quotaUsd, 0.495);
+    assert.equal(unionRes.kpi.weeklyPoolWeightedTokens, 400_000_000);
+    assert.equal(unionRes.kpi.weeklyPoolShare, 82500 / 400_000_000);
     assert.ok(Math.abs(unionRes.kpi.cacheHitRate - 115000 / 150000) < 1e-9);
     assert.equal(unionRes.kpi.activeDays, 3, "3 of the 4 selected days had usage");
     assert.equal(unionRes.kpi.windowDays, 4, "windowDays must reflect total selected dates count");
@@ -374,6 +398,29 @@ try {
     assert.equal(hmByDate.get(dayB.date)?.inRange, false, "Unselected dayB must remain in heatmap with inRange=false");
     assert.equal(hmByDate.get(dayC.date)?.inRange, true);
     assert.equal(hmByDate.get(dayD.date)?.inRange, true);
+
+    // Reuse the host config on the next request and keep API prices independent of the WTU estimate.
+    const cfgDir = path.join(process.env.HOME, ".gemini", "antigravity", "theme-patch", "user");
+    fs.mkdirSync(cfgDir, { recursive: true });
+    const cfgPath = path.join(cfgDir, "config.json");
+    const carbonOnly = { date: dayC.date };
+    const carbonDefault = handleAnalytics(carbonOnly).kpi;
+    assert.ok(Math.abs(carbonDefault.costUsd - 0.152) < 1e-9);
+    for (const invalid of [0, -1, 1.5, "20000", null]) {
+      fs.writeFileSync(cfgPath, JSON.stringify({ quotaPricing: { weeklyPoolWeightedTokens: invalid } }));
+      assert.equal(handleAnalytics(carbonOnly).kpi.weeklyPoolWeightedTokens, 400_000_000);
+    }
+    fs.writeFileSync(cfgPath, JSON.stringify({
+      quotaPricing: { weeklyPoolWeightedTokens: 20_000 },
+      tokenPricing: { "gemini 4 carbon": [9, 0.7, 30] },
+    }));
+    const carbonCustom = handleAnalytics(carbonOnly).kpi;
+    assert.ok(Math.abs(carbonCustom.costUsd - 0.312) < 1e-9);
+    assert.equal(carbonCustom.quotaUsd, carbonDefault.quotaUsd);
+    assert.equal(carbonCustom.weeklyPoolShare, 2.2);
+    const emptyKpi = handleAnalytics({ date: emptyDay.date }).kpi;
+    assert.equal(emptyKpi.quotaUsd, 0);
+    assert.equal(emptyKpi.weeklyPoolShare, 0);
 
     // D. Frontend \`app.js\` interactive DOM test (direct click toggle, interval merging, clear button, 14d bars sync)
     class MockClassList {
@@ -615,6 +662,11 @@ try {
 
     // 1) Click 3 contiguous days (dayA, dayB, dayC) + 1 non-contiguous day (dayD) WITHOUT any modifier keys
     await hmGrid.dispatchClickOnAttr("data-hm-date", dayA.date);
+    const kpiGrid = byId.get("kpi-grid");
+    assert.ok(kpiGrid.textContent.includes("API 参考价"));
+    assert.ok(kpiGrid.textContent.includes("额度当量（估算） ≈ $0.16"));
+    assert.ok(kpiGrid.textContent.includes("130.0%"), "Weekly pool shares can exceed 100%");
+    assert.ok(kpiGrid.textContent.includes("占参考周池 (20.0K WTU)"));
     assert.equal(filterBar.classList.contains("hidden"), false);
     assert.ok(filterBar.innerHTML.includes("当前联动筛选"), "Must display 当前联动筛选 label");
     assert.ok(filterBar.innerHTML.includes(\`data-clear-filter="all"\`), "Clear button must appear even with 1 filter chip");
@@ -693,6 +745,9 @@ try {
       \`Expected 5-day EN merged range "\${expected5dEn}", got "\${filterBar.textContent}"\`
     );
     assert.ok(filterBar.textContent.includes("Clear"));
+    assert.ok(kpiGrid.textContent.includes("API Estimate"));
+    assert.ok(kpiGrid.textContent.includes("Est. Quota Equivalent"));
+    assert.ok(kpiGrid.textContent.includes("of Reference Weekly Pool"));
     forcedUiLang = null;
 
     // 5) Click Clear button in top filter bar -> clears all selected dates and hides filter bar

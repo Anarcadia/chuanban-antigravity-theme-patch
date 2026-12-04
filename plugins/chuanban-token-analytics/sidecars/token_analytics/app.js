@@ -43,18 +43,18 @@
       subTip: "数据源：只读扫描本机 ~/.gemini/antigravity、antigravity-insiders、antigravity-cli 的 conversations/*.db 与 conversation_summaries.db；默认零网络请求，仅在点击「实时配额」时执行一次官方 agy usage --json",
       customPricingBadge: "自定义单价生效",
       rangeLabels: { today: "今天", "7d": "7天", "30d": "30天", "90d": "90天", all: "全部" },
-      metricLabels: { weighted: "等效成本", total: "总 Token", billable: "净增消耗", calls: "调用次数" },
+      metricLabels: { weighted: "加权用量", total: "总 Token", billable: "净增消耗", calls: "调用次数" },
       metricKpiTitles: {
-        weighted: "等效成本（默认）",
+        weighted: "加权用量",
         total: "总 Token 数",
         billable: "净增消耗",
         calls: "总调用次数",
       },
       metricTips: {
         weighted: [
-          "等效成本（默认主指标）",
+          "加权用量 (WTU)",
           "新输入 × 1 + 缓存读取 × 0.1 + 输出(含思考) × 6",
-          "综合折算缓存省钱（0.1 倍）与生成昂贵（6 倍），最贴近真实额度压力。",
+          "额度当量按社区基准离线估算。周池比例以当前筛选后的用量和参考周池计算，可在 user/config.json 配置 quotaPricing.weeklyPoolWeightedTokens。官方余额见「实时配额」。",
         ],
         total: [
           "总 Token 数",
@@ -104,7 +104,9 @@
       refreshTipTitle: "刷新统计数据",
       refreshTipFormula: "普通点击：增量刷新 · Shift+点击：强制清空缓存全量重扫",
       refreshTipDesc: "仅本地只读扫描 SQLite 会话库，不联网、不读取凭证。",
-      kpiCostPillLbl: "折算约",
+      kpiCostPillLbl: "API 参考价",
+      kpiQuotaLbl: "额度当量（估算）",
+      kpiWeeklyPoolLbl: "占参考周池",
       kpiCacheTitle: "平均缓存命中率",
       kpiActiveTitle: "活跃天数 & 单日峰值",
       kpiScopeTitle: "归因覆盖范围",
@@ -139,18 +141,18 @@
       subTip: "Read-only scan of local ~/.gemini/antigravity, antigravity-insiders & antigravity-cli conversations/*.db and conversation_summaries.db; offline by default, runs official agy usage --json only when you click Live Quota",
       customPricingBadge: "Custom Pricing",
       rangeLabels: { today: "Today", "7d": "7d", "30d": "30d", "90d": "90d", all: "All" },
-      metricLabels: { weighted: "Equiv. Cost", total: "Total Tokens", billable: "Net New", calls: "API Calls" },
+      metricLabels: { weighted: "Weighted Usage", total: "Total Tokens", billable: "Net New", calls: "API Calls" },
       metricKpiTitles: {
-        weighted: "Equiv. Cost (Default)",
+        weighted: "Weighted Usage",
         total: "Total Tokens",
         billable: "Net New Usage",
         calls: "Total API Calls",
       },
       metricTips: {
         weighted: [
-          "Equiv. Cost (Default)",
+          "Weighted Usage (WTU)",
           "Uncached In × 1 + Cache Read × 0.1 + Output (+Think) × 6",
-          "Weights cache savings (0.1×) and expensive generation (6×) to reflect true compute pressure.",
+          "Quota equivalent uses a community estimate. The weekly share compares the filtered usage with the reference pool, configurable via quotaPricing.weeklyPoolWeightedTokens in user/config.json. See Live Quota for the official balance.",
         ],
         total: [
           "Total Tokens",
@@ -200,7 +202,9 @@
       refreshTipTitle: "Refresh Analytics",
       refreshTipFormula: "Click: incremental refresh · Shift+Click: bypass cache & full rescan",
       refreshTipDesc: "Strictly read-only local SQLite scan with zero network calls.",
-      kpiCostPillLbl: "≈ API",
+      kpiCostPillLbl: "API Estimate",
+      kpiQuotaLbl: "Est. Quota Equivalent",
+      kpiWeeklyPoolLbl: "of Reference Weekly Pool",
       kpiCacheTitle: "Avg Cache Hit Rate",
       kpiActiveTitle: "Active Days & Peak",
       kpiScopeTitle: "Attribution Scope",
@@ -511,6 +515,7 @@
     const en = isEn();
     const primaryVal = getMetricVal(kpi);
     const primaryStr = state.metric === "calls" ? Math.round(primaryVal).toLocaleString() : fmtTok(primaryVal);
+    const primaryUnit = { weighted: "WTU", calls: en ? "calls" : "次" }[state.metric];
     const rate = kpi.cacheHitRate || 0;
     const rateTone = kpi.inputTokens + kpi.cacheReadTokens === 0 ? "" : rate >= 0.7 ? "good" : rate >= 0.4 ? "warn" : "low";
     const peak = kpi.peakDay;
@@ -540,13 +545,18 @@
         <div class="kpi-main-row">
           <div class="kpi-value mono">
             <span>${esc(primaryStr)}</span>
-            ${state.metric === "calls" ? `<span class="kpi-value-unit">${en ? "calls" : "次"}</span>` : ""}
+            ${primaryUnit ? `<span class="kpi-value-unit">${primaryUnit}</span>` : ""}
           </div>
           <div class="kpi-cost-pill" data-tip-kind="kpi-cost">
             <span class="kpi-cost-pill-lbl">${esc(s.kpiCostPillLbl)}</span>
-            <span class="kpi-cost-pill-val mono">≈ ${fmtUsd(kpi.costUsd)}</span>
+            <span class="kpi-cost-pill-val mono">≈ ${esc(fmtUsd(kpi.costUsd))}</span>
           </div>
         </div>
+        ${state.metric === "weighted" && kpi.weeklyPoolWeightedTokens > 0 ? `
+          <div class="kpi-meta mono">${esc(s.kpiQuotaLbl)} <strong>≈ ${esc(fmtUsd(kpi.quotaUsd))}</strong></div>
+          <div class="kpi-meta mono"><strong>${(kpi.weeklyPoolShare * 100).toFixed(1)}%</strong>
+            ${esc(s.kpiWeeklyPoolLbl)} (${fmtTok(kpi.weeklyPoolWeightedTokens)} WTU)</div>
+        ` : ""}
         <div class="kpi-meta mono">${
           en
             ? `In <strong>${fmtTok(kpi.inputTokens)}</strong> · Cache <strong>${fmtTok(kpi.cacheReadTokens)}</strong> · Out <strong>${fmtTok(kpi.outputTokens)}</strong>`
