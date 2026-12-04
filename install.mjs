@@ -2707,6 +2707,120 @@ function removeBundledOfficialPlugins() {
   return removed;
 }
 
+function readFileTailUtf8(filePath, maxBytes = 8192) {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    const stat = fs.statSync(filePath);
+    if (!stat.isFile() || stat.size <= 0) return '';
+    const size = Math.min(stat.size, maxBytes);
+    const fd = fs.openSync(filePath, 'r');
+    try {
+      const buf = Buffer.alloc(size);
+      fs.readSync(fd, buf, 0, size, Math.max(0, stat.size - size));
+      return buf.toString('utf8');
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return null;
+  }
+}
+
+function resolveTokenAnalyticsEntryPath(targetInstallDir = null) {
+  const candidates = [
+    path.join(resolveHostPluginsDir(), 'chuanban-token-analytics', 'sidecars', 'token_analytics', 'main.mjs'),
+    targetInstallDir
+      ? path.join(targetInstallDir, 'plugins', 'chuanban-token-analytics', 'sidecars', 'token_analytics', 'main.mjs')
+      : null,
+    path.join(__dirname, 'plugins', 'chuanban-token-analytics', 'sidecars', 'token_analytics', 'main.mjs')
+  ].filter(Boolean);
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return candidates[0];
+}
+
+function inspectTokenAnalyticsSidecarHealth(targetInstallDir) {
+  const homeDir = os.homedir();
+  const nonAsciiHomeDir = /[^\x00-\x7F]/.test(homeDir);
+  const logPath = path.join(
+    homeDir,
+    '.gemini',
+    'antigravity',
+    'sidecar_data',
+    'chuanban-token-analytics',
+    'token_analytics',
+    'logs',
+    'sidecar.log'
+  );
+  const entryPath = resolveTokenAnalyticsEntryPath(targetInstallDir);
+  const cliPath = targetInstallDir ? path.join(targetInstallDir, 'install.mjs') : path.join(__dirname, 'install.mjs');
+  const workaroundCommand = `node ${JSON.stringify(cliPath)} token-analytics`;
+  const standaloneCommand = `node ${JSON.stringify(entryPath)} --standalone --port 0 --open`;
+
+  const tail = readFileTailUtf8(logPath, 8192);
+  if (tail === null) {
+    return {
+      logPath,
+      logExists: false,
+      lastSessionListening: null,
+      nonAsciiHomeDir,
+      knownHostBug: null,
+      isPatchFailure: false,
+      ...(process.platform === 'win32' && nonAsciiHomeDir
+        ? {
+            advisory:
+              'Windows non-ASCII user directory detected. If Antigravity 2.38.0 fails to start Sidecar (exit status 1 / TRON_RUN_AS_NODE), this is an upstream host bug; run workaroundCommand to open Token Analytics in your browser.'
+          }
+        : {}),
+      workaroundCommand,
+      standaloneCommand
+    };
+  }
+
+  const sessions = tail.split(/(?=^=== sidecar "chuanban-token-analytics\/token_analytics" started at )/m).filter(Boolean);
+  const lastBlock = (sessions[sessions.length - 1] || tail).trim();
+  const lastSessionListening = /\[sidecar\]\s+listening on\s+127\.0\.0\.1:\d+/i.test(lastBlock);
+  const cmdTruncMatch =
+    !lastSessionListening &&
+    /(?:['"]?[A-Z_]*RUN_AS_NODE['"]?|['"]?_?AS_NODE['"]?|is not recognized as an internal or external command|不是内部或外部命令|filename, directory name, or volume label syntax is incorrect|文件名、目录名或卷标语法不正确)/i.exec(
+      lastBlock
+    );
+
+  if (cmdTruncMatch) {
+    const matchedLines = lastBlock
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('=== sidecar '))
+      .slice(0, 4);
+    return {
+      logPath,
+      logExists: true,
+      lastSessionListening: false,
+      nonAsciiHomeDir,
+      knownHostBug: 'win32_sidecar_non_ascii_cmd_truncation',
+      isPatchFailure: false,
+      severity: 'host_regression',
+      summary:
+        'Antigravity Windows host Sidecar launcher failed before plugin execution (cmd.exe env/command truncation such as TRON_RUN_AS_NODE, commonly triggered by non-ASCII Windows user directories on Antigravity 2.38.0 and affecting built-in Sidecars like swarm_board too). This is NOT a theme patch installation failure.',
+      matchedSnippet: matchedLines.join(' | ').slice(0, 260),
+      workaroundCommand,
+      standaloneCommand
+    };
+  }
+
+  return {
+    logPath,
+    logExists: true,
+    lastSessionListening,
+    nonAsciiHomeDir,
+    knownHostBug: null,
+    isPatchFailure: false,
+    workaroundCommand,
+    standaloneCommand
+  };
+}
+
 function inspectBundledOfficialPlugins(targetInstallDir) {
   const hostPluginsRoot = resolveHostPluginsDir();
   const items = {};
@@ -2722,7 +2836,55 @@ function inspectBundledOfficialPlugins(targetInstallDir) {
       hostPath: hostMeta ? hostDir : null
     };
   }
-  return { hostPluginsDir: hostPluginsRoot, plugins: items };
+  return {
+    hostPluginsDir: hostPluginsRoot,
+    plugins: items,
+    sidecarDiagnostics: inspectTokenAnalyticsSidecarHealth(targetInstallDir)
+  };
+}
+
+async function runTokenAnalyticsStandalone() {
+  const targetDir = path.resolve(getArg('--target-dir', resolveDefaultTargetDir()));
+  const entryPath = resolveTokenAnalyticsEntryPath(targetDir);
+  if (!fs.existsSync(entryPath)) {
+    console.error(`[ERROR] Token Analytics Sidecar entry not found: ${entryPath}`);
+    console.error('Run `node install.mjs install` first to deploy official plugins.');
+    process.exit(1);
+  }
+  const portRaw = getArg('--port', '0');
+  const portNum = Number(portRaw);
+  const port = Number.isFinite(portNum) && portNum >= 0 && portNum <= 65535 ? Math.floor(portNum) : 0;
+  const openBrowser = !hasFlag('--no-open');
+  const args = ['--disable-warning=ExperimentalWarning', entryPath, '--standalone', '--port', String(port)];
+  if (openBrowser) args.push('--open');
+
+  console.log(`[Token Analytics Standalone] Starting local browser fallback (Ctrl+C to stop)...`);
+  const child = spawn(process.execPath, args, {
+    stdio: 'inherit',
+    windowsHide: false
+  });
+  const forwardSignal = (sig) => {
+    try {
+      if (!child.killed) child.kill(sig);
+    } catch {}
+  };
+  process.on('SIGINT', forwardSignal);
+  process.on('SIGTERM', forwardSignal);
+  await new Promise((resolve) => {
+    child.on('exit', (code) => {
+      process.off('SIGINT', forwardSignal);
+      process.off('SIGTERM', forwardSignal);
+      process.exitCode = code ?? 0;
+      resolve();
+    });
+    child.on('error', (err) => {
+      process.off('SIGINT', forwardSignal);
+      process.off('SIGTERM', forwardSignal);
+      console.error('[ERROR] Failed to launch Token Analytics standalone server:', err?.message || err);
+      process.exitCode = 1;
+      resolve();
+    });
+  });
 }
 
 function sleepSync(ms) {
@@ -7390,6 +7552,9 @@ switch (subcommand) {
   case 'doctor':
     await runDoctor();
     break;
+  case 'token-analytics':
+    await runTokenAnalyticsStandalone();
+    break;
   case 'install':
     await runInstall();
     break;
@@ -7427,6 +7592,7 @@ switch (subcommand) {
   node install.mjs install-fonts    --from <font-folder-or-zip-path> [--retire-super-ttc]
   node install.mjs retire-super-ttc [--force]
   node install.mjs doctor           [--channel auto|stable|insiders]
+  node install.mjs token-analytics  [--port <port>] [--no-open]
   node install.mjs verify           [--safe-mode] [--channel auto|stable|insiders]
   node install.mjs rollback
   node install.mjs uninstall

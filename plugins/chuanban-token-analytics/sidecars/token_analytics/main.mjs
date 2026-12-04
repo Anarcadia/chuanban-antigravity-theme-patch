@@ -5,6 +5,7 @@
  * - In local standalone test mode (`--standalone`): serves the exact same routes on 127.0.0.1.
  */
 
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -208,6 +209,18 @@ if (!isNoListen && !isStandalone) {
 
   server.listen(port, "127.0.0.1", () => {
     const addr = server.address();
-    console.log(`[token_analytics standalone] listening on http://127.0.0.1:${addr.port}`);
+    const url = `http://127.0.0.1:${addr.port}/global`;
+    console.log(`[token_analytics standalone] listening on ${url}`);
+    if (process.argv.includes("--open")) {
+      try {
+        const child =
+          process.platform === "darwin"
+            ? spawn("open", [url], { stdio: "ignore", detached: true })
+            : process.platform === "win32"
+            ? spawn("cmd.exe", ["/d", "/s", "/c", "start", "", url], { stdio: "ignore", detached: true, windowsHide: true })
+            : spawn("xdg-open", [url], { stdio: "ignore", detached: true });
+        if (typeof child.unref === "function") child.unref();
+      } catch {}
+    }
   });
 }

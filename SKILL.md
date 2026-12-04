@@ -242,5 +242,13 @@ node install.mjs uninstall
      ```
 2. **Windows WSL2 远程工作区指标胶囊说明**：
    - 守护进程会自动从注册表 `Lxss` 识别默认 WSL2 发行版，对历史库采用四斜杠只读 URI、对活跃 `-wal` 会话库采用临时快照双轨读取，并在 UNC 不可达时自动触发 `45s` `0-I/O` 熔断避免唤醒休眠虚拟机。
-3. **macOS 中文会话标题外挂权限说明（可选）**：
+3. **Windows + Antigravity `2.38.0` 中文用户名目录导致 Sidecar 启动失败（`exit status 1` / `'TRON_RUN_AS_NODE'`）**：
+   - **现象与定界**：当 Windows 用户目录包含中文/非 ASCII 字符（如 `C:\Users\<中文用户名>`）时，Antigravity `2.38.0` 宿主 `language_server.exe` 在 `cmd.exe` 拉起所有 Node Sidecar（包括官方内置 `swarm/swarm_board` 与本补丁 `chuanban-token-analytics`）时会出现命令截断（如 `'TRON_RUN_AS_NODE' is not recognized...`），**属于客户端上游宿主回归，而非补丁安装失败**；`node install.mjs doctor` 会自动检测 `sidecar.log` 并在 `officialPlugins.sidecarDiagnostics.knownHostBug` 中标注 `"win32_sidecar_non_ascii_cmd_truncation"`。
+   - **即时兜底方案（浏览器独立打开完整「Token 统计」面板）**：运行以下命令即可在本地 `127.0.0.1` 启动独立服务并自动打开浏览器（按 `Ctrl+C` 退出）：
+     ```powershell
+     node "$HOME\.gemini\antigravity\theme-patch\install.mjs" token-analytics
+     # 或直接调用后端（不自动弹窗可去掉 --open）：
+     node "$HOME\.gemini\config\plugins\chuanban-token-analytics\sidecars\token_analytics\main.mjs" --standalone --port 0 --open
+     ```
+4. **macOS 中文会话标题外挂权限说明（可选）**：
    - 若用户本机额外部署了可选脚本 `antigravity-zh-title-patch.py`，客户端升级后若指标胶囊旁出现提示小点，悬停胶囊点击「复制命令」在终端执行一次即可恢复（未部署该外挂的用户无任何影响）。
