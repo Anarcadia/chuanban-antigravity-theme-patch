@@ -1,8 +1,6 @@
-# 船板的 Antigravity 主题、字体与汉化补丁 (v6.3.2-alpha.1 · Alpha 预览版)
+# 船板的 Antigravity 主题、字体与汉化补丁 (v6.3.2)
 
-[![Version](https://img.shields.io/badge/version-6.3.2--alpha.1-B8843B.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
-
-> ⚠️ **Alpha 预览版说明**：本分支/发行版为 **`v6.3.2-alpha.1`** 测试预览版（面向与 `@ghang` 联调侧边栏纯手动配额卡片及老用户后台尝鲜）。**新用户自动部署请坚持安装稳定版 [`v6.3.1`](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/releases/tag/v6.3.1)**，不推荐直接安装本预览版。
+[![Version](https://img.shields.io/badge/version-6.3.2-3D6470.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
 [![Antigravity](https://img.shields.io/badge/Antigravity-2.37.0%2B-3F6E7A.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0%20(22.13%2B%20Full)-339933.svg)](https://nodejs.org/)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)

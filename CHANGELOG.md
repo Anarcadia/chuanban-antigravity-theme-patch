@@ -4,17 +4,19 @@
 
 ---
 
-## [v6.3.2-alpha.1] - 2026-12-04 (Alpha Pre-release)
+## [v6.3.2] - 2026-12-04
 
-> **版本定位**：Alpha 预览测试版（新用户 SKILL 自动部署请坚持使用稳定版 `v6.3.1`；老用户可在后台设置页直接点击「检查更新 / 立即热更新」按需尝鲜，随时可 `node install.mjs rollback` 一键回退）  
-> **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（macOS × Windows 11 × Linux）
+> **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）
 
-### Added & Refined (Sidebar Manual Quota Card Preview · Adapted from `@ghang`'s `ghang-antigravity-local-ui`)
-- **内置左下角侧栏纯手动配额卡片（测试版集成 · 致谢 `@ghang` · `src/runtime/08b-sidebar-quota.js` / `src/styles/05-sidebar-quota.css`）**：
+### Added & Fixed (Built-in Manual Sidebar Quota Card, GPU-Safe Hover Sheen & Streamlined Bottom Metrics Pill)
+- **正式内置左下角侧栏纯手动配额卡片（获原作者 `@ghang` 授权合入自 `ghang-antigravity-local-ui` · `src/runtime/08b-sidebar-quota.js` / `src/styles/05-sidebar-quota.css`）**：
   - **纯手动点击刷新 + 零后台轮询安全策略**：彻底移除全部自动轮询与被动触发路径，日常静置只读本地缓存快照；仅在用户显式单击卡片或详情浮窗左下角刷新按钮时触发一次主动查询（附 15 秒冷却保护），并在 `core/daemon.mjs` 预留 `modules.quotaBar: false` 独立开关及 `window.__ag_teardown_quota_bar_fn` 外部插件无缝接管防冲突钩子；
-  - **静息褪灰 + 悬浮棱镜扫光逐帧显色**：卡片常时静息底色贴合 `var(--sidebar)`，绿色进度条与百分比数字自动褪成柔和浅灰，零视觉干扰；鼠标悬停时伴随 `-22deg` 棱镜微光从左向右掠过卡片，绿色进度条（第 1/2 行 `35ms` 倾角错峰 `clip-path` 扫绿）与右侧百分比数字紧贴光带前沿渐次恢复主题色彩，移出时柔和淡出复位；
-  - **加高卡片与高瘦精简排版**：卡片整体加高至约 `86px`（更充裕的呼吸感），汉字与数字采用高瘦字形方案（`SF Compact Display` / 窄宽轴 `Google Sans Flex` `"wdth" 80` + `仓耳云黑` / `AgSarasaUI`），并将内外卡片全部百分比数字统一降至轻盈 `400` 字重；
-  - **细节打磨**：按压物理回馈（下沉 + 内凹阴影 + 弹簧回弹）、详情浮窗刷新按钮下移至左下角，并移除展开卡片内多余的红色「当前」气泡标签；完整归入 `CORE_WIDGETS` 层，在 8 套皮肤与 `A 原版配色`（浅/深色）下均原生生效。
+  - **静息褪灰 + 悬浮棱镜扫光逐帧显色**：卡片常时底色贴合 `var(--sidebar)`，绿色进度条与百分比数字自动褪成柔和浅灰，零视觉干扰；鼠标悬停时伴随 `-22deg` 棱镜微光从左向右掠过卡片，绿色进度条（第 1/2 行 `35ms` 倾角错峰 `scaleX` 扫绿）与右侧百分比数字紧贴光带前沿渐次恢复主题色彩，移出时柔和淡出复位；
+  - **根治 Windows / 核显 / 分数 DPI 悬停横条纹花屏（GPU 合成加固）**：移除扫光伪元素上的 `filter: blur(0.4px)`、`will-change` 与负边距，移除卡片 `isolation: isolate` 与悬停亚像素 `scale(1.003)`（改为整数 `translateY(-1px)` 与 `1px` 顶线），并将进度条染色动画从 `will-change: clip-path` 改为零离屏风险的 `transform: scaleX(0→1)`，彻底消除 Chromium / ANGLE 离屏纹理撕裂横纹；
+  - **加高卡片与高瘦精简排版**：卡片整体加高至约 `86px`，汉字与数字采用高瘦字形栈（`SF Compact Display` / 窄宽轴 `Google Sans Flex` `"wdth" 80` + `仓耳云黑` / `AgSarasaUI`），内外卡片百分比数字统一降至轻盈 `400` 字重；移除展开卡片内多余的红色「当前」气泡标签，完整归入 `CORE_WIDGETS` 层兼容 8 套皮肤与 `A 原版配色`（浅/深色）。
+- **精简输入框底栏指标胶囊并清理用量面板多余入口（`core/daemon.mjs` / `src/styles/04-metrics-and-ctxmenu.css` / `src/runtime/08-context-menu-and-amark.js`）**：
+  - **底栏胶囊改为 `{tok/s} · {已用}/{上限} [○]`**：移除行内缓存率文字，直接展示实时生成速度与上下文比值（如 `35tok/s · 256/512k`，同为 `k` 单位自动省略前一个 `k`），并将上下文圆环移至最右侧紧邻语音/发送区（完整模式同步调整为 `{tok/s} · {已用}/{上限} · Out ... [○]`）；
+  - **移除原生用量面板顶栏 `Token 统计 ↗` 按钮**：保持 Antigravity 原生 `[data-testid="model-quota-panel"]` 面板纯粹整洁（设置侧栏及独立入口保持不变）。
 
 ---
 
