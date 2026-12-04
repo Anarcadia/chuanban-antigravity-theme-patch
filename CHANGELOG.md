@@ -4,6 +4,22 @@
 
 ---
 
+## [v6.3.3] - 2026-12-04
+
+> **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）
+
+### Added & Fixed (Antigravity `2.38.0` Shimmer Track Sync, Distraction-Free Green Metrics, Meadow Popover Palette & Win32 Sidecar Fallback)
+- **彻底修复 Antigravity `2.38.0+` 切后台步骤流光标题晃动（合并 PR #69 by `@ghang` · `src/styles/02-composer-and-perf.css`）**：
+  - 在 `data-ag-window-hidden="1"` 后台暂停规则中补齐 Antigravity `2.38.0` 新增的三层流光中间层 `.shimmer-text-track`，确保外/中/内三层在隐藏态同步 `paused`，同时兼容 `2.37.0` 与 `2.38.0+`。
+- **底栏上下文数字无干扰绿阶与「草墨石砚 / 幽林深色」配额弹出卡色板修正（`src/styles/04-metrics-and-ctxmenu.css` / `src/styles/05-sidebar-quota.css`）**：
+  - 移除底栏上下文数字（`span.ag-ctx-ok` / `span.ag-ctx-warn` / `span.ag-ctx-crit`）的刺眼红/琥珀警示色，改为浅绿→中绿→沉稳深绿渐进分层，降低长对话视觉干扰；
+  - 补齐 `meadow`（草墨石砚）与 `forest-night`（幽林深色）配额弹出卡片专属色板：`meadow` 弹出卡底色由回退的暖黄 `#FAF8F3` 调整为介于中间主页（`#FAFBF9`）与左侧栏（`#E9EDE9`）之间的过渡冷绿白 `#F3F6F3`，内部子卡改为 `rgba(250, 252, 250, 0.84)`，`Ultra` 徽章同步去掉橙红改为草墨松绿 `#2D5A3E`；`forest-night` 同步补齐暗林绿 `#1C211D` 与浅苔绿徽章 `#8AD7A5`。
+- **Windows + Antigravity `2.38.0` 中文用户目录 Sidecar 截断回归体检与独立浏览器兜底（针对 Issue #68 by `@wannaberosy` + Windows 11 实机 `F-W633-1/2` 加固 · `install.mjs` / `plugins/chuanban-token-analytics/sidecars/token_analytics/main.mjs`）**：
+  - **`install.mjs doctor` 主动诊断**：新增 `officialPlugins.sidecarDiagnostics`，切片读取 `sidecar.log` 最近一次会话并内建逐行 UTF-8 严格解码 + Node 22 原生 `gb18030` 回退（解决简体中文 Windows `CP936/GBK` 报错乱码与超长中文名/卷标语法报错漏判），命中宿主 `cmd.exe` 命令截断（如 `'TRON_RUN_AS_NODE'` 等任意截断变体）时标注 `knownHostBug: "win32_sidecar_non_ascii_cmd_truncation"` 且明确 `isPatchFailure: false`，并复用了 `formatCliPathArg()` 生成干净无双反斜杠的一键兜底命令；
+  - **一键独立浏览器模式**：新增 `node install.mjs token-analytics [--port <port>] [--no-open]` 快捷命令（转发 `SIGINT`/`SIGTERM` 无残留孤儿进程），并在 `main.mjs --standalone` 新增 `--open` 自动唤起系统默认浏览器，在真实中文用户目录下彻底绕过 `cmd.exe` 截断即开即用；同步补齐 `README.md` 与 `SKILL.md` 排障指引。
+
+---
+
 ## [v6.3.2] - 2026-12-04
 
 > **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）
