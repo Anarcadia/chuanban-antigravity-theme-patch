@@ -3,9 +3,9 @@
  * chuanban-antigravity-theme-patch · 一键安装、自检、CDP 接力重启、安全模式验证、打包与回滚 CLI (install.mjs)
  *
  * 支持子命令：
- *   node install.mjs install        [--channel auto|stable|insiders] [--preset native|morandi|absolutely|meadow|claude-desktop-purewhite|vintage-deep] [--dark-preset onyx|claude-warm|forest-night] [--sync-user] [--with-launcher] [--target-dir <dir>]
+ *   node install.mjs install        [--channel auto|stable|insiders] [--preset native|morandi|absolutely|meadow|claude-desktop-purewhite|vintage-deep] [--dark-preset onyx|claude-warm|forest-night] [--sync-user] [--with-launcher] [--app-exe <path>] [--target-dir <dir>]
  *   node install.mjs upgrade        [--check] [--channel auto|stable|insiders] [--dry-run] [--version <vX.Y.Z>] [--mirror cloudflare-r2|github-release] [--force] [--target-dir <dir>] [--manifest-url <url>]
- *   node install.mjs relaunch       [--channel auto|stable|insiders] [--force] [--target-dir <dir>]
+ *   node install.mjs relaunch       [--channel auto|stable|insiders] [--force] [--app-exe <path>] [--target-dir <dir>]
  *   node install.mjs download-fonts [--dir <download-dir>] [--all] [--force] [--super-ttc]
  *   node install.mjs install-fonts  --auto-download [--dir <download-dir>] [--force] [--super-ttc] [--retire-super-ttc]
  *   node install.mjs install-fonts  --from <font-folder-or-zip-path> [--retire-super-ttc]
@@ -314,7 +314,7 @@ function buildManifest(baseDir = __dirname) {
       bytes: stat.size
     };
   }
-  const targetVersion = '6.3.3';
+  const targetVersion = '6.3.4';
   const daemonSrc = fs.readFileSync(path.join(coreDir, 'daemon.mjs'), 'utf8');
   const escapedTargetVer = targetVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!new RegExp(`-v${escapedTargetVer}(?:-en)?['"]`).test(daemonSrc)) {
@@ -675,6 +675,325 @@ function verifyCoreIntegrity(baseDir = __dirname) {
 // ============================================================================
 // 2. 环境、字体、2.33.0+ CDP Opt-in 状态、M1 启动器与实时 CDP 窗口检查
 // ============================================================================
+
+// __AG_WIN32_EXE_SHARED_START__
+const WIN32_HOST_EXE_CACHE_SCHEMA = 1;
+const WIN32_HOST_EXE_NAMES = {
+  stable: 'Antigravity.exe',
+  insiders: 'Antigravity - Insiders.exe'
+};
+
+function normalizeWin32Channel(channel) {
+  return String(channel || '').toLowerCase() === 'insiders' ? 'insiders' : 'stable';
+}
+
+function getWin32HostExeCachePath(targetDir) {
+  return path.join(targetDir, '.cache', 'win32-host-exe.json');
+}
+
+function validateWin32HostExe(exePath, channel) {
+  const ch = normalizeWin32Channel(channel);
+  const raw = String(exePath || '')
+    .trim()
+    .replace(/^"(.*)"$/, '$1')
+    .replace(/,\s*-?\d+$/, '')
+    .trim()
+    .replace(/^"(.*)"$/, '$1');
+  if (!raw) return null;
+  const expectedLeaf = WIN32_HOST_EXE_NAMES[ch];
+  const leaf = path.win32.basename(raw);
+  if (leaf.toLowerCase() !== expectedLeaf.toLowerCase()) return null;
+  let st = null;
+  try {
+    st = fs.statSync(raw);
+    if (!st || !st.isFile()) return null;
+  } catch {
+    return null;
+  }
+  const dir = path.dirname(raw);
+  const resAsar = path.join(dir, 'resources', 'app.asar');
+  const resApp = path.join(dir, 'resources', 'app');
+  if (!fs.existsSync(resAsar) && !fs.existsSync(resApp)) return null;
+  return {
+    exePath: raw,
+    size: st.size,
+    mtimeMs: Math.round(st.mtimeMs)
+  };
+}
+
+function readWin32HostExeCache(targetDir) {
+  const cachePath = getWin32HostExeCachePath(targetDir);
+  if (!fs.existsSync(cachePath)) return { schema: WIN32_HOST_EXE_CACHE_SCHEMA, channels: {} };
+  try {
+    const raw = fs.readFileSync(cachePath, 'utf8').replace(/^\uFEFF/, '');
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || parsed.schema !== WIN32_HOST_EXE_CACHE_SCHEMA) {
+      return { schema: WIN32_HOST_EXE_CACHE_SCHEMA, channels: {} };
+    }
+    const channels =
+      parsed.channels && typeof parsed.channels === 'object' && !Array.isArray(parsed.channels)
+        ? parsed.channels
+        : {};
+    return { schema: WIN32_HOST_EXE_CACHE_SCHEMA, channels };
+  } catch {
+    return { schema: WIN32_HOST_EXE_CACHE_SCHEMA, channels: {} };
+  }
+}
+
+function writeWin32HostExeCacheEntry(targetDir, channel, exePath, source) {
+  if (!targetDir) return null;
+  const ch = normalizeWin32Channel(channel);
+  const valid = validateWin32HostExe(exePath, ch);
+  if (!valid) return null;
+  try {
+    const cache = readWin32HostExeCache(targetDir);
+    const prev = cache.channels[ch];
+    if (
+      prev &&
+      String(prev.exePath || '').toLowerCase() === valid.exePath.toLowerCase() &&
+      prev.size === valid.size &&
+      prev.mtimeMs === valid.mtimeMs &&
+      prev.source === source
+    ) {
+      return valid.exePath;
+    }
+    cache.channels[ch] = {
+      exePath: valid.exePath,
+      size: valid.size,
+      mtimeMs: valid.mtimeMs,
+      source: String(source || 'unknown'),
+      observedAt: new Date().toISOString()
+    };
+    const cachePath = getWin32HostExeCachePath(targetDir);
+    fs.mkdirSync(path.dirname(cachePath), { recursive: true });
+    const tmpPath = `${cachePath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    fs.writeFileSync(tmpPath, JSON.stringify(cache, null, 2) + '\n', 'utf8');
+    try {
+      fs.renameSync(tmpPath, cachePath);
+    } catch {
+      try {
+        fs.copyFileSync(tmpPath, cachePath);
+      } finally {
+        try {
+          if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+        } catch {}
+      }
+    }
+    return valid.exePath;
+  } catch {
+    return valid.exePath;
+  }
+}
+
+function getWin32DefaultExeCandidates(channel, env = process.env, homeDir = os.homedir()) {
+  const ch = normalizeWin32Channel(channel);
+  const localAppData = env.LOCALAPPDATA || path.join(homeDir, 'AppData', 'Local');
+  const progFiles = env.ProgramFiles || 'C:\\Program Files';
+  const progFilesX86 = env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
+  const dirName = ch === 'insiders' ? 'Antigravity - Insiders' : 'Antigravity';
+  const exeName = WIN32_HOST_EXE_NAMES[ch];
+  return Array.from(
+    new Set([
+      path.join(localAppData, 'Programs', dirName, exeName),
+      path.join(progFiles, dirName, exeName),
+      path.join(progFilesX86, dirName, exeName)
+    ])
+  );
+}
+
+function scanWin32PathForHostExe(channel, env = process.env) {
+  const ch = normalizeWin32Channel(channel);
+  const exeName = WIN32_HOST_EXE_NAMES[ch];
+  const rawPath = env.PATH || env.Path || '';
+  if (!rawPath) return '';
+  const sep = rawPath.includes(';') ? ';' : path.delimiter;
+  const seen = new Set();
+  for (const rawDir of rawPath.split(sep)) {
+    const dir = String(rawDir || '').trim().replace(/^"(.*)"$/, '$1');
+    if (!dir) continue;
+    const key = dir.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const direct = path.join(dir, exeName);
+    if (validateWin32HostExe(direct, ch)) return direct;
+    const base = path.win32.basename(dir).toLowerCase();
+    if (base === 'bin') {
+      const parentExe = path.join(path.dirname(dir), exeName);
+      if (validateWin32HostExe(parentExe, ch)) return parentExe;
+    }
+  }
+  return '';
+}
+
+function extractWin32ExePathsFromLnkBuffer(buf, channel) {
+  if (!buf || !buf.length || buf.length > 512 * 1024) return [];
+  const ch = normalizeWin32Channel(channel);
+  const pattern =
+    ch === 'insiders'
+      ? /[A-Za-z]:\\[^\0\r\n"<>|*?]+?\\Antigravity - Insiders\.exe/gi
+      : /[A-Za-z]:\\[^\0\r\n"<>|*?]+?\\Antigravity\.exe/gi;
+  const out = [];
+  const seen = new Set();
+  for (const enc of ['utf16le', 'latin1']) {
+    const text = buf.toString(enc);
+    pattern.lastIndex = 0;
+    let m;
+    while ((m = pattern.exec(text)) !== null) {
+      const cand = m[0];
+      const key = cand.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push(cand);
+      }
+    }
+  }
+  return out;
+}
+
+function scanWin32LnkHeuristicForHostExe(channel, env = process.env, homeDir = os.homedir()) {
+  const ch = normalizeWin32Channel(channel);
+  const customDirs = env.AG_WIN32_LNK_DIRS
+    ? String(env.AG_WIN32_LNK_DIRS)
+        .split(';')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : null;
+  const appData = env.APPDATA || path.join(homeDir, 'AppData', 'Roaming');
+  const progData = env.ProgramData || 'C:\\ProgramData';
+  const userProfile = env.USERPROFILE || homeDir;
+  const dirs = customDirs || [
+    path.join(userProfile, 'Desktop'),
+    path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs'),
+    path.join(progData, 'Microsoft', 'Windows', 'Start Menu', 'Programs'),
+    path.join(appData, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar')
+  ];
+
+  const walk = (dir, depth) => {
+    if (!dir || depth < 0) return '';
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return '';
+    }
+    for (const ent of entries) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        if (depth > 0) {
+          const hit = walk(full, depth - 1);
+          if (hit) return hit;
+        }
+      } else if (ent.isFile() && /\.lnk$/i.test(ent.name) && /antigravity/i.test(ent.name)) {
+        try {
+          const buf = fs.readFileSync(full);
+          const cands = extractWin32ExePathsFromLnkBuffer(buf, ch);
+          for (const cand of cands) {
+            if (validateWin32HostExe(cand, ch)) return cand;
+          }
+        } catch {}
+      }
+    }
+    return '';
+  };
+
+  for (const d of dirs) {
+    const hit = walk(d, 3);
+    if (hit) return hit;
+  }
+  return '';
+}
+
+function resolveWin32HostExeFast({
+  channel,
+  targetDir,
+  explicitExe = '',
+  configWin32HostExe = null,
+  runningProcs = null,
+  env = process.env,
+  homeDir = os.homedir(),
+  writeCache = true
+} = {}) {
+  const ch = normalizeWin32Channel(channel);
+  const envOverride = ch === 'insiders' ? env.ANTIGRAVITY_INSIDERS_EXE : env.ANTIGRAVITY_EXE;
+  const cfgOverride =
+    configWin32HostExe && typeof configWin32HostExe === 'object' ? configWin32HostExe[ch] : '';
+
+  // 1. Explicit override (CLI --app-exe > env > user/config.json win32HostExe)
+  for (const [cand, src] of [
+    [explicitExe, 'cli-arg'],
+    [envOverride, 'env'],
+    [cfgOverride, 'user-config']
+  ]) {
+    if (cand) {
+      const v = validateWin32HostExe(cand, ch);
+      if (v) return { exePath: v.exePath, source: src };
+    }
+  }
+
+  // 2. Running process ExecutablePath (strictly same channel!)
+  if (Array.isArray(runningProcs)) {
+    for (const p of runningProcs) {
+      if (normalizeWin32Channel(p?.channel) !== ch) continue;
+      const v = validateWin32HostExe(p?.exePath, ch);
+      if (v) {
+        if (writeCache && targetDir) writeWin32HostExeCacheEntry(targetDir, ch, v.exePath, 'running-process');
+        return { exePath: v.exePath, source: 'running-process' };
+      }
+    }
+  }
+
+  // 3. Validated cache (.cache/win32-host-exe.json); refresh size/mtime on client update without evicting
+  if (targetDir) {
+    const cache = readWin32HostExeCache(targetDir);
+    const entry = cache.channels[ch];
+    if (entry && entry.exePath) {
+      const v = validateWin32HostExe(entry.exePath, ch);
+      if (v) {
+        if (writeCache && (v.size !== entry.size || v.mtimeMs !== entry.mtimeMs)) {
+          writeWin32HostExeCacheEntry(targetDir, ch, v.exePath, entry.source || 'cache');
+        }
+        return { exePath: v.exePath, source: `cache:${entry.source || 'discovered'}` };
+      }
+    }
+  }
+
+  // 4. Default install locations (%LOCALAPPDATA%, %ProgramFiles%, %ProgramFiles(x86)%)
+  for (const cand of getWin32DefaultExeCandidates(ch, env, homeDir)) {
+    const v = validateWin32HostExe(cand, ch);
+    if (v) return { exePath: v.exePath, source: 'default-dir' };
+  }
+
+  // 5. Pure-fs PATH scan (direct exe or bin\..\Antigravity.exe, zero `where` spawn)
+  const pathHit = scanWin32PathForHostExe(ch, env);
+  if (pathHit) {
+    if (writeCache && targetDir) writeWin32HostExeCacheEntry(targetDir, ch, pathHit, 'path-scan');
+    return { exePath: pathHit, source: 'path-scan' };
+  }
+
+  // 6. Pure-Node .lnk heuristic scan (UTF-16LE + latin1, zero PowerShell, works under ConstrainedLanguage)
+  const lnkHit = scanWin32LnkHeuristicForHostExe(ch, env, homeDir);
+  if (lnkHit) {
+    if (writeCache && targetDir) writeWin32HostExeCacheEntry(targetDir, ch, lnkHit, 'lnk-heuristic');
+    return { exePath: lnkHit, source: 'lnk-heuristic' };
+  }
+
+  return { exePath: '', source: null };
+}
+// __AG_WIN32_EXE_SHARED_END__
+
+function readUserConfigWin32HostExe(targetDir) {
+  if (!targetDir) return null;
+  try {
+    const p = path.join(targetDir, 'user', 'config.json');
+    if (!fs.existsSync(p)) return null;
+    const parsed = JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, ''));
+    if (parsed && typeof parsed.win32HostExe === 'object' && !Array.isArray(parsed.win32HostExe)) {
+      return parsed.win32HostExe;
+    }
+  } catch {}
+  return null;
+}
+
 function buildWin32LnkSpecsPs() {
   return [
     `$lnkSpecs = if ($env:AG_WIN32_LNK_DIRS) {`,
@@ -895,12 +1214,16 @@ function buildWin32ShellRegistryCleanPs() {
   ];
 }
 
-function readHostVersionAndProcesses(channel = 'auto') {
+function readHostVersionAndProcesses(channel = 'auto', opts = {}) {
   const home = os.homedir();
   const allowStable = channel !== 'insiders';
   const allowInsiders = channel !== 'stable';
+  const targetDir = opts.targetDir || path.resolve(getArg('--target-dir', resolveDefaultTargetDir()));
+  const explicitAppExe = String(opts.appExe ?? getArg('--app-exe', '') ?? '').trim();
+  const configWin32HostExe = opts.configWin32HostExe ?? readUserConfigWin32HostExe(targetDir);
   let appVersion = null;
   const channelVersions = { stable: null, insiders: null };
+  const detectedExes = { stable: '', insiders: '' };
   let runningProcesses = [];
   let launcherInstalled = false;
 
@@ -959,21 +1282,26 @@ function readHostVersionAndProcesses(channel = 'auto') {
       }
     }
   } else if (process.platform === 'win32') {
-    const localAppData = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
-    const progFiles = process.env.ProgramFiles || 'C:\\Program Files';
-    const stableExe = allowStable
-      ? [
-          path.join(localAppData, 'Programs', 'Antigravity', 'Antigravity.exe'),
-          path.join(progFiles, 'Antigravity', 'Antigravity.exe')
-        ].find((p) => fs.existsSync(p)) || ''
-      : '';
-    const insidersExe = allowInsiders
-      ? [
-          path.join(localAppData, 'Programs', 'Antigravity - Insiders', 'Antigravity - Insiders.exe'),
-          path.join(progFiles, 'Antigravity - Insiders', 'Antigravity - Insiders.exe')
-        ].find((p) => fs.existsSync(p)) || ''
-      : '';
-    const existingExe = channel === 'insiders' ? insidersExe : stableExe || insidersExe;
+    const fastStable = allowStable
+      ? resolveWin32HostExeFast({
+          channel: 'stable',
+          targetDir,
+          explicitExe: explicitAppExe,
+          configWin32HostExe,
+          homeDir: home
+        })
+      : { exePath: '', source: null };
+    const fastInsiders = allowInsiders
+      ? resolveWin32HostExeFast({
+          channel: 'insiders',
+          targetDir,
+          explicitExe: explicitAppExe,
+          configWin32HostExe,
+          homeDir: home
+        })
+      : { exePath: '', source: null };
+    let stableExe = fastStable.exePath;
+    let insidersExe = fastInsiders.exePath;
     const psProbe = [
       `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8`,
       `$ErrorActionPreference = 'SilentlyContinue'`,
@@ -985,10 +1313,37 @@ function readHostVersionAndProcesses(channel = 'auto') {
       `try { $procs = @(Get-CimInstance Win32_Process -Filter "Name = 'Antigravity.exe' OR Name = 'Antigravity - Insiders.exe'" -ErrorAction Stop | Where-Object { $_.CommandLine -notmatch '--type=|--crashpad|--utility-sub-type=|--import=|sidecar_sdk|--ms-enable-electron-run-as-node' } | ForEach-Object { @{ pid = [int]$_.ProcessId; name = [string]$_.Name; exe = [string]$_.ExecutablePath; cmd = [string]$_.CommandLine } }) } catch {}`,
       `if ($procs.Count -eq 0) { $byName = Get-Process -Name 'Antigravity','Antigravity - Insiders' -ErrorAction SilentlyContinue | Group-Object ProcessName; $procs = @(foreach ($g in $byName) { $p = ($g.Group | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1); if ($null -eq $p) { $p = $g.Group | Select-Object -First 1 }; if ($null -ne $p) { $exePath = ''; try { $exePath = [string]$p.Path } catch {}; @{ pid = [int]$p.Id; name = ([string]$p.ProcessName + '.exe'); exe = $exePath; cmd = '' } } }) }`,
       `$lnkOk = $false`,
-      `$wsh = New-Object -ComObject WScript.Shell`,
+      `$lnkStableExe = ''`,
+      `$lnkInsidersExe = ''`,
+      `try {`,
+      `  $wsh = New-Object -ComObject WScript.Shell`,
       ...buildWin32LnkSpecsPs(),
-      `foreach ($spec in $lnkSpecs) { $dk = ([string]$spec.dir).ToLowerInvariant(); if ($seenLnkDirs.ContainsKey($dk)) { continue }; $seenLnkDirs[$dk] = $true; $items = if ($spec.recurse) { Get-ChildItem -LiteralPath $spec.dir -Filter '*.lnk' -File -Recurse -Depth $spec.depth -ErrorAction SilentlyContinue } else { Get-ChildItem -LiteralPath $spec.dir -Filter '*.lnk' -File -ErrorAction SilentlyContinue }; foreach ($item in $items) { try { $s = $wsh.CreateShortcut($item.FullName); $leaf = [IO.Path]::GetFileName([string]$s.TargetPath); $matchTarget = (($leaf -ieq 'Antigravity.exe' -and $allowStable) -or ($leaf -ieq 'Antigravity - Insiders.exe' -and $allowInsiders)); if ($matchTarget -and ($s.Arguments -match '--remote-debugging-port')) { $lnkOk = $true } } catch {} } }`,
-      `@{ stableVersion = $stableVer; insidersVersion = $insidersVer; launcherInstalled = $lnkOk; procs = $procs } | ConvertTo-Json -Compress -Depth 4`
+      `  foreach ($spec in $lnkSpecs) { $dk = ([string]$spec.dir).ToLowerInvariant(); if ($seenLnkDirs.ContainsKey($dk)) { continue }; $seenLnkDirs[$dk] = $true; $items = if ($spec.recurse) { Get-ChildItem -LiteralPath $spec.dir -Filter '*.lnk' -File -Recurse -Depth $spec.depth -ErrorAction SilentlyContinue } else { Get-ChildItem -LiteralPath $spec.dir -Filter '*.lnk' -File -ErrorAction SilentlyContinue }; foreach ($item in $items) { try { $s = $wsh.CreateShortcut($item.FullName); $tp = [string]$s.TargetPath; $leaf = [IO.Path]::GetFileName($tp); $isS = ($leaf -ieq 'Antigravity.exe' -and $allowStable); $isI = ($leaf -ieq 'Antigravity - Insiders.exe' -and $allowInsiders); if ($isS -and -not $lnkStableExe -and (Test-Path -LiteralPath $tp)) { $lnkStableExe = $tp }; if ($isI -and -not $lnkInsidersExe -and (Test-Path -LiteralPath $tp)) { $lnkInsidersExe = $tp }; if (($isS -or $isI) -and ($s.Arguments -match '--remote-debugging-port')) { $lnkOk = $true } } catch {} } }`,
+      `} catch {}`,
+      `$regStableExe = ''`,
+      `$regInsidersExe = ''`,
+      `foreach ($apRoot in @('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths', 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths')) {`,
+      `  if ($allowStable -and -not $regStableExe) { try { $v = (Get-ItemProperty -LiteralPath (Join-Path $apRoot 'Antigravity.exe') -ErrorAction Stop).'(default)'; if ($v) { $regStableExe = [string]$v } } catch {} }`,
+      `  if ($allowInsiders -and -not $regInsidersExe) { try { $v = (Get-ItemProperty -LiteralPath (Join-Path $apRoot 'Antigravity - Insiders.exe') -ErrorAction Stop).'(default)'; if ($v) { $regInsidersExe = [string]$v } } catch {} }`,
+      `}`,
+      `if (($allowStable -and -not $regStableExe) -or ($allowInsiders -and -not $regInsidersExe)) {`,
+      `  foreach ($uRoot in @('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*')) {`,
+      `    try {`,
+      `      Get-ItemProperty -Path $uRoot -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'Antigravity*' } | ForEach-Object {`,
+      `        $dn = [string]$_.DisplayName`,
+      `        $isIns = ($dn -match 'Insiders')`,
+      `        $cand = ''`,
+      `        if ($_.InstallLocation) { $cand = Join-Path ([string]$_.InstallLocation) $(if ($isIns) { 'Antigravity - Insiders.exe' } else { 'Antigravity.exe' }) }`,
+      `        if ((-not $cand -or -not (Test-Path -LiteralPath $cand)) -and $_.DisplayIcon) { $cand = (([string]$_.DisplayIcon) -replace ',\\s*-?\\d+$', '').Trim().Trim('"') }`,
+      `        if ($cand -and (Test-Path -LiteralPath $cand)) {`,
+      `          if ($isIns -and $allowInsiders -and -not $regInsidersExe) { $regInsidersExe = $cand }`,
+      `          elseif (-not $isIns -and $allowStable -and -not $regStableExe) { $regStableExe = $cand }`,
+      `        }`,
+      `      }`,
+      `    } catch {}`,
+      `  }`,
+      `}`,
+      `@{ stableVersion = $stableVer; insidersVersion = $insidersVer; launcherInstalled = $lnkOk; lnkStableExe = $lnkStableExe; lnkInsidersExe = $lnkInsidersExe; regStableExe = $regStableExe; regInsidersExe = $regInsidersExe; procs = $procs } | ConvertTo-Json -Compress -Depth 4`
     ]
       .filter(Boolean)
       .join('\n');
@@ -1007,16 +1362,44 @@ function readHostVersionAndProcesses(channel = 'auto') {
           channelVersions.insiders = info.insidersVersion.trim();
         }
         launcherInstalled = Boolean(info.launcherInstalled);
+
+        const tryAcceptDiscovered = (ch, rawPath, src) => {
+          const valid = validateWin32HostExe(rawPath, ch);
+          if (!valid) return '';
+          writeWin32HostExeCacheEntry(targetDir, ch, valid.exePath, src);
+          return valid.exePath;
+        };
+        if (allowStable && !stableExe) {
+          stableExe =
+            tryAcceptDiscovered('stable', info.lnkStableExe, 'ps-lnk') ||
+            tryAcceptDiscovered('stable', info.regStableExe, 'ps-registry') ||
+            '';
+        }
+        if (allowInsiders && !insidersExe) {
+          insidersExe =
+            tryAcceptDiscovered('insiders', info.lnkInsidersExe, 'ps-lnk') ||
+            tryAcceptDiscovered('insiders', info.regInsidersExe, 'ps-registry') ||
+            '';
+        }
+
         const rawProcs = Array.isArray(info.procs) ? info.procs : info.procs ? [info.procs] : [];
         runningProcesses = rawProcs
           .map((p) => {
             const ch = /insiders/i.test(p.name || p.exe || '') ? 'insiders' : 'stable';
             const cmd = String(p.cmd || '');
+            const procExe = String(p.exe || '').trim();
+            if (procExe && validateWin32HostExe(procExe, ch)) {
+              writeWin32HostExeCacheEntry(targetDir, ch, procExe, 'running-process');
+              if (ch === 'stable' && !stableExe) stableExe = procExe;
+              if (ch === 'insiders' && !insidersExe) insidersExe = procExe;
+            }
+            // Strictly same-channel fallback — NEVER backfill an Insiders process with a Stable exe (or vice versa)!
+            const sameChannelExe = ch === 'insiders' ? insidersExe : stableExe;
             return {
               pid: Number(p.pid) || 0,
               channel: ch,
               appPath: '',
-              exePath: String(p.exe || existingExe || ''),
+              exePath: procExe || sameChannelExe || '',
               cmd,
               hasCdpFlag: /--remote-debugging-port(?:=|\s|$)/i.test(cmd)
             };
@@ -1025,24 +1408,34 @@ function readHostVersionAndProcesses(channel = 'auto') {
             (p) =>
               p.pid > 0 && ((p.channel === 'stable' && allowStable) || (p.channel === 'insiders' && allowInsiders))
           );
-        const fallbackProc = runningProcesses.find((p) => !channelVersions[p.channel] && p.exePath && fs.existsSync(p.exePath));
-        if (fallbackProc) {
+
+        const versionProbes = [];
+        if (allowStable && !channelVersions.stable && stableExe) {
+          versionProbes.push(['stable', stableExe]);
+        }
+        if (allowInsiders && !channelVersions.insiders && insidersExe) {
+          versionProbes.push(['insiders', insidersExe]);
+        }
+        for (const [ch, exeToProbe] of versionProbes) {
+          if (!fs.existsSync(exeToProbe)) continue;
           const vRes = spawnSync(
             'powershell',
             [
               '-NoProfile',
               '-NonInteractive',
               '-Command',
-              `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; (Get-Item -LiteralPath '${fallbackProc.exePath.replace(/'/g, "''")}').VersionInfo.ProductVersion`
+              `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; (Get-Item -LiteralPath '${exeToProbe.replace(/'/g, "''")}').VersionInfo.ProductVersion`
             ],
             { windowsHide: true, encoding: 'utf8', timeout: 3000 }
           );
           if (vRes.status === 0 && vRes.stdout.trim()) {
-            channelVersions[fallbackProc.channel] = vRes.stdout.trim();
+            channelVersions[ch] = vRes.stdout.trim();
           }
         }
       } catch {}
     }
+    detectedExes.stable = stableExe || '';
+    detectedExes.insiders = insidersExe || '';
   } else {
     const desktopOverride = path.join(home, '.local', 'share', 'applications', 'antigravity.desktop');
     launcherInstalled =
@@ -1107,7 +1500,7 @@ function readHostVersionAndProcesses(channel = 'auto') {
     appVersion = (runningCh ? channelVersions[runningCh] : null) || channelVersions.stable || channelVersions.insiders || null;
   }
 
-  return { appVersion, channelVersions, runningProcesses, launcherInstalled };
+  return { appVersion, channelVersions, detectedExes, runningProcesses, launcherInstalled };
 }
 
 async function detectEnvironment(channel = 'auto') {
@@ -2008,7 +2401,9 @@ function inspectWindowsKeepAliveTask(targetDir) {
         lastTaskResult: null,
         hasTimedRepetition: false,
         legacyLogonOnlyRepetition: false,
-        warning: '未找到 AntigravityThemeDaemon 计划任务，daemon 意外退出后不会被自动拉起'
+        policyBlockedLikely: true,
+        warning:
+          '未找到 AntigravityThemeDaemon 计划任务（若本机安全策略/组策略拦截了 schtasks.exe，会导致 daemon 未常驻且冷启动 cdpAutoRelaunch 自愈无法自动触发；可改用开机启动目录 Startup VBS 常驻或手动执行 `node install.mjs relaunch`）'
       };
     }
 
@@ -2026,7 +2421,8 @@ function inspectWindowsKeepAliveTask(targetDir) {
         lastTaskResult: info.lastTaskResult ?? null,
         hasTimedRepetition: null,
         legacyLogonOnlyRepetition: null,
-        warning: `无法读取 AntigravityThemeDaemon 计划任务 XML（exit ${queryRes.status}）`
+        policyBlockedLikely: true,
+        warning: `无法读取 AntigravityThemeDaemon 计划任务 XML（exit ${queryRes.status}；若本机安全策略拦截了 schtasks.exe/reg.exe，daemon 保活与冷启动 cdpAutoRelaunch 自愈可能无法常驻，请确认 Startup VBS 自启或手动执行 relaunch）`
       };
     }
 
@@ -3718,8 +4114,24 @@ async function runInstall() {
       }
     }
   }
+  const cliAppExe = String(getArg('--app-exe', '') || '').trim();
+  if (cliAppExe && process.platform === 'win32') {
+    const inferredCh = /insiders/i.test(path.win32.basename(cliAppExe)) ? 'insiders' : 'stable';
+    const validatedAppExe = validateWin32HostExe(cliAppExe, inferredCh);
+    if (validatedAppExe) {
+      if (!currentCfg.win32HostExe || typeof currentCfg.win32HostExe !== 'object' || Array.isArray(currentCfg.win32HostExe)) {
+        currentCfg.win32HostExe = {};
+      }
+      currentCfg.win32HostExe[inferredCh] = validatedAppExe.exePath;
+      writeWin32HostExeCacheEntry(targetDir, inferredCh, validatedAppExe.exePath, 'cli-arg');
+    } else {
+      console.warn(`[Install] Warning: --app-exe "${cliAppExe}" did not pass Antigravity executable validation; ignoring.`);
+    }
+  }
   if (canWriteUserCfg) {
-    fs.writeFileSync(userConfigPath, JSON.stringify(currentCfg, null, 2) + '\n', 'utf8');
+    const tmpCfgPath = `${userConfigPath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    fs.writeFileSync(tmpCfgPath, JSON.stringify(currentCfg, null, 2) + '\n', 'utf8');
+    atomicRenameWithWinRetrySync(tmpCfgPath, userConfigPath);
   }
 
   const officialPluginsStatus = syncBundledOfficialPlugins(__dirname, targetDir, {
@@ -3797,19 +4209,23 @@ async function runInstall() {
     } else if (sessionCtx.isDescendantOfHost) {
       try {
         const relaunchScript = path.join(targetDir, 'install.mjs');
+        const relaunchSpawnArgs = [
+          '--disable-warning=ExperimentalWarning',
+          relaunchScript,
+          'relaunch',
+          '--channel',
+          currentCfg.channel || 'auto',
+          '--target-dir',
+          targetDir,
+          '--delay-ms',
+          '1200'
+        ];
+        if (cliAppExe) {
+          relaunchSpawnArgs.push('--app-exe', cliAppExe);
+        }
         const child = spawn(
           process.execPath,
-          [
-            '--disable-warning=ExperimentalWarning',
-            relaunchScript,
-            'relaunch',
-            '--channel',
-            currentCfg.channel || 'auto',
-            '--target-dir',
-            targetDir,
-            '--delay-ms',
-            '1200'
-          ],
+          relaunchSpawnArgs,
           {
             cwd: os.homedir(),
             detached: true,
@@ -3836,6 +4252,7 @@ async function runInstall() {
         channel: currentCfg.channel,
         targetDir,
         force: false,
+        appExe: cliAppExe,
         reason: 'install-auto-takeover'
       });
       autoRelaunchStatus = {
@@ -4460,6 +4877,7 @@ async function executeClientRelaunchCore({
   targetDir = resolveDefaultTargetDir(),
   force = false,
   delayMs = 0,
+  appExe = '',
   reason = 'manual-cli-relaunch'
 } = {}) {
   const daemonPath = path.join(targetDir, 'core', 'daemon.mjs');
@@ -4480,9 +4898,83 @@ async function executeClientRelaunchCore({
     }
   }
 
-  const hostBefore = readHostVersionAndProcesses(channel);
+  const hostBefore = readHostVersionAndProcesses(channel, { targetDir, appExe });
   const procsToStop = hostBefore.runningProcesses;
   const home = os.homedir();
+
+  let launchTarget = procsToStop[0] ? { ...procsToStop[0] } : null;
+  if (launchTarget && process.platform === 'win32' && (!launchTarget.exePath || !fs.existsSync(launchTarget.exePath))) {
+    const targetCh = normalizeWin32Channel(launchTarget.channel);
+    const resolved =
+      hostBefore.detectedExes?.[targetCh] ||
+      resolveWin32HostExeFast({
+        channel: targetCh,
+        targetDir,
+        explicitExe: appExe,
+        configWin32HostExe: readUserConfigWin32HostExe(targetDir),
+        runningProcs: procsToStop,
+        homeDir: home
+      }).exePath;
+    if (resolved) launchTarget.exePath = resolved;
+  }
+  if (!launchTarget) {
+    if (process.platform === 'darwin') {
+      const appPath =
+        channel === 'insiders'
+          ? '/Applications/Antigravity - Insiders.app'
+          : ['/Applications/Antigravity.app', path.join(home, 'Applications/Antigravity.app')].find((p) =>
+              fs.existsSync(p)
+            ) || '/Applications/Antigravity.app';
+      launchTarget = { channel: channel === 'insiders' ? 'insiders' : 'stable', appPath, exePath: '' };
+    } else if (process.platform === 'win32') {
+      const configWin32HostExe = readUserConfigWin32HostExe(targetDir);
+      const tryChList = channel === 'insiders' ? ['insiders'] : channel === 'stable' ? ['stable'] : ['stable', 'insiders'];
+      let resolvedCh = tryChList[0];
+      let resolvedExe = '';
+      for (const chCand of tryChList) {
+        const hit =
+          hostBefore.detectedExes?.[chCand] ||
+          resolveWin32HostExeFast({
+            channel: chCand,
+            targetDir,
+            explicitExe: appExe,
+            configWin32HostExe,
+            homeDir: home
+          }).exePath;
+        if (hit && fs.existsSync(hit)) {
+          resolvedCh = chCand;
+          resolvedExe = hit;
+          break;
+        }
+      }
+      launchTarget = { channel: resolvedCh, appPath: '', exePath: resolvedExe };
+    } else {
+      const exePath = ['/usr/bin/antigravity', '/usr/local/bin/antigravity', '/opt/Antigravity/antigravity'].find((p) =>
+        fs.existsSync(p)
+      );
+      launchTarget = { channel: 'stable', appPath: '', exePath: exePath || 'antigravity' };
+    }
+  }
+
+  // CRITICAL pre-flight guard: verify target executable BEFORE stopping any running Antigravity process!
+  const hasValidLaunchTarget =
+    process.platform === 'darwin'
+      ? Boolean(launchTarget.appPath)
+      : process.platform === 'win32'
+      ? Boolean(launchTarget.exePath && fs.existsSync(launchTarget.exePath))
+      : Boolean(launchTarget.exePath);
+  if (!hasValidLaunchTarget) {
+    return {
+      ok: false,
+      exitCode: 1,
+      reason: 'executable_not_found',
+      channel: launchTarget.channel || channel,
+      hint:
+        process.platform === 'win32'
+          ? 'Could not locate Antigravity.exe on disk. Pass --app-exe "E:\\Apps\\Antigravity\\Antigravity.exe" or set environment variable ANTIGRAVITY_EXE (ANTIGRAVITY_INSIDERS_EXE for Insiders).'
+          : 'Could not locate Antigravity executable to relaunch.'
+    };
+  }
 
   // 写入防重入冷却锁，告知后台守护进程 M2 本次为主动接力重启（按通道隔离且保留其他通道及历史熔断状态）
   const guardFile = path.join(os.tmpdir(), 'ag-cdp-relaunch-guard.json');
@@ -4490,7 +4982,7 @@ async function executeClientRelaunchCore({
     const prevGuard = fs.existsSync(guardFile) ? JSON.parse(fs.readFileSync(guardFile, 'utf8')) : {};
     const prevHandled = Array.isArray(prevGuard.handledPids) ? prevGuard.handledPids : [];
     const relaunchNowMs = Date.now();
-    const targetCh = procsToStop[0]?.channel || (channel === 'insiders' ? 'insiders' : 'stable');
+    const targetCh = launchTarget.channel || (channel === 'insiders' ? 'insiders' : 'stable');
     const prevByChannel =
       prevGuard && typeof prevGuard.byChannel === 'object' && !Array.isArray(prevGuard.byChannel)
         ? { ...prevGuard.byChannel }
@@ -4521,39 +5013,6 @@ async function executeClientRelaunchCore({
       'utf8'
     );
   } catch {}
-
-  let launchTarget = procsToStop[0] || null;
-  if (!launchTarget) {
-    if (process.platform === 'darwin') {
-      const appPath =
-        channel === 'insiders'
-          ? '/Applications/Antigravity - Insiders.app'
-          : ['/Applications/Antigravity.app', path.join(home, 'Applications/Antigravity.app')].find((p) =>
-              fs.existsSync(p)
-            ) || '/Applications/Antigravity.app';
-      launchTarget = { channel: channel === 'insiders' ? 'insiders' : 'stable', appPath, exePath: '' };
-    } else if (process.platform === 'win32') {
-      const localAppData = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
-      const progFiles = process.env.ProgramFiles || 'C:\\Program Files';
-      const cands =
-        channel === 'insiders'
-          ? [
-              path.join(localAppData, 'Programs', 'Antigravity - Insiders', 'Antigravity - Insiders.exe'),
-              path.join(progFiles, 'Antigravity - Insiders', 'Antigravity - Insiders.exe')
-            ]
-          : [
-              path.join(localAppData, 'Programs', 'Antigravity', 'Antigravity.exe'),
-              path.join(progFiles, 'Antigravity', 'Antigravity.exe')
-            ];
-      const exePath = cands.find((p) => fs.existsSync(p)) || '';
-      launchTarget = { channel: channel === 'insiders' ? 'insiders' : 'stable', appPath: '', exePath };
-    } else {
-      const exePath = ['/usr/bin/antigravity', '/usr/local/bin/antigravity', '/opt/Antigravity/antigravity'].find((p) =>
-        fs.existsSync(p)
-      );
-      launchTarget = { channel: 'stable', appPath: '', exePath: exePath || 'antigravity' };
-    }
-  }
 
   // 在终止旧主进程之前提前构建重启计划（确保 Linux 下 /proc/<pid>/cmdline 存活可读）
   const relaunchPlan = buildRelaunchPlan(launchTarget.cmd, launchTarget);
@@ -4641,12 +5100,14 @@ async function runRelaunch() {
   const channel = getArg('--channel', 'auto');
   const force = hasFlag('--force');
   const delayMs = Math.max(0, parseInt(getArg('--delay-ms', '0'), 10) || 0);
+  const appExe = String(getArg('--app-exe', '') || '').trim();
   const targetDir = path.resolve(getArg('--target-dir', resolveDefaultTargetDir()));
   const res = await executeClientRelaunchCore({
     channel,
     targetDir,
     force,
     delayMs,
+    appExe,
     reason: 'manual-cli-relaunch'
   });
   if (!res.ok && (res.reason === 'active_conversation_detected' || res.reason === 'executable_not_found')) {
@@ -7629,9 +8090,9 @@ switch (subcommand) {
     break;
   default:
     console.log(`Usage:
-  node install.mjs install          [--channel auto|stable|insiders] [--preset native|morandi|absolutely|meadow|claude-desktop-purewhite|vintage-deep] [--dark-preset onyx|claude-warm|forest-night] [--sync-user] [--with-launcher]
+  node install.mjs install          [--channel auto|stable|insiders] [--preset native|morandi|absolutely|meadow|claude-desktop-purewhite|vintage-deep] [--dark-preset onyx|claude-warm|forest-night] [--sync-user] [--with-launcher] [--app-exe <path>]
   node install.mjs upgrade          [--check] [--channel auto|stable|insiders] [--version <vX.Y.Z>] [--mirror cloudflare-r2|github-release] [--force]
-  node install.mjs relaunch         [--channel auto|stable|insiders] [--force]
+  node install.mjs relaunch         [--channel auto|stable|insiders] [--force] [--app-exe <path>]
   node install.mjs download-fonts   [--dir <download-dir>] [--all] [--force] [--super-ttc]
   node install.mjs install-fonts    --auto-download [--dir <download-dir>] [--force] [--super-ttc] [--retire-super-ttc]
   node install.mjs install-fonts    --from <font-folder-or-zip-path> [--retire-super-ttc]

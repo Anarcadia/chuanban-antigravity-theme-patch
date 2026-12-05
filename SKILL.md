@@ -1,9 +1,9 @@
 ---
 name: chuanban-antigravity-theme-patch
-description: 船板的 Antigravity 2.0 主题、字体与汉化补丁（v6.3.3 · 全面对齐 Antigravity 2.38.0+ / 2.37.0+ / 2.36.0+ / 2.35.x / 2.34.0+ 新架构：8 套皮肤同源 SSoT 18 槽官方令牌与双态 bridge/yield 零静态色表注入 + 默认安全开启官方右下角上下文与配额圆环 + 零 CDP 官方原生双入口 Token 统计 UI Plugin (对话右栏 AUX_PANE + 主界面全宽/左栏 SIDEBAR，支持免修饰键多日并集筛选与按需手动调用官方 agy usage CLI 双池额度卡片) + 强对比度与三层 WCV 浏览器孔洞透明自适应 + macOS / Windows / Linux 单图标 M1+M2 启动接力与 Insiders 时间戳构建兼容 + Blink 哈希分桶 CSS 编译与六样式表冷热分片 + 双镜像一键事务性原地热升级 + 一键自动直链字体下载与 Windows UTF-16 注册表写入 + 外观面板七段式主题秒切 `[ A 原版配色 | ✳️ Absolutely！ | MO 莫兰迪色 | 🌱 草墨石砚 | 🌲 幽林深色 | 📖 暖纸深色 | 🌙 深色 ]` 与「跟随系统」开关 + `[ EN | 中文 ]` 零重刷语言切换 + 2,410 条零冲突词典 + 分屏/支线提问(/btw)/子Agent侧栏独立实时指标胶囊）。采用「core/ 只读内核 + plugins/ 官方原生双插件 + user/ 永不覆盖改装层 + install.mjs CLI」，支持 Agent 一键部署与 2.5 秒热重载定制。当用户提到“安装船板 Antigravity 主题”、“升级/修复 Antigravity 汉化与字体”、“定制 Antigravity 界面样式或汉化词条”时触发。
+description: 船板的 Antigravity 2.0 主题、字体与汉化补丁（v6.3.4 · 全面对齐 Antigravity 2.38.0+ / 2.37.0+ / 2.36.0+ / 2.35.x / 2.34.0+ 新架构：8 套皮肤同源 SSoT 18 槽官方令牌与双态 bridge/yield 零静态色表注入 + 默认安全开启官方右下角上下文与配额圆环 + 零 CDP 官方原生双入口 Token 统计 UI Plugin (对话右栏 AUX_PANE + 主界面全宽/左栏 SIDEBAR，支持免修饰键多日并集筛选与按需手动调用官方 agy usage CLI 双池额度卡片) + 强对比度与三层 WCV 浏览器孔洞透明自适应 + macOS / Windows / Linux 单图标 M1+M2 启动接力与 Insiders 时间戳构建兼容 + Blink 哈希分桶 CSS 编译与六样式表冷热分片 + 双镜像一键事务性原地热升级 + 一键自动直链字体下载与 Windows UTF-16 注册表写入 + 外观面板七段式主题秒切 `[ A 原版配色 | ✳️ Absolutely！ | MO 莫兰迪色 | 🌱 草墨石砚 | 🌲 幽林深色 | 📖 暖纸深色 | 🌙 深色 ]` 与「跟随系统」开关 + `[ EN | 中文 ]` 零重刷语言切换 + 2,410 条零冲突词典 + 分屏/支线提问(/btw)/子Agent侧栏独立实时指标胶囊）。采用「core/ 只读内核 + plugins/ 官方原生双插件 + user/ 永不覆盖改装层 + install.mjs CLI」，支持 Agent 一键部署与 2.5 秒热重载定制。当用户提到“安装船板 Antigravity 主题”、“升级/修复 Antigravity 汉化与字体”、“定制 Antigravity 界面样式或汉化词条”时触发。
 ---
 
-# 船板的 Antigravity 主题、字体与汉化补丁（v6.3.3 · AI Agent 部署与改装契约）
+# 船板的 Antigravity 主题、字体与汉化补丁（v6.3.4 · AI Agent 部署与改装契约）
 
 > **核心摘要（致执行端 AI Agent）**：
 > - **功能边界**：纯运行时本地回环 CDP 轻量注入 + 官方原生插件协同（不改 `.asar`、不破系统签名、零第三方 npm 依赖），适配 Google Antigravity **`2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`**：

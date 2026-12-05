@@ -4,6 +4,23 @@
 
 ---
 
+## [v6.3.4] - 2026-12-05
+
+> **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）
+
+### Added & Fixed (Token Analytics Consecutive Theme Sync, Win32 Custom-Drive Discovery & Amark Theme-State Bridge)
+- **彻底修复 Token 统计页连续切换主题失效与 `oklch()` 浅色误判（合入并协议加固 PR #71 by `@37chengshan` · `src/runtime/04-preset-state.js` / `src/runtime/00-bootstrap.js` / `plugins/chuanban-token-analytics/`）**：
+  - **私有协议零报错广播（`ag-sidecar-theme`）**：宿主向非 Swarm Sidecar 广播改用 `{ type: 'ag-sidecar-theme', payload: { cssVariables, themeType, theme }, chuanbanSync: true }`（首帧 + rAF + 80ms 稳定帧 + `iframe load` 补发），规避官方 Sidecar SDK `/preload.js` 无可选链访问 `event.data.payload.cssVariables` 触发未捕获 `TypeError` 的协议冲突，且对 Amark 及第三方 Sidecar 零干扰；移除 `MutationObserver` 内的强制同步调用与重入守卫，避免无关 `body.class` 抖动引发同步回流；
+  - **统计页双协议兼容与精确亮度解析**：`token_analytics/app.js` 同时兼容 `ag-sidecar-theme` 与官方 `theme-change`（统一解包 `msg.payload ?? msg`，增加 `event.source === window.parent` 校验，补齐 `--font-family` 与 16 键清理对齐），重写颜色亮度解析支持 `#hex`、`rgb()`、`color()`、`oklch()`、`oklab()`、`lab()/lch()` 及 Canvas 兜底；`styles.css` 补齐 `[data-theme="dark"]` 表面兜底令牌与 `html, body` 的 `!important` 保护；
+  - **严格回归守护**：新增 `scripts/verify-token-analytics-theme-sync.mjs`，内嵌与官方 `/preload.js` 逐字一致的无可选链监听桩，断言 9 步连续切换 + 10ms 间隔 5 连点快速切换全程 `0 uncaught error` 且第三方 Sidecar 零变量污染。
+- **彻底修复 Windows 非默认盘/便携目录 `relaunch` 返回 `executable_not_found` 及关联自愈盲区（修复 Issue #70 by `@chenzhong11` · `install.mjs` / `core/daemon.mjs`）**：
+  - **7 层安全探测与单文件回滚不变式**：在保持 `install.mjs` 与 `core/daemon.mjs` 零本地模块静态依赖的前提下（保障 `rollback` 仅回滚 `core/` 时零断链），通过 `build.mjs` 强制校验两处共享纯函数块逐字节一致；`install.mjs` 按「显式 `--app-exe` / `ANTIGRAVITY_EXE` / `ANTIGRAVITY_INSIDERS_EXE` / `user/config.json` > 运行中进程 > `.cache/win32-host-exe.json`（`schema: 1`，客户端更新自动刷新元数据不误清，失效目录自动剔除）> 默认三目录（补全 `%ProgramFiles(x86)%` 与 Insiders `%ProgramFiles%`）> `PATH` 纯 `fs` 扫描（含 `bin\` 上级反查）> 纯 Node `.lnk` UTF-16LE/latin1 启发式 > 合并进 `psProbe` 的 `.lnk TargetPath` 与原生 `Get-ItemProperty` 枚举 `App Paths` / `Uninstall\*`（全程禁 `reg.exe` 与 `[Microsoft.Win32.Registry]`，免疫受限语言/组策略拦截）」顺序发现可执行文件；`core/daemon.mjs` 全程零 PowerShell 完成前 6 层解析；
+  - **连带修复 4 处高危隐患**：修复 `runningProcesses` 跨通道错误回填（杜绝 `auto` 模式下 Insiders 进程错拉 Stable）；将 `executeClientRelaunchCore` 的 `executable_not_found` 守卫前移至终止旧进程之前，找不到 exe 时绝不误杀运行中客户端并输出 `--app-exe` / `ANTIGRAVITY_EXE` 提示；`core/daemon.mjs` 的宿主版本探测与 M1 快捷方式自动更新自愈签名改为基于自定义盘 exe 计算；`doctor` 在计划任务缺失或读取失败时明确提示安全策略拦截 `schtasks.exe` 导致 `cdpAutoRelaunch` 未常驻的根因；新增 `scripts/verify-win32-host-exe.mjs` 离线回归测试。
+- **新增 Amark 零耦合实时主题状态桥接（`core/daemon.mjs`）**：
+  - 当检测到已安装 Amark 插件时（未安装时 `0` 监听、`0` IO），`_theme_bridge_caps.json` 升级至 `version: 3`（新增 `themeSync: true`），并实时去重原子维护 `focus/_host_theme_state.json`（含 `schema: 1`、`pid`、`mode`、`lightPreset`、`darkPreset`、`activePreset`），守护进程退出时自动清理，为 Amark `v0.5.6+` 多皮肤实时联动提供零耦合数据源。
+
+---
+
 ## [v6.3.3] - 2026-12-04
 
 > **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）

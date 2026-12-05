@@ -492,6 +492,18 @@
     } catch (e) {}
     window.__ag_surface_sync_raf = null;
   }
+  if (window.__ag_sidecar_settle_timer) {
+    try {
+      clearTimeout(window.__ag_sidecar_settle_timer);
+    } catch (e) {}
+    window.__ag_sidecar_settle_timer = null;
+  }
+  if (window.__ag_sidecar_sync_raf) {
+    try {
+      cancelAnimationFrame(window.__ag_sidecar_sync_raf);
+    } catch (e) {}
+    window.__ag_sidecar_sync_raf = null;
+  }
 
   // 全局持久化的原始英文文本映射表（支持 i18n.override.json 热重载增删改与一键还原）
   if (!window.__ag_orig_text_map) {
@@ -1001,6 +1013,54 @@
       } catch (e) {}
       window.__ag_surface_settle_timer = null;
     }
+    if (window.__ag_sidecar_sync_raf) {
+      try {
+        cancelAnimationFrame(window.__ag_sidecar_sync_raf);
+      } catch (e) {}
+      window.__ag_sidecar_sync_raf = null;
+    }
+    if (window.__ag_sidecar_settle_timer) {
+      try {
+        clearTimeout(window.__ag_sidecar_settle_timer);
+      } catch (e) {}
+      window.__ag_sidecar_settle_timer = null;
+    }
+    if (window.__ag_sidecar_req_handler && typeof window.removeEventListener === 'function') {
+      try {
+        window.removeEventListener('message', window.__ag_sidecar_req_handler);
+      } catch (e) {}
+      window.__ag_sidecar_req_handler = null;
+    }
+    if (!IS_SWARM_PLUGIN_FRAME && typeof document.querySelectorAll === 'function') {
+      try {
+        const curDark = !!(
+          document.documentElement.getAttribute('data-theme') === 'dark' ||
+          (document.body && document.body.classList && document.body.classList.contains('dark'))
+        );
+        const resetMsg = {
+          type: 'ag-sidecar-theme',
+          payload: {
+            themeType: curDark ? 'dark' : 'light',
+            theme: curDark ? 'Default Dark' : 'Default Light',
+            cssVariables: {}
+          },
+          chuanbanSync: true
+        };
+        const frames = document.querySelectorAll('iframe[data-testid="sidecar-iframe"], iframe[src^="plugin://"]');
+        for (let i = 0; i < frames.length; i++) {
+          const fr = frames[i];
+          const src = String((fr && fr.getAttribute && fr.getAttribute('src')) || (fr && fr.src) || '');
+          if (/^plugin:\/\/swarm--/i.test(src)) continue;
+          if (fr && fr.contentWindow && typeof fr.contentWindow.postMessage === 'function') {
+            try {
+              fr.contentWindow.postMessage(resetMsg, '*');
+            } catch (e) {}
+          }
+        }
+      } catch (e) {}
+    }
+    window.__ag_broadcast_sidecar_theme_fn = null;
+    window.__ag_last_sidecar_theme_sig = '';
     if (window.__ag_mode_obs_raf) {
       try {
         cancelAnimationFrame(window.__ag_mode_obs_raf);

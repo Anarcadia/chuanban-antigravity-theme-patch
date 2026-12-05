@@ -20,9 +20,26 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
+  --ta-bg: var(--background, #15191c);
+  --ta-fg: var(--foreground, #e4e8e9);
+  --ta-card: var(--card, #1c2125);
+  --ta-border: var(--card-border, var(--border, rgba(255, 255, 255, 0.12)));
+  --ta-muted: var(--muted, rgba(255, 255, 255, 0.06));
+  --ta-muted-fg: var(--muted-foreground, #9aa0a6);
+  --ta-secondary: var(--secondary, rgba(255, 255, 255, 0.09));
+  --ta-primary: var(--primary, #5ea3d8);
+  --ta-primary-fg: var(--primary-foreground, #101417);
+  --ta-success: var(--success, #55a97a);
+  --ta-warning: var(--warning, #df9458);
+  --ta-error: var(--error, #e06c65);
   --ta-seg-in: #5ea3d8;
   --ta-seg-cache: #55a97a;
   --ta-seg-out: #df9458;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
 }
 
 * {
@@ -34,8 +51,8 @@ body {
   margin: 0;
   padding: 0;
   height: 100%;
-  background: var(--ta-bg);
-  color: var(--ta-fg);
+  background: var(--ta-bg) !important;
+  color: var(--ta-fg) !important;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", Roboto, sans-serif;
   font-size: 13px;
   line-height: 1.45;

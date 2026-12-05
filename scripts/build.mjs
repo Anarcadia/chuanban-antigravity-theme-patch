@@ -380,7 +380,30 @@ function verifySidecarPlugin({ checkOnly = false, edition = "zh" } = {}) {
   syncExternalPluginsForEdition({ checkOnly, edition });
 }
 
+function verifyWin32ExeSharedParity() {
+  const startMark = "// __AG_WIN32_EXE_SHARED_START__";
+  const endMark = "// __AG_WIN32_EXE_SHARED_END__";
+  const extract = (filePath, label) => {
+    const text = fs.readFileSync(filePath, "utf8");
+    const s = text.indexOf(startMark);
+    const e = text.indexOf(endMark);
+    if (s === -1 || e === -1 || e <= s) {
+      throw new Error(`Missing Win32 shared exe block markers in ${label}`);
+    }
+    return text.slice(s, e + endMark.length);
+  };
+  const a = extract(path.join(REPO_ROOT, "install.mjs"), "install.mjs");
+  const b = extract(path.join(REPO_ROOT, "core", "daemon.mjs"), "core/daemon.mjs");
+  if (a !== b) {
+    throw new Error("Win32 shared host-exe block drifted between install.mjs and core/daemon.mjs!");
+  }
+  console.log(`✓ Win32 shared host-exe block verified byte-identical (${a.length} B) across install.mjs & core/daemon.mjs`);
+}
+
 console.log(`=== Chuanban v6.2.0 Build Pipeline [target=${target}, edition=${edition}, mode=${checkOnly ? "check" : "emit"}] ===`);
+if (target === "all") {
+  verifyWin32ExeSharedParity();
+}
 if (target === "all" || target === "tokens") {
   compileTokens({ checkOnly });
 }

@@ -233,24 +233,344 @@
 
   const t = () => (isEn() ? I18N.en : I18N.zh);
 
-  // Sync light/dark data-theme from Antigravity host's injected --background CSS variable
-  function syncHostScheme() {
-    const probe = document.createElement("span");
-    probe.style.cssText = "position:absolute;visibility:hidden;color:var(--background, #fafafa)";
-    document.documentElement.appendChild(probe);
-    const c = getComputedStyle(probe).color;
-    probe.remove();
-    const nums = (c.match(/[\d.]+/g) || []).map(Number);
-    if (nums.length < 3) return;
-    const scale = c.startsWith("color(") ? 1 : 255;
-    const [r, g, b] = nums.slice(0, 3).map((v) => v / scale);
-    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    document.documentElement.dataset.theme = lum < 0.5 ? "dark" : "light";
+  // Sync light/dark data-theme & CSS variables from Antigravity host (preload style + postMessage)
+  const HOST_THEME_VAR_KEYS = [
+    "--background",
+    "--foreground",
+    "--card",
+    "--card-border",
+    "--border",
+    "--muted",
+    "--muted-foreground",
+    "--secondary",
+    "--secondary-foreground",
+    "--primary",
+    "--primary-foreground",
+    "--success",
+    "--warning",
+    "--error",
+    "--editor-font-family",
+    "--font-family",
+  ];
+
+  let colorProbeCtx = undefined;
+  let isApplyingTheme = false;
+  let lastExplicitThemeMode = null;
+
+  function srgbTransfer(lin) {
+    const c = Math.max(0, Math.min(1, lin));
+    return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
   }
+
+  function parseCssColorLuminance(rawColor) {
+    const s = String(rawColor || "").trim();
+    if (!s || s === "transparent" || s.includes("var(")) return null;
+
+    if (/^#[0-9a-fA-F]{3,8}$/.test(s)) {
+      let r, g, b, a = 1;
+      if (s.length === 4 || s.length === 5) {
+        r = parseInt(s[1] + s[1], 16) / 255;
+        g = parseInt(s[2] + s[2], 16) / 255;
+        b = parseInt(s[3] + s[3], 16) / 255;
+        if (s.length === 5) a = parseInt(s[4] + s[4], 16) / 255;
+      } else if (s.length === 7 || s.length === 9) {
+        r = parseInt(s.slice(1, 3), 16) / 255;
+        g = parseInt(s.slice(3, 5), 16) / 255;
+        b = parseInt(s.slice(5, 7), 16) / 255;
+        if (s.length === 9) a = parseInt(s.slice(7, 9), 16) / 255;
+      } else {
+        return null;
+      }
+      if (a <= 0) return null;
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    const slashAlpha = /\/\s*([\d.]+%?)\s*\)$/.exec(s);
+    if (slashAlpha) {
+      const av = slashAlpha[1].endsWith("%") ? parseFloat(slashAlpha[1]) / 100 : Number(slashAlpha[1]);
+      if (Number.isFinite(av) && av <= 0) return null;
+    }
+
+    const mRgb = /^rgba?\(\s*([\d.]+%?)\s*[,\s]\s*([\d.]+%?)\s*[,\s]\s*([\d.]+%?)(?:\s*[,/]\s*([\d.]+%?))?/i.exec(s);
+    if (mRgb) {
+      if (mRgb[4] !== undefined) {
+        const av = mRgb[4].endsWith("%") ? parseFloat(mRgb[4]) / 100 : Number(mRgb[4]);
+        if (Number.isFinite(av) && av <= 0) return null;
+      }
+      const to01 = (v) => Math.max(0, Math.min(1, v.endsWith("%") ? parseFloat(v) / 100 : Number(v) / 255));
+      const lum = 0.2126 * to01(mRgb[1]) + 0.7152 * to01(mRgb[2]) + 0.0722 * to01(mRgb[3]);
+      return Number.isFinite(lum) ? lum : null;
+    }
+
+    const mColor = /^color\(\s*[a-z0-9-]+\s+([\d.]+%?)\s+([\d.]+%?)\s+([\d.]+%?)/i.exec(s);
+    if (mColor) {
+      const to01 = (v) => Math.max(0, Math.min(1, v.endsWith("%") ? parseFloat(v) / 100 : Number(v)));
+      const lum = 0.2126 * to01(mColor[1]) + 0.7152 * to01(mColor[2]) + 0.0722 * to01(mColor[3]);
+      return Number.isFinite(lum) ? lum : null;
+    }
+
+    const mOklch = /^oklch\(\s*([\d.]+%?)\s+([\d.]+%?)\s+([-\d.]+)(deg|rad|turn|grad)?/i.exec(s);
+    if (mOklch) {
+      const L = mOklch[1].endsWith("%") ? parseFloat(mOklch[1]) / 100 : Number(mOklch[1]);
+      const C = mOklch[2].endsWith("%") ? (parseFloat(mOklch[2]) / 100) * 0.4 : Number(mOklch[2]);
+      let hRad = (Number(mOklch[3]) * Math.PI) / 180;
+      const unit = (mOklch[4] || "deg").toLowerCase();
+      if (unit === "rad") hRad = Number(mOklch[3]);
+      else if (unit === "turn") hRad = Number(mOklch[3]) * Math.PI * 2;
+      else if (unit === "grad") hRad = (Number(mOklch[3]) * Math.PI) / 200;
+      const a = C * Math.cos(hRad);
+      const b = C * Math.sin(hRad);
+      const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+      const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+      const s_ = L - 0.0894841775 * a - 1.291485548 * b;
+      const l = l_ * l_ * l_;
+      const m = m_ * m_ * m_;
+      const sv = s_ * s_ * s_;
+      const r = srgbTransfer(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * sv);
+      const g = srgbTransfer(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * sv);
+      const bl = srgbTransfer(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * sv);
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+      return Number.isFinite(lum) ? lum : null;
+    }
+
+    const mOklab = /^oklab\(\s*([\d.]+%?)\s+([-\d.]+%?)\s+([-\d.]+%?)/i.exec(s);
+    if (mOklab) {
+      const L = mOklab[1].endsWith("%") ? parseFloat(mOklab[1]) / 100 : Number(mOklab[1]);
+      return Number.isFinite(L) ? Math.max(0, Math.min(1, L)) : null;
+    }
+
+    const mLab = /^(?:lab|lch)\(\s*([\d.]+%?)/i.exec(s);
+    if (mLab) {
+      const L = parseFloat(mLab[1]);
+      return Number.isFinite(L) ? Math.max(0, Math.min(1, L / 100)) : null;
+    }
+
+    try {
+      if (colorProbeCtx === undefined) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1;
+        canvas.height = 1;
+        colorProbeCtx = canvas.getContext ? canvas.getContext("2d", { willReadFrequently: true }) : null;
+      }
+      if (colorProbeCtx) {
+        colorProbeCtx.clearRect(0, 0, 1, 1);
+        colorProbeCtx.fillStyle = "rgba(0,0,0,0)";
+        colorProbeCtx.fillStyle = s;
+        colorProbeCtx.fillRect(0, 0, 1, 1);
+        const px = colorProbeCtx.getImageData(0, 0, 1, 1)?.data;
+        if (px && px[3] > 0) {
+          return (0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]) / 255;
+        }
+      }
+    } catch {}
+
+    return null;
+  }
+
+  function inferThemePolarityFromPayload(msg) {
+    if (!msg || typeof msg !== "object") return null;
+    for (const field of [msg.themeType, msg.mode, msg.colorScheme]) {
+      const v = String(field || "").trim().toLowerCase();
+      if (!v) continue;
+      if (v === "dark" || v.includes("dark") || v.includes("night") || v.includes("black")) return "dark";
+      if (v === "light" || v.includes("light") || v.includes("day") || v.includes("white")) return "light";
+    }
+    const name = String(msg.theme || "").trim().toLowerCase();
+    if (name) {
+      if (/(?:^|[\s_-])(dark|night|onyx|mocha|macchiato|frappe|dracula|nord|abyss|monokai)(?:$|[\s_-])/i.test(name) || name === "claude-warm") {
+        return "dark";
+      }
+      if (/(?:^|[\s_-])(light|day|white|latte|dawn|morandi|meadow|absolutely)(?:$|[\s_-])/i.test(name) || name === "vintage-deep" || name.includes("purewhite")) {
+        return "light";
+      }
+    }
+    return null;
+  }
+
+  function clearPreloadBodyInlineFallback() {
+    const bStyle = document.body?.style;
+    if (!bStyle || typeof bStyle.removeProperty !== "function") return;
+    for (const p of ["background", "background-color", "color"]) {
+      if (bStyle.getPropertyValue?.(p)) bStyle.removeProperty(p);
+    }
+  }
+
+  function clearInlineHostThemeVars(keepSet = null) {
+    const rootStyle = document.documentElement?.style;
+    if (!rootStyle || typeof rootStyle.removeProperty !== "function") return;
+    for (const k of HOST_THEME_VAR_KEYS) {
+      if (!keepSet || !keepSet.has(k)) {
+        rootStyle.removeProperty(k);
+      }
+    }
+  }
+
+  function applyThemeMode(mode) {
+    if (mode !== "dark" && mode !== "light") return;
+    const prevGuard = isApplyingTheme;
+    isApplyingTheme = true;
+    try {
+      clearPreloadBodyInlineFallback();
+      const root = document.documentElement;
+      if (root.dataset.theme !== mode) {
+        root.dataset.theme = mode;
+      }
+      if (root.style && root.style.colorScheme !== mode) {
+        root.style.colorScheme = mode;
+      }
+    } finally {
+      isApplyingTheme = prevGuard;
+    }
+  }
+
+  function probeBackgroundLuminance(withFallback) {
+    const probe = document.createElement("span");
+    probe.style.cssText = withFallback
+      ? "position:absolute;visibility:hidden;pointer-events:none;color:var(--background, #fafafa)"
+      : "position:absolute;visibility:hidden;pointer-events:none;color:var(--background)";
+    document.documentElement.appendChild(probe);
+    let c = "";
+    try {
+      c = getComputedStyle(probe)?.color || "";
+    } finally {
+      probe.remove();
+    }
+    return parseCssColorLuminance(c);
+  }
+
+  function syncHostScheme(explicitMode = null, preserveKeys = null) {
+    if (isApplyingTheme) return;
+    const forced = explicitMode === "dark" || explicitMode === "light" ? explicitMode : null;
+    if (forced) lastExplicitThemeMode = forced;
+
+    const root = document.documentElement;
+    const rootCs = typeof getComputedStyle === "function" ? getComputedStyle(root) : null;
+    const hasGetProp = typeof rootCs?.getPropertyValue === "function";
+
+    if (!hasGetProp) {
+      if (forced) {
+        applyThemeMode(forced);
+        return;
+      }
+      const lum = probeBackgroundLuminance(true);
+      if (lum !== null) applyThemeMode(lum < 0.5 ? "dark" : "light");
+      return;
+    }
+
+    const rawBg = (
+      rootCs.getPropertyValue("--background") ||
+      root.style?.getPropertyValue?.("--background") ||
+      ""
+    ).trim();
+
+    if (rawBg) {
+      const lum = probeBackgroundLuminance(false) ?? parseCssColorLuminance(rawBg);
+      if (forced) {
+        if (lum !== null && ((forced === "dark" && lum >= 0.5) || (forced === "light" && lum < 0.5))) {
+          isApplyingTheme = true;
+          try {
+            clearInlineHostThemeVars(preserveKeys);
+          } finally {
+            isApplyingTheme = false;
+          }
+        }
+        applyThemeMode(forced);
+        return;
+      }
+      if (lum !== null) {
+        lastExplicitThemeMode = null;
+        applyThemeMode(lum < 0.5 ? "dark" : "light");
+        return;
+      }
+    }
+
+    if (forced || lastExplicitThemeMode) {
+      applyThemeMode(forced || lastExplicitThemeMode);
+      return;
+    }
+
+    const cls = `${root.classList?.toString?.() || ""} ${document.body?.classList?.toString?.() || ""}`;
+    if (/\b(dark|theme-dark|dark-theme)\b/.test(cls)) {
+      applyThemeMode("dark");
+      return;
+    }
+    if (/\b(light|theme-light|light-theme)\b/.test(cls)) {
+      applyThemeMode("light");
+      return;
+    }
+
+    const sysDark = Boolean(window.matchMedia?.("(prefers-color-scheme: dark)")?.matches);
+    applyThemeMode(sysDark ? "dark" : "light");
+  }
+
+  function handleHostThemeMessage(event) {
+    if (window.parent && window.parent !== window && event?.source && event.source !== window.parent) return;
+    const msg = event?.data;
+    if (!msg || typeof msg !== "object") return;
+    // Support both official Sidecar SDK `theme-change` (payload envelope `{ payload: { cssVariables } }`)
+    // and Chuanban private `ag-sidecar-theme` (`{ payload: { cssVariables, themeType, theme } }`).
+    // Note: official `theme-change` may omit `themeType`, falling back to luminance until the host's
+    // rAF/80ms `ag-sidecar-theme` settle push reconciles any transient polarity mismatch.
+    const body = msg.payload && typeof msg.payload === "object" ? msg.payload : msg;
+    const isThemeMsg =
+      msg.type === "ag-sidecar-theme" ||
+      msg.type === "theme-change" ||
+      ("cssVariables" in body && ("themeType" in body || "theme" in body));
+    if (!isThemeMsg) return;
+
+    const explicitMode = inferThemePolarityFromPayload(body) || inferThemePolarityFromPayload(msg);
+    const rawVars = body.cssVariables && typeof body.cssVariables === "object" ? body.cssVariables : null;
+    const varEntries = rawVars
+      ? Object.entries(rawVars).filter(([k, v]) => {
+          if (!k.startsWith("--") || v == null) return false;
+          const s = String(v).trim();
+          return s !== "" && !/url\s*\(|expression\s*\(|;/i.test(s);
+        })
+      : [];
+
+    let preserveKeys = null;
+    if (varEntries.length > 0 && document.documentElement?.style?.setProperty) {
+      const incomingKeys = new Set(varEntries.map(([k]) => k));
+      const isFullReplace = incomingKeys.has("--background");
+      if (!isFullReplace) preserveKeys = incomingKeys;
+      isApplyingTheme = true;
+      try {
+        if (isFullReplace) {
+          clearInlineHostThemeVars(incomingKeys);
+        }
+        for (const [k, v] of varEntries) {
+          document.documentElement.style.setProperty(k, String(v).trim());
+        }
+      } finally {
+        isApplyingTheme = false;
+      }
+    } else if (rawVars && document.documentElement?.style?.removeProperty) {
+      // Explicit empty cssVariables (e.g. switching from custom preset back to Native Light/Dark or patch teardown)
+      isApplyingTheme = true;
+      try {
+        clearInlineHostThemeVars();
+      } finally {
+        isApplyingTheme = false;
+      }
+    } else if (explicitMode) {
+      syncHostScheme(explicitMode);
+      return;
+    }
+
+    syncHostScheme(explicitMode, preserveKeys);
+  }
+
+  window.addEventListener("message", handleHostThemeMessage);
   syncHostScheme();
-  new MutationObserver(syncHostScheme).observe(document.documentElement, {
+  // Request current theme snapshot from host in case panel was opened or reopened after host boot
+  try {
+    if (window.parent && window.parent !== window && typeof window.parent.postMessage === "function") {
+      window.parent.postMessage({ type: "ag-sidecar-theme-request" }, "*");
+    }
+  } catch {}
+  new MutationObserver(() => syncHostScheme()).observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["style"],
+    attributeFilter: ["style", "class"],
   });
 
   function fmtTok(n) {

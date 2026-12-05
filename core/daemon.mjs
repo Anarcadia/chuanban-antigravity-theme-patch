@@ -83,6 +83,311 @@ function readTextSafe(filePath, fallback = '') {
   }
 }
 
+// __AG_WIN32_EXE_SHARED_START__
+const WIN32_HOST_EXE_CACHE_SCHEMA = 1;
+const WIN32_HOST_EXE_NAMES = {
+  stable: 'Antigravity.exe',
+  insiders: 'Antigravity - Insiders.exe'
+};
+
+function normalizeWin32Channel(channel) {
+  return String(channel || '').toLowerCase() === 'insiders' ? 'insiders' : 'stable';
+}
+
+function getWin32HostExeCachePath(targetDir) {
+  return path.join(targetDir, '.cache', 'win32-host-exe.json');
+}
+
+function validateWin32HostExe(exePath, channel) {
+  const ch = normalizeWin32Channel(channel);
+  const raw = String(exePath || '')
+    .trim()
+    .replace(/^"(.*)"$/, '$1')
+    .replace(/,\s*-?\d+$/, '')
+    .trim()
+    .replace(/^"(.*)"$/, '$1');
+  if (!raw) return null;
+  const expectedLeaf = WIN32_HOST_EXE_NAMES[ch];
+  const leaf = path.win32.basename(raw);
+  if (leaf.toLowerCase() !== expectedLeaf.toLowerCase()) return null;
+  let st = null;
+  try {
+    st = fs.statSync(raw);
+    if (!st || !st.isFile()) return null;
+  } catch {
+    return null;
+  }
+  const dir = path.dirname(raw);
+  const resAsar = path.join(dir, 'resources', 'app.asar');
+  const resApp = path.join(dir, 'resources', 'app');
+  if (!fs.existsSync(resAsar) && !fs.existsSync(resApp)) return null;
+  return {
+    exePath: raw,
+    size: st.size,
+    mtimeMs: Math.round(st.mtimeMs)
+  };
+}
+
+function readWin32HostExeCache(targetDir) {
+  const cachePath = getWin32HostExeCachePath(targetDir);
+  if (!fs.existsSync(cachePath)) return { schema: WIN32_HOST_EXE_CACHE_SCHEMA, channels: {} };
+  try {
+    const raw = fs.readFileSync(cachePath, 'utf8').replace(/^\uFEFF/, '');
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || parsed.schema !== WIN32_HOST_EXE_CACHE_SCHEMA) {
+      return { schema: WIN32_HOST_EXE_CACHE_SCHEMA, channels: {} };
+    }
+    const channels =
+      parsed.channels && typeof parsed.channels === 'object' && !Array.isArray(parsed.channels)
+        ? parsed.channels
+        : {};
+    return { schema: WIN32_HOST_EXE_CACHE_SCHEMA, channels };
+  } catch {
+    return { schema: WIN32_HOST_EXE_CACHE_SCHEMA, channels: {} };
+  }
+}
+
+function writeWin32HostExeCacheEntry(targetDir, channel, exePath, source) {
+  if (!targetDir) return null;
+  const ch = normalizeWin32Channel(channel);
+  const valid = validateWin32HostExe(exePath, ch);
+  if (!valid) return null;
+  try {
+    const cache = readWin32HostExeCache(targetDir);
+    const prev = cache.channels[ch];
+    if (
+      prev &&
+      String(prev.exePath || '').toLowerCase() === valid.exePath.toLowerCase() &&
+      prev.size === valid.size &&
+      prev.mtimeMs === valid.mtimeMs &&
+      prev.source === source
+    ) {
+      return valid.exePath;
+    }
+    cache.channels[ch] = {
+      exePath: valid.exePath,
+      size: valid.size,
+      mtimeMs: valid.mtimeMs,
+      source: String(source || 'unknown'),
+      observedAt: new Date().toISOString()
+    };
+    const cachePath = getWin32HostExeCachePath(targetDir);
+    fs.mkdirSync(path.dirname(cachePath), { recursive: true });
+    const tmpPath = `${cachePath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    fs.writeFileSync(tmpPath, JSON.stringify(cache, null, 2) + '\n', 'utf8');
+    try {
+      fs.renameSync(tmpPath, cachePath);
+    } catch {
+      try {
+        fs.copyFileSync(tmpPath, cachePath);
+      } finally {
+        try {
+          if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+        } catch {}
+      }
+    }
+    return valid.exePath;
+  } catch {
+    return valid.exePath;
+  }
+}
+
+function getWin32DefaultExeCandidates(channel, env = process.env, homeDir = os.homedir()) {
+  const ch = normalizeWin32Channel(channel);
+  const localAppData = env.LOCALAPPDATA || path.join(homeDir, 'AppData', 'Local');
+  const progFiles = env.ProgramFiles || 'C:\\Program Files';
+  const progFilesX86 = env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
+  const dirName = ch === 'insiders' ? 'Antigravity - Insiders' : 'Antigravity';
+  const exeName = WIN32_HOST_EXE_NAMES[ch];
+  return Array.from(
+    new Set([
+      path.join(localAppData, 'Programs', dirName, exeName),
+      path.join(progFiles, dirName, exeName),
+      path.join(progFilesX86, dirName, exeName)
+    ])
+  );
+}
+
+function scanWin32PathForHostExe(channel, env = process.env) {
+  const ch = normalizeWin32Channel(channel);
+  const exeName = WIN32_HOST_EXE_NAMES[ch];
+  const rawPath = env.PATH || env.Path || '';
+  if (!rawPath) return '';
+  const sep = rawPath.includes(';') ? ';' : path.delimiter;
+  const seen = new Set();
+  for (const rawDir of rawPath.split(sep)) {
+    const dir = String(rawDir || '').trim().replace(/^"(.*)"$/, '$1');
+    if (!dir) continue;
+    const key = dir.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const direct = path.join(dir, exeName);
+    if (validateWin32HostExe(direct, ch)) return direct;
+    const base = path.win32.basename(dir).toLowerCase();
+    if (base === 'bin') {
+      const parentExe = path.join(path.dirname(dir), exeName);
+      if (validateWin32HostExe(parentExe, ch)) return parentExe;
+    }
+  }
+  return '';
+}
+
+function extractWin32ExePathsFromLnkBuffer(buf, channel) {
+  if (!buf || !buf.length || buf.length > 512 * 1024) return [];
+  const ch = normalizeWin32Channel(channel);
+  const pattern =
+    ch === 'insiders'
+      ? /[A-Za-z]:\\[^\0\r\n"<>|*?]+?\\Antigravity - Insiders\.exe/gi
+      : /[A-Za-z]:\\[^\0\r\n"<>|*?]+?\\Antigravity\.exe/gi;
+  const out = [];
+  const seen = new Set();
+  for (const enc of ['utf16le', 'latin1']) {
+    const text = buf.toString(enc);
+    pattern.lastIndex = 0;
+    let m;
+    while ((m = pattern.exec(text)) !== null) {
+      const cand = m[0];
+      const key = cand.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push(cand);
+      }
+    }
+  }
+  return out;
+}
+
+function scanWin32LnkHeuristicForHostExe(channel, env = process.env, homeDir = os.homedir()) {
+  const ch = normalizeWin32Channel(channel);
+  const customDirs = env.AG_WIN32_LNK_DIRS
+    ? String(env.AG_WIN32_LNK_DIRS)
+        .split(';')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : null;
+  const appData = env.APPDATA || path.join(homeDir, 'AppData', 'Roaming');
+  const progData = env.ProgramData || 'C:\\ProgramData';
+  const userProfile = env.USERPROFILE || homeDir;
+  const dirs = customDirs || [
+    path.join(userProfile, 'Desktop'),
+    path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs'),
+    path.join(progData, 'Microsoft', 'Windows', 'Start Menu', 'Programs'),
+    path.join(appData, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar')
+  ];
+
+  const walk = (dir, depth) => {
+    if (!dir || depth < 0) return '';
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return '';
+    }
+    for (const ent of entries) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        if (depth > 0) {
+          const hit = walk(full, depth - 1);
+          if (hit) return hit;
+        }
+      } else if (ent.isFile() && /\.lnk$/i.test(ent.name) && /antigravity/i.test(ent.name)) {
+        try {
+          const buf = fs.readFileSync(full);
+          const cands = extractWin32ExePathsFromLnkBuffer(buf, ch);
+          for (const cand of cands) {
+            if (validateWin32HostExe(cand, ch)) return cand;
+          }
+        } catch {}
+      }
+    }
+    return '';
+  };
+
+  for (const d of dirs) {
+    const hit = walk(d, 3);
+    if (hit) return hit;
+  }
+  return '';
+}
+
+function resolveWin32HostExeFast({
+  channel,
+  targetDir,
+  explicitExe = '',
+  configWin32HostExe = null,
+  runningProcs = null,
+  env = process.env,
+  homeDir = os.homedir(),
+  writeCache = true
+} = {}) {
+  const ch = normalizeWin32Channel(channel);
+  const envOverride = ch === 'insiders' ? env.ANTIGRAVITY_INSIDERS_EXE : env.ANTIGRAVITY_EXE;
+  const cfgOverride =
+    configWin32HostExe && typeof configWin32HostExe === 'object' ? configWin32HostExe[ch] : '';
+
+  // 1. Explicit override (CLI --app-exe > env > user/config.json win32HostExe)
+  for (const [cand, src] of [
+    [explicitExe, 'cli-arg'],
+    [envOverride, 'env'],
+    [cfgOverride, 'user-config']
+  ]) {
+    if (cand) {
+      const v = validateWin32HostExe(cand, ch);
+      if (v) return { exePath: v.exePath, source: src };
+    }
+  }
+
+  // 2. Running process ExecutablePath (strictly same channel!)
+  if (Array.isArray(runningProcs)) {
+    for (const p of runningProcs) {
+      if (normalizeWin32Channel(p?.channel) !== ch) continue;
+      const v = validateWin32HostExe(p?.exePath, ch);
+      if (v) {
+        if (writeCache && targetDir) writeWin32HostExeCacheEntry(targetDir, ch, v.exePath, 'running-process');
+        return { exePath: v.exePath, source: 'running-process' };
+      }
+    }
+  }
+
+  // 3. Validated cache (.cache/win32-host-exe.json); refresh size/mtime on client update without evicting
+  if (targetDir) {
+    const cache = readWin32HostExeCache(targetDir);
+    const entry = cache.channels[ch];
+    if (entry && entry.exePath) {
+      const v = validateWin32HostExe(entry.exePath, ch);
+      if (v) {
+        if (writeCache && (v.size !== entry.size || v.mtimeMs !== entry.mtimeMs)) {
+          writeWin32HostExeCacheEntry(targetDir, ch, v.exePath, entry.source || 'cache');
+        }
+        return { exePath: v.exePath, source: `cache:${entry.source || 'discovered'}` };
+      }
+    }
+  }
+
+  // 4. Default install locations (%LOCALAPPDATA%, %ProgramFiles%, %ProgramFiles(x86)%)
+  for (const cand of getWin32DefaultExeCandidates(ch, env, homeDir)) {
+    const v = validateWin32HostExe(cand, ch);
+    if (v) return { exePath: v.exePath, source: 'default-dir' };
+  }
+
+  // 5. Pure-fs PATH scan (direct exe or bin\..\Antigravity.exe, zero `where` spawn)
+  const pathHit = scanWin32PathForHostExe(ch, env);
+  if (pathHit) {
+    if (writeCache && targetDir) writeWin32HostExeCacheEntry(targetDir, ch, pathHit, 'path-scan');
+    return { exePath: pathHit, source: 'path-scan' };
+  }
+
+  // 6. Pure-Node .lnk heuristic scan (UTF-16LE + latin1, zero PowerShell, works under ConstrainedLanguage)
+  const lnkHit = scanWin32LnkHeuristicForHostExe(ch, env, homeDir);
+  if (lnkHit) {
+    if (writeCache && targetDir) writeWin32HostExeCacheEntry(targetDir, ch, lnkHit, 'lnk-heuristic');
+    return { exePath: lnkHit, source: 'lnk-heuristic' };
+  }
+
+  return { exePath: '', source: null };
+}
+// __AG_WIN32_EXE_SHARED_END__
+
 function getFileMtimeSig(filePath) {
   try {
     const st = fs.statSync(filePath, { throwIfNoEntry: false });
@@ -489,7 +794,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261204-v6.3.3';
+const BASE_VERSION = '20261205-v6.3.4';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -870,18 +1175,18 @@ async function resolveHostAppVersionsAsync({ force = false } = {}) {
           }
         }
       } else if (process.platform === 'win32') {
-        const localAppData = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
-        const progFiles = process.env.ProgramFiles || 'C:\\Program Files';
-        const stableExe =
-          [
-            path.join(localAppData, 'Programs', 'Antigravity', 'Antigravity.exe'),
-            path.join(progFiles, 'Antigravity', 'Antigravity.exe')
-          ].find((exe) => fs.existsSync(exe)) || '';
-        const insidersExe =
-          [
-            path.join(localAppData, 'Programs', 'Antigravity - Insiders', 'Antigravity - Insiders.exe'),
-            path.join(progFiles, 'Antigravity - Insiders', 'Antigravity - Insiders.exe')
-          ].find((exe) => fs.existsSync(exe)) || '';
+        const stableExe = resolveWin32HostExeFast({
+          channel: 'stable',
+          targetDir: ROOT_DIR,
+          configWin32HostExe: activeConfig.win32HostExe,
+          homeDir: home
+        }).exePath;
+        const insidersExe = resolveWin32HostExeFast({
+          channel: 'insiders',
+          targetDir: ROOT_DIR,
+          configWin32HostExe: activeConfig.win32HostExe,
+          homeDir: home
+        }).exePath;
         if (stableExe || insidersExe) {
           const ps = [
             `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8`,
@@ -1783,6 +2088,7 @@ let activeConfig = {
   },
   themeVars: {},
   darkThemeVars: {},
+  win32HostExe: null,
   allowedOrigins: [
     'http://127.0.0.1',
     'https://127.0.0.1',
@@ -2798,16 +3104,81 @@ let lastDispatchedAmarkCid = '';
 let lastDispatchedAmarkAt = 0;
 let lastDispatchedCreateReqId = '';
 let lastDispatchedCreateReqAt = 0;
+let lastObservedHostThemeMode = null;
+let lastObservedLightPreset = null;
+let lastObservedDarkPreset = null;
+let lastAmarkHostThemeStateSig = '';
+
+function buildAmarkHostThemeStateSnapshot({ mode = null, lightPreset = null, darkPreset = null } = {}) {
+  const effectiveMode =
+    mode === 'dark' || mode === 'light'
+      ? mode
+      : lastObservedHostThemeMode === 'dark' || lastObservedHostThemeMode === 'light'
+      ? lastObservedHostThemeMode
+      : (() => {
+          const pref = readHostThemeMode();
+          return pref === 'dark' || pref === 'light' ? pref : null;
+        })();
+  const effLight = String(lightPreset || lastObservedLightPreset || activeConfig.preset || 'morandi').trim() || 'morandi';
+  const effDark = String(darkPreset || lastObservedDarkPreset || activeConfig.darkPreset || 'onyx').trim() || 'onyx';
+  const activePreset = effLight === 'native' ? 'native' : effectiveMode === 'dark' ? effDark : effLight;
+  return {
+    schema: 1,
+    pid: process.pid,
+    enabled: activeConfig.enabled !== false,
+    mode: effectiveMode,
+    lightPreset: effLight,
+    darkPreset: effDark,
+    activePreset,
+    updatedAt: new Date().toISOString()
+  };
+}
+
+function writeAmarkHostThemeStateFile(focusDir, stateObj) {
+  const statePath = path.join(focusDir, '_host_theme_state.json');
+  const payload = JSON.stringify(stateObj, null, 2);
+  const tmpPath = `${statePath}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(tmpPath, payload, 'utf8');
+    try {
+      fs.renameSync(tmpPath, statePath);
+    } catch {
+      fs.writeFileSync(statePath, payload, 'utf8');
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch {}
+    }
+  } catch {
+    try {
+      fs.unlinkSync(tmpPath);
+    } catch {}
+  }
+}
+
+function syncAmarkHostThemeState({ mode = null, lightPreset = null, darkPreset = null, force = false } = {}) {
+  if (mode === 'dark' || mode === 'light') lastObservedHostThemeMode = mode;
+  if (lightPreset) lastObservedLightPreset = lightPreset;
+  if (darkPreset) lastObservedDarkPreset = darkPreset;
+  if (amarkThemeBridgeCapsDirs.size === 0) return;
+  const snap = buildAmarkHostThemeStateSnapshot({ mode, lightPreset, darkPreset });
+  const sig = `${snap.enabled ? 1 : 0}|${snap.mode || ''}|${snap.lightPreset}|${snap.darkPreset}|${snap.activePreset}`;
+  if (!force && sig === lastAmarkHostThemeStateSig) return;
+  lastAmarkHostThemeStateSig = sig;
+  for (const fDir of Array.from(amarkThemeBridgeCapsDirs)) {
+    writeAmarkHostThemeStateFile(fDir, snap);
+  }
+}
 
 function writeAmarkThemeBridgeCaps(focusDir) {
   const capsPath = path.join(focusDir, '_theme_bridge_caps.json');
   const payload = JSON.stringify(
     {
       bridge: 'chuanban-antigravity-theme',
-      version: 2,
+      version: 3,
       createConversation: true,
       navigateConversation: true,
       openAuxPane: true,
+      themeSync: true,
       pid: process.pid,
       updatedAt: new Date().toISOString()
     },
@@ -2826,6 +3197,7 @@ function writeAmarkThemeBridgeCaps(focusDir) {
       } catch {}
     }
     amarkThemeBridgeCapsDirs.add(focusDir);
+    writeAmarkHostThemeStateFile(focusDir, buildAmarkHostThemeStateSnapshot());
   } catch {
     try {
       fs.unlinkSync(tmpPath);
@@ -2835,12 +3207,17 @@ function writeAmarkThemeBridgeCaps(focusDir) {
 
 function removeAmarkThemeBridgeCaps(focusDir) {
   amarkThemeBridgeCapsDirs.delete(focusDir);
-  const capsPath = path.join(focusDir, '_theme_bridge_caps.json');
-  try {
-    if (fs.existsSync(capsPath)) {
-      fs.unlinkSync(capsPath);
-    }
-  } catch {}
+  for (const fname of ['_theme_bridge_caps.json', '_host_theme_state.json']) {
+    const fp = path.join(focusDir, fname);
+    try {
+      if (fs.existsSync(fp)) {
+        fs.unlinkSync(fp);
+      }
+    } catch {}
+  }
+  if (amarkThemeBridgeCapsDirs.size === 0) {
+    lastAmarkHostThemeStateSig = '';
+  }
 }
 
 function clearAllAmarkThemeBridgeCaps() {
@@ -3923,6 +4300,10 @@ function rebuildBundleIfNeeded(opts = {}) {
     !SAFE_MODE && userCfg.tokenPricing && typeof userCfg.tokenPricing === 'object' && !Array.isArray(userCfg.tokenPricing)
       ? userCfg.tokenPricing
       : null;
+  const win32HostExe =
+    !SAFE_MODE && userCfg.win32HostExe && typeof userCfg.win32HostExe === 'object' && !Array.isArray(userCfg.win32HostExe)
+      ? userCfg.win32HostExe
+      : null;
 
   activeConfig = {
     enabled,
@@ -3934,6 +4315,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     contextLimit,
     contextLimitOverride,
     tokenPricing,
+    win32HostExe,
     modules,
     themeVars,
     darkThemeVars,
@@ -3943,6 +4325,9 @@ function rebuildBundleIfNeeded(opts = {}) {
       : DEFAULT_ALLOWED_ORIGINS,
     endpoints
   };
+  lastObservedLightPreset = preset;
+  lastObservedDarkPreset = darkPreset;
+  syncAmarkHostThemeState();
 
   const baseCss = readTextSafe(path.join(CORE_DIR, 'theme.css'), '');
   const customCss = !SAFE_MODE && modules.customCss ? readTextSafe(path.join(USER_DIR, 'custom.css'), '') : '';
@@ -8342,6 +8727,7 @@ function attachTarget(target, endpoint) {
               if (mode === 'dark' || mode === 'light') {
                 const prevMode = targetThemeModes.get(target.id);
                 targetThemeModes.set(target.id, mode);
+                syncAmarkHostThemeState({ mode });
                 if (prevMode !== mode) {
                   syncThemeToChildIframes(target.id, mode);
                 }
@@ -8376,6 +8762,7 @@ function attachTarget(target, endpoint) {
             const normDark = normalizeDarkPresetValue(msg.params.payload);
             syncDarkPresetToChildIframes(target.id, normDark);
             broadcastPresetToTargets('dark', normDark, target.id);
+            syncAmarkHostThemeState({ darkPreset: normDark });
             if (!SAFE_MODE) {
               persistDarkPresetToUserConfig(normDark);
             }
@@ -8388,6 +8775,7 @@ function attachTarget(target, endpoint) {
             const normLight = normalizeLightPresetValue(msg.params.payload);
             syncLightPresetToChildIframes(target.id, normLight);
             broadcastPresetToTargets('light', normLight, target.id);
+            syncAmarkHostThemeState({ lightPreset: normLight });
             if (!SAFE_MODE) {
               persistLightPresetToUserConfig(normLight);
             }
@@ -9273,12 +9661,16 @@ function probeRunningHostProcesses(channelMode = 'auto', endpoints = [], reachab
         if (hasCdpFlag && pidNum > 0) {
           knownNonHostPids.add(pidNum);
         }
+        const exePathStr = String(item.exe || '').trim();
+        if (exePathStr) {
+          writeWin32HostExeCacheEntry(ROOT_DIR, ch, exePathStr, 'running-process');
+        }
         return {
           pid: pidNum,
           channel: ch,
           elapsedSec: Number.isFinite(Number(item.elapsedSec)) ? Number(item.elapsedSec) : Infinity,
           appPath: '',
-          exePath: String(item.exe || ''),
+          exePath: exePathStr,
           cmd,
           hasCdpFlag,
           hasUpdatedFlag: /--updated(?:\s|$)/i.test(cmd)
@@ -9390,13 +9782,24 @@ let win32LnkHealNextRetryAt = 0;
 
 function ensureWin32CdpShortcutsIfUpdated(forceHeal = false) {
   if (SAFE_MODE || RUN_ONCE || process.platform !== 'win32' || isWin32LnkHealing) return;
-  const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
-  const progFiles = process.env.ProgramFiles || 'C:\\Program Files';
-  const exeCandidates = [
-    path.join(localAppData, 'Programs', 'Antigravity', 'Antigravity.exe'),
-    path.join(progFiles, 'Antigravity', 'Antigravity.exe'),
-    path.join(localAppData, 'Programs', 'Antigravity - Insiders', 'Antigravity - Insiders.exe')
-  ];
+  const exeCandidates = Array.from(
+    new Set(
+      [
+        resolveWin32HostExeFast({
+          channel: 'stable',
+          targetDir: ROOT_DIR,
+          configWin32HostExe: activeConfig.win32HostExe
+        }).exePath,
+        resolveWin32HostExeFast({
+          channel: 'insiders',
+          targetDir: ROOT_DIR,
+          configWin32HostExe: activeConfig.win32HostExe
+        }).exePath,
+        ...getWin32DefaultExeCandidates('stable'),
+        ...getWin32DefaultExeCandidates('insiders')
+      ].filter(Boolean)
+    )
+  );
   const sigParts = [];
   for (const exe of exeCandidates) {
     try {
