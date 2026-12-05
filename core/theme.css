@@ -642,6 +642,22 @@ html[data-ag-flat-surface="true"] :is([role="menu"], [data-select-popup], [data-
   --sash-line: var(--card-border, rgba(0, 0, 0, 0.25)) !important;
 }
 
+/* Let slash command descriptions move below the label when space runs out (PR #74). */
+[data-ag-slash-wrap] [role="option"] > div:has(> [data-testid="menu-option-description"]):not(:has(> [data-testid="menu-option-trailing-label"])) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+[data-ag-slash-wrap] [role="option"] > div:not(:has(> [data-testid="menu-option-trailing-label"])) > [data-testid="menu-option-description"] {
+  display: -webkit-box;
+  flex: 1 1 max-content;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .agy-sheet[data-sheet-inset] [data-main-content-body]:not([data-has-browser-hole="true"])::after,
 .agy-inset-shell [data-side-panel-body]:not([data-has-browser-hole="true"])::after {
   box-shadow: inset 0 0 0 1px var(--card-edge, var(--card-border)) !important;
@@ -2778,74 +2794,6 @@ html[data-ag-preset="native"]:not([data-ag-theme-mode="dark"]) body:not(.dark) {
   opacity: 0.45;
 }
 
-/* Top Titlebar Independent Pool Pill */
-#ag-titlebar-quota-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 22px;
-  padding: 0 9px;
-  margin-left: 18px;
-  border-radius: 999px;
-  border: 1px solid var(--ag-qb-border);
-  background: var(--ag-qb-pill-bg);
-  color: var(--ag-qb-text);
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
-  flex: 0 0 auto;
-  vertical-align: middle;
-  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
-}
-
-#ag-titlebar-quota-pill:hover,
-#ag-titlebar-quota-pill[aria-expanded="true"] {
-  background: var(--ag-qb-pill-hover-bg);
-  border-color: var(--ag-qb-border-hover);
-}
-
-#ag-titlebar-quota-pill[data-loading="1"] {
-  opacity: 0.78;
-}
-
-#ag-titlebar-quota-pill .ag-qb-pill-name {
-  color: var(--ag-qb-muted);
-  font-weight: 500;
-  max-width: 96px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#ag-titlebar-quota-pill .ag-qb-pill-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-#ag-titlebar-quota-pill .ag-qb-pill-tag {
-  color: var(--ag-qb-muted);
-  font-size: 10.5px;
-  font-weight: 500;
-}
-
-#ag-titlebar-quota-pill .ag-qb-pill-track {
-  width: 28px;
-  height: 4.5px;
-  border-radius: 999px;
-  background: var(--ag-qb-track);
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-#ag-titlebar-quota-pill .ag-qb-pill-reset {
-  color: var(--ag-qb-muted);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Floating Tooltip / Detail Card */
 #ag-quota-tooltip {
   position: fixed;
@@ -3146,8 +3094,7 @@ html[data-ag-preset="native"]:not([data-ag-theme-mode="dark"]) body:not(.dark) {
 }
 
 /* Settings -> Appearance Quota Bar Segmented Controls (match [data-ag-lang-toggle-group="1"]) */
-[data-ag-quota-style-group="1"] > button[data-ag-qb-opt-btn],
-[data-ag-quota-click-group="1"] > button[data-ag-qb-opt-btn] {
+[data-ag-quota-style-group="1"] > button[data-ag-qb-opt-btn] {
   min-width: 34px;
   padding-inline: 8px;
   font-size: 11px;
@@ -3156,34 +3103,28 @@ html[data-ag-preset="native"]:not([data-ag-theme-mode="dark"]) body:not(.dark) {
 }
 
 body[data-agy-theme] [data-slot="toggle-group"][data-ag-quota-style-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"]:is(*, [data-pressed]),
-[data-slot="toggle-group"][data-ag-quota-style-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"]:is(*, [data-pressed]),
-body[data-agy-theme] [data-slot="toggle-group"][data-ag-quota-click-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"]:is(*, [data-pressed]),
-[data-slot="toggle-group"][data-ag-quota-click-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"]:is(*, [data-pressed]) {
+[data-slot="toggle-group"][data-ag-quota-style-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"]:is(*, [data-pressed]) {
   background-color: var(--onyx-raised, var(--card, #FFFFFF)) !important;
   color: var(--foreground, #1F1E1D) !important;
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 0.5px var(--border, rgba(0, 0, 0, 0.12)) !important;
 }
 
-:is(html[data-ag-theme-mode="dark"] body, html.dark body, body.dark):is(*, [data-agy-theme]) [data-slot="toggle-group"][data-ag-quota-style-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"]:is(*, [data-pressed]),
-:is(html[data-ag-theme-mode="dark"] body, html.dark body, body.dark):is(*, [data-agy-theme]) [data-slot="toggle-group"][data-ag-quota-click-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"]:is(*, [data-pressed]) {
+:is(html[data-ag-theme-mode="dark"] body, html.dark body, body.dark):is(*, [data-agy-theme]) [data-slot="toggle-group"][data-ag-quota-style-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"]:is(*, [data-pressed]) {
   background-color: var(--onyx-selected, #252E34) !important;
   color: var(--foreground, #FFFFFF) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 1px 3px rgba(0, 0, 0, 0.36) !important;
 }
 
-html:not([data-ag-preset="native"]):not([data-ag-preset="absolutely"]):not([data-ag-preset="claude-desktop-purewhite"]) [data-slot="toggle-group"][data-ag-quota-style-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"],
-html:not([data-ag-preset="native"]):not([data-ag-preset="absolutely"]):not([data-ag-preset="claude-desktop-purewhite"]) [data-slot="toggle-group"][data-ag-quota-click-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"] {
+html:not([data-ag-preset="native"]):not([data-ag-preset="absolutely"]):not([data-ag-preset="claude-desktop-purewhite"]) [data-slot="toggle-group"][data-ag-quota-style-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"] {
   color: #3F6E7A !important;
 }
 
-html:is([data-ag-preset="absolutely"], [data-ag-preset="claude-desktop-purewhite"]) [data-slot="toggle-group"][data-ag-quota-style-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"],
-html:is([data-ag-preset="absolutely"], [data-ag-preset="claude-desktop-purewhite"]) [data-slot="toggle-group"][data-ag-quota-click-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"] {
+html:is([data-ag-preset="absolutely"], [data-ag-preset="claude-desktop-purewhite"]) [data-slot="toggle-group"][data-ag-quota-style-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"] {
   color: #D97757 !important;
 }
 
-:is(html[data-ag-theme-mode="dark"] body, body.dark) [data-slot="toggle-group"][data-ag-quota-style-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"],
-:is(html[data-ag-theme-mode="dark"] body, body.dark) [data-slot="toggle-group"][data-ag-quota-click-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"] {
+:is(html[data-ag-theme-mode="dark"] body, body.dark) [data-slot="toggle-group"][data-ag-quota-style-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"] {
   color: #86B0BC !important;
 }
 

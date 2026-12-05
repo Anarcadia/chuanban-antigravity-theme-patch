@@ -314,7 +314,7 @@ function buildManifest(baseDir = __dirname) {
       bytes: stat.size
     };
   }
-  const targetVersion = '6.3.4';
+  const targetVersion = '6.3.5';
   const daemonSrc = fs.readFileSync(path.join(coreDir, 'daemon.mjs'), 'utf8');
   const escapedTargetVer = targetVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!new RegExp(`-v${escapedTargetVer}(?:-en)?['"]`).test(daemonSrc)) {
@@ -3023,6 +3023,105 @@ function readPluginJsonSafe(pluginDir) {
   }
 }
 
+function isWin32SqliteCapableNodeVersion(verStr) {
+  const m = String(verStr || '').trim().match(/^v?(\d+)\.(\d+)\.(\d+)/);
+  if (!m) return false;
+  const major = Number(m[1]);
+  const minor = Number(m[2]);
+  return major > 22 || (major === 22 && minor >= 13);
+}
+
+function resolveWin32TokenSidecarNodeCommand({
+  platform = process.platform,
+  envPath = process.env.PATH || process.env.Path || '',
+  execPath = process.execPath,
+  nodeVersion = process.versions?.node || '',
+  existsSync = fs.existsSync,
+  probeVersion = null
+} = {}) {
+  if (platform !== 'win32') return null;
+
+  const normWinPath = (p) => String(p || '').trim().replace(/^"+|"+$/g, '').replace(/\//g, '\\').toLowerCase();
+  const execNorm = normWinPath(execPath);
+  const execIsExe = /\.exe$/i.test(execNorm) && Boolean(execPath) && existsSync(execPath);
+  const execSqliteOk = execIsExe && isWin32SqliteCapableNodeVersion(nodeVersion);
+
+  let firstPathNodeExe = null;
+  const dirs = String(envPath || '')
+    .split(';')
+    .map((d) => d.trim().replace(/^"+|"+$/g, ''))
+    .filter(Boolean);
+  for (const dir of dirs) {
+    const candidate = path.win32.join(dir, 'node.exe');
+    let found = false;
+    try {
+      found = existsSync(candidate);
+    } catch {
+      found = false;
+    }
+    if (!found) continue;
+    if (!firstPathNodeExe) firstPathNodeExe = candidate;
+    let ver = '';
+    if (normWinPath(candidate) === execNorm) {
+      ver = String(nodeVersion || '');
+    } else if (typeof probeVersion === 'function') {
+      try {
+        ver = String(probeVersion(candidate) || '').trim();
+      } catch {
+        ver = '';
+      }
+    } else {
+      try {
+        ver = String(
+          execFileSync(candidate, ['-v'], { encoding: 'utf8', timeout: 2500, windowsHide: true }) || ''
+        ).trim();
+      } catch {
+        ver = '';
+      }
+    }
+    if (isWin32SqliteCapableNodeVersion(ver)) {
+      return { command: 'node.exe', strategy: 'path-node-exe', resolvedPath: candidate, version: ver.replace(/^v/i, '') };
+    }
+    // First node.exe on PATH determines what bare "node.exe" spawns — stop scanning PATH if it's too old.
+    break;
+  }
+
+  if (execSqliteOk) {
+    return { command: execPath, strategy: 'exec-path-fallback', resolvedPath: execPath, version: String(nodeVersion || '') };
+  }
+  if (firstPathNodeExe) {
+    return { command: 'node.exe', strategy: 'path-node-exe-compat', resolvedPath: firstPathNodeExe, version: null };
+  }
+  if (execIsExe) {
+    return { command: execPath, strategy: 'exec-path-compat', resolvedPath: execPath, version: String(nodeVersion || '') };
+  }
+  return null;
+}
+
+function patchWin32TokenSidecarCommand(pluginDestDir, opts = {}) {
+  const platform = opts.platform ?? process.platform;
+  if (platform !== 'win32') return null;
+  const sidecarJsonPath = path.join(pluginDestDir, 'sidecars', 'token_analytics', 'sidecar.json');
+  if (!fs.existsSync(sidecarJsonPath)) return null;
+  const resolved = resolveWin32TokenSidecarNodeCommand(opts);
+  if (!resolved || !resolved.command) return null;
+  try {
+    const raw = fs.readFileSync(sidecarJsonPath, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (parsed.command === resolved.command) {
+      return { patched: false, alreadyMatched: true, ...resolved };
+    }
+    parsed.command = resolved.command;
+    const tmpPath = `${sidecarJsonPath}.tmp.${process.pid}.${Date.now()}`;
+    fs.writeFileSync(tmpPath, JSON.stringify(parsed, null, 2) + '\n', 'utf8');
+    atomicRenameWithWinRetrySync(tmpPath, sidecarJsonPath);
+    return { patched: true, ...resolved };
+  } catch (err) {
+    return { patched: false, error: String(err?.message || err) };
+  }
+}
+
 function syncBundledOfficialPlugins(
   srcBaseDir,
   targetInstallDir,
@@ -3067,8 +3166,15 @@ function syncBundledOfficialPlugins(
       }
       if (!fs.existsSync(s)) continue;
       syncDirInPlace(s, hostDest);
+      const win32SidecarPatch =
+        pluginName === 'chuanban-token-analytics' ? patchWin32TokenSidecarCommand(hostDest) : null;
       const meta = readPluginJsonSafe(hostDest);
-      deployed.push({ name: pluginName, version: meta?.version || null, path: hostDest });
+      deployed.push({
+        name: pluginName,
+        version: meta?.version || null,
+        path: hostDest,
+        ...(win32SidecarPatch?.command ? { sidecarCommand: win32SidecarPatch.command, sidecarStrategy: win32SidecarPatch.strategy } : {})
+      });
     }
   }
 
@@ -4039,6 +4145,9 @@ async function runInstall() {
     }
   }
 
+  // 安全迁移清理 v6.3.2 内置配额卡之前在 user/custom.{js,css} 中遗留的本补丁试验块（仅匹配精确标记，先备份再剥离，100% 保留用户自写代码与其他外部脚本）
+  const legacyQuotaUserCleanup = migrateLegacyChuanbanQuotaUserBlocks(targetUser, backupsDir);
+
   // 更新 user/config.json（仅在显式传入 CLI 参数或首次初始化时更新对应字段，保留用户自定义；兼容 Windows 记事本 UTF-8 BOM）
   const userConfigPath = path.join(targetUser, 'config.json');
   let currentCfg = {};
@@ -4289,6 +4398,7 @@ async function runInstall() {
         backupCreated,
         userSynced: syncUser,
         userBackupCreated,
+        legacyQuotaUserCleanup,
         argvStatus,
         launcherStatus,
         officialPluginsStatus,
@@ -4317,6 +4427,98 @@ async function runInstall() {
       `\n[WARN] Missing fonts detected: ${fontsReport.missing.join(' | ')}\n       Auto-download & install: node ${JSON.stringify(path.join(targetDir, 'install.mjs'))} install-fonts --auto-download`
     );
   }
+}
+
+function stripLegacyMarkedBlocks(content, startMarker, endMarker) {
+  let out = String(content || '');
+  let removedCount = 0;
+  let searchFrom = 0;
+  while (true) {
+    const startIdx = out.indexOf(startMarker, searchFrom);
+    if (startIdx === -1) break;
+    const endIdx = out.indexOf(endMarker, startIdx + startMarker.length);
+    if (endIdx === -1) break;
+    let cutStart = startIdx;
+    while (cutStart > 0 && (out[cutStart - 1] === ' ' || out[cutStart - 1] === '\t')) cutStart -= 1;
+    let cutEnd = endIdx + endMarker.length;
+    while (cutEnd < out.length && (out[cutEnd] === '\r' || out[cutEnd] === '\n')) cutEnd += 1;
+    out = out.slice(0, cutStart) + out.slice(cutEnd);
+    removedCount += 1;
+    searchFrom = cutStart;
+  }
+  if (removedCount > 0) {
+    out = out.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+  }
+  return { content: out, removedCount };
+}
+
+function migrateLegacyChuanbanQuotaUserBlocks(targetUserDir, backupsDir) {
+  const result = { cleaned: false, backupDir: null, files: [] };
+  if (!targetUserDir || !fs.existsSync(targetUserDir)) return result;
+
+  const specs = [
+    {
+      filename: 'custom.js',
+      markers: [['/* __CHUANBAN_GHANG_MANUAL_QUOTA_START__ */', '/* __CHUANBAN_GHANG_MANUAL_QUOTA_END__ */']]
+    },
+    {
+      filename: 'custom.css',
+      markers: [
+        ['/* __CHUANBAN_GHANG_MANUAL_QUOTA_CSS_START__ */', '/* __CHUANBAN_GHANG_MANUAL_QUOTA_CSS_END__ */'],
+        ['/* __CHUANBAN_PRISM_TACTILE_OVERRIDE_START__ */', '/* __CHUANBAN_PRISM_TACTILE_OVERRIDE_END__ */']
+      ]
+    }
+  ];
+
+  const pending = [];
+  for (const spec of specs) {
+    const filePath = path.join(targetUserDir, spec.filename);
+    if (!fs.existsSync(filePath)) continue;
+    let orig = '';
+    try {
+      orig = fs.readFileSync(filePath, 'utf8');
+    } catch {
+      continue;
+    }
+    let next = orig;
+    let totalRemoved = 0;
+    for (const [startMarker, endMarker] of spec.markers) {
+      const stripped = stripLegacyMarkedBlocks(next, startMarker, endMarker);
+      next = stripped.content;
+      totalRemoved += stripped.removedCount;
+    }
+    if (totalRemoved > 0 && next !== orig) {
+      pending.push({ filename: spec.filename, filePath, orig, next, removedBlocks: totalRemoved });
+    }
+  }
+
+  if (pending.length === 0) return result;
+
+  let backupDir = null;
+  if (backupsDir) {
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-') + '-legacy-quota-user';
+    backupDir = path.join(backupsDir, stamp);
+    fs.mkdirSync(backupDir, { recursive: true });
+  }
+
+  for (const item of pending) {
+    if (backupDir) {
+      fs.writeFileSync(path.join(backupDir, item.filename), item.orig, 'utf8');
+    }
+    const tmpPath = `${item.filePath}.tmp.${process.pid}.${Date.now()}`;
+    fs.writeFileSync(tmpPath, item.next, 'utf8');
+    fs.renameSync(tmpPath, item.filePath);
+    result.files.push({
+      file: item.filename,
+      removedBlocks: item.removedBlocks,
+      bytesBefore: Buffer.byteLength(item.orig, 'utf8'),
+      bytesAfter: Buffer.byteLength(item.next, 'utf8')
+    });
+  }
+
+  result.cleaned = true;
+  result.backupDir = backupDir;
+  return result;
 }
 
 function hasRecentActiveConversationWal(channel = 'auto', windowSec = 15) {

@@ -1,6 +1,6 @@
 {
   "name": "chuanban-antigravity-theme-patch",
-  "version": "6.3.4",
+  "version": "6.3.5",
   "minNodeVersion": "22.0.0",
   "minAntigravityVersion": "2.34.0",
   "minInsidersBuild": "20261101000000",
@@ -16,20 +16,20 @@
   },
   "files": {
     "daemon.mjs": {
-      "sha256": "e7f1f76aa56fc61e7fa2ec462808d2618ffefadf3ff37d25ca1d868566c2258e",
+      "sha256": "b7b223edf954bc05310ef4b2e78875a69f7299de6658386e61f300c47355170f",
       "bytes": 411862
     },
     "runtime.js": {
-      "sha256": "649bcd35971e04cfcf1e855372a4c2d90f5d418e363fc47cd87ad11f014486f2",
-      "bytes": 649518
+      "sha256": "936f3cb16958a1d197b0aa27348f3a01e886d534dac8afed2b108076fcfd9603",
+      "bytes": 639608
     },
     "theme.css": {
-      "sha256": "4fcf8e7f6b368a116600f9a6f0ce1dbd43226c6aa08300a5c9d01eaab5031c26",
-      "bytes": 148519
+      "sha256": "bc246b7829b4b5ca03188608a55b89e96e4bb694536918be209ad4b0a6199a18",
+      "bytes": 146475
     },
     "i18n.json": {
-      "sha256": "44709a229de57c21897e37a98225dc09b0840b9f91d9c065543365627766b685",
-      "bytes": 150091
+      "sha256": "ba4cc36faa7235f730e6eedfd4d82f7bf5e98a85e9b481b541517402c89d59ed",
+      "bytes": 152783
     }
   }
 }

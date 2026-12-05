@@ -9,7 +9,6 @@
  * Features:
  * - Bottom-left global quota card above Settings (dual rounded bars / side-by-side dual rings,
  *   auto-collapsing to compact dual rings when sidebar width < 110px via ResizeObserver).
- * - Top titlebar independent pool pill (#ag-titlebar-quota-pill) when using Claude / GPT / Argon.
  * - Clickable / hoverable detail popover (#ag-quota-tooltip) with active pool highlight.
  * - Configurable in Settings -> Appearance (Style: Bar/Ring, Click: Details/Refresh/Settings,
  *   5h countdown co-display), persisted via cookie + localStorage dual-write & synced across windows.
@@ -35,7 +34,7 @@
   const PREFS_COOKIE_MAX_AGE_SEC = 31536000;
   const SIDEBAR_WRAP_ID = 'ag-sidebar-quota-wrap';
   const SIDEBAR_BTN_ID = 'ag-sidebar-quota-btn';
-  const PILL_ID = 'ag-titlebar-quota-pill';
+  const LEGACY_PILL_ID = 'ag-titlebar-quota-pill';
   const TOOLTIP_ID = 'ag-quota-tooltip';
   const COMPACT_WIDTH_PX = 110;
   const POLL_INTERVAL_MS = 60000;
@@ -54,10 +53,7 @@
     return 'bar';
   }
 
-  function normalizeQuotaBarClickValue(rawVal) {
-    const s = String(rawVal || '').trim().toLowerCase();
-    if (s === 'popover' || s === '详情' || s === '详情卡' || s === 'details') return 'popover';
-    if (s === 'settings' || s === 'models' || s === '设置') return 'settings';
+  function normalizeQuotaBarClickValue() {
     return 'refresh';
   }
 
@@ -473,28 +469,6 @@
       }));
   }
 
-  function detectTurnFinishedSignal(prevState, nextSnapshot) {
-    const prevCancel = Boolean(prevState?.wasCancelBtnVisible);
-    const nextCancel = Boolean(nextSnapshot?.hasCancelBtn);
-    const prevSig = prevState?.lastMetricsSig ?? null;
-    const nextSig = String(nextSnapshot?.metricsSig || '');
-
-    let triggered = false;
-    if (prevCancel && !nextCancel) {
-      triggered = true;
-    } else if (nextSig && prevSig !== null && prevSig !== '' && nextSig !== prevSig) {
-      triggered = true;
-    }
-
-    return {
-      triggered,
-      nextState: {
-        wasCancelBtnVisible: nextCancel,
-        lastMetricsSig: nextSig !== '' ? nextSig : prevSig
-      }
-    };
-  }
-
   function resolveCompactRingModel(globalGroup, isZh = true) {
     const weekBucket = getBucketByWindow(globalGroup, 'weekly');
     const fiveBucket = getBucketByWindow(globalGroup, '5h');
@@ -666,57 +640,36 @@
   const SETTINGS_UI_STRINGS = {
     'zh-CN': {
       styleLabel: '配额样式',
-      clickLabel: '配额点击',
       reset5hLabel: '同时展示 5h 倒计时',
       reset5hDesc: '不勾选时仅显示周限额倒计时，5h 剩余 ≤25% 时自动切换',
       styleBar: '进度条',
       styleRing: '圆环',
       styleCompact: '极简',
-      styleBarTip: '双圆角进度条（窄边栏自动缩为双圆环）',
-      styleRingTip: '左右并列双圆环配额指示器',
-      styleCompactTip: '极简单行同心双环（与系统设置齐平，点小圆环直刷，悬停查看各池详情）',
-      clickPopover: '详情卡',
-      clickRefresh: '刷新',
-      clickSettings: '设置',
-      clickPopoverTip: '点击弹出配额详情浮层',
-      clickRefreshTip: '点击静默刷新配额（悬停仍可预览详情）',
-      clickSettingsTip: '点击跳转 Models & Usage（悬停仍可预览详情）'
+      styleBarTip: '双圆角进度条（点击激活查询，悬停查看各池详情；窄边栏自动缩为双圆环）',
+      styleRingTip: '左右并列双圆环配额指示器（点击激活查询，悬停查看各池详情）',
+      styleCompactTip: '极简单行同心双环（与系统设置齐平，点击激活查询，悬停查看各池详情）'
     },
     ja: {
       styleLabel: 'クォータ表示',
-      clickLabel: 'クリック動作',
       reset5hLabel: '5時間リセットも同時表示',
       reset5hDesc: 'オフ時は週間リセットのみ表示（5時間残量 ≤25% で自動切替）',
       styleBar: 'バー',
       styleRing: 'リング',
       styleCompact: 'コンパクト',
-      styleBarTip: 'デュアル角丸バー（狭いサイドバーはリングに自動切替）',
-      styleRingTip: '左右並びリングインジケーター',
-      styleCompactTip: '1行のコンパクトなデュアルリング（リングクリックで即更新・ホバーで詳細表示）',
-      clickPopover: '詳細',
-      clickRefresh: '更新',
-      clickSettings: '設定',
-      clickPopoverTip: 'クリックでクォータ詳細カードを表示',
-      clickRefreshTip: 'クリックでクォータを更新（ホバーで詳細表示）',
-      clickSettingsTip: 'クリックで Models & Usage を開く（ホバーで詳細表示）'
+      styleBarTip: 'デュアル角丸バー（クリックで手動更新・ホバーで詳細表示）',
+      styleRingTip: '左右並びリングインジケーター（クリックで手動更新・ホバーで詳細表示）',
+      styleCompactTip: '1行のコンパクトなデュアルリング（クリックで手動更新・ホバーで詳細表示）'
     },
     en: {
       styleLabel: 'Quota Display',
-      clickLabel: 'Quota Click',
       reset5hLabel: 'Also Show 5h Countdown',
       reset5hDesc: 'When off, shows weekly reset only; auto-switches to 5h when ≤25% left',
       styleBar: 'Bar',
       styleRing: 'Ring',
       styleCompact: 'Compact',
-      styleBarTip: 'Dual rounded bars (auto dual-ring when narrow)',
-      styleRingTip: 'Side-by-side dual-ring indicator',
-      styleCompactTip: 'Minimal single-row dual ring (click ring to refresh, hover for all pools)',
-      clickPopover: 'Details',
-      clickRefresh: 'Refresh',
-      clickSettings: 'Settings',
-      clickPopoverTip: 'Click to toggle quota details card',
-      clickRefreshTip: 'Click to refresh silently (hover for details)',
-      clickSettingsTip: 'Click to open Models & Usage (hover for details)'
+      styleBarTip: 'Dual rounded bars (click to query, hover for all pools; auto dual-ring when narrow)',
+      styleRingTip: 'Side-by-side dual-ring indicator (click to query, hover for all pools)',
+      styleCompactTip: 'Minimal single-row dual ring (click to query, hover for all pools)'
     }
   };
 
@@ -794,15 +747,21 @@
     const cfg = ctx?.config || {};
     const defaults = {
       style: normalizeQuotaBarStyleValue(cfg.quotaBarStyle ?? window.__ag_quota_bar_style),
-      click: normalizeQuotaBarClickValue(cfg.quotaBarClick ?? window.__ag_quota_bar_click),
+      click: 'refresh',
       reset5h: normalizeQuotaBarReset5hValue(cfg.quotaBarReset5h ?? window.__ag_quota_bar_reset_5h)
     };
-    const merged = mergeStoredPrefs(readPrefsFromLocalStorage(), readPrefsFromCookie(), defaults);
+    const rawLocal = readPrefsFromLocalStorage();
+    const rawCookie = readPrefsFromCookie();
+    const rawCookieStr = typeof document !== 'undefined' && typeof document.cookie === 'string' ? document.cookie : '';
+    const legacyClickMigrated =
+      (rawLocal && rawLocal.click && rawLocal.click !== 'refresh') ||
+      /(?:^|;\s*)ag_qb_prefs=[^;]*\|(?:settings|popover)\|/i.test(rawCookieStr);
+    const merged = mergeStoredPrefs(rawLocal, rawCookie, defaults);
     const backfillTs = merged.updatedAt > 0 ? merged.updatedAt : Math.floor(Date.now() / 1000);
-    if (merged.needsCookieBackfill) {
+    if (merged.needsCookieBackfill || legacyClickMigrated) {
       writePrefsToCookie(merged.prefs, backfillTs);
     }
-    if (merged.needsLocalBackfill) {
+    if (merged.needsLocalBackfill || legacyClickMigrated) {
       writePrefsToLocalStorage(merged.prefs, backfillTs);
     }
     return merged.prefs;
@@ -862,22 +821,17 @@
   let isFetching = false;
   let hasError = false;
   let quotaState = { updatedAtSec: 0, account: null, groups: [] };
-  let activeModelLabel = '';
   let tooltipOpen = false;
   let tooltipPinned = false;
-  let tooltipAnchorKind = 'sidebar';
   let sidebarCompact = false;
   let coldBootRetries = 0;
-  let turnWatchState = { wasCancelBtnVisible: false, lastMetricsSig: null };
-  let lastPostTurnRefreshMs = 0;
 
   let coldBootTimer = null;
   let initialHookTimer = null;
   let pollTimer = null;
   let stateWatcherTimer = null;
+  let hoverOpenTimer = null;
   let hoverCloseTimer = null;
-  let modelSyncTimer = null;
-  let postTurnTimer = null;
   let settingsPollTimer = null;
   let settingsRowTimer = null;
   let optTooltipTimer = null;
@@ -1426,7 +1380,6 @@
   function syncAppearanceQuotaSettingsRows() {
     const qbStrings = getQbStrings();
     const curStyle = getStylePref();
-    const curClick = getClickPref();
     const curReset5h = getReset5hPref();
 
     const styleRows = document.querySelectorAll('[data-ag-quota-style-row="1"]');
@@ -1453,37 +1406,7 @@
       }
     }
 
-    const clickRows = document.querySelectorAll('[data-ag-quota-click-row="1"]');
-    for (let i = 0; i < clickRows.length; i++) {
-      const row = clickRows[i];
-      const lbl = row.querySelector('[data-ag-quota-click-row-label="1"]');
-      if (lbl && lbl.textContent !== qbStrings.clickLabel) lbl.textContent = qbStrings.clickLabel;
-      const grp = row.querySelector('[data-ag-quota-click-group="1"]');
-      if (grp) {
-        if (grp.getAttribute('data-ag-active-val') !== curClick) grp.setAttribute('data-ag-active-val', curClick);
-        const btns = grp.querySelectorAll('button[data-ag-qb-opt-btn]');
-        for (let j = 0; j < btns.length; j++) {
-          const b = btns[j];
-          const v = b.getAttribute('data-ag-qb-opt-btn');
-          const on = v === curClick;
-          if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
-          const wantText =
-            v === 'refresh'
-              ? qbStrings.clickRefresh
-              : v === 'settings'
-                ? qbStrings.clickSettings
-                : qbStrings.clickPopover;
-          const wantTip =
-            v === 'refresh'
-              ? qbStrings.clickRefreshTip
-              : v === 'settings'
-                ? qbStrings.clickSettingsTip
-                : qbStrings.clickPopoverTip;
-          if (b.textContent !== wantText) b.textContent = wantText;
-          if (b.getAttribute('aria-label') !== wantTip) b.setAttribute('aria-label', wantTip);
-        }
-      }
-    }
+    document.querySelectorAll('[data-ag-quota-click-row="1"]').forEach((el) => el.remove());
 
     const reset5hRows = document.querySelectorAll('[data-ag-quota-reset5h-row="1"]');
     for (let i = 0; i < reset5hRows.length; i++) {
@@ -1604,37 +1527,7 @@
       qbCard.appendChild(styleRow);
     }
 
-    if (!qbCard.querySelector('[data-ag-quota-click-row="1"]')) {
-      const curClick = getClickPref();
-      const clickRow = mkSegRow(
-        'data-ag-quota-click-row',
-        'data-ag-quota-click-row-label',
-        'data-ag-quota-click-group',
-        curClick,
-        qbStrings.clickLabel,
-        [
-          {
-            val: 'popover',
-            getLabel: () => getQbStrings().clickPopover,
-            getTip: () => getQbStrings().clickPopoverTip
-          },
-          {
-            val: 'refresh',
-            getLabel: () => getQbStrings().clickRefresh,
-            getTip: () => getQbStrings().clickRefreshTip
-          },
-          {
-            val: 'settings',
-            getLabel: () => getQbStrings().clickSettings,
-            getTip: () => getQbStrings().clickSettingsTip
-          }
-        ],
-        (val) => {
-          setQuotaBarPrefs({ click: val }, true);
-        }
-      );
-      qbCard.appendChild(clickRow);
-    }
+    qbCard.querySelectorAll('[data-ag-quota-click-row="1"]').forEach((el) => el.remove());
 
     if (!qbCard.querySelector('[data-ag-quota-reset5h-row="1"]')) {
       const curReset5h = getReset5hPref();
@@ -1704,6 +1597,23 @@
     renderAll();
   }
 
+  function cancelHoverOpen() {
+    if (hoverOpenTimer) {
+      clearTimeout(hoverOpenTimer);
+      hoverOpenTimer = null;
+    }
+  }
+
+  function scheduleHoverOpen(anchorEl) {
+    cancelHoverOpen();
+    hoverOpenTimer = setTimeout(() => {
+      hoverOpenTimer = null;
+      if (disposed || !anchorEl || !anchorEl.isConnected) return;
+      if (!anchorEl.matches(':hover')) return;
+      openTooltip(anchorEl, false);
+    }, 260);
+  }
+
   function cancelHoverClose() {
     if (hoverCloseTimer) {
       clearTimeout(hoverCloseTimer);
@@ -1712,6 +1622,7 @@
   }
 
   function scheduleHoverClose() {
+    cancelHoverOpen();
     cancelHoverClose();
     hoverCloseTimer = setTimeout(() => {
       hoverCloseTimer = null;
@@ -1722,6 +1633,7 @@
   }
 
   function closeTooltip() {
+    cancelHoverOpen();
     cancelHoverClose();
     if (!tooltipOpen) return;
     tooltipOpen = false;
@@ -1736,11 +1648,9 @@
     }
     const sb = document.getElementById(SIDEBAR_BTN_ID);
     if (sb) sb.setAttribute('aria-expanded', 'false');
-    const pill = document.getElementById(PILL_ID);
-    if (pill) pill.setAttribute('aria-expanded', 'false');
   }
 
-  function positionTooltip(anchorEl, anchorKind) {
+  function positionTooltip(anchorEl) {
     const tt = document.getElementById(TOOLTIP_ID);
     if (!tt || !anchorEl) return;
     const ar = anchorEl.getBoundingClientRect();
@@ -1756,20 +1666,15 @@
     let left = ar.left;
     let top = ar.bottom + 8;
 
-    if (anchorKind === 'sidebar') {
-      if (sidebarCompact) {
-        left = ar.right + 10;
-        top = ar.bottom - tr.height;
-      } else {
-        left = ar.left;
-        top = ar.top - tr.height - 8;
-        if (top < 10) {
-          top = ar.bottom + 8;
-        }
-      }
+    if (sidebarCompact) {
+      left = ar.right + 10;
+      top = ar.bottom - tr.height;
     } else {
-      left = Math.min(ar.left, vw - tr.width - 12);
-      top = ar.bottom + 8;
+      left = ar.left;
+      top = ar.top - tr.height - 8;
+      if (top < 10) {
+        top = ar.bottom + 8;
+      }
     }
 
     left = Math.max(10, Math.min(left, vw - tr.width - 10));
@@ -1779,44 +1684,28 @@
     tt.style.visibility = '';
   }
 
-  function openTooltip(anchorEl, anchorKind, pinned = true) {
+  function openTooltip(anchorEl, pinned = true) {
     if (!anchorEl) return;
     cancelHoverClose();
-    tooltipAnchorKind = anchorKind;
     tooltipOpen = true;
     tooltipPinned = Boolean(pinned);
     renderTooltip();
-    positionTooltip(anchorEl, anchorKind);
+    positionTooltip(anchorEl);
     const sb = document.getElementById(SIDEBAR_BTN_ID);
-    if (sb) sb.setAttribute('aria-expanded', String(tooltipPinned && anchorKind === 'sidebar'));
-    const pill = document.getElementById(PILL_ID);
-    if (pill) pill.setAttribute('aria-expanded', String(tooltipPinned && anchorKind === 'titlebar'));
+    if (sb) sb.setAttribute('aria-expanded', String(tooltipPinned));
     // Manual mode: opening/hovering tooltip never triggers a network query
   }
 
-  function handleTriggerClick(anchorEl, anchorKind, ev) {
+  function handleTriggerClick(anchorEl, ev) {
     if (ev) {
       ev.preventDefault();
       ev.stopPropagation();
     }
-    const clickMode = getClickPref();
-    if (clickMode === 'refresh') {
-      void fetchQuota(true, { manual: true });
-      return;
-    }
-    if (clickMode === 'settings') {
-      closeTooltip();
-      openModelsSettingsTab();
-      return;
-    }
-    if (tooltipOpen && tooltipPinned && tooltipAnchorKind === anchorKind) {
-      closeTooltip();
-    } else {
-      openTooltip(anchorEl, anchorKind, true);
-    }
+    cancelHoverOpen();
+    void fetchQuota(true, { manual: true });
   }
 
-  function bindTriggerInteraction(el, anchorKind) {
+  function bindTriggerInteraction(el) {
     if (el.__ag_qb_bound) return;
     el.__ag_qb_bound = true;
     const triggerPressPulse = () => {
@@ -1829,32 +1718,25 @@
         }, 150);
       } catch (e) {}
     };
-    el.addEventListener('pointerdown', (ev) => {
-      if (ev?.target instanceof Element && ev.target.closest('.ag-qb-compact-ring-btn')) return;
+    el.addEventListener('pointerdown', () => {
       triggerPressPulse();
     });
     el.addEventListener('click', (ev) => {
-      if (ev?.target instanceof Element && ev.target.closest('.ag-qb-compact-ring-btn')) return;
       triggerPressPulse();
-      handleTriggerClick(el, anchorKind, ev);
+      handleTriggerClick(el, ev);
     });
     el.addEventListener('keydown', (ev) => {
-      if (ev?.target instanceof Element && ev.target.closest('.ag-qb-compact-ring-btn')) return;
       if (ev.key === 'Enter' || ev.key === ' ') {
-        handleTriggerClick(el, anchorKind, ev);
+        handleTriggerClick(el, ev);
       }
     });
     el.addEventListener('mouseenter', () => {
-      if (tooltipOpen && tooltipPinned && tooltipAnchorKind === anchorKind) {
-        cancelHoverClose();
-        return;
-      }
-      const clickMode = getClickPref();
-      if (clickMode === 'refresh' || clickMode === 'settings' || (anchorKind === 'sidebar' && getStylePref() === 'compact')) {
-        openTooltip(el, anchorKind, false);
-      }
+      cancelHoverClose();
+      if (tooltipOpen) return;
+      scheduleHoverOpen(el);
     });
     el.addEventListener('mouseleave', () => {
+      cancelHoverOpen();
       if (!tooltipPinned) {
         scheduleHoverClose();
       }
@@ -1918,7 +1800,7 @@
       btn.setAttribute('aria-expanded', 'false');
       wrap.appendChild(btn);
     }
-    bindTriggerInteraction(btn, 'sidebar');
+    bindTriggerInteraction(btn);
     return { wrap, btn };
   }
 
@@ -1982,7 +1864,6 @@
     const { wrap, btn } = refs;
     const isZh = isZhLang();
     const stylePref = getStylePref();
-    const clickPref = getClickPref();
     wrap.setAttribute('data-style-mode', stylePref);
     btn.setAttribute('data-style', stylePref);
     if (isFetching) btn.setAttribute('data-loading', '1');
@@ -1996,18 +1877,7 @@
     const rem5h = fiveBucket ? calcRemainingPct(fiveBucket.remainingFraction, false) : null;
     const reset5hSec = fiveBucket?.resetSec ?? null;
 
-    const actionHint =
-      clickPref === 'refresh'
-        ? isZh
-          ? '点击刷新'
-          : 'Click to refresh'
-        : clickPref === 'settings'
-          ? isZh
-            ? '点击打开设置'
-            : 'Click for Settings'
-          : isZh
-            ? '点击查看详情'
-            : 'Click for details';
+    const actionHint = isZh ? '点击激活查询，悬停查看详情' : 'Click to query, hover for details';
     const ariaSummary = `${isZh ? '全局配额' : 'Global Quota'} · 5h ${rem5h ?? '--'}% · ${isZh ? '周' : 'Weekly'} ${remWeekly ?? '--'}% (${actionHint})`;
     btn.setAttribute('aria-label', ariaSummary);
     if (sidebarCompact) {
@@ -2031,22 +1901,14 @@
 
     if (stylePref === 'compact') {
       const iconSize = syncCompactRowGeometry(btn);
-      const ringBtn = document.createElement('button');
-      ringBtn.type = 'button';
+      const ringBtn = document.createElement('span');
       ringBtn.className = isFetching ? 'ag-qb-compact-ring-btn ag-qb-spinning' : 'ag-qb-compact-ring-btn';
-      const ringTip = isZh ? '点击刷新模型配额' : 'Click to refresh quotas';
-      ringBtn.setAttribute('aria-label', ringTip);
-      ringBtn.title = ringTip;
+      ringBtn.setAttribute('aria-hidden', 'true');
       ringBtn.style.width = `${iconSize}px`;
       ringBtn.style.height = `${iconSize}px`;
       ringBtn.appendChild(
         buildRingSvg(compactModel.outerPct, compactModel.innerPct, iconSize, { compactPalette: true })
       );
-      ringBtn.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        void fetchQuota(true, { manual: true });
-      });
 
       const textSpan = document.createElement('span');
       textSpan.className = 'ag-qb-compact-text';
@@ -2197,160 +2059,6 @@
     appendResetLine();
   }
 
-  function findTitlebarMountContainer() {
-    const segments = document.querySelectorAll('[data-testid="breadcrumb-segment"]');
-    for (let i = 0; i < segments.length; i++) {
-      const row = segments[i].closest('.agy-layout-vars');
-      if (!row || !row.parentElement?.querySelector('[data-testid="pane-titlebar-toolbar"]')) continue;
-      const r = row.getBoundingClientRect();
-      if (r.width > 0 && r.height >= 20) return row;
-    }
-    const toolbars = document.querySelectorAll('[data-testid="pane-titlebar-toolbar"]');
-    for (let i = 0; i < toolbars.length; i++) {
-      const tb = toolbars[i];
-      const tbRect = tb.getBoundingClientRect();
-      if (tbRect.width <= 0 || tbRect.height < 20) continue;
-      const prev = tb.previousElementSibling;
-      if (prev && prev.getBoundingClientRect().height >= 20) {
-        return prev;
-      }
-    }
-    return null;
-  }
-
-  function getIndependentPillLabel(matchedGroup, modelName) {
-    const lowModel = String(modelName || '').toLowerCase();
-    if (lowModel.includes('argon')) return 'Argon';
-    if (lowModel.includes('claude')) return 'Claude';
-    if (lowModel.includes('gpt')) return 'GPT';
-    return formatShortGroupName(matchedGroup?.displayName);
-  }
-
-  function renderTitlebarPill() {
-    activeModelLabel = readActiveModelName();
-    const globalGroup = findGlobalGroup(quotaState.groups);
-    const matchedGroup = matchGroupForModel(quotaState.groups, activeModelLabel, globalGroup);
-
-    if (!matchedGroup || !globalGroup || matchedGroup === globalGroup) {
-      document.getElementById(PILL_ID)?.remove();
-      return;
-    }
-
-    const container = findTitlebarMountContainer();
-    if (!container) {
-      document.getElementById(PILL_ID)?.remove();
-      return;
-    }
-
-    let pill = document.getElementById(PILL_ID);
-    if (!pill) {
-      pill = document.createElement('div');
-      pill.id = PILL_ID;
-      pill.setAttribute('role', 'button');
-      pill.setAttribute('tabindex', '0');
-      pill.setAttribute('data-ag-quota-ui', '1');
-      pill.setAttribute('aria-expanded', 'false');
-    }
-    if (pill.parentElement !== container) {
-      container.appendChild(pill);
-    }
-    bindTriggerInteraction(pill, 'titlebar');
-
-    const isZh = isZhLang();
-    const stylePref = getStylePref();
-    pill.setAttribute('data-style', stylePref);
-    if (isFetching) pill.setAttribute('data-loading', '1');
-    else pill.removeAttribute('data-loading');
-
-    const weekBucket = getBucketByWindow(matchedGroup, 'weekly');
-    const fiveBucket = getBucketByWindow(matchedGroup, '5h');
-    const rem5h = fiveBucket ? calcRemainingPct(fiveBucket.remainingFraction, false) : null;
-    const remWeekly = weekBucket ? calcRemainingPct(weekBucket.remainingFraction, false) : null;
-    const poolName = getIndependentPillLabel(matchedGroup, activeModelLabel);
-    const items = [];
-    if (weekBucket && remWeekly !== null) {
-      items.push({ key: isZh ? '周' : 'W', pct: remWeekly, resetSec: weekBucket.resetSec });
-    }
-    if (fiveBucket && rem5h !== null) {
-      items.push({ key: '5h', pct: rem5h, resetSec: fiveBucket.resetSec });
-    }
-    if (items.length === 0 && matchedGroup?.buckets?.[0]) {
-      const b0 = matchedGroup.buckets[0];
-      const p0 = calcRemainingPct(b0.remainingFraction, false);
-      if (p0 !== null) {
-        items.push({ key: b0.displayName || 'Quota', pct: p0, resetSec: b0.resetSec });
-      }
-    }
-    if (items.length === 0) {
-      document.getElementById(PILL_ID)?.remove();
-      return;
-    }
-
-    const nowMs = Date.now();
-    const showCd = rem5h !== null && rem5h <= 25 ? formatCompactCountdown(fiveBucket?.resetSec, nowMs) : '';
-    pill.setAttribute(
-      'aria-label',
-      `${poolName} · ${items.map((it) => `${it.key} ${it.pct}%`).join(' / ')}${showCd ? ` · ${showCd}` : ''}`
-    );
-
-    pill.replaceChildren();
-    const nameEl = document.createElement('span');
-    nameEl.className = 'ag-qb-pill-name';
-    nameEl.textContent = poolName;
-    pill.appendChild(nameEl);
-
-    if (stylePref === 'ring' || stylePref === 'compact') {
-      const useCompactPalette = stylePref === 'compact';
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        const itemEl = document.createElement('span');
-        itemEl.className = 'ag-qb-pill-item';
-        itemEl.appendChild(buildRingSvg(it.pct, null, 14, { compactPalette: useCompactPalette }));
-        const tagEl = document.createElement('span');
-        tagEl.className = 'ag-qb-pill-tag';
-        tagEl.textContent = it.key;
-        const pctEl = document.createElement('span');
-        pctEl.className = 'ag-qb-pct-text';
-        pctEl.setAttribute('data-level', levelOfRemaining(it.pct));
-        pctEl.textContent = `${it.pct}%`;
-        itemEl.appendChild(tagEl);
-        itemEl.appendChild(pctEl);
-        pill.appendChild(itemEl);
-      }
-    } else {
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        const itemEl = document.createElement('span');
-        itemEl.className = 'ag-qb-pill-item';
-        const tagEl = document.createElement('span');
-        tagEl.className = 'ag-qb-pill-tag';
-        tagEl.textContent = it.key;
-        const track = document.createElement('div');
-        track.className = 'ag-qb-pill-track';
-        const fill = document.createElement('div');
-        fill.className = 'ag-qb-fill';
-        fill.setAttribute('data-level', levelOfRemaining(it.pct));
-        fill.style.width = `${Math.max(0, Math.min(100, it.pct))}%`;
-        track.appendChild(fill);
-        const pctEl = document.createElement('span');
-        pctEl.className = 'ag-qb-pct-text';
-        pctEl.setAttribute('data-level', levelOfRemaining(it.pct));
-        pctEl.textContent = `${it.pct}%`;
-        itemEl.appendChild(tagEl);
-        itemEl.appendChild(track);
-        itemEl.appendChild(pctEl);
-        pill.appendChild(itemEl);
-      }
-    }
-
-    if (showCd) {
-      const cdEl = document.createElement('span');
-      cdEl.className = 'ag-qb-pill-reset';
-      cdEl.textContent = showCd;
-      pill.appendChild(cdEl);
-    }
-  }
-
   function renderTooltip() {
     if (!tooltipOpen) return;
     const hooks = getHooks();
@@ -2429,7 +2137,7 @@
       const list = document.createElement('div');
       list.className = 'ag-qb-pool-list';
       const globalGroup = findGlobalGroup(quotaState.groups);
-      const activeGroup = matchGroupForModel(quotaState.groups, activeModelLabel || readActiveModelName(), globalGroup);
+      const activeGroup = matchGroupForModel(quotaState.groups, readActiveModelName(), globalGroup);
 
       for (let i = 0; i < quotaState.groups.length; i++) {
         const g = quotaState.groups[i];
@@ -2667,36 +2375,20 @@
   function renderAll() {
     if (disposed || ctx?.config?.enabled === false || ctx?.modules?.quotaBar === false) return;
     renderSidebarWidget();
-    renderTitlebarPill();
     if (tooltipOpen) {
       renderTooltip();
       handleWindowResize();
     }
   }
 
-  function schedulePostTurnRefresh() {
-    // Disabled in manual click-to-query mode (zero post-turn polling)
-  }
-
   function pollRuntimeSignals() {
     if (disposed || document.hidden || document.visibilityState !== 'visible') return;
-    const hasCancelBtn = Boolean(document.querySelector('[data-testid="input-cancel-button"]'));
-    const curMetricsSig = String(window.__ag_last_metrics?.sig || ctx?.metrics?.sig || '');
-    const sigRes = detectTurnFinishedSignal(turnWatchState, {
-      hasCancelBtn,
-      metricsSig: curMetricsSig
-    });
-    turnWatchState = sigRes.nextState;
-    if (sigRes.triggered) {
-      schedulePostTurnRefresh();
-    }
 
     if (document.querySelector('.settings-modal-container')) {
       ensureAppearanceQuotaSettingsRows();
     }
 
-    const curModel = readActiveModelName();
-    if (curModel !== activeModelLabel || !document.getElementById(SIDEBAR_WRAP_ID)) {
+    if (!document.getElementById(SIDEBAR_WRAP_ID)) {
       renderAll();
     }
 
@@ -2743,7 +2435,7 @@
       closeTooltip();
       return;
     }
-    if (target.closest(`#${TOOLTIP_ID}, #${SIDEBAR_BTN_ID}, #${PILL_ID}, #ag-quota-est-popover`)) return;
+    if (target.closest(`#${TOOLTIP_ID}, #${SIDEBAR_BTN_ID}, #ag-quota-est-popover`)) return;
     closeTooltip();
   }
 
@@ -2761,13 +2453,6 @@
     if (disposed) return;
     const target = ev.target;
     if (!(target instanceof Element)) return;
-    if (target.closest('[data-testid="model-selector-trigger"], [role="menuitem"], [role="option"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]')) {
-      if (modelSyncTimer) clearTimeout(modelSyncTimer);
-      modelSyncTimer = setTimeout(() => {
-        modelSyncTimer = null;
-        renderAll();
-      }, 250);
-    }
     if (target.closest('[data-testid="settings-button"], [data-testid^="settings-nav-item-"], [data-ag-lang-btn]')) {
       scheduleSettingsRowsSync();
     }
@@ -2821,9 +2506,8 @@
 
   function handleWindowResize() {
     if (!tooltipOpen) return;
-    const anchorEl =
-      tooltipAnchorKind === 'titlebar' ? document.getElementById(PILL_ID) : document.getElementById(SIDEBAR_BTN_ID);
-    if (anchorEl) positionTooltip(anchorEl, tooltipAnchorKind);
+    const anchorEl = document.getElementById(SIDEBAR_BTN_ID);
+    if (anchorEl) positionTooltip(anchorEl);
   }
 
   function checkExpiredWindowsAndFetch() {
@@ -2834,7 +2518,7 @@
   function cleanupQuotaBarDom() {
     try {
       document.getElementById(SIDEBAR_WRAP_ID)?.remove();
-      document.getElementById(PILL_ID)?.remove();
+      document.getElementById(LEGACY_PILL_ID)?.remove();
       document.getElementById(TOOLTIP_ID)?.remove();
       document.getElementById('ag-quota-bar-standalone-style')?.remove();
       document
@@ -2850,18 +2534,16 @@
     if (initialHookTimer) clearTimeout(initialHookTimer);
     if (pollTimer) clearInterval(pollTimer);
     if (stateWatcherTimer) clearInterval(stateWatcherTimer);
+    if (hoverOpenTimer) clearTimeout(hoverOpenTimer);
     if (hoverCloseTimer) clearTimeout(hoverCloseTimer);
-    if (modelSyncTimer) clearTimeout(modelSyncTimer);
-    if (postTurnTimer) clearTimeout(postTurnTimer);
     if (settingsPollTimer) clearTimeout(settingsPollTimer);
     if (settingsRowTimer) clearTimeout(settingsRowTimer);
     coldBootTimer =
       initialHookTimer =
       pollTimer =
       stateWatcherTimer =
+      hoverOpenTimer =
       hoverCloseTimer =
-      modelSyncTimer =
-      postTurnTimer =
       settingsPollTimer =
       settingsRowTimer =
         null;
@@ -2883,6 +2565,7 @@
     authSubDisposable = null;
     observedSidebarEl = null;
     document.removeEventListener('pointerdown', handleDocumentPointerDown, true);
+    document.removeEventListener('mousedown', handleDocumentPointerDown, true);
     document.removeEventListener('keydown', handleDocumentKeydown, true);
     document.removeEventListener('click', handleDocumentClick, true);
     document.removeEventListener('visibilitychange', handleVisibilityChange);
@@ -2921,12 +2604,6 @@
     lastFetchMs = initialCache.updatedAtSec ? initialCache.updatedAtSec * 1000 : 0;
   }
 
-  const initMetricsSig = String(window.__ag_last_metrics?.sig || ctx?.metrics?.sig || '');
-  turnWatchState = {
-    wasCancelBtnVisible: Boolean(document.querySelector('[data-testid="input-cancel-button"]')),
-    lastMetricsSig: initMetricsSig !== '' ? initMetricsSig : null
-  };
-
   document.addEventListener('pointerdown', handleDocumentPointerDown, true);
   document.addEventListener('mousedown', handleDocumentPointerDown, true);
   document.addEventListener('keydown', handleDocumentKeydown, true);
@@ -2953,6 +2630,7 @@
   }
 
   if (document.body) {
+    document.getElementById(LEGACY_PILL_ID)?.remove();
     ensureAppearanceQuotaSettingsRows();
     renderAll();
     checkExpiredWindowsAndFetch();

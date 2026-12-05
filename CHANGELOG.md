@@ -4,6 +4,30 @@
 
 ---
 
+## [v6.3.5] - 2026-12-05
+
+> **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）
+
+### Added & Fixed (Win32 Native Sidecar Bypass, Slash Menu i18n & Wrap, Quota Card Click-to-Query, Legacy Titlebar Pill Removal, Auto User-Layer Cleanup & Optional Amark Onboarding)
+- **Windows 中文用户目录原生绕过 #68 Sidecar 启动失败（修复 Issue #73 by `@dreamchaserszc` · `install.mjs`）**：
+  - 针对 Antigravity `2.38.0` 宿主在 Windows 生成 `%APPDATA%\Antigravity\bin\agy-node.cmd` 时踩中纯 LF 与 UTF-8 非 ASCII 路径双坑导致 `"command": "node"` 启动失败的根因，在 `syncBundledOfficialPlugins()` 向宿主插件目录同步 `chuanban-token-analytics` 后，当 `process.platform === 'win32'` 时自动将宿主侧副本 `sidecars/token_analytics/sidecar.json` 的 `"command"` 原子切换为可用 `Node >= 22.13.0` 的 **`"node.exe"`**（若 `PATH` 命中旧版或缺失，则自动回退锁定当前满足 `node:sqlite` 的 `process.execPath` 绝对路径），完全跳过故障 `agy-node.cmd` 让原生侧边栏「Token 统计」直接恢复可用，且后续热升级自动保持不被覆写；仓库与 macOS/Linux 保持跨平台 `"node"` 不变。
+- **补齐 Antigravity `2.38.0` 内置 `/` 斜杠命令汉化并支持窄分栏自适应两行排版（合入并加固 PR #74 by `@shixiaogaoya` · `src/i18n/base-zh-CN.json` / `src/runtime/02-stylesheets.js` / `src/styles/02-composer-and-perf.css`）**：
+  - 补齐 `/agy-customizations`、`/antigravity-guide`、`/generative_ui`、`/mcp-app-development`、`/migrate-agent-settings`、`/migrate-workflows`、`/run-workflow`、`/permissioned-github` 共 8 条内置技能说明并精简 `/swarm`、`/automation`、`/plugin` 长译文（词典总计 **`2,418`** 条零碰撞）；
+  - 通过 React Fiber 补全触发符精准区分 `/` 与 `@` 菜单（仅对 `/` 菜单打上 `data-ag-slash-wrap`，不污染 `@` 提及单行菜单），宽栏同行、窄分栏自动两行完整展示；合入时追加空值/断连 `try/catch` 防护、焦点落入菜单内防跳动保护与 `MutationObserver` 元素变更加速过滤。
+- **彻底移除左下角内置配额卡遗留的顶栏胶囊与空转轮询（修复 Issue #72 by `@kyazan` · `src/runtime/08b-sidebar-quota.js` / `src/styles/05-sidebar-quota.css`）**：
+  - 删除从原外部脚本遗留的 `renderTitlebarPill()`、`findTitlebarMountContainer()`、`getIndependentPillLabel()` 及 `#ag-titlebar-quota-pill` CSS 样式块，切换至 Claude / GPT / Argon 对话时不再于顶栏标题旁插入彩色胶囊（初始化与卸载均保留对旧版 `#ag-titlebar-quota-pill` 残留节点的兜底清理）；
+  - 移除 `1.5s` 定时轮询中无谓的 `readActiveModelName()` 与已停用回合结束信号（`detectTurnFinishedSignal` / `turnWatchState`）DOM 扫描，仅在展开详情浮窗时实时读取当前模型以维持 `data-active="1"` 池卡片高亮；并补齐 `teardownQuotaBar()` 漏卸的 `document` `mousedown` 事件监听，消除热重载泄漏。
+- **重塑左下角侧栏配额卡片交互：点击即激活查询 + `260ms` 悬浮查看详情（`src/runtime/08b-sidebar-quota.js` / `src/styles/05-sidebar-quota.css`）**：
+  - 进度条、圆环、极简三种样式下，单击卡片任意区域（含 `Enter` / `Space`）均统一直接触发手动查询 `fetchQuota(true, { manual: true })`，不再弹出设置弹窗或详情菜单；
+  - 鼠标悬停详情浮窗增加 **`260ms`** 悬浮意图延迟（与底栏指标胶囊一致），点击卡片时立即取消悬浮计时器避免闪弹浮窗，悬停停留仍可完整查看各模型池明细与 `Models & Usage` 入口；
+  - 自动将 `localStorage` / `cookie` 中历史遗留的 `click: "settings"` / `"popover"` 无感迁移为 `"refresh"`（保留用户原有 `style` 与 `reset5h` 偏好），并精简外观设置页中易误导的「配额点击」三段开关行。
+- **安装/热升级自动清理 `v6.3.2` 之前用户层遗留试验块（`install.mjs`）**：
+  - 新增精准、可恢复的 `migrateLegacyChuanbanQuotaUserBlocks()`：仅在检测到 `user/custom.js` / `user/custom.css` 中残留本补丁早期试验标记（`__CHUANBAN_GHANG_MANUAL_QUOTA_START__` / `__CHUANBAN_GHANG_MANUAL_QUOTA_CSS_START__` / `__CHUANBAN_PRISM_TACTILE_OVERRIDE_START__`）时，先将原文件备份至 `backups/<timestamp>-legacy-quota-user/`，再仅剥离对应标记块（支持一次性清除多份叠加残块），100% 保留用户自写代码及其他社区扩展，避免旧试验脚本静默覆盖接管新版内置配额卡。
+- **Skill 初始化安装引导新增可选独立插件 Amark 推荐（`SKILL.md`）**：
+  - 严格保持主体代码零合并、零捆绑；仅在首次初始化安装主题且本机尚未安装 Amark 时询问是否一并从独立渠道（`latest.json` 双源 + SHA-256 校验，免编译直装）安装 **Amark**，安装后自动向用户交付极简功能说明与菜单内独立更新路径（`⚙ 设置 → 版本与一键更新`）。
+
+---
+
 ## [v6.3.4] - 2026-12-05
 
 > **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）

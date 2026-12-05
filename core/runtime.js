@@ -1270,7 +1270,7 @@
   // ============================================================================
   // 0.8 v6.2.0 Single-Source-of-Truth Theme Bridge (`bridge` ↔ `yield` Dual-Mode)
   // ============================================================================
-  const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.3.4","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
+  const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.3.5","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
   const CHUANBAN_WALLPAPER_DATA_URIS = {"assets/wallpapers/meadow-limestone-wallpaper.webp":"data:image/webp;base64,UklGRkQjAABXRUJQVlA4IDgjAABQyAOdASoACgAHPikUiUOhoSEQBAAYAoS0t3C7sI2UC//793egAT2Ae+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77VgAA/v/4sWf5gBdwMBkgAAAAAs8DAZIAAAAAAGKIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAKcQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAAAAWohYhYhYhYhYhYhYhYhYLCIWIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAsRCxCxCxCxCxCxCxCxCwIAAAAAFA3iYbxMN4mG8TDeJhvEw3iYbxMN4mG8BAAAAAAHyIWIWIWIWIWIWIWIWIWBAAAAAAP0QsQsQsQsQsQsQsQsQsCAAAAAAAAAAAAArG4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6BAAAAAAAAAAAABaiFiFiFiFiFiFiFiFiFgsIhYhYhYhYhYhYhYhYhYEAAAAAAAAAAAACxELELELELELELELELELAgAAAAAUDeJhvEw3iYbxMN4mG8TDeJhvEw3iYbwEAAAAAAfIhYhYhYhYhYhYhYhYhYEAAAAAA/RCxCxCxCxCxCxCxCxCwIAAAAAAAAAAAACsbj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfoEAAAAAAAAAAAAFqIWIWIWIWIWIWIWIWIWCwiFiFiFiFiFiFiFiFiFgQAAAAAAAAAAAALEQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAAAAWohYhYhYhYhYhYhYhYhYLCIWIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAsRCxCxCxCxCxCxCxCxCwIAAAAAFA3iYbxMN4mG8TDeJhvEw3iYbxMN4mG8BAAAAAAHyIWIWIWIWIWIWIWIWIWBAAAAAAP0QsQsQsQsQsQsQsQsQsCAAAAAAAAAAAAArG4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6BAAAAAAAAAAAABaiFiFiFiFiFiFiFiFiFgsIhYhYhYhYhYhYhYhYhYEAAAAAAAAAAAACxELELELELELELELELELAgAAAAAUDeJhvEw3iYbxMN4mG8TDeJhvEw3iYbwEAAAAAAfIhYhYhYhYhYhYhYhYhYEAAAAAA/RCxCxCxCxCxCxCxCxCwIAAAAAAAAAAAACsbj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfoEAAAAAAAAAAAAFqIWIWIWIWIWIWIWIWIWCwiFiFiFiFiFiFiFiFiFgQAAAAAAAAAAAALEQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAA"};
 
   const BRIDGE_VARS_STYLE_ID = 'ag-theme-bridge-vars';
@@ -2042,6 +2042,83 @@
       }
       window.__ag_is_pane_animating = false;
     });
+  }
+
+  // Slash commands and @ mentions share the same menu markup and can open together (PR #74 hardened).
+  if (!IS_SWARM_PLUGIN_FRAME) {
+    const menuSelector = '[data-mention-menu][role="listbox"]';
+    const wrapAttr = 'data-ag-slash-wrap';
+    let activeComposer = null;
+    let menuFrame = 0;
+
+    const syncSlashMenus = () => {
+      menuFrame = 0;
+      if (!activeComposer || !activeComposer.isConnected) return;
+      try {
+        const menus = activeComposer.querySelectorAll(menuSelector);
+        if (!menus.length) return;
+        for (const menu of menus) {
+          const option = menu.querySelector('[role="option"]');
+          const fiberKey = option && Object.keys(option).find((key) => key.startsWith('__reactFiber$'));
+          let isSlashMenu = false;
+          // Read the native typeahead trigger, since the DOM has no slash-specific marker.
+          for (let fiber = fiberKey ? option[fiberKey] : null; fiber; fiber = fiber.return) {
+            const trigger = fiber.memoizedProps?.resolution?.match?.replaceableString;
+            if (typeof trigger !== 'string') continue;
+            isSlashMenu = trigger.startsWith('/');
+            break;
+          }
+          if (menu.hasAttribute(wrapAttr) !== isSlashMenu) {
+            menu.toggleAttribute(wrapAttr, isSlashMenu);
+          }
+        }
+      } catch {}
+    };
+
+    const hasRelevantMenuMutation = (mutations) => {
+      if (!activeComposer) return false;
+      if (activeComposer.querySelector(menuSelector)) return true;
+      for (let i = 0; i < mutations.length; i++) {
+        const m = mutations[i];
+        if (m.addedNodes) {
+          for (let j = 0; j < m.addedNodes.length; j++) {
+            const n = m.addedNodes[j];
+            if (n && n.nodeType === 1) return true;
+          }
+        }
+      }
+      return false;
+    };
+
+    const menuObserver = new MutationObserver((mutations) => {
+      if (menuFrame || !hasRelevantMenuMutation(mutations)) return;
+      menuFrame = requestAnimationFrame(syncSlashMenus);
+    });
+    const stopWatchingComposer = () => {
+      menuObserver.disconnect();
+      if (menuFrame) cancelAnimationFrame(menuFrame);
+      menuFrame = 0;
+      activeComposer?.querySelectorAll(`[${wrapAttr}]`).forEach((menu) => menu.removeAttribute(wrapAttr));
+      activeComposer = null;
+    };
+    const watchFocusedComposer = () => {
+      const ae = document.activeElement;
+      if (ae && typeof ae.closest === 'function' && ae.closest(menuSelector)) return;
+      const composer = ae && typeof ae.closest === 'function' ? ae.closest('[data-testid="agent-input-box"]') : null;
+      if (composer === activeComposer) return;
+      stopWatchingComposer();
+      if (!composer) return;
+      activeComposer = composer;
+      menuObserver.observe(composer, { childList: true, subtree: true });
+      syncSlashMenus();
+    };
+
+    document.addEventListener('focusin', watchFocusedComposer, true);
+    window.__ag_cleanup_fns.push(() => {
+      document.removeEventListener('focusin', watchFocusedComposer, true);
+      stopWatchingComposer();
+    });
+    watchFocusedComposer();
   }
 
   let userStyle = document.getElementById('antigravity-user-custom-style');
@@ -12241,7 +12318,6 @@
  * Features:
  * - Bottom-left global quota card above Settings (dual rounded bars / side-by-side dual rings,
  *   auto-collapsing to compact dual rings when sidebar width < 110px via ResizeObserver).
- * - Top titlebar independent pool pill (#ag-titlebar-quota-pill) when using Claude / GPT / Argon.
  * - Clickable / hoverable detail popover (#ag-quota-tooltip) with active pool highlight.
  * - Configurable in Settings -> Appearance (Style: Bar/Ring, Click: Details/Refresh/Settings,
  *   5h countdown co-display), persisted via cookie + localStorage dual-write & synced across windows.
@@ -12267,7 +12343,7 @@
   const PREFS_COOKIE_MAX_AGE_SEC = 31536000;
   const SIDEBAR_WRAP_ID = 'ag-sidebar-quota-wrap';
   const SIDEBAR_BTN_ID = 'ag-sidebar-quota-btn';
-  const PILL_ID = 'ag-titlebar-quota-pill';
+  const LEGACY_PILL_ID = 'ag-titlebar-quota-pill';
   const TOOLTIP_ID = 'ag-quota-tooltip';
   const COMPACT_WIDTH_PX = 110;
   const POLL_INTERVAL_MS = 60000;
@@ -12286,10 +12362,7 @@
     return 'bar';
   }
 
-  function normalizeQuotaBarClickValue(rawVal) {
-    const s = String(rawVal || '').trim().toLowerCase();
-    if (s === 'popover' || s === '详情' || s === '详情卡' || s === 'details') return 'popover';
-    if (s === 'settings' || s === 'models' || s === '设置') return 'settings';
+  function normalizeQuotaBarClickValue() {
     return 'refresh';
   }
 
@@ -12705,28 +12778,6 @@
       }));
   }
 
-  function detectTurnFinishedSignal(prevState, nextSnapshot) {
-    const prevCancel = Boolean(prevState?.wasCancelBtnVisible);
-    const nextCancel = Boolean(nextSnapshot?.hasCancelBtn);
-    const prevSig = prevState?.lastMetricsSig ?? null;
-    const nextSig = String(nextSnapshot?.metricsSig || '');
-
-    let triggered = false;
-    if (prevCancel && !nextCancel) {
-      triggered = true;
-    } else if (nextSig && prevSig !== null && prevSig !== '' && nextSig !== prevSig) {
-      triggered = true;
-    }
-
-    return {
-      triggered,
-      nextState: {
-        wasCancelBtnVisible: nextCancel,
-        lastMetricsSig: nextSig !== '' ? nextSig : prevSig
-      }
-    };
-  }
-
   function resolveCompactRingModel(globalGroup, isZh = true) {
     const weekBucket = getBucketByWindow(globalGroup, 'weekly');
     const fiveBucket = getBucketByWindow(globalGroup, '5h');
@@ -12898,57 +12949,36 @@
   const SETTINGS_UI_STRINGS = {
     'zh-CN': {
       styleLabel: '配额样式',
-      clickLabel: '配额点击',
       reset5hLabel: '同时展示 5h 倒计时',
       reset5hDesc: '不勾选时仅显示周限额倒计时，5h 剩余 ≤25% 时自动切换',
       styleBar: '进度条',
       styleRing: '圆环',
       styleCompact: '极简',
-      styleBarTip: '双圆角进度条（窄边栏自动缩为双圆环）',
-      styleRingTip: '左右并列双圆环配额指示器',
-      styleCompactTip: '极简单行同心双环（与系统设置齐平，点小圆环直刷，悬停查看各池详情）',
-      clickPopover: '详情卡',
-      clickRefresh: '刷新',
-      clickSettings: '设置',
-      clickPopoverTip: '点击弹出配额详情浮层',
-      clickRefreshTip: '点击静默刷新配额（悬停仍可预览详情）',
-      clickSettingsTip: '点击跳转 Models & Usage（悬停仍可预览详情）'
+      styleBarTip: '双圆角进度条（点击激活查询，悬停查看各池详情；窄边栏自动缩为双圆环）',
+      styleRingTip: '左右并列双圆环配额指示器（点击激活查询，悬停查看各池详情）',
+      styleCompactTip: '极简单行同心双环（与系统设置齐平，点击激活查询，悬停查看各池详情）'
     },
     ja: {
       styleLabel: 'クォータ表示',
-      clickLabel: 'クリック動作',
       reset5hLabel: '5時間リセットも同時表示',
       reset5hDesc: 'オフ時は週間リセットのみ表示（5時間残量 ≤25% で自動切替）',
       styleBar: 'バー',
       styleRing: 'リング',
       styleCompact: 'コンパクト',
-      styleBarTip: 'デュアル角丸バー（狭いサイドバーはリングに自動切替）',
-      styleRingTip: '左右並びリングインジケーター',
-      styleCompactTip: '1行のコンパクトなデュアルリング（リングクリックで即更新・ホバーで詳細表示）',
-      clickPopover: '詳細',
-      clickRefresh: '更新',
-      clickSettings: '設定',
-      clickPopoverTip: 'クリックでクォータ詳細カードを表示',
-      clickRefreshTip: 'クリックでクォータを更新（ホバーで詳細表示）',
-      clickSettingsTip: 'クリックで Models & Usage を開く（ホバーで詳細表示）'
+      styleBarTip: 'デュアル角丸バー（クリックで手動更新・ホバーで詳細表示）',
+      styleRingTip: '左右並びリングインジケーター（クリックで手動更新・ホバーで詳細表示）',
+      styleCompactTip: '1行のコンパクトなデュアルリング（クリックで手動更新・ホバーで詳細表示）'
     },
     en: {
       styleLabel: 'Quota Display',
-      clickLabel: 'Quota Click',
       reset5hLabel: 'Also Show 5h Countdown',
       reset5hDesc: 'When off, shows weekly reset only; auto-switches to 5h when ≤25% left',
       styleBar: 'Bar',
       styleRing: 'Ring',
       styleCompact: 'Compact',
-      styleBarTip: 'Dual rounded bars (auto dual-ring when narrow)',
-      styleRingTip: 'Side-by-side dual-ring indicator',
-      styleCompactTip: 'Minimal single-row dual ring (click ring to refresh, hover for all pools)',
-      clickPopover: 'Details',
-      clickRefresh: 'Refresh',
-      clickSettings: 'Settings',
-      clickPopoverTip: 'Click to toggle quota details card',
-      clickRefreshTip: 'Click to refresh silently (hover for details)',
-      clickSettingsTip: 'Click to open Models & Usage (hover for details)'
+      styleBarTip: 'Dual rounded bars (click to query, hover for all pools; auto dual-ring when narrow)',
+      styleRingTip: 'Side-by-side dual-ring indicator (click to query, hover for all pools)',
+      styleCompactTip: 'Minimal single-row dual ring (click to query, hover for all pools)'
     }
   };
 
@@ -13026,15 +13056,21 @@
     const cfg = ctx?.config || {};
     const defaults = {
       style: normalizeQuotaBarStyleValue(cfg.quotaBarStyle ?? window.__ag_quota_bar_style),
-      click: normalizeQuotaBarClickValue(cfg.quotaBarClick ?? window.__ag_quota_bar_click),
+      click: 'refresh',
       reset5h: normalizeQuotaBarReset5hValue(cfg.quotaBarReset5h ?? window.__ag_quota_bar_reset_5h)
     };
-    const merged = mergeStoredPrefs(readPrefsFromLocalStorage(), readPrefsFromCookie(), defaults);
+    const rawLocal = readPrefsFromLocalStorage();
+    const rawCookie = readPrefsFromCookie();
+    const rawCookieStr = typeof document !== 'undefined' && typeof document.cookie === 'string' ? document.cookie : '';
+    const legacyClickMigrated =
+      (rawLocal && rawLocal.click && rawLocal.click !== 'refresh') ||
+      /(?:^|;\s*)ag_qb_prefs=[^;]*\|(?:settings|popover)\|/i.test(rawCookieStr);
+    const merged = mergeStoredPrefs(rawLocal, rawCookie, defaults);
     const backfillTs = merged.updatedAt > 0 ? merged.updatedAt : Math.floor(Date.now() / 1000);
-    if (merged.needsCookieBackfill) {
+    if (merged.needsCookieBackfill || legacyClickMigrated) {
       writePrefsToCookie(merged.prefs, backfillTs);
     }
-    if (merged.needsLocalBackfill) {
+    if (merged.needsLocalBackfill || legacyClickMigrated) {
       writePrefsToLocalStorage(merged.prefs, backfillTs);
     }
     return merged.prefs;
@@ -13094,22 +13130,17 @@
   let isFetching = false;
   let hasError = false;
   let quotaState = { updatedAtSec: 0, account: null, groups: [] };
-  let activeModelLabel = '';
   let tooltipOpen = false;
   let tooltipPinned = false;
-  let tooltipAnchorKind = 'sidebar';
   let sidebarCompact = false;
   let coldBootRetries = 0;
-  let turnWatchState = { wasCancelBtnVisible: false, lastMetricsSig: null };
-  let lastPostTurnRefreshMs = 0;
 
   let coldBootTimer = null;
   let initialHookTimer = null;
   let pollTimer = null;
   let stateWatcherTimer = null;
+  let hoverOpenTimer = null;
   let hoverCloseTimer = null;
-  let modelSyncTimer = null;
-  let postTurnTimer = null;
   let settingsPollTimer = null;
   let settingsRowTimer = null;
   let optTooltipTimer = null;
@@ -13658,7 +13689,6 @@
   function syncAppearanceQuotaSettingsRows() {
     const qbStrings = getQbStrings();
     const curStyle = getStylePref();
-    const curClick = getClickPref();
     const curReset5h = getReset5hPref();
 
     const styleRows = document.querySelectorAll('[data-ag-quota-style-row="1"]');
@@ -13685,37 +13715,7 @@
       }
     }
 
-    const clickRows = document.querySelectorAll('[data-ag-quota-click-row="1"]');
-    for (let i = 0; i < clickRows.length; i++) {
-      const row = clickRows[i];
-      const lbl = row.querySelector('[data-ag-quota-click-row-label="1"]');
-      if (lbl && lbl.textContent !== qbStrings.clickLabel) lbl.textContent = qbStrings.clickLabel;
-      const grp = row.querySelector('[data-ag-quota-click-group="1"]');
-      if (grp) {
-        if (grp.getAttribute('data-ag-active-val') !== curClick) grp.setAttribute('data-ag-active-val', curClick);
-        const btns = grp.querySelectorAll('button[data-ag-qb-opt-btn]');
-        for (let j = 0; j < btns.length; j++) {
-          const b = btns[j];
-          const v = b.getAttribute('data-ag-qb-opt-btn');
-          const on = v === curClick;
-          if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
-          const wantText =
-            v === 'refresh'
-              ? qbStrings.clickRefresh
-              : v === 'settings'
-                ? qbStrings.clickSettings
-                : qbStrings.clickPopover;
-          const wantTip =
-            v === 'refresh'
-              ? qbStrings.clickRefreshTip
-              : v === 'settings'
-                ? qbStrings.clickSettingsTip
-                : qbStrings.clickPopoverTip;
-          if (b.textContent !== wantText) b.textContent = wantText;
-          if (b.getAttribute('aria-label') !== wantTip) b.setAttribute('aria-label', wantTip);
-        }
-      }
-    }
+    document.querySelectorAll('[data-ag-quota-click-row="1"]').forEach((el) => el.remove());
 
     const reset5hRows = document.querySelectorAll('[data-ag-quota-reset5h-row="1"]');
     for (let i = 0; i < reset5hRows.length; i++) {
@@ -13836,37 +13836,7 @@
       qbCard.appendChild(styleRow);
     }
 
-    if (!qbCard.querySelector('[data-ag-quota-click-row="1"]')) {
-      const curClick = getClickPref();
-      const clickRow = mkSegRow(
-        'data-ag-quota-click-row',
-        'data-ag-quota-click-row-label',
-        'data-ag-quota-click-group',
-        curClick,
-        qbStrings.clickLabel,
-        [
-          {
-            val: 'popover',
-            getLabel: () => getQbStrings().clickPopover,
-            getTip: () => getQbStrings().clickPopoverTip
-          },
-          {
-            val: 'refresh',
-            getLabel: () => getQbStrings().clickRefresh,
-            getTip: () => getQbStrings().clickRefreshTip
-          },
-          {
-            val: 'settings',
-            getLabel: () => getQbStrings().clickSettings,
-            getTip: () => getQbStrings().clickSettingsTip
-          }
-        ],
-        (val) => {
-          setQuotaBarPrefs({ click: val }, true);
-        }
-      );
-      qbCard.appendChild(clickRow);
-    }
+    qbCard.querySelectorAll('[data-ag-quota-click-row="1"]').forEach((el) => el.remove());
 
     if (!qbCard.querySelector('[data-ag-quota-reset5h-row="1"]')) {
       const curReset5h = getReset5hPref();
@@ -13936,6 +13906,23 @@
     renderAll();
   }
 
+  function cancelHoverOpen() {
+    if (hoverOpenTimer) {
+      clearTimeout(hoverOpenTimer);
+      hoverOpenTimer = null;
+    }
+  }
+
+  function scheduleHoverOpen(anchorEl) {
+    cancelHoverOpen();
+    hoverOpenTimer = setTimeout(() => {
+      hoverOpenTimer = null;
+      if (disposed || !anchorEl || !anchorEl.isConnected) return;
+      if (!anchorEl.matches(':hover')) return;
+      openTooltip(anchorEl, false);
+    }, 260);
+  }
+
   function cancelHoverClose() {
     if (hoverCloseTimer) {
       clearTimeout(hoverCloseTimer);
@@ -13944,6 +13931,7 @@
   }
 
   function scheduleHoverClose() {
+    cancelHoverOpen();
     cancelHoverClose();
     hoverCloseTimer = setTimeout(() => {
       hoverCloseTimer = null;
@@ -13954,6 +13942,7 @@
   }
 
   function closeTooltip() {
+    cancelHoverOpen();
     cancelHoverClose();
     if (!tooltipOpen) return;
     tooltipOpen = false;
@@ -13968,11 +13957,9 @@
     }
     const sb = document.getElementById(SIDEBAR_BTN_ID);
     if (sb) sb.setAttribute('aria-expanded', 'false');
-    const pill = document.getElementById(PILL_ID);
-    if (pill) pill.setAttribute('aria-expanded', 'false');
   }
 
-  function positionTooltip(anchorEl, anchorKind) {
+  function positionTooltip(anchorEl) {
     const tt = document.getElementById(TOOLTIP_ID);
     if (!tt || !anchorEl) return;
     const ar = anchorEl.getBoundingClientRect();
@@ -13988,20 +13975,15 @@
     let left = ar.left;
     let top = ar.bottom + 8;
 
-    if (anchorKind === 'sidebar') {
-      if (sidebarCompact) {
-        left = ar.right + 10;
-        top = ar.bottom - tr.height;
-      } else {
-        left = ar.left;
-        top = ar.top - tr.height - 8;
-        if (top < 10) {
-          top = ar.bottom + 8;
-        }
-      }
+    if (sidebarCompact) {
+      left = ar.right + 10;
+      top = ar.bottom - tr.height;
     } else {
-      left = Math.min(ar.left, vw - tr.width - 12);
-      top = ar.bottom + 8;
+      left = ar.left;
+      top = ar.top - tr.height - 8;
+      if (top < 10) {
+        top = ar.bottom + 8;
+      }
     }
 
     left = Math.max(10, Math.min(left, vw - tr.width - 10));
@@ -14011,44 +13993,28 @@
     tt.style.visibility = '';
   }
 
-  function openTooltip(anchorEl, anchorKind, pinned = true) {
+  function openTooltip(anchorEl, pinned = true) {
     if (!anchorEl) return;
     cancelHoverClose();
-    tooltipAnchorKind = anchorKind;
     tooltipOpen = true;
     tooltipPinned = Boolean(pinned);
     renderTooltip();
-    positionTooltip(anchorEl, anchorKind);
+    positionTooltip(anchorEl);
     const sb = document.getElementById(SIDEBAR_BTN_ID);
-    if (sb) sb.setAttribute('aria-expanded', String(tooltipPinned && anchorKind === 'sidebar'));
-    const pill = document.getElementById(PILL_ID);
-    if (pill) pill.setAttribute('aria-expanded', String(tooltipPinned && anchorKind === 'titlebar'));
+    if (sb) sb.setAttribute('aria-expanded', String(tooltipPinned));
     // Manual mode: opening/hovering tooltip never triggers a network query
   }
 
-  function handleTriggerClick(anchorEl, anchorKind, ev) {
+  function handleTriggerClick(anchorEl, ev) {
     if (ev) {
       ev.preventDefault();
       ev.stopPropagation();
     }
-    const clickMode = getClickPref();
-    if (clickMode === 'refresh') {
-      void fetchQuota(true, { manual: true });
-      return;
-    }
-    if (clickMode === 'settings') {
-      closeTooltip();
-      openModelsSettingsTab();
-      return;
-    }
-    if (tooltipOpen && tooltipPinned && tooltipAnchorKind === anchorKind) {
-      closeTooltip();
-    } else {
-      openTooltip(anchorEl, anchorKind, true);
-    }
+    cancelHoverOpen();
+    void fetchQuota(true, { manual: true });
   }
 
-  function bindTriggerInteraction(el, anchorKind) {
+  function bindTriggerInteraction(el) {
     if (el.__ag_qb_bound) return;
     el.__ag_qb_bound = true;
     const triggerPressPulse = () => {
@@ -14061,32 +14027,25 @@
         }, 150);
       } catch (e) {}
     };
-    el.addEventListener('pointerdown', (ev) => {
-      if (ev?.target instanceof Element && ev.target.closest('.ag-qb-compact-ring-btn')) return;
+    el.addEventListener('pointerdown', () => {
       triggerPressPulse();
     });
     el.addEventListener('click', (ev) => {
-      if (ev?.target instanceof Element && ev.target.closest('.ag-qb-compact-ring-btn')) return;
       triggerPressPulse();
-      handleTriggerClick(el, anchorKind, ev);
+      handleTriggerClick(el, ev);
     });
     el.addEventListener('keydown', (ev) => {
-      if (ev?.target instanceof Element && ev.target.closest('.ag-qb-compact-ring-btn')) return;
       if (ev.key === 'Enter' || ev.key === ' ') {
-        handleTriggerClick(el, anchorKind, ev);
+        handleTriggerClick(el, ev);
       }
     });
     el.addEventListener('mouseenter', () => {
-      if (tooltipOpen && tooltipPinned && tooltipAnchorKind === anchorKind) {
-        cancelHoverClose();
-        return;
-      }
-      const clickMode = getClickPref();
-      if (clickMode === 'refresh' || clickMode === 'settings' || (anchorKind === 'sidebar' && getStylePref() === 'compact')) {
-        openTooltip(el, anchorKind, false);
-      }
+      cancelHoverClose();
+      if (tooltipOpen) return;
+      scheduleHoverOpen(el);
     });
     el.addEventListener('mouseleave', () => {
+      cancelHoverOpen();
       if (!tooltipPinned) {
         scheduleHoverClose();
       }
@@ -14150,7 +14109,7 @@
       btn.setAttribute('aria-expanded', 'false');
       wrap.appendChild(btn);
     }
-    bindTriggerInteraction(btn, 'sidebar');
+    bindTriggerInteraction(btn);
     return { wrap, btn };
   }
 
@@ -14214,7 +14173,6 @@
     const { wrap, btn } = refs;
     const isZh = isZhLang();
     const stylePref = getStylePref();
-    const clickPref = getClickPref();
     wrap.setAttribute('data-style-mode', stylePref);
     btn.setAttribute('data-style', stylePref);
     if (isFetching) btn.setAttribute('data-loading', '1');
@@ -14228,18 +14186,7 @@
     const rem5h = fiveBucket ? calcRemainingPct(fiveBucket.remainingFraction, false) : null;
     const reset5hSec = fiveBucket?.resetSec ?? null;
 
-    const actionHint =
-      clickPref === 'refresh'
-        ? isZh
-          ? '点击刷新'
-          : 'Click to refresh'
-        : clickPref === 'settings'
-          ? isZh
-            ? '点击打开设置'
-            : 'Click for Settings'
-          : isZh
-            ? '点击查看详情'
-            : 'Click for details';
+    const actionHint = isZh ? '点击激活查询，悬停查看详情' : 'Click to query, hover for details';
     const ariaSummary = `${isZh ? '全局配额' : 'Global Quota'} · 5h ${rem5h ?? '--'}% · ${isZh ? '周' : 'Weekly'} ${remWeekly ?? '--'}% (${actionHint})`;
     btn.setAttribute('aria-label', ariaSummary);
     if (sidebarCompact) {
@@ -14263,22 +14210,14 @@
 
     if (stylePref === 'compact') {
       const iconSize = syncCompactRowGeometry(btn);
-      const ringBtn = document.createElement('button');
-      ringBtn.type = 'button';
+      const ringBtn = document.createElement('span');
       ringBtn.className = isFetching ? 'ag-qb-compact-ring-btn ag-qb-spinning' : 'ag-qb-compact-ring-btn';
-      const ringTip = isZh ? '点击刷新模型配额' : 'Click to refresh quotas';
-      ringBtn.setAttribute('aria-label', ringTip);
-      ringBtn.title = ringTip;
+      ringBtn.setAttribute('aria-hidden', 'true');
       ringBtn.style.width = `${iconSize}px`;
       ringBtn.style.height = `${iconSize}px`;
       ringBtn.appendChild(
         buildRingSvg(compactModel.outerPct, compactModel.innerPct, iconSize, { compactPalette: true })
       );
-      ringBtn.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        void fetchQuota(true, { manual: true });
-      });
 
       const textSpan = document.createElement('span');
       textSpan.className = 'ag-qb-compact-text';
@@ -14429,160 +14368,6 @@
     appendResetLine();
   }
 
-  function findTitlebarMountContainer() {
-    const segments = document.querySelectorAll('[data-testid="breadcrumb-segment"]');
-    for (let i = 0; i < segments.length; i++) {
-      const row = segments[i].closest('.agy-layout-vars');
-      if (!row || !row.parentElement?.querySelector('[data-testid="pane-titlebar-toolbar"]')) continue;
-      const r = row.getBoundingClientRect();
-      if (r.width > 0 && r.height >= 20) return row;
-    }
-    const toolbars = document.querySelectorAll('[data-testid="pane-titlebar-toolbar"]');
-    for (let i = 0; i < toolbars.length; i++) {
-      const tb = toolbars[i];
-      const tbRect = tb.getBoundingClientRect();
-      if (tbRect.width <= 0 || tbRect.height < 20) continue;
-      const prev = tb.previousElementSibling;
-      if (prev && prev.getBoundingClientRect().height >= 20) {
-        return prev;
-      }
-    }
-    return null;
-  }
-
-  function getIndependentPillLabel(matchedGroup, modelName) {
-    const lowModel = String(modelName || '').toLowerCase();
-    if (lowModel.includes('argon')) return 'Argon';
-    if (lowModel.includes('claude')) return 'Claude';
-    if (lowModel.includes('gpt')) return 'GPT';
-    return formatShortGroupName(matchedGroup?.displayName);
-  }
-
-  function renderTitlebarPill() {
-    activeModelLabel = readActiveModelName();
-    const globalGroup = findGlobalGroup(quotaState.groups);
-    const matchedGroup = matchGroupForModel(quotaState.groups, activeModelLabel, globalGroup);
-
-    if (!matchedGroup || !globalGroup || matchedGroup === globalGroup) {
-      document.getElementById(PILL_ID)?.remove();
-      return;
-    }
-
-    const container = findTitlebarMountContainer();
-    if (!container) {
-      document.getElementById(PILL_ID)?.remove();
-      return;
-    }
-
-    let pill = document.getElementById(PILL_ID);
-    if (!pill) {
-      pill = document.createElement('div');
-      pill.id = PILL_ID;
-      pill.setAttribute('role', 'button');
-      pill.setAttribute('tabindex', '0');
-      pill.setAttribute('data-ag-quota-ui', '1');
-      pill.setAttribute('aria-expanded', 'false');
-    }
-    if (pill.parentElement !== container) {
-      container.appendChild(pill);
-    }
-    bindTriggerInteraction(pill, 'titlebar');
-
-    const isZh = isZhLang();
-    const stylePref = getStylePref();
-    pill.setAttribute('data-style', stylePref);
-    if (isFetching) pill.setAttribute('data-loading', '1');
-    else pill.removeAttribute('data-loading');
-
-    const weekBucket = getBucketByWindow(matchedGroup, 'weekly');
-    const fiveBucket = getBucketByWindow(matchedGroup, '5h');
-    const rem5h = fiveBucket ? calcRemainingPct(fiveBucket.remainingFraction, false) : null;
-    const remWeekly = weekBucket ? calcRemainingPct(weekBucket.remainingFraction, false) : null;
-    const poolName = getIndependentPillLabel(matchedGroup, activeModelLabel);
-    const items = [];
-    if (weekBucket && remWeekly !== null) {
-      items.push({ key: isZh ? '周' : 'W', pct: remWeekly, resetSec: weekBucket.resetSec });
-    }
-    if (fiveBucket && rem5h !== null) {
-      items.push({ key: '5h', pct: rem5h, resetSec: fiveBucket.resetSec });
-    }
-    if (items.length === 0 && matchedGroup?.buckets?.[0]) {
-      const b0 = matchedGroup.buckets[0];
-      const p0 = calcRemainingPct(b0.remainingFraction, false);
-      if (p0 !== null) {
-        items.push({ key: b0.displayName || 'Quota', pct: p0, resetSec: b0.resetSec });
-      }
-    }
-    if (items.length === 0) {
-      document.getElementById(PILL_ID)?.remove();
-      return;
-    }
-
-    const nowMs = Date.now();
-    const showCd = rem5h !== null && rem5h <= 25 ? formatCompactCountdown(fiveBucket?.resetSec, nowMs) : '';
-    pill.setAttribute(
-      'aria-label',
-      `${poolName} · ${items.map((it) => `${it.key} ${it.pct}%`).join(' / ')}${showCd ? ` · ${showCd}` : ''}`
-    );
-
-    pill.replaceChildren();
-    const nameEl = document.createElement('span');
-    nameEl.className = 'ag-qb-pill-name';
-    nameEl.textContent = poolName;
-    pill.appendChild(nameEl);
-
-    if (stylePref === 'ring' || stylePref === 'compact') {
-      const useCompactPalette = stylePref === 'compact';
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        const itemEl = document.createElement('span');
-        itemEl.className = 'ag-qb-pill-item';
-        itemEl.appendChild(buildRingSvg(it.pct, null, 14, { compactPalette: useCompactPalette }));
-        const tagEl = document.createElement('span');
-        tagEl.className = 'ag-qb-pill-tag';
-        tagEl.textContent = it.key;
-        const pctEl = document.createElement('span');
-        pctEl.className = 'ag-qb-pct-text';
-        pctEl.setAttribute('data-level', levelOfRemaining(it.pct));
-        pctEl.textContent = `${it.pct}%`;
-        itemEl.appendChild(tagEl);
-        itemEl.appendChild(pctEl);
-        pill.appendChild(itemEl);
-      }
-    } else {
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        const itemEl = document.createElement('span');
-        itemEl.className = 'ag-qb-pill-item';
-        const tagEl = document.createElement('span');
-        tagEl.className = 'ag-qb-pill-tag';
-        tagEl.textContent = it.key;
-        const track = document.createElement('div');
-        track.className = 'ag-qb-pill-track';
-        const fill = document.createElement('div');
-        fill.className = 'ag-qb-fill';
-        fill.setAttribute('data-level', levelOfRemaining(it.pct));
-        fill.style.width = `${Math.max(0, Math.min(100, it.pct))}%`;
-        track.appendChild(fill);
-        const pctEl = document.createElement('span');
-        pctEl.className = 'ag-qb-pct-text';
-        pctEl.setAttribute('data-level', levelOfRemaining(it.pct));
-        pctEl.textContent = `${it.pct}%`;
-        itemEl.appendChild(tagEl);
-        itemEl.appendChild(track);
-        itemEl.appendChild(pctEl);
-        pill.appendChild(itemEl);
-      }
-    }
-
-    if (showCd) {
-      const cdEl = document.createElement('span');
-      cdEl.className = 'ag-qb-pill-reset';
-      cdEl.textContent = showCd;
-      pill.appendChild(cdEl);
-    }
-  }
-
   function renderTooltip() {
     if (!tooltipOpen) return;
     const hooks = getHooks();
@@ -14661,7 +14446,7 @@
       const list = document.createElement('div');
       list.className = 'ag-qb-pool-list';
       const globalGroup = findGlobalGroup(quotaState.groups);
-      const activeGroup = matchGroupForModel(quotaState.groups, activeModelLabel || readActiveModelName(), globalGroup);
+      const activeGroup = matchGroupForModel(quotaState.groups, readActiveModelName(), globalGroup);
 
       for (let i = 0; i < quotaState.groups.length; i++) {
         const g = quotaState.groups[i];
@@ -14899,36 +14684,20 @@
   function renderAll() {
     if (disposed || ctx?.config?.enabled === false || ctx?.modules?.quotaBar === false) return;
     renderSidebarWidget();
-    renderTitlebarPill();
     if (tooltipOpen) {
       renderTooltip();
       handleWindowResize();
     }
   }
 
-  function schedulePostTurnRefresh() {
-    // Disabled in manual click-to-query mode (zero post-turn polling)
-  }
-
   function pollRuntimeSignals() {
     if (disposed || document.hidden || document.visibilityState !== 'visible') return;
-    const hasCancelBtn = Boolean(document.querySelector('[data-testid="input-cancel-button"]'));
-    const curMetricsSig = String(window.__ag_last_metrics?.sig || ctx?.metrics?.sig || '');
-    const sigRes = detectTurnFinishedSignal(turnWatchState, {
-      hasCancelBtn,
-      metricsSig: curMetricsSig
-    });
-    turnWatchState = sigRes.nextState;
-    if (sigRes.triggered) {
-      schedulePostTurnRefresh();
-    }
 
     if (document.querySelector('.settings-modal-container')) {
       ensureAppearanceQuotaSettingsRows();
     }
 
-    const curModel = readActiveModelName();
-    if (curModel !== activeModelLabel || !document.getElementById(SIDEBAR_WRAP_ID)) {
+    if (!document.getElementById(SIDEBAR_WRAP_ID)) {
       renderAll();
     }
 
@@ -14975,7 +14744,7 @@
       closeTooltip();
       return;
     }
-    if (target.closest(`#${TOOLTIP_ID}, #${SIDEBAR_BTN_ID}, #${PILL_ID}, #ag-quota-est-popover`)) return;
+    if (target.closest(`#${TOOLTIP_ID}, #${SIDEBAR_BTN_ID}, #ag-quota-est-popover`)) return;
     closeTooltip();
   }
 
@@ -14993,13 +14762,6 @@
     if (disposed) return;
     const target = ev.target;
     if (!(target instanceof Element)) return;
-    if (target.closest('[data-testid="model-selector-trigger"], [role="menuitem"], [role="option"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]')) {
-      if (modelSyncTimer) clearTimeout(modelSyncTimer);
-      modelSyncTimer = setTimeout(() => {
-        modelSyncTimer = null;
-        renderAll();
-      }, 250);
-    }
     if (target.closest('[data-testid="settings-button"], [data-testid^="settings-nav-item-"], [data-ag-lang-btn]')) {
       scheduleSettingsRowsSync();
     }
@@ -15053,9 +14815,8 @@
 
   function handleWindowResize() {
     if (!tooltipOpen) return;
-    const anchorEl =
-      tooltipAnchorKind === 'titlebar' ? document.getElementById(PILL_ID) : document.getElementById(SIDEBAR_BTN_ID);
-    if (anchorEl) positionTooltip(anchorEl, tooltipAnchorKind);
+    const anchorEl = document.getElementById(SIDEBAR_BTN_ID);
+    if (anchorEl) positionTooltip(anchorEl);
   }
 
   function checkExpiredWindowsAndFetch() {
@@ -15066,7 +14827,7 @@
   function cleanupQuotaBarDom() {
     try {
       document.getElementById(SIDEBAR_WRAP_ID)?.remove();
-      document.getElementById(PILL_ID)?.remove();
+      document.getElementById(LEGACY_PILL_ID)?.remove();
       document.getElementById(TOOLTIP_ID)?.remove();
       document.getElementById('ag-quota-bar-standalone-style')?.remove();
       document
@@ -15082,18 +14843,16 @@
     if (initialHookTimer) clearTimeout(initialHookTimer);
     if (pollTimer) clearInterval(pollTimer);
     if (stateWatcherTimer) clearInterval(stateWatcherTimer);
+    if (hoverOpenTimer) clearTimeout(hoverOpenTimer);
     if (hoverCloseTimer) clearTimeout(hoverCloseTimer);
-    if (modelSyncTimer) clearTimeout(modelSyncTimer);
-    if (postTurnTimer) clearTimeout(postTurnTimer);
     if (settingsPollTimer) clearTimeout(settingsPollTimer);
     if (settingsRowTimer) clearTimeout(settingsRowTimer);
     coldBootTimer =
       initialHookTimer =
       pollTimer =
       stateWatcherTimer =
+      hoverOpenTimer =
       hoverCloseTimer =
-      modelSyncTimer =
-      postTurnTimer =
       settingsPollTimer =
       settingsRowTimer =
         null;
@@ -15115,6 +14874,7 @@
     authSubDisposable = null;
     observedSidebarEl = null;
     document.removeEventListener('pointerdown', handleDocumentPointerDown, true);
+    document.removeEventListener('mousedown', handleDocumentPointerDown, true);
     document.removeEventListener('keydown', handleDocumentKeydown, true);
     document.removeEventListener('click', handleDocumentClick, true);
     document.removeEventListener('visibilitychange', handleVisibilityChange);
@@ -15153,12 +14913,6 @@
     lastFetchMs = initialCache.updatedAtSec ? initialCache.updatedAtSec * 1000 : 0;
   }
 
-  const initMetricsSig = String(window.__ag_last_metrics?.sig || ctx?.metrics?.sig || '');
-  turnWatchState = {
-    wasCancelBtnVisible: Boolean(document.querySelector('[data-testid="input-cancel-button"]')),
-    lastMetricsSig: initMetricsSig !== '' ? initMetricsSig : null
-  };
-
   document.addEventListener('pointerdown', handleDocumentPointerDown, true);
   document.addEventListener('mousedown', handleDocumentPointerDown, true);
   document.addEventListener('keydown', handleDocumentKeydown, true);
@@ -15185,6 +14939,7 @@
   }
 
   if (document.body) {
+    document.getElementById(LEGACY_PILL_ID)?.remove();
     ensureAppearanceQuotaSettingsRows();
     renderAll();
     checkExpiredWindowsAndFetch();

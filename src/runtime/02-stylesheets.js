@@ -323,6 +323,83 @@
     });
   }
 
+  // Slash commands and @ mentions share the same menu markup and can open together (PR #74 hardened).
+  if (!IS_SWARM_PLUGIN_FRAME) {
+    const menuSelector = '[data-mention-menu][role="listbox"]';
+    const wrapAttr = 'data-ag-slash-wrap';
+    let activeComposer = null;
+    let menuFrame = 0;
+
+    const syncSlashMenus = () => {
+      menuFrame = 0;
+      if (!activeComposer || !activeComposer.isConnected) return;
+      try {
+        const menus = activeComposer.querySelectorAll(menuSelector);
+        if (!menus.length) return;
+        for (const menu of menus) {
+          const option = menu.querySelector('[role="option"]');
+          const fiberKey = option && Object.keys(option).find((key) => key.startsWith('__reactFiber$'));
+          let isSlashMenu = false;
+          // Read the native typeahead trigger, since the DOM has no slash-specific marker.
+          for (let fiber = fiberKey ? option[fiberKey] : null; fiber; fiber = fiber.return) {
+            const trigger = fiber.memoizedProps?.resolution?.match?.replaceableString;
+            if (typeof trigger !== 'string') continue;
+            isSlashMenu = trigger.startsWith('/');
+            break;
+          }
+          if (menu.hasAttribute(wrapAttr) !== isSlashMenu) {
+            menu.toggleAttribute(wrapAttr, isSlashMenu);
+          }
+        }
+      } catch {}
+    };
+
+    const hasRelevantMenuMutation = (mutations) => {
+      if (!activeComposer) return false;
+      if (activeComposer.querySelector(menuSelector)) return true;
+      for (let i = 0; i < mutations.length; i++) {
+        const m = mutations[i];
+        if (m.addedNodes) {
+          for (let j = 0; j < m.addedNodes.length; j++) {
+            const n = m.addedNodes[j];
+            if (n && n.nodeType === 1) return true;
+          }
+        }
+      }
+      return false;
+    };
+
+    const menuObserver = new MutationObserver((mutations) => {
+      if (menuFrame || !hasRelevantMenuMutation(mutations)) return;
+      menuFrame = requestAnimationFrame(syncSlashMenus);
+    });
+    const stopWatchingComposer = () => {
+      menuObserver.disconnect();
+      if (menuFrame) cancelAnimationFrame(menuFrame);
+      menuFrame = 0;
+      activeComposer?.querySelectorAll(`[${wrapAttr}]`).forEach((menu) => menu.removeAttribute(wrapAttr));
+      activeComposer = null;
+    };
+    const watchFocusedComposer = () => {
+      const ae = document.activeElement;
+      if (ae && typeof ae.closest === 'function' && ae.closest(menuSelector)) return;
+      const composer = ae && typeof ae.closest === 'function' ? ae.closest('[data-testid="agent-input-box"]') : null;
+      if (composer === activeComposer) return;
+      stopWatchingComposer();
+      if (!composer) return;
+      activeComposer = composer;
+      menuObserver.observe(composer, { childList: true, subtree: true });
+      syncSlashMenus();
+    };
+
+    document.addEventListener('focusin', watchFocusedComposer, true);
+    window.__ag_cleanup_fns.push(() => {
+      document.removeEventListener('focusin', watchFocusedComposer, true);
+      stopWatchingComposer();
+    });
+    watchFocusedComposer();
+  }
+
   let userStyle = document.getElementById('antigravity-user-custom-style');
   if (MODULES.customCss && CUSTOM_CSS_TEXT.trim()) {
     if (!userStyle) {
