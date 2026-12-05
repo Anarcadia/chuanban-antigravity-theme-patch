@@ -101,10 +101,101 @@
   }
 
   let lastSyncedHostMode = null;
+  let isSyncingChuanbanPreset = false;
   const darkColorSchemeMql =
     typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
+  const SIDECAR_THEME_VAR_KEYS = [
+    '--background',
+    '--foreground',
+    '--card',
+    '--card-border',
+    '--border',
+    '--muted',
+    '--muted-foreground',
+    '--secondary',
+    '--secondary-foreground',
+    '--primary',
+    '--primary-foreground',
+    '--success',
+    '--warning',
+    '--error',
+    '--editor-font-family',
+    '--font-family'
+  ];
+
+  function broadcastThemeToSidecarFrames(targetMode, activeThemeName, syncSig) {
+    if (IS_SWARM_PLUGIN_FRAME || typeof document.querySelectorAll !== 'function') return;
+    try {
+      const rawFrames = document.querySelectorAll('iframe[data-testid="sidecar-iframe"], iframe[src^="plugin://"]');
+      if (!rawFrames || rawFrames.length === 0) return;
+      const frames = [];
+      for (let i = 0; i < rawFrames.length; i++) {
+        const fr = rawFrames[i];
+        const src = String((fr && fr.getAttribute && fr.getAttribute('src')) || (fr && fr.src) || '');
+        if (/^plugin:\/\/swarm--/i.test(src)) continue;
+        if (fr && fr.contentWindow && typeof fr.contentWindow.postMessage === 'function') {
+          frames.push(fr);
+        }
+      }
+      if (frames.length === 0) return;
+
+      const targetEl = document.body || document.documentElement;
+      const cs = targetEl && typeof getComputedStyle === 'function' ? getComputedStyle(targetEl) : null;
+      const rootCs =
+        document.documentElement && typeof getComputedStyle === 'function'
+          ? getComputedStyle(document.documentElement)
+          : null;
+      const cssVariables = {};
+      if (cs && typeof cs.getPropertyValue === 'function') {
+        for (let i = 0; i < SIDECAR_THEME_VAR_KEYS.length; i++) {
+          const k = SIDECAR_THEME_VAR_KEYS[i];
+          let val = (cs.getPropertyValue(k) || (rootCs && rootCs.getPropertyValue(k)) || '').trim();
+          for (let d = 0; d < 3 && val && val.includes('var('); d++) {
+            val = val
+              .replace(/var\(\s*(--[A-Za-z0-9_-]+)(?:\s*,\s*([^)]+))?\s*\)/g, (_, refKey, fb) => {
+                return (cs.getPropertyValue(refKey) || (rootCs && rootCs.getPropertyValue(refKey)) || fb || '').trim();
+              })
+              .trim();
+          }
+          if (val && !val.includes('var(')) {
+            cssVariables[k] = val;
+          }
+        }
+      }
+      if (!cssVariables['--background']) {
+        const resolvedBg = resolveCssColorToHex6('--background', targetEl, '');
+        if (resolvedBg) cssVariables['--background'] = resolvedBg;
+      }
+
+      const payload = {
+        type: 'theme-change',
+        themeType: targetMode,
+        theme: activeThemeName || (targetMode === 'dark' ? 'Default Dark' : 'Default Light'),
+        cssVariables,
+        chuanbanSync: true
+      };
+      for (let i = 0; i < frames.length; i++) {
+        const fr = frames[i];
+        try {
+          fr.contentWindow.postMessage(payload, '*');
+          if (syncSig) fr.__ag_sidecar_theme_sig = syncSig;
+          if (!fr.__ag_sidecar_load_hooked && typeof fr.addEventListener === 'function') {
+            fr.__ag_sidecar_load_hooked = true;
+            fr.addEventListener('load', () => {
+              if (typeof window.__ag_broadcast_sidecar_theme_fn === 'function') {
+                window.__ag_broadcast_sidecar_theme_fn();
+              }
+            });
+          }
+        } catch (e) {}
+      }
+    } catch (e) {}
+  }
+
   function syncChuanbanPreset() {
+    if (isSyncingChuanbanPreset) return;
+    isSyncingChuanbanPreset = true;
     try {
       const storedLight = Storage.prototype.getItem.call(localStorage, 'theme-preset-light');
       if (ALL_CUSTOM_PRESET_NAMES.has(storedLight)) {
@@ -340,6 +431,52 @@
         }
       }
 
+      if (!IS_SWARM_PLUGIN_FRAME) {
+        const bridgeSt = window.__ag_v620_bridge_state;
+        const activeThemeName =
+          targetPreset === PRESETS.NATIVE
+            ? isDark
+              ? 'Default Dark'
+              : 'Default Light'
+            : (bridgeSt && bridgeSt.themeId) || (isDark ? targetDarkPreset : targetPreset);
+        const sidecarSig = `${targetMode}|${targetPreset}|${targetDarkPreset}|${(bridgeSt && bridgeSt.mode) || 'native'}|${(bridgeSt && bridgeSt.contrast) || 1}|${window.__ag_style_rev || 0}`;
+        window.__ag_broadcast_sidecar_theme_fn = () => {
+          const curDark = document.documentElement.getAttribute('data-ag-theme-mode') === 'dark';
+          const curMode = curDark ? 'dark' : 'light';
+          const curPreset = document.documentElement.getAttribute('data-ag-preset') || targetPreset;
+          const curDarkPreset = document.documentElement.getAttribute('data-ag-dark-preset') || targetDarkPreset;
+          const st = window.__ag_v620_bridge_state;
+          const tName =
+            curPreset === PRESETS.NATIVE
+              ? curDark
+                ? 'Default Dark'
+                : 'Default Light'
+              : (st && st.themeId) || (curDark ? curDarkPreset : curPreset);
+          broadcastThemeToSidecarFrames(curMode, tName, window.__ag_last_sidecar_theme_sig || sidecarSig);
+        };
+        if (window.__ag_last_sidecar_theme_sig !== sidecarSig) {
+          window.__ag_last_sidecar_theme_sig = sidecarSig;
+          broadcastThemeToSidecarFrames(targetMode, activeThemeName, sidecarSig);
+          if (!window.__ag_sidecar_sync_raf && typeof requestAnimationFrame === 'function') {
+            window.__ag_sidecar_sync_raf = requestAnimationFrame(() => {
+              window.__ag_sidecar_sync_raf = null;
+              if (typeof window.__ag_broadcast_sidecar_theme_fn === 'function') {
+                window.__ag_broadcast_sidecar_theme_fn();
+              }
+            });
+          }
+          if (window.__ag_sidecar_settle_timer) {
+            clearTimeout(window.__ag_sidecar_settle_timer);
+          }
+          window.__ag_sidecar_settle_timer = setTimeout(() => {
+            window.__ag_sidecar_settle_timer = null;
+            if (typeof window.__ag_broadcast_sidecar_theme_fn === 'function') {
+              window.__ag_broadcast_sidecar_theme_fn();
+            }
+          }, 80);
+        }
+      }
+
       const bodyStateFlag = bodyEl ? (bodyEl.hasAttribute('data-agy-theme') || bodyEl.hasAttribute('data-newux-theme') ? 2 : 1) : 0;
       const surfaceForce = darkPresetChanged || lightPresetChanged;
       const surfaceSyncKey = `${targetMode}|${targetPreset}|${targetDarkPreset}|${bodyStateFlag}|${window.__ag_style_rev || 0}`;
@@ -383,7 +520,9 @@
           p.__ag_cached_needed_w = 0;
         });
       }
-    } catch (e) {}
+    } catch (e) {} finally {
+      isSyncingChuanbanPreset = false;
+    }
   }
 
   window.__ag_sync_preset_fn = syncChuanbanPreset;
@@ -538,7 +677,19 @@
   }
   if (typeof MutationObserver !== 'undefined') {
     try {
-      const scheduleModeSync = () => {
+      const scheduleModeSync = (mutations) => {
+        const immediatePolarityChange =
+          !IS_SWARM_PLUGIN_FRAME &&
+          Array.isArray(mutations) &&
+          mutations.some(
+            (m) =>
+              m.target === document.body ||
+              m.attributeName === 'class' ||
+              m.attributeName === 'data-theme'
+          );
+        if (immediatePolarityChange && !isSyncingChuanbanPreset) {
+          if (typeof window.__ag_sync_preset_fn === 'function') window.__ag_sync_preset_fn();
+        }
         if (document.hidden || typeof requestAnimationFrame !== 'function') {
           if (!window.__ag_mode_obs_timer) {
             window.__ag_mode_obs_timer = setTimeout(() => {

@@ -492,6 +492,18 @@
     } catch (e) {}
     window.__ag_surface_sync_raf = null;
   }
+  if (window.__ag_sidecar_settle_timer) {
+    try {
+      clearTimeout(window.__ag_sidecar_settle_timer);
+    } catch (e) {}
+    window.__ag_sidecar_settle_timer = null;
+  }
+  if (window.__ag_sidecar_sync_raf) {
+    try {
+      cancelAnimationFrame(window.__ag_sidecar_sync_raf);
+    } catch (e) {}
+    window.__ag_sidecar_sync_raf = null;
+  }
 
   // 全局持久化的原始英文文本映射表（支持 i18n.override.json 热重载增删改与一键还原）
   if (!window.__ag_orig_text_map) {
@@ -1001,6 +1013,20 @@
       } catch (e) {}
       window.__ag_surface_settle_timer = null;
     }
+    if (window.__ag_sidecar_sync_raf) {
+      try {
+        cancelAnimationFrame(window.__ag_sidecar_sync_raf);
+      } catch (e) {}
+      window.__ag_sidecar_sync_raf = null;
+    }
+    if (window.__ag_sidecar_settle_timer) {
+      try {
+        clearTimeout(window.__ag_sidecar_settle_timer);
+      } catch (e) {}
+      window.__ag_sidecar_settle_timer = null;
+    }
+    window.__ag_broadcast_sidecar_theme_fn = null;
+    window.__ag_last_sidecar_theme_sig = '';
     if (window.__ag_mode_obs_raf) {
       try {
         cancelAnimationFrame(window.__ag_mode_obs_raf);
