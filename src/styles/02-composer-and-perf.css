@@ -29,6 +29,22 @@ html[data-ag-flat-surface="true"] :is([role="menu"], [data-select-popup], [data-
   --sash-line: var(--card-border, rgba(0, 0, 0, 0.25)) !important;
 }
 
+/* Let slash command descriptions move below the label when space runs out. */
+[data-ag-slash-wrap] [role="option"] > div:has(> [data-testid="menu-option-description"]):not(:has(> [data-testid="menu-option-trailing-label"])) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+[data-ag-slash-wrap] [role="option"] > div:not(:has(> [data-testid="menu-option-trailing-label"])) > [data-testid="menu-option-description"] {
+  display: -webkit-box;
+  flex: 1 1 max-content;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .agy-sheet[data-sheet-inset] [data-main-content-body]:not([data-has-browser-hole="true"])::after,
 .agy-inset-shell [data-side-panel-body]:not([data-has-browser-hole="true"])::after {
   box-shadow: inset 0 0 0 1px var(--card-edge, var(--card-border)) !important;

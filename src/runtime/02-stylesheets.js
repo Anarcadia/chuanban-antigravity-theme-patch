@@ -323,6 +323,60 @@
     });
   }
 
+  // Slash commands and @ mentions share the same menu markup and can open together.
+  if (!IS_SWARM_PLUGIN_FRAME) {
+    const menuSelector = '[data-mention-menu][role="listbox"]';
+    const wrapAttr = 'data-ag-slash-wrap';
+    let activeComposer = null;
+    let menuFrame = 0;
+
+    const syncSlashMenus = () => {
+      menuFrame = 0;
+      for (const menu of activeComposer.querySelectorAll(menuSelector)) {
+        const option = menu.querySelector('[role="option"]');
+        const fiberKey = option && Object.keys(option).find((key) => key.startsWith('__reactFiber$'));
+        let isSlashMenu = false;
+        // Read the native typeahead trigger, since the DOM has no slash-specific marker.
+        for (let fiber = fiberKey ? option[fiberKey] : null; fiber; fiber = fiber.return) {
+          const trigger = fiber.memoizedProps?.resolution?.match?.replaceableString;
+          if (typeof trigger !== 'string') continue;
+          isSlashMenu = trigger.startsWith('/');
+          break;
+        }
+        if (menu.hasAttribute(wrapAttr) !== isSlashMenu) {
+          menu.toggleAttribute(wrapAttr, isSlashMenu);
+        }
+      }
+    };
+
+    const menuObserver = new MutationObserver(() => {
+      if (!menuFrame) menuFrame = requestAnimationFrame(syncSlashMenus);
+    });
+    const stopWatchingComposer = () => {
+      menuObserver.disconnect();
+      if (menuFrame) cancelAnimationFrame(menuFrame);
+      menuFrame = 0;
+      activeComposer?.querySelectorAll(`[${wrapAttr}]`).forEach((menu) => menu.removeAttribute(wrapAttr));
+      activeComposer = null;
+    };
+    const watchFocusedComposer = () => {
+      const composer = document.activeElement?.closest('[data-testid="agent-input-box"]') ?? null;
+      if (composer === activeComposer) return;
+      stopWatchingComposer();
+      if (!composer) return;
+      activeComposer = composer;
+      menuObserver.observe(composer, { childList: true, subtree: true });
+      syncSlashMenus();
+    };
+
+    document.addEventListener('focusin', watchFocusedComposer, true);
+    window.__ag_cleanup_fns.push(() => {
+      document.removeEventListener('focusin', watchFocusedComposer, true);
+      stopWatchingComposer();
+    });
+    watchFocusedComposer();
+  }
+
   let userStyle = document.getElementById('antigravity-user-custom-style');
   if (MODULES.customCss && CUSTOM_CSS_TEXT.trim()) {
     if (!userStyle) {
