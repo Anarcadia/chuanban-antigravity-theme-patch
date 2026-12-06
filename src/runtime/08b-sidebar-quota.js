@@ -283,6 +283,12 @@
         if (opts.errorCode === 'cli_not_found') {
           return { text: isZh ? '未检测到官方 agy CLI' : 'Official agy CLI not found', level: 'muted' };
         }
+        if (opts.errorCode === 'cli_outdated') {
+          return { text: isZh ? 'agy 版本过旧 · 请运行 agy update' : 'agy CLI outdated · run agy update', level: 'muted' };
+        }
+        if (opts.errorCode === 'cli_not_logged_in') {
+          return { text: isZh ? 'agy CLI 未登录 · 请先终端登录' : 'agy CLI not signed in', level: 'muted' };
+        }
         return { text: isZh ? '点击重试获取配额' : 'Click to retry quota', level: 'muted' };
       }
       return { text: isZh ? '点击主动查询配额' : 'Click to query quota', level: 'muted' };
@@ -809,6 +815,7 @@
   let initialHookSynced = false;
   let lastFetchMs = 0;
   let isFetching = false;
+  let manualIntentDuringFetch = false;
   let hasError = false;
   let lastErrorCode = null;
   let pendingOfficialQuotaReqId = null;
@@ -1105,7 +1112,7 @@
     }
   }
 
-  function showQuotaCooldownToast(message) {
+  function showQuotaCooldownToast(message, durationMs = 1800) {
     if (disposed || !message || !document.body) return;
     let toast = document.getElementById(CD_TOAST_ID);
     if (!toast) {
@@ -1145,7 +1152,7 @@
     cdToastTimer = setTimeout(() => {
       cdToastTimer = null;
       hideQuotaCooldownToast();
-    }, 1800);
+    }, Math.max(1200, Number(durationMs) || 1800));
   }
 
   async function fetchQuota(force = false, opts = {}) {
@@ -1156,6 +1163,7 @@
     const isZh = isZhLang();
     if (isFetching) {
       if (!isHoverTrigger) {
+        manualIntentDuringFetch = true;
         showQuotaCooldownToast(isZh ? '正在通过官方接口查询配额，请稍候…' : 'Querying quotas via official CLI…');
       }
       return;
@@ -1174,8 +1182,40 @@
     }
 
     isFetching = true;
+    manualIntentDuringFetch = false;
     lastErrorCode = null;
     renderAll();
+    const notifyQuotaErrorToast = (code) => {
+      const zhNow = isZhLang();
+      if (code === 'cli_outdated') {
+        showQuotaCooldownToast(
+          zhNow
+            ? '官方 agy 版本过旧（需 >= 1.5.22），请在终端运行 agy update'
+            : 'Official agy CLI outdated (>= 1.5.22) · run: agy update',
+          3600
+        );
+      } else if (code === 'cli_not_found') {
+        showQuotaCooldownToast(
+          zhNow ? '未检测到官方 agy CLI · 请先安装 agy CLI' : 'Official agy CLI not found · install agy CLI first',
+          3200
+        );
+      } else if (code === 'cli_not_logged_in') {
+        showQuotaCooldownToast(
+          zhNow ? '官方 agy CLI 未登录 · 请先在终端登录账号' : 'Official agy CLI not signed in · sign in via terminal',
+          3200
+        );
+      } else if (code === 'cli_timeout') {
+        showQuotaCooldownToast(
+          zhNow ? '官方 agy 查询超时，请稍后重试' : 'Official agy CLI query timed out, retry later',
+          2600
+        );
+      } else if (code !== 'superseded' && code !== 'disposed') {
+        showQuotaCooldownToast(
+          zhNow ? '官方 agy 查询失败，请检查 CLI 状态后重试' : 'Official agy CLI query failed, check CLI and retry',
+          2600
+        );
+      }
+    };
     try {
       const res = await requestOfficialQuotaViaDaemon();
       if (res && res.ok && applyOfficialQuotaSnapshot(res)) {
@@ -1183,12 +1223,19 @@
       } else {
         lastErrorCode = res?.errorCode || 'cli_error';
         hasError = quotaState.groups.length === 0;
+        if (!isHoverTrigger || manualIntentDuringFetch) {
+          notifyQuotaErrorToast(lastErrorCode);
+        }
       }
     } catch (e) {
       lastErrorCode = 'cli_error';
       hasError = quotaState.groups.length === 0;
+      if (!isHoverTrigger || manualIntentDuringFetch) {
+        notifyQuotaErrorToast(lastErrorCode);
+      }
     } finally {
       isFetching = false;
+      manualIntentDuringFetch = false;
       renderAll();
     }
   }
@@ -2096,6 +2143,14 @@
           ? isZh
             ? '未检测到官方 agy CLI · 请先在 Antigravity 命令面板安装 agy CLI'
             : 'Official agy CLI not found · Install agy CLI from Antigravity command palette'
+          : lastErrorCode === 'cli_outdated'
+            ? isZh
+              ? '官方 agy CLI 版本过旧（需 >= 1.5.22）· 请在终端运行 agy update 升级'
+              : 'Official agy CLI outdated (>= 1.5.22) · Run `agy update` in terminal'
+          : lastErrorCode === 'cli_not_logged_in'
+            ? isZh
+              ? '官方 agy CLI 未登录 · 请先在终端执行登录后再点击查询'
+              : 'Official agy CLI not signed in · Sign in via terminal and retry'
           : isZh
             ? '默认不自动查询 · 单击配额卡片通过官方 agy CLI 主动查询一次'
             : 'Auto-polling disabled · Click the card to query once via official agy CLI';
@@ -2201,7 +2256,7 @@
                   metaEl: meta,
                   resetEl,
                   account: quotaState.account,
-                  rawAccountStatus: cachedRawAccountStatus,
+                  rawAccountStatus: quotaState.rawAccountStatus,
                   isZh
                 });
               } catch (e) {}
@@ -2267,7 +2322,7 @@
                   bucket: item.bucket,
                   resetEl: dReset,
                   account: quotaState.account,
-                  rawAccountStatus: cachedRawAccountStatus,
+                  rawAccountStatus: quotaState.rawAccountStatus,
                   isZh
                 });
               } catch (e) {}
@@ -2473,6 +2528,7 @@
 
   function teardownQuotaBar() {
     disposed = true;
+    manualIntentDuringFetch = false;
     hideOptTooltip();
     if (coldBootTimer) clearTimeout(coldBootTimer);
     if (initialHookTimer) clearTimeout(initialHookTimer);

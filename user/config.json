@@ -9,6 +9,7 @@
   "modules": {
     "i18n": true,
     "metrics": true,
+    "metricsOfficialBtn": true,
     "quotaBar": false,
     "tokenAnalytics": true,
     "perfShield": true,

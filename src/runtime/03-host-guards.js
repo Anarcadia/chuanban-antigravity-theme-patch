@@ -331,7 +331,7 @@
   window.__ag_zoom_keydown_fn = (e) => {
     if (MODULES.zoomShortcuts === false || MODULES.deadlockHealer === false) return;
     if (e.isComposing) return;
-    const isMac = detectedOs === 'darwin';
+    const isMac = DETECTED_OS === 'darwin';
     const modKey = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
     if (!modKey || e.altKey) return;
 

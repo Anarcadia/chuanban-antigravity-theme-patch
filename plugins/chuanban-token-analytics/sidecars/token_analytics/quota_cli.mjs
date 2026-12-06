@@ -35,7 +35,10 @@ function isExecutableFile(p) {
     const st = fs.statSync(p);
     if (!st.isFile()) return false;
     if (process.platform === "win32") {
-      return /\.(exe|cmd|bat)$/i.test(p);
+      if (!/\.(exe|cmd|bat)$/i.test(p)) return false;
+      // Reject `%` / `"` in .cmd/.bat paths so cmd.exe /d /s /c never expands %VAR% or breaks quoting
+      if (/\.(cmd|bat)$/i.test(p) && /[%"]/.test(p)) return false;
+      return true;
     }
     fs.accessSync(p, fs.constants.X_OK);
     return true;
@@ -55,6 +58,8 @@ function resolveAgyBinary() {
     const localAppData = process.env.LOCALAPPDATA || path.join(home, "AppData", "Local");
     const appData = process.env.APPDATA || path.join(home, "AppData", "Roaming");
     candidates.push(
+      path.join(localAppData, "agy", "bin", "agy.exe"),
+      path.join(localAppData, "agy", "bin", "agy.cmd"),
       path.join(localAppData, "Programs", "Antigravity", "bin", "agy.exe"),
       path.join(localAppData, "Programs", "Antigravity", "resources", "bin", "agy.exe"),
       path.join(home, ".local", "bin", "agy.exe"),
@@ -74,11 +79,12 @@ function resolveAgyBinary() {
   }
 
   // Also search PATH explicitly so we prefer a verified absolute path over bare resolution
-  const pathEnv = String(process.env.PATH || "");
+  // (Host-directory discovery via resolveWin32HostExeFast is intentionally daemon-only.)
+  const pathEnv = String(process.env.PATH || process.env.Path || "");
   const sep = process.platform === "win32" ? ";" : ":";
   const names = process.platform === "win32" ? ["agy.exe", "agy.cmd", "agy.bat"] : ["agy"];
   for (const dir of pathEnv.split(sep)) {
-    const d = dir.trim();
+    const d = dir.trim().replace(/^"+|"+$/g, "");
     if (!d) continue;
     for (const n of names) {
       candidates.push(path.join(d, n));
@@ -213,9 +219,9 @@ function runAgyUsageSubprocess() {
   return new Promise((resolve, reject) => {
     const isWinBatch = process.platform === "win32" && /\.(cmd|bat)$/i.test(bin.cmd);
     const execCmd = isWinBatch ? process.env.ComSpec || "cmd.exe" : bin.cmd;
-    // With cmd /s /c + windowsVerbatimArguments, outer quotes are stripped leaving `"<path>" usage --json` intact even with spaces
+    // With cmd /d /s /c + windowsVerbatimArguments, outer quotes are stripped leaving `"<path>" usage --json` intact even with spaces
     const execArgs = isWinBatch
-      ? ["/d", "/s", "/c", `""${bin.cmd.replace(/"/g, '""')}" usage --json"`]
+      ? ["/d", "/s", "/c", `""${bin.cmd}" usage --json"`]
       : ["usage", "--json"];
 
     const env = { ...process.env, NO_COLOR: "1" };
@@ -250,7 +256,14 @@ function runAgyUsageSubprocess() {
         if (err) {
           const stderrStr = String(stderr || "").trim();
           const stdoutStr = String(stdout || "").trim();
-          const outputLower = `${stderrStr} ${stdoutStr}`.toLowerCase();
+          let stdoutIsJson = false;
+          if (stdoutStr.startsWith("{") && stdoutStr.endsWith("}")) {
+            try {
+              const p = JSON.parse(stdoutStr);
+              if (p && typeof p === "object") stdoutIsJson = true;
+            } catch {}
+          }
+          const outputLower = (stdoutIsJson ? stderrStr : `${stderrStr} ${stdoutStr}`).toLowerCase();
           const combinedLower = `${err.message || ""} ${outputLower}`.toLowerCase();
 
           if (err.code === "ENOENT") {
@@ -263,6 +276,10 @@ function runAgyUsageSubprocess() {
           if (
             outputLower.includes("unknown command") ||
             outputLower.includes("unknown subcommand") ||
+            outputLower.includes("unrecognized subcommand") ||
+            outputLower.includes("unrecognized option") ||
+            outputLower.includes("unknown flag") ||
+            outputLower.includes("unexpected argument") ||
             outputLower.includes("flag provided but not defined")
           ) {
             return reject(

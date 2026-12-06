@@ -794,7 +794,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261206-v6.3.7';
+const BASE_VERSION = '20261206-v6.3.8';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -2442,6 +2442,102 @@ function persistUiLangToUserConfig(rawUiLang, skipNewDocSync = false) {
   }
 }
 
+function normalizeMetricsOfficialBtnEnabledValue(rawVal) {
+  if (typeof rawVal === 'boolean') return rawVal;
+  const s = String(rawVal ?? '').trim().toLowerCase();
+  if (s === 'false' || s === '0' || s === 'off' || s === 'no') return false;
+  return true;
+}
+
+function broadcastMetricsOfficialBtnEnabledToTargets(rawEnabled, excludeTargetId = null) {
+  if (!activeConfig.enabled) return;
+  const wantEnabled = normalizeMetricsOfficialBtnEnabledValue(rawEnabled);
+  if (activeConfig.modules && typeof activeConfig.modules === 'object') {
+    activeConfig.modules.metricsOfficialBtn = wantEnabled;
+  }
+  const expr = `window.__ag_set_host_metrics_official_btn_enabled && window.__ag_set_host_metrics_official_btn_enabled(${JSON.stringify(wantEnabled)}, false)`;
+  const tasks = [];
+  for (const [id, entry] of attachedTargets.entries()) {
+    if (!entry?.hostConfirmed) continue;
+    if (entry.updateNewDocScript) {
+      tasks.push(entry.updateNewDocScript().catch(() => {}));
+    }
+    if (!excludeTargetId || id !== excludeTargetId) {
+      if (entry.send && entry.type !== 'iframe') {
+        tasks.push(entry.send('Runtime.evaluate', { expression: expr, returnByValue: false }).catch(() => {}));
+      }
+    }
+  }
+  if (tasks.length > 0) {
+    void Promise.allSettled(tasks);
+  }
+}
+
+function persistMetricsOfficialBtnEnabledToUserConfig(rawEnabled, skipNewDocSync = false) {
+  if (SAFE_MODE) return false;
+  const wantEnabled = normalizeMetricsOfficialBtnEnabledValue(rawEnabled);
+  const cfgPath = path.join(USER_DIR, 'config.json');
+  const tmpPath = `${cfgPath}.tmp-${process.pid}-mob-${++cfgWriteSeq}`;
+  try {
+    fs.mkdirSync(USER_DIR, { recursive: true });
+    let currentObj = {};
+    if (fs.existsSync(cfgPath)) {
+      let parsed = null;
+      try {
+        const rawText = fs.readFileSync(cfgPath, 'utf8').replace(/^\uFEFF/, '');
+        parsed = JSON.parse(rawText);
+      } catch (parseErr) {
+        logDaemonEvent(`persistMetricsOfficialBtnEnabled skipped: user/config.json unreadable (${parseErr?.message || parseErr})`);
+        return false;
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return false;
+      }
+      currentObj = parsed;
+    }
+    const curModules =
+      currentObj.modules && typeof currentObj.modules === 'object' && !Array.isArray(currentObj.modules)
+        ? currentObj.modules
+        : {};
+    if (curModules.metricsOfficialBtn === wantEnabled && 'metricsOfficialBtn' in curModules) {
+      return true;
+    }
+    const nextModules = Object.assign({ metricsOfficialBtn: wantEnabled }, curModules, {
+      metricsOfficialBtn: wantEnabled
+    });
+    const updatedObj = {};
+    let inserted = false;
+    for (const [k, v] of Object.entries(currentObj)) {
+      if (k === 'modules') {
+        updatedObj.modules = nextModules;
+        inserted = true;
+      } else {
+        updatedObj[k] = v;
+      }
+    }
+    if (!inserted) {
+      updatedObj.modules = nextModules;
+    }
+    atomicWriteTextFileSync(tmpPath, cfgPath, `${JSON.stringify(updatedObj, null, 2)}\n`);
+    if (rebuildBundleIfNeeded({ fromUiPersist: true }) && !skipNewDocSync) {
+      const tasks = [];
+      for (const [, entry] of attachedTargets.entries()) {
+        if (entry?.hostConfirmed && entry.updateNewDocScript) {
+          tasks.push(entry.updateNewDocScript().catch(() => {}));
+        }
+      }
+      if (tasks.length > 0) void Promise.allSettled(tasks);
+    }
+    return true;
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {}
+    logDaemonEvent(`persistMetricsOfficialBtnEnabled error: ${err?.message || err}`);
+    return false;
+  }
+}
+
 function normalizeQuotaBarEnabledValue(rawVal) {
   if (typeof rawVal === 'boolean') return rawVal;
   const s = String(rawVal ?? '').trim().toLowerCase();
@@ -2616,7 +2712,10 @@ let cachedOfficialAgyBinary = null;
 let inFlightOfficialQuotaPromise = null;
 let lastOfficialQuotaResult = null;
 let lastOfficialQuotaSuccessMs = 0;
+let lastOfficialQuotaFastFailResult = null;
+let lastOfficialQuotaFastFailMs = 0;
 const OFFICIAL_QUOTA_COOLDOWN_MS = 15000;
+const OFFICIAL_QUOTA_FAST_FAIL_COOLDOWN_MS = 4000;
 const OFFICIAL_QUOTA_TIMEOUT_MS = 16000;
 
 function isOfficialAgyExecutable(filePath) {
@@ -2624,7 +2723,10 @@ function isOfficialAgyExecutable(filePath) {
     const st = fs.statSync(filePath);
     if (!st.isFile()) return false;
     if (process.platform === 'win32') {
-      return /\.(exe|cmd|bat)$/i.test(filePath);
+      if (!/\.(exe|cmd|bat)$/i.test(filePath)) return false;
+      // Reject `%` / `"` in .cmd/.bat paths so cmd.exe /d /s /c never expands %VAR% or breaks quoting
+      if (/\.(cmd|bat)$/i.test(filePath) && /[%"]/.test(filePath)) return false;
+      return true;
     }
     fs.accessSync(filePath, fs.constants.X_OK);
     return true;
@@ -2633,37 +2735,61 @@ function isOfficialAgyExecutable(filePath) {
   }
 }
 
-function resolveOfficialAgyBinary() {
-  if (cachedOfficialAgyBinary && (!cachedOfficialAgyBinary.bare && isOfficialAgyExecutable(cachedOfficialAgyBinary.cmd))) {
-    return cachedOfficialAgyBinary;
-  }
+function canonicalAgyPathKey(filePath) {
+  let resolved = path.resolve(filePath);
+  try {
+    resolved = fs.realpathSync(resolved);
+  } catch {}
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
+function resolveOfficialAgyCandidates() {
   const home = os.homedir();
-  const candidates = [];
+  const rawCandidates = [];
   if (process.platform === 'win32') {
     const localAppData = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
     const appData = process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
-    candidates.push(
+    // Priority 1: standalone official agy CLI (%LOCALAPPDATA%\agy\bin)
+    rawCandidates.push(
+      path.join(localAppData, 'agy', 'bin', 'agy.exe'),
+      path.join(localAppData, 'agy', 'bin', 'agy.cmd')
+    );
+    // Priority 2: host-installed Antigravity directories (stable before insiders when channel=auto)
+    try {
+      const tryChs =
+        activeConfig?.channel === 'insiders'
+          ? ['insiders']
+          : activeConfig?.channel === 'stable'
+            ? ['stable']
+            : ['stable', 'insiders'];
+      for (const ch of tryChs) {
+        const hostRes = resolveWin32HostExeFast({
+          channel: ch,
+          targetDir: ROOT_DIR,
+          configWin32HostExe: activeConfig?.win32HostExe || null,
+          writeCache: false,
+          homeDir: home
+        });
+        if (hostRes?.exePath) {
+          const hostDir = path.dirname(hostRes.exePath);
+          rawCandidates.push(
+            path.join(hostDir, 'bin', 'agy.exe'),
+            path.join(hostDir, 'bin', 'agy.cmd'),
+            path.join(hostDir, 'resources', 'bin', 'agy.exe'),
+            path.join(hostDir, 'resources', 'bin', 'agy.cmd')
+          );
+        }
+      }
+    } catch {}
+    // Priority 3: standard fallback locations
+    rawCandidates.push(
       path.join(localAppData, 'Programs', 'Antigravity', 'bin', 'agy.exe'),
       path.join(localAppData, 'Programs', 'Antigravity', 'resources', 'bin', 'agy.exe'),
       path.join(home, '.local', 'bin', 'agy.exe'),
       path.join(appData, 'npm', 'agy.cmd')
     );
-    try {
-      const hostRes = resolveWin32HostExecutableFast({
-        channel: activeConfig?.channel || 'auto',
-        installDir: INSTALL_DIR,
-        userCfg: activeConfig?.rawUserCfg || {}
-      });
-      if (hostRes?.exePath) {
-        const hostDir = path.dirname(hostRes.exePath);
-        candidates.unshift(
-          path.join(hostDir, 'bin', 'agy.exe'),
-          path.join(hostDir, 'resources', 'bin', 'agy.exe')
-        );
-      }
-    } catch {}
   } else {
-    candidates.push(
+    rawCandidates.push(
       path.join(home, '.local', 'bin', 'agy'),
       '/opt/homebrew/bin/agy',
       '/usr/local/bin/agy',
@@ -2681,16 +2807,29 @@ function resolveOfficialAgyBinary() {
     const d = dir.trim().replace(/^"+|"+$/g, '');
     if (!d) continue;
     for (const n of names) {
-      candidates.push(path.join(d, n));
+      rawCandidates.push(path.join(d, n));
     }
   }
-  for (const cand of candidates) {
-    if (isOfficialAgyExecutable(cand)) {
-      cachedOfficialAgyBinary = { cmd: cand, bare: false };
-      return cachedOfficialAgyBinary;
-    }
+  const seen = new Set();
+  const valid = [];
+  for (const cand of rawCandidates) {
+    if (!isOfficialAgyExecutable(cand)) continue;
+    const key = canonicalAgyPathKey(cand);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    valid.push({ cmd: cand, bare: false, key });
   }
-  return { cmd: process.platform === 'win32' ? 'agy.exe' : 'agy', bare: true };
+  if (valid.length === 0) {
+    return [{ cmd: process.platform === 'win32' ? 'agy.exe' : 'agy', bare: true, key: '__bare__' }];
+  }
+  return valid;
+}
+
+function resolveOfficialAgyBinary() {
+  if (cachedOfficialAgyBinary && !cachedOfficialAgyBinary.bare && isOfficialAgyExecutable(cachedOfficialAgyBinary.cmd)) {
+    return cachedOfficialAgyBinary;
+  }
+  return resolveOfficialAgyCandidates()[0];
 }
 
 function parseOfficialAgyResetEpochSec(raw) {
@@ -2762,50 +2901,171 @@ function parseOfficialAgyUsagePayload(stdoutText) {
   };
 }
 
-function execOfficialAgyUsageOnce() {
-  const bin = resolveOfficialAgyBinary();
+function classifyOfficialAgyExecError(err, stdout, stderr, timedOut = false) {
+  const stderrStr = String(stderr || '').trim();
+  const stdoutStr = String(stdout || '').trim();
+  let stdoutIsJson = false;
+  if (stdoutStr.startsWith('{') && stdoutStr.endsWith('}')) {
+    try {
+      const p = JSON.parse(stdoutStr);
+      if (p && typeof p === 'object') stdoutIsJson = true;
+    } catch {}
+  }
+  // Avoid scanning valid JSON stdout so message payloads never misclassify as CLI usage/outdated errors
+  const outLower = (stdoutIsJson ? stderrStr : `${stderrStr} ${stdoutStr}`).toLowerCase();
+  const combinedLower = `${String(err?.message || '')} ${outLower}`.toLowerCase();
+  if (err?.code === 'ENOENT') {
+    return { errorCode: 'cli_not_found', error: String(stderrStr || err.message || 'cli_not_found').trim().slice(0, 240) };
+  }
+  if (timedOut || err?.killed || err?.signal === 'SIGTERM' || combinedLower.includes('timed out')) {
+    return { errorCode: 'cli_timeout', error: String(stderrStr || err.message || 'cli_timeout').trim().slice(0, 240) };
+  }
+  const isOutdated =
+    outLower.includes('unexpected argument') ||
+    outLower.includes('unknown command') ||
+    outLower.includes('unknown subcommand') ||
+    outLower.includes('unrecognized subcommand') ||
+    outLower.includes('unrecognized option') ||
+    outLower.includes('unknown flag') ||
+    outLower.includes('flag provided but not defined');
+  if (isOutdated) {
+    return { errorCode: 'cli_outdated', error: String(stderrStr || err.message || 'cli_outdated').trim().slice(0, 240) };
+  }
+  if (/not logged in|please (?:log ?in|sign in)|unauthenticated|not signed in|authentication required/i.test(outLower)) {
+    return { errorCode: 'cli_not_logged_in', error: String(stderrStr || err.message || 'cli_not_logged_in').trim().slice(0, 240) };
+  }
+  return { errorCode: 'cli_error', error: String(stderrStr || err?.message || 'cli_error').trim().slice(0, 240) };
+}
+
+function execOfficialAgyBinaryOnce(bin) {
   return new Promise((resolve) => {
     const isWinCmd = process.platform === 'win32' && /\.(cmd|bat)$/i.test(bin.cmd);
     const exe = isWinCmd ? process.env.ComSpec || 'cmd.exe' : bin.cmd;
-    const args = isWinCmd ? ['/d', '/s', '/c', `"${bin.cmd}" usage --json`] : ['usage', '--json'];
-    execFile(
+    // With cmd /d /s /c + windowsVerbatimArguments, outer quotes are stripped leaving `"<path>" usage --json` intact even with spaces or CJK chars
+    const args = isWinCmd ? ['/d', '/s', '/c', `""${bin.cmd}" usage --json"`] : ['usage', '--json'];
+    const env = { ...process.env, NO_COLOR: '1' };
+    if (process.platform === 'darwin' || process.platform === 'linux') {
+      const home = os.homedir();
+      const extraPaths = [
+        path.join(home, '.local', 'bin'),
+        '/opt/homebrew/bin',
+        '/usr/local/bin',
+        path.join(home, '.npm-global', 'bin'),
+        path.join(home, '.bun', 'bin')
+      ];
+      const existing = String(env.PATH || '');
+      const existingSet = new Set(existing.split(':').filter(Boolean));
+      const missing = extraPaths.filter((p) => !existingSet.has(p));
+      if (missing.length > 0) {
+        env.PATH = [...missing, existing].filter(Boolean).join(':');
+      }
+    }
+    let timedOut = false;
+    const child = execFile(
       exe,
       args,
       {
         encoding: 'utf8',
-        timeout: OFFICIAL_QUOTA_TIMEOUT_MS,
         maxBuffer: 2 * 1024 * 1024,
-        windowsHide: true
+        windowsHide: true,
+        env,
+        ...(isWinCmd ? { windowsVerbatimArguments: true } : {})
       },
       (err, stdout, stderr) => {
+        clearTimeout(killTimer);
         if (err) {
-          const errCode = err.code === 'ENOENT' ? 'cli_not_found' : err.killed ? 'cli_timeout' : 'cli_error';
-          if (errCode === 'cli_not_found') cachedOfficialAgyBinary = null;
+          const classified = classifyOfficialAgyExecError(err, stdout, stderr, timedOut);
           resolve({
             ok: false,
-            errorCode: errCode,
-            error: String(stderr || err.message || errCode).trim().slice(0, 240)
+            errorCode: classified.errorCode,
+            error: classified.error,
+            binaryPath: bin.cmd
           });
           return;
         }
         try {
-          resolve(parseOfficialAgyUsagePayload(stdout));
+          const parsed = parseOfficialAgyUsagePayload(stdout);
+          resolve(Object.assign(parsed, { binaryPath: bin.cmd }));
         } catch (parseErr) {
           resolve({
             ok: false,
             errorCode: parseErr?.code || 'cli_parse_error',
-            error: String(parseErr?.message || parseErr).slice(0, 240)
+            error: String(parseErr?.message || parseErr).slice(0, 240),
+            binaryPath: bin.cmd
           });
         }
       }
     );
+    const killTimer = setTimeout(() => {
+      timedOut = true;
+      if (process.platform === 'win32' && child?.pid) {
+        try {
+          const killer = spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+            windowsHide: true,
+            stdio: 'ignore'
+          });
+          killer.unref();
+        } catch {}
+      }
+      try {
+        child.kill('SIGTERM');
+      } catch {}
+    }, OFFICIAL_QUOTA_TIMEOUT_MS);
+    if (typeof killTimer.unref === 'function') killTimer.unref();
   });
+}
+
+async function execOfficialAgyUsageOnce() {
+  const hasValidCache =
+    cachedOfficialAgyBinary && !cachedOfficialAgyBinary.bare && isOfficialAgyExecutable(cachedOfficialAgyBinary.cmd);
+  let snapshot = null;
+  const firstBin = hasValidCache ? cachedOfficialAgyBinary : (snapshot = resolveOfficialAgyCandidates())[0];
+  const firstRes = await execOfficialAgyBinaryOnce(firstBin);
+  if (firstRes.ok) {
+    if (!firstBin.bare) cachedOfficialAgyBinary = firstBin;
+    return firstRes;
+  }
+  if (firstRes.errorCode === 'cli_not_found' && cachedOfficialAgyBinary?.cmd === firstBin.cmd) {
+    cachedOfficialAgyBinary = null;
+  }
+  // If an outdated binary was hit (not timeout, not bare), fall through once to the next distinct candidate
+  if (firstRes.errorCode === 'cli_outdated' && !firstBin.bare) {
+    const allCands = snapshot || resolveOfficialAgyCandidates();
+    const firstKey = firstBin.key || canonicalAgyPathKey(firstBin.cmd);
+    const nextBin = allCands.find((c) => !c.bare && c.key !== firstKey);
+    if (nextBin) {
+      const secondRes = await execOfficialAgyBinaryOnce(nextBin);
+      if (secondRes.ok) {
+        cachedOfficialAgyBinary = nextBin;
+        return secondRes;
+      }
+      if (secondRes.errorCode === 'cli_outdated') {
+        if (cachedOfficialAgyBinary?.cmd === firstBin.cmd) cachedOfficialAgyBinary = null;
+        return {
+          ok: false,
+          errorCode: 'cli_outdated',
+          error: `${secondRes.error} [tried: ${firstBin.cmd}, ${nextBin.cmd}]`.slice(0, 240)
+        };
+      }
+      // Second candidate is newer (failed for another reason such as not_logged_in/timeout), so its error is more actionable
+      return secondRes;
+    }
+    if (cachedOfficialAgyBinary?.cmd === firstBin.cmd) cachedOfficialAgyBinary = null;
+  }
+  return firstRes;
 }
 
 async function queryOfficialQuotaViaAgyCli() {
   const now = Date.now();
   if (lastOfficialQuotaResult && lastOfficialQuotaSuccessMs > 0 && now - lastOfficialQuotaSuccessMs < OFFICIAL_QUOTA_COOLDOWN_MS) {
     return Object.assign({}, lastOfficialQuotaResult, { throttled: true });
+  }
+  if (
+    lastOfficialQuotaFastFailResult &&
+    lastOfficialQuotaFastFailMs > 0 &&
+    now - lastOfficialQuotaFastFailMs < OFFICIAL_QUOTA_FAST_FAIL_COOLDOWN_MS
+  ) {
+    return Object.assign({}, lastOfficialQuotaFastFailResult, { throttled: true });
   }
   if (inFlightOfficialQuotaPromise) {
     return inFlightOfficialQuotaPromise;
@@ -2816,6 +3076,11 @@ async function queryOfficialQuotaViaAgyCli() {
       if (res && res.ok && Array.isArray(res.groups) && res.groups.length > 0) {
         lastOfficialQuotaResult = res;
         lastOfficialQuotaSuccessMs = Date.now();
+        lastOfficialQuotaFastFailResult = null;
+        lastOfficialQuotaFastFailMs = 0;
+      } else if (res && (res.errorCode === 'cli_outdated' || res.errorCode === 'cli_not_found')) {
+        lastOfficialQuotaFastFailResult = res;
+        lastOfficialQuotaFastFailMs = Date.now();
       }
       return res;
     } finally {
@@ -4557,6 +4822,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     {
       i18n: true,
       metrics: true,
+      metricsOfficialBtn: true,
       quotaBar: false,
       tokenAnalytics: true,
       composerWaxSeal: true,
@@ -4575,6 +4841,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     },
     rawModules
   );
+  modules.metricsOfficialBtn = normalizeMetricsOfficialBtnEnabledValue(modules.metricsOfficialBtn);
   if (SAFE_MODE && activeConfig?.modules && typeof activeConfig.modules.i18n === 'boolean') {
     modules.i18n = activeConfig.modules.i18n;
   }
@@ -8905,6 +9172,7 @@ function attachTarget(target, endpoint) {
             await send('Runtime.addBinding', { name: '__agSetDarkPreset' });
             await send('Runtime.addBinding', { name: '__agSetLightPreset' });
             await send('Runtime.addBinding', { name: '__agSetUiLang' });
+            await send('Runtime.addBinding', { name: '__agSetMetricsOfficialBtnEnabled' });
             await send('Runtime.addBinding', { name: '__agSetQuotaBarEnabled' });
             await send('Runtime.addBinding', { name: '__agSetTokenIconStyle' });
             await send('Runtime.addBinding', { name: '__agQueryOfficialQuota' });
@@ -9180,6 +9448,17 @@ function attachTarget(target, endpoint) {
             const persistedOk = SAFE_MODE ? true : persistUiLangToUserConfig(normLang, true);
             if (persistedOk) {
               broadcastUiLangToTargets(normLang, target.id);
+            }
+            return;
+          }
+          if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agSetMetricsOfficialBtnEnabled') {
+            if (!hostConfirmed || target.type !== 'page' || !activeConfig.enabled) {
+              return;
+            }
+            const wantEnabled = normalizeMetricsOfficialBtnEnabledValue(msg.params.payload);
+            const persistedOk = SAFE_MODE ? true : persistMetricsOfficialBtnEnabledToUserConfig(wantEnabled, true);
+            if (persistedOk) {
+              broadcastMetricsOfficialBtnEnabledToTargets(wantEnabled, target.id);
             }
             return;
           }

@@ -209,15 +209,21 @@ html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) .agy-card[data-ag
   order: 3;
 }
 
-/* Follow System Switch, Quota Master Switch & Patch Version Update Row (100% Semantic Variable Driven) */
+/* Follow System Switch, Official Context Quota Ring Switch, Quota Master Switch & Patch Version Update Row (100% Semantic Variable Driven) */
 [data-ag-sys-follow-desc="1"],
+[data-ag-metrics-official-btn-desc="1"],
 [data-ag-quota-enable-desc="1"] {
   font-size: 11.5px;
   line-height: 1.35;
   color: var(--muted-foreground, var(--secondary-foreground));
 }
 
+[data-ag-metrics-official-btn-desc="1"] {
+  line-height: 1.42;
+}
+
 [role="switch"][data-ag-sys-follow-switch="1"],
+[role="switch"][data-ag-metrics-official-btn-switch="1"],
 [role="switch"][data-ag-quota-enable-switch="1"] {
   position: relative;
   display: inline-flex;
@@ -234,12 +240,14 @@ html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) .agy-card[data-ag
 }
 
 [role="switch"][data-ag-sys-follow-switch="1"]:focus-visible,
+[role="switch"][data-ag-metrics-official-btn-switch="1"]:focus-visible,
 [role="switch"][data-ag-quota-enable-switch="1"]:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 35%, transparent);
 }
 
 [role="switch"][data-ag-sys-follow-switch="1"] .ag-sys-follow-thumb,
+[role="switch"][data-ag-metrics-official-btn-switch="1"] .ag-metrics-official-btn-thumb,
 [role="switch"][data-ag-quota-enable-switch="1"] .ag-quota-enable-thumb {
   display: block;
   width: 13px;
@@ -252,12 +260,14 @@ html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) .agy-card[data-ag
 }
 
 [role="switch"][data-ag-sys-follow-switch="1"][aria-checked="true"],
+[role="switch"][data-ag-metrics-official-btn-switch="1"][aria-checked="true"],
 [role="switch"][data-ag-quota-enable-switch="1"][aria-checked="true"] {
   background: var(--ag-send-btn-bg, var(--primary));
   border-color: var(--ag-send-btn-bg, var(--primary));
 }
 
 [role="switch"][data-ag-sys-follow-switch="1"][aria-checked="true"] .ag-sys-follow-thumb,
+[role="switch"][data-ag-metrics-official-btn-switch="1"][aria-checked="true"] .ag-metrics-official-btn-thumb,
 [role="switch"][data-ag-quota-enable-switch="1"][aria-checked="true"] .ag-quota-enable-thumb {
   background: var(--primary-foreground, #FFFFFF);
   transform: translateX(15px);

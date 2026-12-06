@@ -4,6 +4,25 @@
 
 ---
 
+## [v6.3.8] - 2026-12-06
+
+> **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 经 macOS & Windows 11 双端全量实机验收与多视角对抗审议加固）
+
+### Added & Refined (Recessed Well Bevel, Native Context Quota Ring Toggle, Full Win11 Audit Fixes & Hardening)
+- **新增主界面与右侧栏「以影代线」内凹阴影光学质感（`src/styles/02-composer-and-perf.css`）**：
+  - 将对话主画布（`[data-main-content-body]`）与右侧分栏（`[data-side-panel-body]`）原有的实心分界线柔和替换为近乎透明的 `0.5px` 超细发丝线 + 6 层紧收内凹阴影及微弱外底高光（与左上角凸起「新建对话」按钮形成对称的凹凸纸槽层次，完整适配 5 浅 3 深全部 8 套皮肤）；
+  - 采用 CSS 变量门控分发（`--ag-well-hl` / `--ag-well-inner`）：原版主题（`data-ag-preset="native"`）自动零侵入回退原生外观；强对比度模式（`body[data-agy-contrast="strong"]`）自动回退清晰的 `1px var(--card-border)` 高对比边框；完整保留宿主分屏拖拽分隔线（`::before` sash-trace）的悬停/拖拽发光反馈。
+- **新增「官方原生配额查询圆环」外观一键总开关（`core/daemon.mjs` / `src/runtime/00-bootstrap.js` / `05-settings-switcher.js` / `06-metrics-pill.js` / `07-i18n-engine.js` / `src/styles/03-settings-widgets.css` / `04-metrics-and-ctxmenu.css` / `user/config.json`）**：
+  - 在「设置 → 外观界面」绿色插件自定义区内新增 **`官方原生配额查询圆环`**（EN: `Native Context Quota Ring Button` · `modules.metricsOfficialBtn`，出厂默认开启，附三点灰字使用建议，经 CDP Binding `__agSetMetricsOfficialBtnEnabled` 原子持久化至 `user/config.json` 并实时广播多窗口）；
+  - 关闭后完整保留右下角实时速度/上下文数字、圆环及自制 `260ms` 悬浮详卡，同时彻底静默悬停外框、按压/展开特效、手型光标、鼠标点击与键盘 Tab/Enter/Space 聚焦激活官方选项卡；切向关闭瞬间自动安全收起已展开的官方弹窗，并支持热更新原地无缝替换旧版 pill 闭包零闪烁生效。
+- **Windows 11 全量实机验收收口与跨平台深度加固（`F-W638-0 ~ F-W638-6` + 多视角审议加固 · `core/daemon.mjs` / `install.mjs` / `plugins/.../quota_cli.mjs` / `src/runtime/03-host-guards.js` / `08b-sidebar-quota.js` / `src/styles/04-metrics-and-ctxmenu.css`）**：
+  - **修复跨平台缩放按键异常（`F-W638-0`）**：修正 `03-host-guards.js` 缩放监听误写小写 `detectedOs` 为 `DETECTED_OS`，消除每次 `keydown` 抛出的 `ReferenceError` 并恢复缩放快捷键；
+  - **全面打通并加固官方 `agy usage --json` 跨平台链路（`F-W638-1/2/3/5` + 审议加固）**：修正 `daemon.mjs` 宿主目录反查函数名笔误 `resolveWin32HostExecutableFast` → `resolveWin32HostExeFast`；补齐 Windows 官方默认路径 `%LOCALAPPDATA%\agy\bin\agy.exe` 并理顺候选优先级（独立官方 CLI → 宿主 `stable`/`insiders` → 标准路径 → `PATH`，`realpathSync` 去重）与 `cli_outdated` 单次顺延重试、4s 快速失败短负缓存；Win32 `.cmd`/`.bat` 启用 `windowsVerbatimArguments: true` 支持空格/中文路径并拦截含 `%`/`"` 路径；补齐 `NO_COLOR: '1'`、macOS/Linux `PATH` 补全、Win32 超时 `taskkill /T /F` 杀进程树、`cli_not_logged_in` 与 `agy < 1.5.22` 旧版升级提示及 hover/click 并发失败 toast 反馈；
+  - **加固 Win32 计划任务 `doctor` 诊断（`F-W638-4` + 审议加固）**：在 CIM/WMI 失败（如 `0x800700a4`）时始终经零 WMI `schtasks /Query /TN AntigravityThemeDaemon /XML` 兜底核验，准确区分超时/拒绝访问/无触发器与真正未注册并透传 `cimError`；
+  - **补齐全页顶栏原味纯色图标与潜伏缺陷清理（`F-W638-6` + 审议加固）**：为全页打开的 `Token 统计` 与 `Amark` 顶栏（`[data-testid="plugin-view-title-bar"]`）补齐成对 `:only-child` 约束的原味纯色线条图标覆写；修复 `08b-sidebar-quota.js` 潜伏未声明变量 `cachedRawAccountStatus` → `quotaState.rawAccountStatus` 与 `modules.metricsOfficialBtn` 启动配置值归一。
+
+---
+
 ## [v6.3.7] - 2026-12-06
 
 > **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）

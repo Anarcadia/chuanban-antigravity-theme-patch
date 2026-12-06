@@ -537,6 +537,29 @@
         }
       }
 
+      const metricsOfficialBtnOn = MODULES.metricsOfficialBtn !== false;
+      const metricsOfficialBtnRows = document.querySelectorAll('[data-ag-metrics-official-btn-row="1"]');
+      for (let i = 0; i < metricsOfficialBtnRows.length; i++) {
+        const row = metricsOfficialBtnRows[i];
+        const lbl = row.querySelector('[data-ag-metrics-official-btn-label="1"]');
+        if (lbl && lbl.textContent !== uiStr.metricsOfficialBtnLabel) {
+          lbl.textContent = uiStr.metricsOfficialBtnLabel;
+        }
+        const desc = row.querySelector('[data-ag-metrics-official-btn-desc="1"]');
+        if (desc && desc.textContent !== uiStr.metricsOfficialBtnDesc) {
+          desc.textContent = uiStr.metricsOfficialBtnDesc;
+        }
+        const sw = row.querySelector('[data-ag-metrics-official-btn-switch="1"]');
+        if (sw) {
+          if (sw.getAttribute('aria-checked') !== String(metricsOfficialBtnOn)) {
+            sw.setAttribute('aria-checked', String(metricsOfficialBtnOn));
+          }
+          if (sw.getAttribute('aria-label') !== uiStr.metricsOfficialBtnLabel) {
+            sw.setAttribute('aria-label', uiStr.metricsOfficialBtnLabel);
+          }
+        }
+      }
+
       const quotaEnableOn = MODULES.quotaBar === true;
       const quotaEnableRows = document.querySelectorAll('[data-ag-quota-enable-row="1"]');
       for (let i = 0; i < quotaEnableRows.length; i++) {
@@ -1167,7 +1190,7 @@
         sysFollowRow.appendChild(leftCol);
         sysFollowRow.appendChild(rightCol);
         const sysFollowAnchor = pluginBox.querySelector(
-          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-token-icon-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
         );
         if (sysFollowAnchor && sysFollowAnchor.parentElement === pluginBox) {
           pluginBox.insertBefore(sysFollowRow, sysFollowAnchor);
@@ -1237,7 +1260,7 @@
           langRow.appendChild(leftCol);
           langRow.appendChild(rightCol);
           const langAnchor = pluginBox.querySelector(
-            '[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-token-icon-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+            '[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
           );
           if (langAnchor && langAnchor.parentElement === pluginBox) {
             pluginBox.insertBefore(langRow, langAnchor);
@@ -1329,12 +1352,67 @@
         iconRow.appendChild(leftCol);
         iconRow.appendChild(rightCol);
         const iconAnchor = pluginBox.querySelector(
-          '[data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+          '[data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
         );
         if (iconAnchor && iconAnchor.parentElement === pluginBox) {
           pluginBox.insertBefore(iconRow, iconAnchor);
         } else {
           pluginBox.appendChild(iconRow);
+        }
+      }
+
+      // 外观卡片独立「官方原生配额查询圆环」总开关行（控制右下角指标数字的按钮悬停/按压特效及点击弹出官方上下文选项卡，关闭时保留数字、圆环与自制悬浮详卡）
+      if (pluginBox && MODULES.metrics !== false && !pluginBox.querySelector('[data-ag-metrics-official-btn-row="1"]')) {
+        const uiStr = getSelfUiStrings();
+        const isOfficialBtnEnabled = MODULES.metricsOfficialBtn !== false;
+        const officialBtnRow = document.createElement('div');
+        officialBtnRow.setAttribute('data-ag-metrics-official-btn-row', '1');
+        officialBtnRow.className =
+          themeRow.className || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
+
+        const leftCol = document.createElement('div');
+        leftCol.className = 'flex-1 flex flex-col gap-0.5';
+        const labelInner = document.createElement('div');
+        labelInner.className = 'flex items-center gap-1.5';
+        const labelSpan = document.createElement('span');
+        labelSpan.setAttribute('data-ag-metrics-official-btn-label', '1');
+        labelSpan.textContent = uiStr.metricsOfficialBtnLabel;
+        labelInner.appendChild(labelSpan);
+        const descSpan = document.createElement('span');
+        descSpan.setAttribute('data-ag-metrics-official-btn-desc', '1');
+        descSpan.textContent = uiStr.metricsOfficialBtnDesc;
+        leftCol.appendChild(labelInner);
+        leftCol.appendChild(descSpan);
+
+        const rightCol = document.createElement('div');
+        rightCol.className = 'shrink-0 flex items-center';
+        const swBtn = document.createElement('button');
+        swBtn.type = 'button';
+        swBtn.setAttribute('role', 'switch');
+        swBtn.setAttribute('data-ag-metrics-official-btn-switch', '1');
+        swBtn.setAttribute('aria-checked', String(isOfficialBtnEnabled));
+        swBtn.setAttribute('aria-label', uiStr.metricsOfficialBtnLabel);
+        const thumb = document.createElement('span');
+        thumb.className = 'ag-metrics-official-btn-thumb';
+        thumb.setAttribute('aria-hidden', 'true');
+        swBtn.appendChild(thumb);
+        swBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const nextOn = MODULES.metricsOfficialBtn === false;
+          window.__ag_set_host_metrics_official_btn_enabled?.(nextOn, true);
+        });
+        rightCol.appendChild(swBtn);
+
+        officialBtnRow.appendChild(leftCol);
+        officialBtnRow.appendChild(rightCol);
+        const officialBtnAnchor = pluginBox.querySelector(
+          '[data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+        );
+        if (officialBtnAnchor && officialBtnAnchor.parentElement === pluginBox) {
+          pluginBox.insertBefore(officialBtnRow, officialBtnAnchor);
+        } else {
+          pluginBox.appendChild(officialBtnRow);
         }
       }
 
@@ -1414,6 +1492,7 @@
         ':scope > [data-ag-patch-update-row="1"]',
         ':scope > [data-ag-patch-update-drawer="1"]',
         ':scope > [data-ag-token-icon-row="1"]',
+        ':scope > [data-ag-metrics-official-btn-row="1"]',
         ':scope > [data-ag-quota-enable-row="1"]',
         ':scope > [data-ag-quota-style-row="1"]',
         ':scope > [data-ag-quota-reset5h-row="1"]'
@@ -1427,6 +1506,45 @@
       return box;
     }
     window.__ag_ensure_plugin_settings_box = ensurePluginSettingsBox;
+
+    window.__ag_metrics_official_btn_enabled = MODULES.metricsOfficialBtn !== false;
+    try {
+      document.documentElement?.setAttribute(
+        'data-ag-metrics-official-btn',
+        window.__ag_metrics_official_btn_enabled ? '1' : '0'
+      );
+    } catch (e) {}
+    window.__ag_set_host_metrics_official_btn_enabled = (rawEnabled, shouldPersist = false) => {
+      const nextOn = rawEnabled !== false && rawEnabled !== 'false' && rawEnabled !== '0';
+      if (!nextOn) {
+        // Must close any open official popover BEFORE flipping MODULES & visibility:hidden so our own capture click guard never eats the close click.
+        try {
+          if (typeof window.__ag_reset_metrics_official_btn_ui === 'function') {
+            window.__ag_reset_metrics_official_btn_ui();
+          }
+        } catch (e) {}
+      }
+      MODULES.metricsOfficialBtn = nextOn;
+      window.__ag_metrics_official_btn_enabled = nextOn;
+      try {
+        document.documentElement?.setAttribute('data-ag-metrics-official-btn', nextOn ? '1' : '0');
+      } catch (e) {}
+      try {
+        if (typeof window.__ag_sync_official_ctx_btn_state === 'function') {
+          window.__ag_sync_official_ctx_btn_state(nextOn);
+        }
+      } catch (e) {}
+      document.querySelectorAll('[data-ag-metrics-official-btn-switch="1"]').forEach((sw) => {
+        sw.setAttribute('aria-checked', String(nextOn));
+      });
+      if (shouldPersist) {
+        try {
+          if (typeof window.__agSetMetricsOfficialBtnEnabled === 'function') {
+            window.__agSetMetricsOfficialBtnEnabled(nextOn ? 'true' : 'false');
+          }
+        } catch (e) {}
+      }
+    };
 
     window.__ag_quota_bar_enabled = MODULES.quotaBar === true;
     window.__ag_set_host_quota_bar_enabled = (rawEnabled, shouldPersist = false) => {
@@ -1639,7 +1757,7 @@
         row = document.createElement('div');
         row.setAttribute('data-ag-patch-update-row', '1');
         const updAnchor = container.querySelector(
-          '[data-ag-token-icon-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+          '[data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
         );
         if (updAnchor && updAnchor.parentElement === container) {
           container.insertBefore(row, updAnchor);
@@ -1648,7 +1766,7 @@
         }
       } else if (row.parentElement !== container) {
         const updAnchor = container.querySelector(
-          '[data-ag-token-icon-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+          '[data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
         );
         if (updAnchor && updAnchor.parentElement === container) {
           container.insertBefore(row, updAnchor);
@@ -2003,7 +2121,7 @@
         } catch (e) {}
       }
       const APPEARANCE_SKIP_SELECTOR =
-        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
+        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
       const scheduleAppearanceGroupScan = () => {
         if (document.hidden || typeof requestAnimationFrame !== 'function') {
           if (!window.__ag_appearance_scan_timer) {

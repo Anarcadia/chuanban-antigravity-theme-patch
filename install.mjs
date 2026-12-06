@@ -314,7 +314,7 @@ function buildManifest(baseDir = __dirname) {
       bytes: stat.size
     };
   }
-  const targetVersion = '6.3.7';
+  const targetVersion = '6.3.8';
   const daemonSrc = fs.readFileSync(path.join(coreDir, 'daemon.mjs'), 'utf8');
   const escapedTargetVer = targetVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!new RegExp(`-v${escapedTargetVer}(?:-en)?['"]`).test(daemonSrc)) {
@@ -2358,12 +2358,19 @@ function inspectWindowsTaskXmlTriggers(rawXml) {
   const isTriggerEnabled = (block) => !/<Enabled>\s*false\s*<\/Enabled>/i.test(block);
   const hasIntervalRepetition = (block) =>
     /<Repetition\b[^>]*>[\s\S]*?<Interval>\s*[^<\s]+\s*<\/Interval>[\s\S]*?<\/Repetition>/i.test(block);
+  const allTriggerBlocks =
+    xml.match(
+      /<(?:Time|Calendar|Logon|Boot|Event|Idle|Registration|SessionStateChange)Trigger\b[^>]*>[\s\S]*?<\/(?:Time|Calendar|Logon|Boot|Event|Idle|Registration|SessionStateChange)Trigger>/gi
+    ) || [];
+  const triggerCount = allTriggerBlocks.length;
+  const enabledTriggerCount = allTriggerBlocks.filter(isTriggerEnabled).length;
+  const noTriggers = triggerCount === 0;
   const timedBlocks = xml.match(/<(?:TimeTrigger|CalendarTrigger)\b[^>]*>[\s\S]*?<\/(?:TimeTrigger|CalendarTrigger)>/gi) || [];
   const hasTimedRepetition = timedBlocks.some((block) => isTriggerEnabled(block) && hasIntervalRepetition(block));
   const logonBlocks = xml.match(/<LogonTrigger\b[^>]*>[\s\S]*?<\/LogonTrigger>/gi) || [];
   const logonHasRepetition = logonBlocks.some((block) => isTriggerEnabled(block) && hasIntervalRepetition(block));
   const legacyLogonOnlyRepetition = logonHasRepetition && !hasTimedRepetition;
-  return { taskEnabled, hasTimedRepetition, legacyLogonOnlyRepetition };
+  return { taskEnabled, hasTimedRepetition, legacyLogonOnlyRepetition, triggerCount, enabledTriggerCount, noTriggers };
 }
 
 function inspectWindowsKeepAliveTask(targetDir) {
@@ -2378,41 +2385,69 @@ function inspectWindowsKeepAliveTask(targetDir) {
       "    lastRunTime=$(if($i.LastRunTime -and $i.LastRunTime.Year -gt 2000){$i.LastRunTime.ToString('o')}else{$null});",
       "    lastTaskResult=$i.LastTaskResult",
       "  } | ConvertTo-Json -Compress",
-      "} catch { '{\"registered\":false}' }"
+      "} catch {",
+      "  [pscustomobject]@{ registered=$false; cimError=$_.Exception.Message } | ConvertTo-Json -Compress",
+      "}"
     ].join(' ');
     const infoRes = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], {
       encoding: 'utf8',
       windowsHide: true,
       timeout: 8000
     });
-    if (infoRes.status !== 0) {
-      return {
-        registered: null,
-        error: String(infoRes.stderr || infoRes.stdout || `powershell exit ${infoRes.status}`).trim()
-      };
+    let info = { registered: false, nextRunTime: null, lastRunTime: null, lastTaskResult: null, cimError: null };
+    if (infoRes.status === 0) {
+      try {
+        info = JSON.parse(String(infoRes.stdout || '').trim()) || info;
+      } catch {}
+    } else {
+      info.cimError = String(infoRes.error?.message || infoRes.stderr || infoRes.stdout || `powershell exit ${infoRes.status}`).trim();
     }
-    const info = JSON.parse(String(infoRes.stdout || '').trim());
-    if (!info.registered) {
-      return {
-        registered: false,
-        taskEnabled: false,
-        nextRunTime: null,
-        lastRunTime: null,
-        lastTaskResult: null,
-        hasTimedRepetition: false,
-        legacyLogonOnlyRepetition: false,
-        policyBlockedLikely: true,
-        warning:
-          '未找到 AntigravityThemeDaemon 计划任务（若本机安全策略/组策略拦截了 schtasks.exe，会导致 daemon 未常驻且冷启动 cdpAutoRelaunch 自愈无法自动触发；可改用开机启动目录 Startup VBS 常驻或手动执行 `node install.mjs relaunch`）'
-      };
-    }
+    const cimExtra = info.cimError ? { cimError: info.cimError } : {};
 
+    // Always verify via zero-WMI schtasks /Query /XML so transient CIM/WMI failures (e.g. 0x800700a4) never misreport an active task as missing/policy-blocked.
     const queryRes = spawnSync('schtasks', ['/Query', '/TN', 'AntigravityThemeDaemon', '/XML'], {
       encoding: 'utf8',
       windowsHide: true,
       timeout: 4000
     });
     if (queryRes.status !== 0) {
+      const queryErrText = String(queryRes.error?.message || queryRes.stderr || queryRes.stdout || '').trim();
+      const isSpawnOrTimeoutErr = Boolean(queryRes.error) || queryRes.status === null;
+      const isAccessDenied = /access is denied|拒绝访问|アクセスが拒否/i.test(queryErrText);
+      const queryExtra = queryErrText ? { queryError: queryErrText.slice(0, 240) } : {};
+      if (!info.registered && (isSpawnOrTimeoutErr || isAccessDenied)) {
+        return {
+          registered: null,
+          taskEnabled: null,
+          nextRunTime: null,
+          lastRunTime: null,
+          lastTaskResult: null,
+          hasTimedRepetition: null,
+          legacyLogonOnlyRepetition: null,
+          policyBlockedLikely: isAccessDenied,
+          ...cimExtra,
+          ...queryExtra,
+          warning: isAccessDenied
+            ? '查询 AntigravityThemeDaemon 计划任务被拒绝访问（可能以高权限/SYSTEM 注册或受策略限制），无法确认注册状态；请确认 Startup VBS 自启或以相应权限查看计划任务'
+            : `查询 AntigravityThemeDaemon 计划任务超时或异常（${queryErrText || 'status=null'}），无法确认注册状态`
+        };
+      }
+      if (!info.registered) {
+        return {
+          registered: false,
+          taskEnabled: false,
+          nextRunTime: null,
+          lastRunTime: null,
+          lastTaskResult: null,
+          hasTimedRepetition: false,
+          legacyLogonOnlyRepetition: false,
+          policyBlockedLikely: true,
+          ...cimExtra,
+          ...queryExtra,
+          warning:
+            '未找到 AntigravityThemeDaemon 计划任务（若本机安全策略/组策略拦截了 schtasks.exe，会导致 daemon 未常驻且冷启动 cdpAutoRelaunch 自愈无法自动触发；可改用开机启动目录 Startup VBS 常驻或手动执行 `node install.mjs relaunch`）'
+        };
+      }
       return {
         registered: true,
         taskEnabled: null,
@@ -2421,18 +2456,25 @@ function inspectWindowsKeepAliveTask(targetDir) {
         lastTaskResult: info.lastTaskResult ?? null,
         hasTimedRepetition: null,
         legacyLogonOnlyRepetition: null,
-        policyBlockedLikely: true,
+        policyBlockedLikely: !isSpawnOrTimeoutErr || isAccessDenied,
+        ...cimExtra,
+        ...queryExtra,
         warning: `无法读取 AntigravityThemeDaemon 计划任务 XML（exit ${queryRes.status}；若本机安全策略拦截了 schtasks.exe/reg.exe，daemon 保活与冷启动 cdpAutoRelaunch 自愈可能无法常驻，请确认 Startup VBS 自启或手动执行 relaunch）`
       };
     }
 
-    const { taskEnabled, hasTimedRepetition, legacyLogonOnlyRepetition } = inspectWindowsTaskXmlTriggers(queryRes.stdout);
+    const { taskEnabled, hasTimedRepetition, legacyLogonOnlyRepetition, triggerCount, enabledTriggerCount, noTriggers } =
+      inspectWindowsTaskXmlTriggers(queryRes.stdout);
 
     const installScriptPath = path.join(targetDir || resolveDefaultTargetDir(), 'install.mjs');
     const warning = !taskEnabled
       ? `计划任务 AntigravityThemeDaemon 当前处于禁用状态，保活不会触发；请启用该任务或执行 node "${installScriptPath}" install 重新注册`
+      : noTriggers
+      ? `计划任务 AntigravityThemeDaemon 未配置任何触发器，保活不会自动触发；请执行 node "${installScriptPath}" install 重新注册`
       : !hasTimedRepetition
-      ? `1 分钟保活只挂在登录触发器上，安装后到下次登录前不会重复；请执行 node "${installScriptPath}" install 重新注册`
+      ? legacyLogonOnlyRepetition
+        ? `1 分钟保活只挂在登录触发器上，安装后到下次登录前不会重复；请执行 node "${installScriptPath}" install 重新注册`
+        : `计划任务 AntigravityThemeDaemon 缺少启用的定时重复触发器（当前共 ${triggerCount} 个触发器，其中已启用 ${enabledTriggerCount} 个），保活可能不会按分钟自愈；请执行 node "${installScriptPath}" install 重新注册`
       : null;
 
     return {
@@ -2443,6 +2485,10 @@ function inspectWindowsKeepAliveTask(targetDir) {
       lastTaskResult: info.lastTaskResult ?? null,
       hasTimedRepetition,
       legacyLogonOnlyRepetition,
+      noTriggers,
+      triggerCount,
+      ...(info.registered ? {} : { cimFallbackUsed: true }),
+      ...cimExtra,
       warning
     };
   } catch (err) {

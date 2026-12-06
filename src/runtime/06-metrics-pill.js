@@ -4,8 +4,57 @@
   // ============================================================================
   const MIDDLE_ENTER_BOTTOM_PX = 108;
   const MIDDLE_EXIT_BOTTOM_PX = 124;
-  // Click pill -> bridge to Antigravity's native context/quota popover (set false to fall back to pinning our tooltip).
-  const BRIDGE_OFFICIAL_QUOTA_ON_CLICK = true;
+  // Click pill -> bridge to Antigravity's native context/quota popover when enabled; when disabled, pill is hover-only and native trigger is silenced.
+  const isMetricsOfficialBtnEnabled = () =>
+    typeof window.__ag_metrics_official_btn_enabled === 'boolean'
+      ? window.__ag_metrics_official_btn_enabled
+      : MODULES.metricsOfficialBtn !== false;
+  function syncOfficialCtxButtonsState(isOn = isMetricsOfficialBtnEnabled()) {
+    try {
+      document.querySelectorAll('[data-testid="context-usage-indicator"]').forEach((btn) => {
+        if (!isOn) {
+          if (!btn.hasAttribute('data-ag-orig-tabindex')) {
+            const orig = btn.getAttribute('tabindex');
+            btn.setAttribute('data-ag-orig-tabindex', orig === null ? '' : orig);
+          }
+          if (btn.getAttribute('tabindex') !== '-1') {
+            btn.setAttribute('tabindex', '-1');
+          }
+        } else if (btn.hasAttribute('data-ag-orig-tabindex')) {
+          const orig = btn.getAttribute('data-ag-orig-tabindex');
+          if (orig === '') btn.removeAttribute('tabindex');
+          else if (orig !== null) btn.setAttribute('tabindex', orig);
+          btn.removeAttribute('data-ag-orig-tabindex');
+        }
+      });
+    } catch (e) {}
+  }
+  window.__ag_sync_official_ctx_btn_state = syncOfficialCtxButtonsState;
+  window.__ag_reset_metrics_official_btn_ui = () => {
+    window.__ag_ctx_close_bypass = true;
+    try {
+      document.querySelectorAll('[data-testid="context-usage-indicator"]').forEach((btn) => {
+        try {
+          if (btn.getAttribute('aria-expanded') === 'true' && typeof btn.click === 'function') {
+            btn.click();
+          }
+          if (btn.style) {
+            btn.style.left = '';
+            btn.style.top = '';
+          }
+        } catch (e) {}
+      });
+    } catch (e) {}
+    finally {
+      window.__ag_ctx_close_bypass = false;
+    }
+    try {
+      clearMetricsTooltipShowTimer();
+      clearMetricsTooltipHideTimer();
+      window.__ag_tooltip_pinned_pill = null;
+      hideMetricsTooltipIfOwner(null);
+    } catch (e) {}
+  };
   const CASCADE_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const AUX_CONVO_TAB_RE =
     /^(?:side_question|subagent_convo)__([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
@@ -699,7 +748,7 @@
 
   function showMetricsTooltipForPill(pill) {
     if (!pill || !pill.isConnected) return;
-    if (BRIDGE_OFFICIAL_QUOTA_ON_CLICK && isOfficialQuotaOpenForPill(pill)) return;
+    if (isMetricsOfficialBtnEnabled() && isOfficialQuotaOpenForPill(pill)) return;
     const map = isWeakMapInstance(window.__ag_pill_tooltip_map) ? window.__ag_pill_tooltip_map : pillTooltipMap;
     const ttHtml = map.get(pill);
     if (!ttHtml) return;
@@ -786,29 +835,30 @@
       }
     });
     pill.addEventListener('pointerdown', () => {
-      pill.__ag_official_open_on_down = BRIDGE_OFFICIAL_QUOTA_ON_CLICK && isOfficialQuotaOpenForPill(pill);
+      pill.__ag_official_open_on_down = isMetricsOfficialBtnEnabled() && isOfficialQuotaOpenForPill(pill);
     });
     pill.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (BRIDGE_OFFICIAL_QUOTA_ON_CLICK) {
-        const officialBtn = findOfficialCtxButtonForPill(pill);
-        if (officialBtn && typeof officialBtn.click === 'function') {
-          const wasOpenOnDown = Boolean(pill.__ag_official_open_on_down);
-          pill.__ag_official_open_on_down = false;
-          clearMetricsTooltipShowTimer();
-          clearMetricsTooltipHideTimer();
-          window.__ag_tooltip_pinned_pill = null;
-          hideMetricsTooltipIfOwner(pill);
-          if (wasOpenOnDown) {
-            if (officialBtn.getAttribute('aria-expanded') === 'true') {
-              officialBtn.click();
-            }
-            return;
+      if (!isMetricsOfficialBtnEnabled()) {
+        return;
+      }
+      const officialBtn = findOfficialCtxButtonForPill(pill);
+      if (officialBtn && typeof officialBtn.click === 'function') {
+        const wasOpenOnDown = Boolean(pill.__ag_official_open_on_down);
+        pill.__ag_official_open_on_down = false;
+        clearMetricsTooltipShowTimer();
+        clearMetricsTooltipHideTimer();
+        window.__ag_tooltip_pinned_pill = null;
+        hideMetricsTooltipIfOwner(pill);
+        if (wasOpenOnDown) {
+          if (officialBtn.getAttribute('aria-expanded') === 'true') {
+            officialBtn.click();
           }
-          alignOfficialCtxAnchorToPill(officialBtn, pill);
-          officialBtn.click();
           return;
         }
+        alignOfficialCtxAnchorToPill(officialBtn, pill);
+        officialBtn.click();
+        return;
       }
       const tt = document.getElementById('ag-live-metrics-tooltip');
       const ttVisible = !!(tt && tt.getAttribute('data-visible') === '1');
@@ -833,10 +883,39 @@
     const rightGroup = bottomRow.children[1] || null;
 
     let pill = findPillInBox(box);
+    syncOfficialCtxButtonsState(isMetricsOfficialBtnEnabled());
     let isNewPill = false;
     if (!pill) {
       isNewPill = true;
       pill = createPillElement();
+    } else if (pill.getAttribute('data-ag-pill-ver') !== PATCH_VERSION) {
+      // Hot-reload seamlessly replaces stale pill DOM from a previous runtime closure so click/hover handlers never read outdated MODULES.
+      const oldPill = pill;
+      const freshPill = createPillElement();
+      const oldText = getPillTextEl(oldPill);
+      const freshText = getPillTextEl(freshPill);
+      if (oldText && freshText && oldText.innerHTML) {
+        freshText.innerHTML = oldText.innerHTML;
+      }
+      if (oldPill.style && oldPill.style.display) {
+        freshPill.style.display = oldPill.style.display;
+      }
+      for (const attr of ['data-ag-cascade-id', 'data-ag-rendered-cid', 'data-ag-row-mode', 'data-ag-pending']) {
+        const v = oldPill.getAttribute(attr);
+        if (v !== null) freshPill.setAttribute(attr, v);
+      }
+      const ttMap = isWeakMapInstance(window.__ag_pill_tooltip_map) ? window.__ag_pill_tooltip_map : pillTooltipMap;
+      if (ttMap && typeof ttMap.get === 'function' && ttMap.has(oldPill)) {
+        ttMap.set(freshPill, ttMap.get(oldPill));
+      }
+      if (window.__ag_active_tooltip_pill === oldPill) window.__ag_active_tooltip_pill = freshPill;
+      if (window.__ag_tooltip_pinned_pill === oldPill) window.__ag_tooltip_pinned_pill = freshPill;
+      if (oldPill.parentElement) {
+        oldPill.replaceWith(freshPill);
+      } else {
+        isNewPill = true;
+      }
+      pill = freshPill;
     } else if (!pill.hasAttribute('data-ag-metrics-pill')) {
       pill.setAttribute('data-ag-metrics-pill', '1');
       pill.setAttribute('data-ag-pill-ver', PATCH_VERSION);
@@ -1178,7 +1257,8 @@
       for (let i = 0; i < totalBoxes; i++) {
         const box = boxes[i];
         let pill = findPillInBox(box);
-        if (!pill) {
+        syncOfficialCtxButtonsState(isMetricsOfficialBtnEnabled());
+        if (!pill || pill.getAttribute('data-ag-pill-ver') !== PATCH_VERSION) {
           pill = ensureMetricsPillForBox(box, false, false);
           if (!pill) continue;
           mountedNewPill = true;
@@ -1417,6 +1497,15 @@
   window.__ag_metrics_click_fn = (e) => {
     const t = e && e.target;
     if (!t || !t.closest) return;
+    if (
+      !isMetricsOfficialBtnEnabled() &&
+      !window.__ag_ctx_close_bypass &&
+      t.closest('[data-testid="context-usage-indicator"]')
+    ) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     if (window.__ag_tooltip_pinned_pill) {
       const insidePill = t.closest('#ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill]');
       const insideTt = t.closest('#ag-live-metrics-tooltip');
@@ -1623,6 +1712,7 @@
     window.__ag_metrics_route_watcher = setInterval(checkRouteAndMountMetrics, 3000);
   }
   if (document.body || IS_SWARM_PLUGIN_FRAME) {
+    syncOfficialCtxButtonsState(isMetricsOfficialBtnEnabled());
     ensureMetricsDomObserver();
     checkRouteAndMountMetrics();
   }

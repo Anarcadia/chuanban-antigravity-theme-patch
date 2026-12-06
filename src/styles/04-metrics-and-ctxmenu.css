@@ -72,6 +72,19 @@ html[data-ag-metrics-active="1"] :is(#antigravity\.agentSidePanelInputBox, [id="
   clip-path: inset(50%) !important;
 }
 
+/* When Official Context Quota Ring Button is toggled OFF:
+ * 1) Empty/no-pill sessions keep the native ring visible while disabling pointer/hover/click interactions.
+ * 2) Pill-visible sessions also set visibility:hidden on the hidden native trigger so it leaves Tab order & a11y tree. */
+html[data-ag-metrics-official-btn="0"] [data-testid="context-usage-indicator"] {
+  pointer-events: none !important;
+  cursor: default !important;
+}
+
+html[data-ag-metrics-official-btn="0"][data-ag-metrics-active="1"] :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"])[data-ag-pill-visible="1"] [data-testid="context-usage-indicator"],
+html[data-ag-metrics-official-btn="0"][data-ag-metrics-active="1"] :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"])[data-ag-pill-visible="1"] .agy-composer-footer [data-testid="context-usage-indicator"] {
+  visibility: hidden !important;
+}
+
 :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) div[data-ag-row-mode] {
   gap: 4px !important;
 }
@@ -142,37 +155,41 @@ html[data-ag-metrics-active="1"] :is(#antigravity\.agentSidePanelInputBox, [id="
   overflow: hidden;
   text-overflow: ellipsis;
   user-select: none;
-  cursor: pointer;
+  cursor: default;
   transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 90ms ease;
 }
 
-.ag-live-metrics-pill:not(#__ag_s):hover {
+html:not([data-ag-metrics-official-btn="0"]) .ag-live-metrics-pill:not(#__ag_s) {
+  cursor: pointer;
+}
+
+html:not([data-ag-metrics-official-btn="0"]) .ag-live-metrics-pill:not(#__ag_s):hover {
   background-color: color-mix(in srgb, var(--foreground) 3.5%, transparent) !important;
   border-color: color-mix(in srgb, var(--foreground) 11%, transparent) !important;
   box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent) !important;
 }
 
-:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-live-metrics-pill:not(#__ag_s):hover {
+:is(html[data-ag-theme-mode="dark"]:not([data-ag-metrics-official-btn="0"]) body, html:not([data-ag-metrics-official-btn="0"]) body.dark) .ag-live-metrics-pill:not(#__ag_s):hover {
   background-color: color-mix(in srgb, var(--foreground) 5%, transparent) !important;
   border-color: color-mix(in srgb, var(--foreground) 14%, transparent) !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16) !important;
 }
 
-.ag-live-metrics-pill:not(#__ag_s):active,
-:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]):has([data-testid="context-usage-indicator"][aria-expanded="true"]) .ag-live-metrics-pill:not(#__ag_s) {
+html:not([data-ag-metrics-official-btn="0"]) .ag-live-metrics-pill:not(#__ag_s):active,
+html:not([data-ag-metrics-official-btn="0"]) :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]):has([data-testid="context-usage-indicator"][aria-expanded="true"]) .ag-live-metrics-pill:not(#__ag_s) {
   background-color: color-mix(in srgb, var(--foreground) 7.5%, transparent) !important;
   border-color: color-mix(in srgb, var(--foreground) 16%, transparent) !important;
   box-shadow: inset 0 1px 2px color-mix(in srgb, var(--foreground) 7%, transparent) !important;
 }
 
-:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-live-metrics-pill:not(#__ag_s):active,
-:is(html[data-ag-theme-mode="dark"] body, body.dark) :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]):has([data-testid="context-usage-indicator"][aria-expanded="true"]) .ag-live-metrics-pill:not(#__ag_s) {
+:is(html[data-ag-theme-mode="dark"]:not([data-ag-metrics-official-btn="0"]) body, html:not([data-ag-metrics-official-btn="0"]) body.dark) .ag-live-metrics-pill:not(#__ag_s):active,
+:is(html[data-ag-theme-mode="dark"]:not([data-ag-metrics-official-btn="0"]) body, html:not([data-ag-metrics-official-btn="0"]) body.dark) :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]):has([data-testid="context-usage-indicator"][aria-expanded="true"]) .ag-live-metrics-pill:not(#__ag_s) {
   background-color: color-mix(in srgb, var(--foreground) 9.5%, transparent) !important;
   border-color: color-mix(in srgb, var(--foreground) 18%, transparent) !important;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.24) !important;
 }
 
-.ag-live-metrics-pill:not(#__ag_s):active {
+html:not([data-ag-metrics-official-btn="0"]) .ag-live-metrics-pill:not(#__ag_s):active {
   transform: translateY(0.5px);
 }
 
@@ -193,12 +210,12 @@ html[data-ag-metrics-active="1"] :is(#antigravity\.agentSidePanelInputBox, [id="
   background-color: transparent !important;
 }
 
-.ag-live-metrics-pill:not(#__ag_s)[data-ag-row-mode="bottom"]:hover {
+html:not([data-ag-metrics-official-btn="0"]) .ag-live-metrics-pill:not(#__ag_s)[data-ag-row-mode="bottom"]:hover {
   border-radius: 5px !important;
   background-color: color-mix(in srgb, var(--foreground) 3.5%, transparent) !important;
 }
 
-.ag-live-metrics-pill:not(#__ag_s)[data-ag-row-mode="bottom"]:active {
+html:not([data-ag-metrics-official-btn="0"]) .ag-live-metrics-pill:not(#__ag_s)[data-ag-row-mode="bottom"]:active {
   border-radius: 5px !important;
   background-color: color-mix(in srgb, var(--foreground) 7.5%, transparent) !important;
 }
@@ -866,25 +883,30 @@ html[data-ag-metrics-active="1"] :is(#antigravity\.agentSidePanelInputBox, [id="
 }
 /* __AG_CONTEXT_MENU_CSS_END__ */
 
-/* Issue #76 Optional Native Monochrome Line Icons for Sidebar & Tab Plugins: Token Analytics & Amark (0ms CSS switch via mask-image + currentColor) */
+/* Issue #76 Optional Native Monochrome Line Icons for Sidebar, Tab & View Header Plugins: Token Analytics & Amark (0ms CSS switch via mask-image + currentColor) */
 html[data-ag-token-icon="monochrome"] [data-testid="plugin-sidebar-item"][data-sidecar-id*="chuanban-token-analytics"] [data-testid="plugin-sidebar-item-icon"],
 html[data-ag-token-icon="monochrome"] [data-tab-id*="chuanban-token-analytics"] :has(> img[src^="data:image/svg+xml"]),
+html[data-ag-token-icon="monochrome"] [data-testid="plugin-view-title-bar"] :has(> img[src^="data:image/svg+xml"][src*="barCyan"]:only-child),
 html[data-ag-token-icon="monochrome"] [data-testid="plugin-sidebar-mcp-app-item"][data-entry-key*="amark"] [data-testid="plugin-sidebar-item-icon"],
 html[data-ag-token-icon="monochrome"] [data-testid="plugin-sidebar-item"][data-sidecar-id*="amark"] [data-testid="plugin-sidebar-item-icon"],
-html[data-ag-token-icon="monochrome"] [data-tab-id*="amark"] :has(> img[src^="data:image/svg+xml"]) {
+html[data-ag-token-icon="monochrome"] [data-tab-id*="amark"] :has(> img[src^="data:image/svg+xml"]),
+html[data-ag-token-icon="monochrome"] [data-testid="plugin-view-title-bar"] :has(> img[src^="data:image/svg+xml"][src*="31.5"][src*="47.5"]:only-child) {
   position: relative;
 }
 
 html[data-ag-token-icon="monochrome"] [data-testid="plugin-sidebar-item"][data-sidecar-id*="chuanban-token-analytics"] [data-testid="plugin-sidebar-item-icon"] img,
 html[data-ag-token-icon="monochrome"] [data-tab-id*="chuanban-token-analytics"] img[src^="data:image/svg+xml"],
+html[data-ag-token-icon="monochrome"] [data-testid="plugin-view-title-bar"] :has(> img[src^="data:image/svg+xml"][src*="barCyan"]:only-child) > img[src^="data:image/svg+xml"][src*="barCyan"],
 html[data-ag-token-icon="monochrome"] [data-testid="plugin-sidebar-mcp-app-item"][data-entry-key*="amark"] [data-testid="plugin-sidebar-item-icon"] img,
 html[data-ag-token-icon="monochrome"] [data-testid="plugin-sidebar-item"][data-sidecar-id*="amark"] [data-testid="plugin-sidebar-item-icon"] img,
-html[data-ag-token-icon="monochrome"] [data-tab-id*="amark"] img[src^="data:image/svg+xml"] {
+html[data-ag-token-icon="monochrome"] [data-tab-id*="amark"] img[src^="data:image/svg+xml"],
+html[data-ag-token-icon="monochrome"] [data-testid="plugin-view-title-bar"] :has(> img[src^="data:image/svg+xml"][src*="31.5"][src*="47.5"]:only-child) > img[src^="data:image/svg+xml"][src*="31.5"][src*="47.5"] {
   opacity: 0 !important;
 }
 
 html[data-ag-token-icon="monochrome"] [data-testid="plugin-sidebar-item"][data-sidecar-id*="chuanban-token-analytics"] [data-testid="plugin-sidebar-item-icon"]::after,
-html[data-ag-token-icon="monochrome"] [data-tab-id*="chuanban-token-analytics"] :has(> img[src^="data:image/svg+xml"])::after {
+html[data-ag-token-icon="monochrome"] [data-tab-id*="chuanban-token-analytics"] :has(> img[src^="data:image/svg+xml"])::after,
+html[data-ag-token-icon="monochrome"] [data-testid="plugin-view-title-bar"] :has(> img[src^="data:image/svg+xml"][src*="barCyan"]:only-child)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -905,7 +927,8 @@ html[data-ag-token-icon="monochrome"] [data-tab-id*="chuanban-token-analytics"] 
 
 html[data-ag-token-icon="monochrome"] [data-testid="plugin-sidebar-mcp-app-item"][data-entry-key*="amark"] [data-testid="plugin-sidebar-item-icon"]::after,
 html[data-ag-token-icon="monochrome"] [data-testid="plugin-sidebar-item"][data-sidecar-id*="amark"] [data-testid="plugin-sidebar-item-icon"]::after,
-html[data-ag-token-icon="monochrome"] [data-tab-id*="amark"] :has(> img[src^="data:image/svg+xml"])::after {
+html[data-ag-token-icon="monochrome"] [data-tab-id*="amark"] :has(> img[src^="data:image/svg+xml"])::after,
+html[data-ag-token-icon="monochrome"] [data-testid="plugin-view-title-bar"] :has(> img[src^="data:image/svg+xml"][src*="31.5"][src*="47.5"]:only-child)::after {
   content: "";
   position: absolute;
   inset: 0;
