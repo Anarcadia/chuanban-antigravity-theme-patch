@@ -4,6 +4,26 @@
 
 ---
 
+## [v6.3.6] - 2026-12-06
+
+> **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）
+
+### Added & Fixed (Official `agy` CLI Quota Migration, Master Quota Toggle, Appearance Group Frame & Compact Margin Fix)
+- **左下角配额卡片全面切换为官方第一方公开 CLI `agy usage --json`（解决 Issue #75 by `@codeOct` · `core/daemon.mjs` / `src/runtime/08b-sidebar-quota.js` / `README.md`）**：
+  - 彻底移除 `08b-sidebar-quota.js` 中全部 React Fiber 反射遍历与内部私有接口调用（`findFrontendServices` / `cloudCodeService.retrieveUserQuotaSummary` / `authService` 归零），全链路实现与 `README.md` 合规边界完全一致；
+  - 在 `core/daemon.mjs` 新增按需 CDP Binding `__agQueryOfficialQuota`：仅在用户单击卡片、详情浮窗刷新按钮或悬停卡片停留 `260ms`（与棱镜扫光同步，`30s` 独立悬停防抖冷却）时经 `execFile` 固定参数调用官方第一方 `agy usage --json`（附 `15s` 点击冷却、并发去重、跨平台 `agy` 路径发现及 Windows 自定义盘 `bin\agy.exe` 探测，并同步广播多窗口；未装 `agy` 时给出温和提示，绝不静默回退私有接口）；
+  - 新增全样式通用冷却/查询轻提示气泡（`#ag-quota-cd-toast`）：在进度条、圆环、极简及窄边栏折叠态下，查询中或 `15s` 冷却期内多次点按卡片均不重复发请求，并在卡片/浮窗上方清晰提示剩余冷却秒数（如 `冷却中 · 12s 后可再次查询`），`1.8s` 自动柔和淡出。
+- **新增「左下角配额卡片」外观总开关与零开销懒启停（`core/daemon.mjs` / `src/runtime/00-bootstrap.js` / `05-settings-switcher.js` / `08b-sidebar-quota.js`）**：
+  - 在「设置 → 外观界面」新增常驻总开关 `左下角配额卡片`（支持中/英/日三语与 `A 原版配色`），经 `__agSetQuotaBarEnabled` Binding 原子持久化至 `user/config.json` `modules.quotaBar` 并实时多窗同步；
+  - 关闭时 `0ms` 卸载左下角卡片、浮窗、定时器并自动收起下方「配额样式 / 同时展示 5h 倒计时」两行子项（重启后整块模块跳过加载，真正 `0` DOM / `0` 定时器 / `0` 运行时开销）；重新开启时通过幂等懒启动器 `0ms` 原地复活。
+- **重排外观界面分组顺序并新增微偏绿插件外框线（`src/runtime/05-settings-switcher.js` / `08b-sidebar-quota.js` / `src/styles/03-settings-widgets.css`）**：
+  - 零移动官方 React 节点（杜绝 React 卸载冲突），通过独立自定义分组容器 `[data-ag-plugin-settings-box="1"]` 与 CSS `flex-direction: column` + `order` 将界面顺滑排布为：**主题模式（1）→ 插件自定义项集合（2）→ 官方原生其余菜单项（3）**；
+  - 为插件自定义项集合加设一圈柔和微偏色松烟绿圆角细外框线与极淡青意底色（针对浅色、草墨石砚、深色与幽林深色精细调色），与官方灰色外框形成克制而清晰的视觉区分。
+- **修复侧栏配额卡在「极简」样式下与「系统设置」按钮重叠（修复 Issue #77 by `@jint233` · `src/styles/05-sidebar-quota.css`）**：
+  - 将 `#ag-sidebar-quota-wrap[data-style-mode="compact"]:not([data-compact="1"])` 的 `margin: 0 !important;` 修正为 `margin: 2px 0 4px 0 !important;`，恢复与进度条/圆环一致的 `5px` 安全间距，消除悬浮阴影、按压下移与系统设置焦点框的重叠碰撞。
+
+---
+
 ## [v6.3.5] - 2026-12-05
 
 > **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）

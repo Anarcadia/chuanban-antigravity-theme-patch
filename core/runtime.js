@@ -187,6 +187,8 @@
       followSystemPairSep: ' · ',
       followSystemNativeDesc: '原版浅色 · 原版深色',
       followSystemTooltip: '随操作系统自动切换浅色与深色预设（点击反极性预设将立即切换预览并退出跟随）',
+      quotaBarEnableLabel: '左下角配额卡片',
+      quotaBarEnableDesc: '纯手动点击查询，关闭后彻底卸载零占用',
       updateRowLabel: '主题补丁版本',
       updateUpToDate: '已是最新',
       updatePrereleaseBadge: 'RC 测试版',
@@ -238,6 +240,8 @@
       followSystemPairSep: ' · ',
       followSystemNativeDesc: '純正ライト · 純正ダーク',
       followSystemTooltip: 'OSの設定に合わせてライト／ダークを自動切替（反対極性のプリセットを選ぶと追従を解除して即時切替）',
+      quotaBarEnableLabel: 'サイドバークォータカード',
+      quotaBarEnableDesc: 'クリック時のみ手動取得・オフ時は完全アンロード',
       updateRowLabel: 'パッチバージョン',
       updateUpToDate: '最新',
       updatePrereleaseBadge: 'RC テスト版',
@@ -288,6 +292,8 @@
     followSystemPairSep: ' · ',
     followSystemNativeDesc: 'Original Light · Original Dark',
     followSystemTooltip: 'Auto-switch light/dark presets with OS (clicking an opposite-polarity preset previews immediately and exits follow mode)',
+    quotaBarEnableLabel: 'Sidebar Quota Card',
+    quotaBarEnableDesc: 'Manual click-to-query; completely unloaded when off',
     updateRowLabel: 'Patch Version',
     updateUpToDate: 'Up to date',
     updatePrereleaseBadge: 'Pre-release',
@@ -348,7 +354,7 @@
   }
 
   const DEFAULT_EXCLUDE_I18N =
-    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
+    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
 
   function cleanupTokenAnalyticsDom() {
     try {
@@ -931,9 +937,12 @@
       window.__ag_appearance_btn_attr_observer = null;
     }
     try {
-      document.querySelectorAll('[data-ag-sys-follow-row="1"]').forEach((el) => el.remove());
+      document.querySelectorAll('[data-ag-sys-follow-row="1"], [data-ag-quota-enable-row="1"]').forEach((el) => el.remove());
       document.querySelectorAll('[data-ag-lang-row="1"]').forEach((el) => el.remove());
       document.querySelectorAll('[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"]').forEach((el) => el.remove());
+      document.querySelectorAll('[data-ag-plugin-settings-box="1"]').forEach((el) => el.remove());
+      document.querySelectorAll('[data-ag-appearance-card="1"]').forEach((el) => el.removeAttribute('data-ag-appearance-card'));
+      document.querySelectorAll('[data-ag-appearance-theme-row="1"]').forEach((el) => el.removeAttribute('data-ag-appearance-theme-row'));
       window.__ag_on_update_status = null;
       window.__ag_cached_update_status = null;
       try {
@@ -1270,7 +1279,7 @@
   // ============================================================================
   // 0.8 v6.2.0 Single-Source-of-Truth Theme Bridge (`bridge` ↔ `yield` Dual-Mode)
   // ============================================================================
-  const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.3.5","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
+  const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.3.6","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
   const CHUANBAN_WALLPAPER_DATA_URIS = {"assets/wallpapers/meadow-limestone-wallpaper.webp":"data:image/webp;base64,UklGRkQjAABXRUJQVlA4IDgjAABQyAOdASoACgAHPikUiUOhoSEQBAAYAoS0t3C7sI2UC//793egAT2Ae+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77VgAA/v/4sWf5gBdwMBkgAAAAAs8DAZIAAAAAAGKIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAKcQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAAAAWohYhYhYhYhYhYhYhYhYLCIWIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAsRCxCxCxCxCxCxCxCxCwIAAAAAFA3iYbxMN4mG8TDeJhvEw3iYbxMN4mG8BAAAAAAHyIWIWIWIWIWIWIWIWIWBAAAAAAP0QsQsQsQsQsQsQsQsQsCAAAAAAAAAAAAArG4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6BAAAAAAAAAAAABaiFiFiFiFiFiFiFiFiFgsIhYhYhYhYhYhYhYhYhYEAAAAAAAAAAAACxELELELELELELELELELAgAAAAAUDeJhvEw3iYbxMN4mG8TDeJhvEw3iYbwEAAAAAAfIhYhYhYhYhYhYhYhYhYEAAAAAA/RCxCxCxCxCxCxCxCxCwIAAAAAAAAAAAACsbj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfoEAAAAAAAAAAAAFqIWIWIWIWIWIWIWIWIWCwiFiFiFiFiFiFiFiFiFgQAAAAAAAAAAAALEQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAAAAWohYhYhYhYhYhYhYhYhYLCIWIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAsRCxCxCxCxCxCxCxCxCwIAAAAAFA3iYbxMN4mG8TDeJhvEw3iYbxMN4mG8BAAAAAAHyIWIWIWIWIWIWIWIWIWBAAAAAAP0QsQsQsQsQsQsQsQsQsCAAAAAAAAAAAAArG4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6BAAAAAAAAAAAABaiFiFiFiFiFiFiFiFiFgsIhYhYhYhYhYhYhYhYhYEAAAAAAAAAAAACxELELELELELELELELELAgAAAAAUDeJhvEw3iYbxMN4mG8TDeJhvEw3iYbwEAAAAAAfIhYhYhYhYhYhYhYhYhYEAAAAAA/RCxCxCxCxCxCxCxCxCwIAAAAAAAAAAAACsbj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfoEAAAAAAAAAAAAFqIWIWIWIWIWIWIWIWIWCwiFiFiFiFiFiFiFiFiFgQAAAAAAAAAAAALEQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAA"};
 
   const BRIDGE_VARS_STYLE_ID = 'ag-theme-bridge-vars';
@@ -4008,6 +4017,29 @@
         }
       }
 
+      const quotaEnableOn = MODULES.quotaBar !== false;
+      const quotaEnableRows = document.querySelectorAll('[data-ag-quota-enable-row="1"]');
+      for (let i = 0; i < quotaEnableRows.length; i++) {
+        const row = quotaEnableRows[i];
+        const lbl = row.querySelector('[data-ag-quota-enable-label="1"]');
+        if (lbl && lbl.textContent !== uiStr.quotaBarEnableLabel) {
+          lbl.textContent = uiStr.quotaBarEnableLabel;
+        }
+        const desc = row.querySelector('[data-ag-quota-enable-desc="1"]');
+        if (desc && desc.textContent !== uiStr.quotaBarEnableDesc) {
+          desc.textContent = uiStr.quotaBarEnableDesc;
+        }
+        const sw = row.querySelector('[data-ag-quota-enable-switch="1"]');
+        if (sw) {
+          if (sw.getAttribute('aria-checked') !== String(quotaEnableOn)) {
+            sw.setAttribute('aria-checked', String(quotaEnableOn));
+          }
+          if (sw.getAttribute('aria-label') !== uiStr.quotaBarEnableLabel) {
+            sw.setAttribute('aria-label', uiStr.quotaBarEnableLabel);
+          }
+        }
+      }
+
       if (typeof syncAllAppearanceUpdateUi === 'function') {
         syncAllAppearanceUpdateUi();
       }
@@ -4524,10 +4556,11 @@
         group.appendChild(bookBtn);
       }
 
-      // 外观卡片独立「跟随系统 / Follow System」开关行（挂载在 .agy-card 末尾，复用预设记忆，不新增 config 字段）
+      // 外观卡片独立分组容器：零移动官方 React 节点，通过 CSS flex order 将原生项挪至插件自定义项后方，并用微偏绿外框线柔和区分
       const themeRow = group.closest ? group.closest('.agy-card > div') : null;
       const card = themeRow ? themeRow.parentElement : null;
-      if (card && !card.querySelector('[data-ag-sys-follow-row="1"]')) {
+      const pluginBox = ensurePluginSettingsBox(card, themeRow);
+      if (pluginBox && !pluginBox.querySelector('[data-ag-sys-follow-row="1"]')) {
         const uiStr = getSelfUiStrings();
         const curPresetAttr = document.documentElement.getAttribute('data-ag-preset') || PRESETS.MORANDI;
         const curDarkAttr = document.documentElement.getAttribute('data-ag-dark-preset') || DEFAULT_DARK_PRESET;
@@ -4579,19 +4612,19 @@
 
         sysFollowRow.appendChild(leftCol);
         sysFollowRow.appendChild(rightCol);
-        const sysFollowAnchor = card.querySelector(
-          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"]'
+        const sysFollowAnchor = pluginBox.querySelector(
+          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
         );
-        if (sysFollowAnchor && sysFollowAnchor.parentElement === card) {
-          card.insertBefore(sysFollowRow, sysFollowAnchor);
+        if (sysFollowAnchor && sysFollowAnchor.parentElement === pluginBox) {
+          pluginBox.insertBefore(sysFollowRow, sysFollowAnchor);
         } else {
-          card.appendChild(sysFollowRow);
+          pluginBox.appendChild(sysFollowRow);
         }
       }
 
-      // 外观卡片独立「界面语言 / Language」二元切换行（严格限定挂载在 .agy-card 内，零侵入 React 子节点顺序；预留 installedLocale 映射）
+      // 外观卡片独立「界面语言 / Language」二元切换行（挂载在插件自定义分组容器内，零侵入 React 子节点顺序；预留 installedLocale 映射）
       if (HAS_LOCALE_PACK) {
-        if (card && !card.querySelector('[data-ag-lang-row="1"]')) {
+        if (pluginBox && !pluginBox.querySelector('[data-ag-lang-row="1"]')) {
           const localeInfo = LOCALE_META[INSTALLED_LOCALE] || LOCALE_META['zh-CN'];
           const langRow = document.createElement('div');
           langRow.setAttribute('data-ag-lang-row', '1');
@@ -4649,19 +4682,141 @@
           rightCol.appendChild(langGroup);
           langRow.appendChild(leftCol);
           langRow.appendChild(rightCol);
-          const langAnchor = card.querySelector('[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"]');
-          if (langAnchor && langAnchor.parentElement === card) {
-            card.insertBefore(langRow, langAnchor);
+          const langAnchor = pluginBox.querySelector(
+            '[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+          );
+          if (langAnchor && langAnchor.parentElement === pluginBox) {
+            pluginBox.insertBefore(langRow, langAnchor);
           } else {
-            card.appendChild(langRow);
+            pluginBox.appendChild(langRow);
           }
         }
       }
 
       syncAppearanceUpdateRowOnCard(card, themeRow);
       syncSettingsAppearanceUpdateDot();
+
+      // 外观卡片独立「左下角配额卡片」总开关行（常驻于 05-settings-switcher，关闭时彻底卸载 08b 卡片与子设置行并可随时重新开启）
+      if (pluginBox && !pluginBox.querySelector('[data-ag-quota-enable-row="1"]')) {
+        const uiStr = getSelfUiStrings();
+        const isQuotaEnabled = MODULES.quotaBar !== false;
+        const quotaEnableRow = document.createElement('div');
+        quotaEnableRow.setAttribute('data-ag-quota-enable-row', '1');
+        quotaEnableRow.className =
+          themeRow.className || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
+
+        const leftCol = document.createElement('div');
+        leftCol.className = 'flex-1 flex flex-col gap-0.5';
+        const labelInner = document.createElement('div');
+        labelInner.className = 'flex items-center gap-1.5';
+        const labelSpan = document.createElement('span');
+        labelSpan.setAttribute('data-ag-quota-enable-label', '1');
+        labelSpan.textContent = uiStr.quotaBarEnableLabel;
+        labelInner.appendChild(labelSpan);
+        const descSpan = document.createElement('span');
+        descSpan.setAttribute('data-ag-quota-enable-desc', '1');
+        descSpan.textContent = uiStr.quotaBarEnableDesc;
+        leftCol.appendChild(labelInner);
+        leftCol.appendChild(descSpan);
+
+        const rightCol = document.createElement('div');
+        rightCol.className = 'shrink-0 flex items-center';
+        const swBtn = document.createElement('button');
+        swBtn.type = 'button';
+        swBtn.setAttribute('role', 'switch');
+        swBtn.setAttribute('data-ag-quota-enable-switch', '1');
+        swBtn.setAttribute('aria-checked', String(isQuotaEnabled));
+        swBtn.setAttribute('aria-label', uiStr.quotaBarEnableLabel);
+        const thumb = document.createElement('span');
+        thumb.className = 'ag-quota-enable-thumb';
+        thumb.setAttribute('aria-hidden', 'true');
+        swBtn.appendChild(thumb);
+        swBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const nextOn = MODULES.quotaBar === false;
+          window.__ag_set_host_quota_bar_enabled?.(nextOn, true);
+        });
+        rightCol.appendChild(swBtn);
+
+        quotaEnableRow.appendChild(leftCol);
+        quotaEnableRow.appendChild(rightCol);
+        const quotaSubAnchor = pluginBox.querySelector('[data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]');
+        if (quotaSubAnchor && quotaSubAnchor.parentElement === pluginBox) {
+          pluginBox.insertBefore(quotaEnableRow, quotaSubAnchor);
+        } else {
+          pluginBox.appendChild(quotaEnableRow);
+        }
+      }
       return true;
     }
+
+    function ensurePluginSettingsBox(card, themeRow) {
+      if (!card) return null;
+      if (card.getAttribute('data-ag-appearance-card') !== '1') {
+        card.setAttribute('data-ag-appearance-card', '1');
+      }
+      if (themeRow && themeRow.getAttribute('data-ag-appearance-theme-row') !== '1') {
+        themeRow.setAttribute('data-ag-appearance-theme-row', '1');
+      }
+      let box = card.querySelector(':scope > [data-ag-plugin-settings-box="1"]');
+      if (!box) {
+        box = document.createElement('div');
+        box.setAttribute('data-ag-plugin-settings-box', '1');
+        card.appendChild(box);
+      }
+      // Absorb any direct plugin rows on card (e.g. if 08b mounted before 05-settings-switcher)
+      const straySelectors = [
+        ':scope > [data-ag-sys-follow-row="1"]',
+        ':scope > [data-ag-lang-row="1"]',
+        ':scope > [data-ag-patch-update-row="1"]',
+        ':scope > [data-ag-patch-update-drawer="1"]',
+        ':scope > [data-ag-quota-enable-row="1"]',
+        ':scope > [data-ag-quota-style-row="1"]',
+        ':scope > [data-ag-quota-reset5h-row="1"]'
+      ];
+      for (const sel of straySelectors) {
+        const stray = card.querySelector(sel);
+        if (stray && stray.parentElement === card) {
+          box.appendChild(stray);
+        }
+      }
+      return box;
+    }
+    window.__ag_ensure_plugin_settings_box = ensurePluginSettingsBox;
+
+    window.__ag_quota_bar_enabled = MODULES.quotaBar !== false;
+    window.__ag_set_host_quota_bar_enabled = (rawEnabled, shouldPersist = false) => {
+      const nextOn = rawEnabled !== false && rawEnabled !== 'false' && rawEnabled !== '0';
+      MODULES.quotaBar = nextOn;
+      window.__ag_quota_bar_enabled = nextOn;
+      document.querySelectorAll('[data-ag-quota-enable-switch="1"]').forEach((sw) => {
+        sw.setAttribute('aria-checked', String(nextOn));
+      });
+      if (!nextOn) {
+        try {
+          window.__ag_teardown_quota_bar_fn?.();
+        } catch (e) {}
+        document
+          .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"]')
+          .forEach((el) => el.remove());
+      } else {
+        try {
+          if (typeof window.__ag_boot_quota_bar_fn === 'function') {
+            window.__ag_boot_quota_bar_fn();
+          } else {
+            window.__ag_sync_quota_bar_fn?.();
+          }
+        } catch (e) {}
+      }
+      if (shouldPersist) {
+        try {
+          if (typeof window.__agSetQuotaBarEnabled === 'function') {
+            window.__agSetQuotaBarEnabled(nextOn ? 'true' : 'false');
+          }
+        } catch (e) {}
+      }
+    };
 
     function sendUpdateAction(action, extra = {}) {
       try {
@@ -4804,17 +4959,35 @@
         copied: Boolean(updateCopyDone)
       });
 
+      const pluginBox = ensurePluginSettingsBox(card, baseThemeRow);
+      const container = pluginBox || card;
       if (!row) {
         row = document.createElement('div');
         row.setAttribute('data-ag-patch-update-row', '1');
-        card.appendChild(row);
+        const updAnchor = container.querySelector(
+          '[data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+        );
+        if (updAnchor && updAnchor.parentElement === container) {
+          container.insertBefore(row, updAnchor);
+        } else {
+          container.appendChild(row);
+        }
+      } else if (row.parentElement !== container) {
+        const updAnchor = container.querySelector(
+          '[data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+        );
+        if (updAnchor && updAnchor.parentElement === container) {
+          container.insertBefore(row, updAnchor);
+        } else {
+          container.appendChild(row);
+        }
       }
       if (!drawer) {
         drawer = document.createElement('div');
         drawer.setAttribute('data-ag-patch-update-drawer', '1');
-        card.insertBefore(drawer, row.nextSibling);
-      } else if (drawer.parentElement !== card || row.nextSibling !== drawer) {
-        card.insertBefore(drawer, row.nextSibling);
+        container.insertBefore(drawer, row.nextSibling);
+      } else if (drawer.parentElement !== container || row.nextSibling !== drawer) {
+        container.insertBefore(drawer, row.nextSibling);
       }
       if (row.getAttribute('data-ag-update-sig') === sig) return;
       row.setAttribute('data-ag-update-sig', sig);
@@ -5156,7 +5329,7 @@
         } catch (e) {}
       }
       const APPEARANCE_SKIP_SELECTOR =
-        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
+        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
       const scheduleAppearanceGroupScan = () => {
         if (document.hidden || typeof requestAnimationFrame !== 'function') {
           if (!window.__ag_appearance_scan_timer) {
@@ -7055,7 +7228,7 @@
     }
 
     const CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR =
-      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
+      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
     const TEXT_IMMUTABLE_EXCLUDE_SELECTOR =
       'textarea, input, [contenteditable="true"], [data-testid="conversation-navigator-turn"], ' +
       CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR;
@@ -12308,9 +12481,9 @@
 
 
   // ============================================================================
-  // 4.8 侧栏全局配额卡片（基于 ghang/ghang-antigravity-local-ui 纯手动刷新安全改版）
-  // 零后台轮询，单击主动查询 + 15s 冷却；支持 user/custom.js 外部插件通过
-  // window.__ag_teardown_quota_bar_fn 无缝接管防冲突，及 modules.quotaBar: false 开关。
+  // 4.8 侧栏全局配额卡片（基于官方公开第一方 CLI `agy usage --json` 纯手动查询）
+  // 零后台轮询、零 React Fiber 反射、零私有配额接口；单击主动查询 + 15s 冷却；
+  // 支持外观设置总开关与 modules.quotaBar: false 零开销卸载，及外部插件接管钩子。
   // ============================================================================
 /**
  * ghang-antigravity-local-ui — Standalone user/custom.js plugin (Quota Bar module)
@@ -12329,13 +12502,14 @@
   if (window.top !== window) return;
   if (window.location && String(window.location.protocol || '').startsWith('plugin:')) return;
   if (ctx?.config?.enabled === false) return;
-  if (ctx?.modules?.quotaBar === false) return;
 
-  if (typeof window.__ag_teardown_quota_bar_fn === 'function') {
-    try {
-      window.__ag_teardown_quota_bar_fn();
-    } catch (e) {}
-  }
+  function bootQuotaBar() {
+    if (ctx?.config?.enabled === false || ctx?.modules?.quotaBar === false) return;
+    if (typeof window.__ag_teardown_quota_bar_fn === 'function') {
+      try {
+        window.__ag_teardown_quota_bar_fn();
+      } catch (e) {}
+    }
 
   const STORAGE_KEY = 'ag-quota-cache-v1';
   const PREFS_STORAGE_KEY = 'ag-quota-bar-prefs-v1';
@@ -12345,9 +12519,11 @@
   const SIDEBAR_BTN_ID = 'ag-sidebar-quota-btn';
   const LEGACY_PILL_ID = 'ag-titlebar-quota-pill';
   const TOOLTIP_ID = 'ag-quota-tooltip';
+  const CD_TOAST_ID = 'ag-quota-cd-toast';
   const COMPACT_WIDTH_PX = 110;
   const POLL_INTERVAL_MS = 60000;
   const MANUAL_COOLDOWN_MS = 15000;
+  const HOVER_REFRESH_COOLDOWN_MS = 30000;
   let manualCooldownNoticeUntil = 0;
   const ACCOUNT_META_TTL_MS = 5 * 60 * 1000;
   const STATE_WATCH_INTERVAL_MS = 1500;
@@ -12586,6 +12762,9 @@
         return { text: isZh ? '正在同步配额…' : 'Syncing quota...', level: 'muted' };
       }
       if (hasError) {
+        if (opts.errorCode === 'cli_not_found') {
+          return { text: isZh ? '未检测到官方 agy CLI' : 'Official agy CLI not found', level: 'muted' };
+        }
         return { text: isZh ? '点击重试获取配额' : 'Click to retry quota', level: 'muted' };
       }
       return { text: isZh ? '点击主动查询配额' : 'Click to query quota', level: 'muted' };
@@ -13109,26 +13288,14 @@
   }
 
   let disposed = false;
-  let cachedServices = null;
-  let fiberAuthScanDone = false;
-  let cachedFiberUserStatus = null;
-  let cachedAccountMeta = null;
-  let cachedRawAccountStatus = null;
-  let accountMetaResolved = false;
-  let accountMetaResolvedAtMs = 0;
   let initialHookSynced = false;
-
-  function invalidateAccountMetaCache() {
-    cachedFiberUserStatus = null;
-    cachedAccountMeta = null;
-    cachedRawAccountStatus = null;
-    accountMetaResolved = false;
-    accountMetaResolvedAtMs = 0;
-  }
-  let authSubDisposable = null;
   let lastFetchMs = 0;
   let isFetching = false;
   let hasError = false;
+  let lastErrorCode = null;
+  let pendingOfficialQuotaReqId = null;
+  let pendingOfficialQuotaTimer = null;
+  let pendingOfficialQuotaResolve = null;
   let quotaState = { updatedAtSec: 0, account: null, groups: [] };
   let tooltipOpen = false;
   let tooltipPinned = false;
@@ -13141,6 +13308,7 @@
   let stateWatcherTimer = null;
   let hoverOpenTimer = null;
   let hoverCloseTimer = null;
+  let cdToastTimer = null;
   let settingsPollTimer = null;
   let settingsRowTimer = null;
   let optTooltipTimer = null;
@@ -13293,187 +13461,13 @@
     }
   }
 
-  function findFrontendServices() {
-    if (cachedServices?.cloudCodeService && (cachedServices.authService || fiberAuthScanDone)) {
-      return cachedServices;
-    }
-    const rootEl =
-      document.getElementById('root') ||
-      document.getElementById('react-app') ||
-      document.body?.firstElementChild ||
-      null;
-    if (!rootEl) return cachedServices;
-
-    let rootFiber = null;
-    try {
-      const keys = Object.keys(rootEl);
-      for (let i = 0; i < keys.length; i++) {
-        const k = keys[i];
-        if (k.startsWith('__reactContainer$') || k.startsWith('__reactFiber$')) {
-          const cand = rootEl[k];
-          if (cand && typeof cand === 'object') {
-            rootFiber = cand.current || cand;
-            break;
-          }
-        }
-      }
-    } catch (e) {
-      return cachedServices;
-    }
-    if (!rootFiber) return cachedServices;
-
-    let cloudCodeService = cachedServices?.cloudCodeService || null;
-    let authService = cachedServices?.authService || null;
-    const visited = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
-    const queue = [rootFiber];
-    let head = 0;
-    let steps = 0;
-    const MAX_NODES = 6000;
-    const START_MS = performance?.now ? performance.now() : Date.now();
-
-    const inspectBag = (obj, depth = 0) => {
-      if (!obj || typeof obj !== 'object' || depth > 2) return;
-      if (!cloudCodeService && typeof obj.retrieveUserQuotaSummary === 'function') {
-        cloudCodeService = obj;
-      }
-      if (
-        !authService &&
-        (typeof obj._lsClient === 'object' ||
-          typeof obj.getUserStatus === 'function' ||
-          typeof obj.getAuthState === 'function' ||
-          typeof obj.getUserInfo === 'function')
-      ) {
-        if (obj._lsClient || obj.getUserStatus || obj.getAuthState || obj.getUserInfo) {
-          authService = obj;
-        }
-      }
-      if (obj.core && typeof obj.core === 'object') {
-        if (!cloudCodeService && typeof obj.core.retrieveUserQuotaSummary === 'function') {
-          cloudCodeService = obj.core;
-        } else if (
-          !cloudCodeService &&
-          obj.core.cloudCodeService &&
-          typeof obj.core.cloudCodeService.retrieveUserQuotaSummary === 'function'
-        ) {
-          cloudCodeService = obj.core.cloudCodeService;
-        }
-        if (!authService && obj.core.authService && typeof obj.core.authService === 'object') {
-          authService = obj.core.authService;
-        }
-      }
-      if (obj.cloudCodeService && typeof obj.cloudCodeService.retrieveUserQuotaSummary === 'function') {
-        cloudCodeService = obj.cloudCodeService;
-      }
-      if (obj.authService && typeof obj.authService === 'object') {
-        authService = obj.authService;
-      }
-      if (
-        !cachedFiberUserStatus &&
-        obj.userStatus &&
-        typeof obj.userStatus === 'object' &&
-        (obj.userStatus.email || obj.userStatus.userTier || obj.userStatus.planStatus)
-      ) {
-        cachedFiberUserStatus = obj.userStatus;
-      }
-      if (depth < 2 && obj.value && typeof obj.value === 'object') {
-        inspectBag(obj.value, depth + 1);
-      }
-      if (depth < 2 && obj.services && typeof obj.services === 'object') {
-        inspectBag(obj.services, depth + 1);
-      }
-    };
-
-    while (head < queue.length && steps < MAX_NODES) {
-      if ((steps & 127) === 127) {
-        const elapsed = (performance?.now ? performance.now() : Date.now()) - START_MS;
-        if (elapsed > 60) break;
-      }
-      const node = queue[head++];
-      if (!node || typeof node !== 'object') continue;
-      if (visited) {
-        if (visited.has(node)) continue;
-        visited.add(node);
-      }
-      steps++;
-
-      try {
-        inspectBag(node.memoizedProps, 0);
-        inspectBag(node.pendingProps, 0);
-        if (!cloudCodeService && !authService) {
-          inspectBag(node.stateNode, 0);
-        }
-      } catch (e) {}
-
-      if (cloudCodeService && authService && cachedFiberUserStatus) break;
-      if (node.child) queue.push(node.child);
-      if (node.sibling) queue.push(node.sibling);
-      if (node.alternate && (!visited || !visited.has(node.alternate))) queue.push(node.alternate);
-    }
-
-    if (!cloudCodeService) return cachedServices;
-    fiberAuthScanDone = true;
-    cachedServices = { cloudCodeService, authService };
-    return cachedServices;
-  }
-
-  function ensureAuthChangeListener(authService) {
-    if (authSubDisposable || !authService) return;
-    try {
-      const eventFn = authService._onAuthStateChange?.event || authService.onDidChangeLoginSession;
-      if (typeof eventFn === 'function') {
-        authSubDisposable = eventFn(() => {
-          if (!disposed) {
-            invalidateAccountMetaCache();
-            cachedServices = null;
-            fiberAuthScanDone = false;
-            quotaState = { updatedAtSec: 0, account: null, groups: [] };
-            lastFetchMs = 0;
-            renderAll();
-          }
-        });
-      }
-    } catch (e) {}
-  }
-
-  async function resolveAccountMetadata(authService, force = false) {
-    if (
-      !force &&
-      accountMetaResolved && cachedAccountMeta &&
-      accountMetaResolvedAtMs > 0 &&
-      Date.now() - accountMetaResolvedAtMs < ACCOUNT_META_TTL_MS
-    ) {
-      return cachedAccountMeta;
-    }
-
-    const acceptRaw = (raw) => {
-      if (!raw || typeof raw !== 'object') return null;
-      const src = raw.userStatus && typeof raw.userStatus === 'object' ? raw.userStatus : raw;
-      const norm = normalizeAccountInfo(src);
-      if (!norm) return null;
-      cachedRawAccountStatus = src;
-      cachedAccountMeta = norm;
-      accountMetaResolved = true;
-      accountMetaResolvedAtMs = Date.now();
-      return norm;
-    };
-
-    // Zero extra RPC: read account metadata strictly from in-memory React Fiber / cached state (never call getUserStatus/getUserInfo RPCs)
-
-    return (
-      acceptRaw(cachedFiberUserStatus) ||
-      acceptRaw(authService) ||
-      cachedAccountMeta ||
-      quotaState.account
-    );
-  }
-
   function notifyQuotaUpdatedHook(rawGroups = null) {
     const hooks = getHooks();
     if (typeof hooks.onQuotaUpdated !== 'function') return;
     try {
       hooks.onQuotaUpdated({
-        account: quotaState.account,
-        rawAccountStatus: cachedRawAccountStatus,
+        account: null,
+        rawAccountStatus: null,
         groups: quotaState.groups,
         rawGroups,
         nowSec: Math.floor(Date.now() / 1000)
@@ -13486,12 +13480,9 @@
     if (!fresh) return false;
     const freshMs = fresh.updatedAtSec ? fresh.updatedAtSec * 1000 : 0;
     if (fresh.updatedAtSec > quotaState.updatedAtSec) {
-      const accountChanged = accountsDiffer(quotaState.account, fresh.account);
-      if (accountChanged) {
-        invalidateAccountMetaCache();
-      }
-      quotaState = fresh;
+      quotaState = { updatedAtSec: fresh.updatedAtSec, account: null, groups: fresh.groups };
       hasError = false;
+      lastErrorCode = null;
       if (freshMs > lastFetchMs) {
         lastFetchMs = freshMs;
       }
@@ -13504,59 +13495,180 @@
     return false;
   }
 
-  async function fetchQuota(force = false, opts = {}) {
-    // Hard guard: only explicit user-initiated clicks may query the quota API
-    if (!opts || opts.manual !== true) return;
-    if (disposed || isFetching) return;
-    const now = Date.now();
-    if (quotaState.groups.length > 0 && lastFetchMs > 0 && now - lastFetchMs < MANUAL_COOLDOWN_MS) {
-      manualCooldownNoticeUntil = now + 2200;
-      renderAll();
-      setTimeout(() => { if (!disposed) renderAll(); }, 2300);
-      return;
-    }
-    invalidateAccountMetaCache();
+  function applyOfficialQuotaSnapshot(payload) {
+    if (disposed || !payload || typeof payload !== 'object') return false;
+    const rawGroups = Array.isArray(payload.groups) ? payload.groups : [];
+    const normalizedGroups = normalizeGroupsForCache(rawGroups);
+    if (normalizedGroups.length === 0) return false;
+    const updatedAtSec = Number(payload.updatedAtSec) || Math.floor(Date.now() / 1000);
+    quotaState = {
+      updatedAtSec,
+      account: null,
+      groups: normalizedGroups
+    };
+    hasError = false;
+    lastErrorCode = null;
+    lastFetchMs = Math.max(lastFetchMs, updatedAtSec * 1000, Date.now());
+    writeCacheToStorage(quotaState);
+    initialHookSynced = true;
+    notifyQuotaUpdatedHook(rawGroups);
+    return true;
+  }
 
-    const services = findFrontendServices();
-    if (!services?.cloudCodeService) {
-      hasError = quotaState.groups.length === 0;
-      renderAll();
+  function requestOfficialQuotaViaDaemon() {
+    if (typeof window.__agQueryOfficialQuota !== 'function') {
+      return Promise.resolve({ ok: false, errorCode: 'binding_unavailable' });
+    }
+    return new Promise((resolve) => {
+      if (pendingOfficialQuotaTimer) {
+        clearTimeout(pendingOfficialQuotaTimer);
+        pendingOfficialQuotaTimer = null;
+      }
+      if (pendingOfficialQuotaResolve) {
+        const prevResolve = pendingOfficialQuotaResolve;
+        pendingOfficialQuotaResolve = null;
+        prevResolve({ ok: false, errorCode: 'superseded' });
+      }
+      const reqId = `qb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      pendingOfficialQuotaReqId = reqId;
+      pendingOfficialQuotaResolve = resolve;
+      pendingOfficialQuotaTimer = setTimeout(() => {
+        pendingOfficialQuotaTimer = null;
+        if (pendingOfficialQuotaReqId === reqId && pendingOfficialQuotaResolve) {
+          const r = pendingOfficialQuotaResolve;
+          pendingOfficialQuotaReqId = null;
+          pendingOfficialQuotaResolve = null;
+          r({ ok: false, errorCode: 'cli_timeout' });
+        }
+      }, 18000);
+      try {
+        window.__agQueryOfficialQuota(reqId);
+      } catch (e) {
+        if (pendingOfficialQuotaTimer) {
+          clearTimeout(pendingOfficialQuotaTimer);
+          pendingOfficialQuotaTimer = null;
+        }
+        pendingOfficialQuotaReqId = null;
+        pendingOfficialQuotaResolve = null;
+        resolve({ ok: false, errorCode: 'cli_error', error: String(e?.message || e) });
+      }
+    });
+  }
+
+  window.__ag_on_official_quota_result = (payload) => {
+    if (disposed || !payload || typeof payload !== 'object') return;
+    if (payload.reqId && payload.reqId === pendingOfficialQuotaReqId && pendingOfficialQuotaResolve) {
+      if (pendingOfficialQuotaTimer) {
+        clearTimeout(pendingOfficialQuotaTimer);
+        pendingOfficialQuotaTimer = null;
+      }
+      const r = pendingOfficialQuotaResolve;
+      pendingOfficialQuotaReqId = null;
+      pendingOfficialQuotaResolve = null;
+      r(payload);
       return;
     }
-    ensureAuthChangeListener(services.authService);
+    // Cross-window broadcast from another Antigravity window's manual agy usage query
+    if (payload.ok && Array.isArray(payload.groups) && payload.groups.length > 0) {
+      if (applyOfficialQuotaSnapshot(payload)) {
+        renderAll();
+      }
+    }
+  };
+
+  function hideQuotaCooldownToast() {
+    if (cdToastTimer) {
+      clearTimeout(cdToastTimer);
+      cdToastTimer = null;
+    }
+    const toast = document.getElementById(CD_TOAST_ID);
+    if (toast) {
+      toast.removeAttribute('data-visible');
+    }
+  }
+
+  function showQuotaCooldownToast(message) {
+    if (disposed || !message || !document.body) return;
+    let toast = document.getElementById(CD_TOAST_ID);
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = CD_TOAST_ID;
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      toast.setAttribute('data-ag-quota-ui', '1');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+
+    const btn = document.getElementById(SIDEBAR_BTN_ID);
+    const tt = tooltipOpen ? document.getElementById(TOOLTIP_ID) : null;
+    const anchor =
+      tt && tt.getAttribute('data-open') === '1' && tt.getBoundingClientRect().height > 0 ? tt : btn;
+    if (anchor) {
+      toast.style.visibility = 'hidden';
+      toast.setAttribute('data-visible', '1');
+      const ar = anchor.getBoundingClientRect();
+      const tr = toast.getBoundingClientRect();
+      const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      let left = sidebarCompact && anchor === btn ? ar.right + 10 : ar.left;
+      let top = sidebarCompact && anchor === btn ? ar.top + (ar.height - tr.height) / 2 : ar.top - tr.height - 8;
+      if (top < 10) top = ar.bottom + 8;
+      left = Math.max(10, Math.min(left, vw - tr.width - 10));
+      top = Math.max(10, Math.min(top, vh - tr.height - 10));
+      toast.style.left = `${Math.round(left)}px`;
+      toast.style.top = `${Math.round(top)}px`;
+      toast.style.visibility = '';
+    } else {
+      toast.setAttribute('data-visible', '1');
+    }
+
+    if (cdToastTimer) clearTimeout(cdToastTimer);
+    cdToastTimer = setTimeout(() => {
+      cdToastTimer = null;
+      hideQuotaCooldownToast();
+    }, 1800);
+  }
+
+  async function fetchQuota(force = false, opts = {}) {
+    // Hard guard: only explicit user-initiated clicks or intentional hover may query the official `agy usage --json` CLI
+    if (!opts || opts.manual !== true) return;
+    if (disposed) return;
+    const isHoverTrigger = opts.trigger === 'hover';
+    const isZh = isZhLang();
+    if (isFetching) {
+      if (!isHoverTrigger) {
+        showQuotaCooldownToast(isZh ? '正在通过官方接口查询配额，请稍候…' : 'Querying quotas via official CLI…');
+      }
+      return;
+    }
+    const now = Date.now();
+    const cooldownMs = isHoverTrigger ? HOVER_REFRESH_COOLDOWN_MS : MANUAL_COOLDOWN_MS;
+    if (quotaState.groups.length > 0 && lastFetchMs > 0 && now - lastFetchMs < cooldownMs) {
+      if (!isHoverTrigger) {
+        const remCd = Math.max(1, Math.ceil((MANUAL_COOLDOWN_MS - (now - lastFetchMs)) / 1000));
+        manualCooldownNoticeUntil = now + 2200;
+        showQuotaCooldownToast(isZh ? `冷却中 · ${remCd}s 后可再次查询` : `Cooldown · retry in ${remCd}s`);
+        renderAll();
+        setTimeout(() => { if (!disposed) renderAll(); }, 2300);
+      }
+      return;
+    }
+
     isFetching = true;
+    lastErrorCode = null;
     renderAll();
     try {
-      const summary = await services.cloudCodeService.retrieveUserQuotaSummary(Boolean(force));
-      const rawGroups = Array.isArray(summary?.response?.groups)
-        ? summary.response.groups
-        : Array.isArray(summary?.groups)
-          ? summary.groups
-          : [];
-      const normalizedGroups = normalizeGroupsForCache(rawGroups);
-      const windowResetOrJumped = detectQuotaWindowResetOrJump(quotaState.groups, normalizedGroups);
-      if (windowResetOrJumped) {
-        invalidateAccountMetaCache();
-      }
-      const account = await resolveAccountMetadata(services.authService, Boolean(force) || windowResetOrJumped);
-      if (normalizedGroups.length > 0) {
-        quotaState = {
-          updatedAtSec: Math.floor(Date.now() / 1000),
-          account: account || quotaState.account || null,
-          groups: normalizedGroups
-        };
-        hasError = false;
-        lastFetchMs = Date.now();
-        writeCacheToStorage(quotaState);
-        initialHookSynced = true;
-        notifyQuotaUpdatedHook(rawGroups);
+      const res = await requestOfficialQuotaViaDaemon();
+      if (res && res.ok && applyOfficialQuotaSnapshot(res)) {
+        // applied & persisted
       } else {
+        lastErrorCode = res?.errorCode || 'cli_error';
         hasError = quotaState.groups.length === 0;
       }
     } catch (e) {
+      lastErrorCode = 'cli_error';
       hasError = quotaState.groups.length === 0;
-      cachedServices = null;
-      fiberAuthScanDone = false;
     } finally {
       isFetching = false;
       renderAll();
@@ -13804,6 +13916,27 @@
       return row;
     };
 
+    const insertQuotaSubRow = (rowEl, afterEl = null) => {
+      const box =
+        qbCard.querySelector(':scope > [data-ag-plugin-settings-box="1"]') ||
+        (typeof window.__ag_ensure_plugin_settings_box === 'function'
+          ? window.__ag_ensure_plugin_settings_box(qbCard, qbThemeRow)
+          : null);
+      const container = box || qbCard;
+      if (afterEl && afterEl.parentElement === container) {
+        if (afterEl.nextSibling) container.insertBefore(rowEl, afterEl.nextSibling);
+        else container.appendChild(rowEl);
+        return;
+      }
+      const masterRow = container.querySelector('[data-ag-quota-enable-row="1"]');
+      if (masterRow && masterRow.parentElement === container) {
+        if (masterRow.nextSibling) container.insertBefore(rowEl, masterRow.nextSibling);
+        else container.appendChild(rowEl);
+        return;
+      }
+      container.appendChild(rowEl);
+    };
+
     if (!qbCard.querySelector('[data-ag-quota-style-row="1"]')) {
       const curStyle = getStylePref();
       const styleRow = mkSegRow(
@@ -13833,7 +13966,7 @@
           setQuotaBarPrefs({ style: val }, true);
         }
       );
-      qbCard.appendChild(styleRow);
+      insertQuotaSubRow(styleRow);
     }
 
     qbCard.querySelectorAll('[data-ag-quota-click-row="1"]').forEach((el) => el.remove());
@@ -13881,7 +14014,7 @@
 
       reset5hRow.appendChild(leftCol);
       reset5hRow.appendChild(rightCol);
-      qbCard.appendChild(reset5hRow);
+      insertQuotaSubRow(reset5hRow, qbCard.querySelector('[data-ag-quota-style-row="1"]'));
     }
 
     syncAppearanceQuotaSettingsRows();
@@ -13920,6 +14053,8 @@
       if (disposed || !anchorEl || !anchorEl.isConnected) return;
       if (!anchorEl.matches(':hover')) return;
       openTooltip(anchorEl, false);
+      // Intentional hover (in sync with prism hover sheen) triggers an on-demand official CLI refresh with 30s cooldown
+      void fetchQuota(true, { manual: true, trigger: 'hover' });
     }, 260);
   }
 
@@ -14275,6 +14410,7 @@
         nowMs,
         isLoading: isFetching,
         hasError,
+        errorCode: lastErrorCode,
         hasData: quotaState.groups.length > 0,
         isZh
       });
@@ -14436,11 +14572,15 @@
       empty.className = 'ag-qb-tt-empty';
       empty.textContent = isFetching
         ? isZh
-          ? '正在读取模型配额...'
-          : 'Loading model quotas...'
-        : isZh
-          ? '默认不自动查询 · 单击配额条或左下角刷新按钮主动查询一次'
-          : 'Auto-polling disabled · Click the bar or refresh icon to query once';
+          ? '正在通过官方 agy CLI 查询配额...'
+          : 'Querying official agy CLI...'
+        : lastErrorCode === 'cli_not_found'
+          ? isZh
+            ? '未检测到官方 agy CLI · 请先在 Antigravity 命令面板安装 agy CLI'
+            : 'Official agy CLI not found · Install agy CLI from Antigravity command palette'
+          : isZh
+            ? '默认不自动查询 · 单击配额卡片通过官方 agy CLI 主动查询一次'
+            : 'Auto-polling disabled · Click the card to query once via official agy CLI';
       tt.appendChild(empty);
     } else {
       const list = document.createElement('div');
@@ -14703,15 +14843,7 @@
 
     if (!initialHookSynced && quotaState.groups.length > 0 && typeof getHooks().onQuotaUpdated === 'function') {
       initialHookSynced = true;
-      void (async () => {
-        if (!accountMetaResolved) {
-          const svcs = findFrontendServices();
-          if (svcs?.authService) {
-            await resolveAccountMetadata(svcs.authService, false);
-          }
-        }
-        if (!disposed) notifyQuotaUpdatedHook(null);
-      })();
+      notifyQuotaUpdatedHook(null);
     }
   }
 
@@ -14781,29 +14913,13 @@
     if (ev.key !== STORAGE_KEY || !ev.newValue) return;
     const nextCached = readCacheFromStorage();
     if (nextCached && nextCached.updatedAtSec >= quotaState.updatedAtSec) {
-      const accountChanged = accountsDiffer(quotaState.account, nextCached.account);
-      if (accountChanged) {
-        invalidateAccountMetaCache();
-      }
-      quotaState = nextCached;
+      quotaState = { updatedAtSec: nextCached.updatedAtSec, account: null, groups: nextCached.groups };
       const syncedAtMs = nextCached.updatedAtSec ? nextCached.updatedAtSec * 1000 : Date.now();
       lastFetchMs = Math.max(lastFetchMs, syncedAtMs);
       hasError = false;
+      lastErrorCode = null;
       renderAll();
-      if (accountChanged) {
-        void (async () => {
-          const svcs = findFrontendServices();
-          if (svcs?.authService) {
-            await resolveAccountMetadata(svcs.authService, true);
-          }
-          if (!disposed) {
-            renderAll();
-            notifyQuotaUpdatedHook(null);
-          }
-        })();
-      } else {
-        notifyQuotaUpdatedHook(null);
-      }
+      notifyQuotaUpdatedHook(null);
     }
   }
 
@@ -14829,6 +14945,7 @@
       document.getElementById(SIDEBAR_WRAP_ID)?.remove();
       document.getElementById(LEGACY_PILL_ID)?.remove();
       document.getElementById(TOOLTIP_ID)?.remove();
+      document.getElementById(CD_TOAST_ID)?.remove();
       document.getElementById('ag-quota-bar-standalone-style')?.remove();
       document
         .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"]')
@@ -14845,14 +14962,24 @@
     if (stateWatcherTimer) clearInterval(stateWatcherTimer);
     if (hoverOpenTimer) clearTimeout(hoverOpenTimer);
     if (hoverCloseTimer) clearTimeout(hoverCloseTimer);
+    if (cdToastTimer) clearTimeout(cdToastTimer);
     if (settingsPollTimer) clearTimeout(settingsPollTimer);
     if (settingsRowTimer) clearTimeout(settingsRowTimer);
+    if (pendingOfficialQuotaTimer) clearTimeout(pendingOfficialQuotaTimer);
+    pendingOfficialQuotaTimer = null;
+    pendingOfficialQuotaReqId = null;
+    if (pendingOfficialQuotaResolve) {
+      const r = pendingOfficialQuotaResolve;
+      pendingOfficialQuotaResolve = null;
+      r({ ok: false, errorCode: 'disposed' });
+    }
     coldBootTimer =
       initialHookTimer =
       pollTimer =
       stateWatcherTimer =
       hoverOpenTimer =
       hoverCloseTimer =
+      cdToastTimer =
       settingsPollTimer =
       settingsRowTimer =
         null;
@@ -14862,16 +14989,6 @@
       } catch (e) {}
       sidebarResizeObserver = null;
     }
-    if (authSubDisposable && typeof authSubDisposable.dispose === 'function') {
-      try {
-        authSubDisposable.dispose();
-      } catch (e) {}
-    } else if (typeof authSubDisposable === 'function') {
-      try {
-        authSubDisposable();
-      } catch (e) {}
-    }
-    authSubDisposable = null;
     observedSidebarEl = null;
     document.removeEventListener('pointerdown', handleDocumentPointerDown, true);
     document.removeEventListener('mousedown', handleDocumentPointerDown, true);
@@ -14888,11 +15005,13 @@
       delete window.__ag_sync_quota_bar_fn;
       delete window.__ag_teardown_quota_bar_fn;
       delete window.__ag_set_quota_prefs_fn;
+      delete window.__ag_on_official_quota_result;
     } catch (e) {
       window.__ag_rerender_quota_bar_fn = null;
       window.__ag_sync_quota_bar_fn = null;
       window.__ag_teardown_quota_bar_fn = null;
       window.__ag_set_quota_prefs_fn = null;
+      window.__ag_on_official_quota_result = null;
     }
   }
 
@@ -14932,12 +15051,6 @@
     renderAll();
   }, POLL_INTERVAL_MS);
 
-  if (typeof ctx?.onCleanup === 'function') {
-    ctx.onCleanup(teardownQuotaBar);
-  } else if (Array.isArray(window.__ag_cleanup_fns)) {
-    window.__ag_cleanup_fns.push(teardownQuotaBar);
-  }
-
   if (document.body) {
     document.getElementById(LEGACY_PILL_ID)?.remove();
     ensureAppearanceQuotaSettingsRows();
@@ -14948,18 +15061,42 @@
         initialHookTimer = null;
         if (!disposed && !initialHookSynced && typeof getHooks().onQuotaUpdated === 'function') {
           initialHookSynced = true;
-          void (async () => {
-            if (!accountMetaResolved) {
-              const svcs = findFrontendServices();
-              if (svcs?.authService) {
-                await resolveAccountMetadata(svcs.authService, false);
-              }
-            }
-            if (!disposed) notifyQuotaUpdatedHook(null);
-          })();
+          notifyQuotaUpdatedHook(null);
         }
       }, 50);
     }
+  }
+  }
+
+  window.__ag_boot_quota_bar_fn = bootQuotaBar;
+  const fullTeardownQuotaBar = () => {
+    try {
+      window.__ag_teardown_quota_bar_fn?.();
+    } catch (e) {}
+    try {
+      delete window.__ag_boot_quota_bar_fn;
+    } catch (e) {
+      window.__ag_boot_quota_bar_fn = null;
+    }
+  };
+  if (typeof ctx?.onCleanup === 'function') {
+    ctx.onCleanup(fullTeardownQuotaBar);
+  } else if (Array.isArray(window.__ag_cleanup_fns)) {
+    window.__ag_cleanup_fns.push(fullTeardownQuotaBar);
+  }
+
+  if (ctx?.modules?.quotaBar !== false) {
+    bootQuotaBar();
+  } else {
+    try {
+      window.__ag_teardown_quota_bar_fn?.();
+      document.getElementById('ag-sidebar-quota-wrap')?.remove();
+      document.getElementById('ag-titlebar-quota-pill')?.remove();
+      document.getElementById('ag-quota-tooltip')?.remove();
+      document
+        .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"]')
+        .forEach((el) => el.remove());
+    } catch (e) {}
   }
 })({
     version: PATCH_VERSION,

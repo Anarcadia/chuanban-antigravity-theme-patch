@@ -1,7 +1,7 @@
   // ============================================================================
-  // 4.8 侧栏全局配额卡片（基于 ghang/ghang-antigravity-local-ui 纯手动刷新安全改版）
-  // 零后台轮询，单击主动查询 + 15s 冷却；支持 user/custom.js 外部插件通过
-  // window.__ag_teardown_quota_bar_fn 无缝接管防冲突，及 modules.quotaBar: false 开关。
+  // 4.8 侧栏全局配额卡片（基于官方公开第一方 CLI `agy usage --json` 纯手动查询）
+  // 零后台轮询、零 React Fiber 反射、零私有配额接口；单击主动查询 + 15s 冷却；
+  // 支持外观设置总开关与 modules.quotaBar: false 零开销卸载，及外部插件接管钩子。
   // ============================================================================
 /**
  * ghang-antigravity-local-ui — Standalone user/custom.js plugin (Quota Bar module)
@@ -20,13 +20,14 @@
   if (window.top !== window) return;
   if (window.location && String(window.location.protocol || '').startsWith('plugin:')) return;
   if (ctx?.config?.enabled === false) return;
-  if (ctx?.modules?.quotaBar === false) return;
 
-  if (typeof window.__ag_teardown_quota_bar_fn === 'function') {
-    try {
-      window.__ag_teardown_quota_bar_fn();
-    } catch (e) {}
-  }
+  function bootQuotaBar() {
+    if (ctx?.config?.enabled === false || ctx?.modules?.quotaBar === false) return;
+    if (typeof window.__ag_teardown_quota_bar_fn === 'function') {
+      try {
+        window.__ag_teardown_quota_bar_fn();
+      } catch (e) {}
+    }
 
   const STORAGE_KEY = 'ag-quota-cache-v1';
   const PREFS_STORAGE_KEY = 'ag-quota-bar-prefs-v1';
@@ -36,9 +37,11 @@
   const SIDEBAR_BTN_ID = 'ag-sidebar-quota-btn';
   const LEGACY_PILL_ID = 'ag-titlebar-quota-pill';
   const TOOLTIP_ID = 'ag-quota-tooltip';
+  const CD_TOAST_ID = 'ag-quota-cd-toast';
   const COMPACT_WIDTH_PX = 110;
   const POLL_INTERVAL_MS = 60000;
   const MANUAL_COOLDOWN_MS = 15000;
+  const HOVER_REFRESH_COOLDOWN_MS = 30000;
   let manualCooldownNoticeUntil = 0;
   const ACCOUNT_META_TTL_MS = 5 * 60 * 1000;
   const STATE_WATCH_INTERVAL_MS = 1500;
@@ -277,6 +280,9 @@
         return { text: isZh ? '正在同步配额…' : 'Syncing quota...', level: 'muted' };
       }
       if (hasError) {
+        if (opts.errorCode === 'cli_not_found') {
+          return { text: isZh ? '未检测到官方 agy CLI' : 'Official agy CLI not found', level: 'muted' };
+        }
         return { text: isZh ? '点击重试获取配额' : 'Click to retry quota', level: 'muted' };
       }
       return { text: isZh ? '点击主动查询配额' : 'Click to query quota', level: 'muted' };
@@ -800,26 +806,14 @@
   }
 
   let disposed = false;
-  let cachedServices = null;
-  let fiberAuthScanDone = false;
-  let cachedFiberUserStatus = null;
-  let cachedAccountMeta = null;
-  let cachedRawAccountStatus = null;
-  let accountMetaResolved = false;
-  let accountMetaResolvedAtMs = 0;
   let initialHookSynced = false;
-
-  function invalidateAccountMetaCache() {
-    cachedFiberUserStatus = null;
-    cachedAccountMeta = null;
-    cachedRawAccountStatus = null;
-    accountMetaResolved = false;
-    accountMetaResolvedAtMs = 0;
-  }
-  let authSubDisposable = null;
   let lastFetchMs = 0;
   let isFetching = false;
   let hasError = false;
+  let lastErrorCode = null;
+  let pendingOfficialQuotaReqId = null;
+  let pendingOfficialQuotaTimer = null;
+  let pendingOfficialQuotaResolve = null;
   let quotaState = { updatedAtSec: 0, account: null, groups: [] };
   let tooltipOpen = false;
   let tooltipPinned = false;
@@ -832,6 +826,7 @@
   let stateWatcherTimer = null;
   let hoverOpenTimer = null;
   let hoverCloseTimer = null;
+  let cdToastTimer = null;
   let settingsPollTimer = null;
   let settingsRowTimer = null;
   let optTooltipTimer = null;
@@ -984,187 +979,13 @@
     }
   }
 
-  function findFrontendServices() {
-    if (cachedServices?.cloudCodeService && (cachedServices.authService || fiberAuthScanDone)) {
-      return cachedServices;
-    }
-    const rootEl =
-      document.getElementById('root') ||
-      document.getElementById('react-app') ||
-      document.body?.firstElementChild ||
-      null;
-    if (!rootEl) return cachedServices;
-
-    let rootFiber = null;
-    try {
-      const keys = Object.keys(rootEl);
-      for (let i = 0; i < keys.length; i++) {
-        const k = keys[i];
-        if (k.startsWith('__reactContainer$') || k.startsWith('__reactFiber$')) {
-          const cand = rootEl[k];
-          if (cand && typeof cand === 'object') {
-            rootFiber = cand.current || cand;
-            break;
-          }
-        }
-      }
-    } catch (e) {
-      return cachedServices;
-    }
-    if (!rootFiber) return cachedServices;
-
-    let cloudCodeService = cachedServices?.cloudCodeService || null;
-    let authService = cachedServices?.authService || null;
-    const visited = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
-    const queue = [rootFiber];
-    let head = 0;
-    let steps = 0;
-    const MAX_NODES = 6000;
-    const START_MS = performance?.now ? performance.now() : Date.now();
-
-    const inspectBag = (obj, depth = 0) => {
-      if (!obj || typeof obj !== 'object' || depth > 2) return;
-      if (!cloudCodeService && typeof obj.retrieveUserQuotaSummary === 'function') {
-        cloudCodeService = obj;
-      }
-      if (
-        !authService &&
-        (typeof obj._lsClient === 'object' ||
-          typeof obj.getUserStatus === 'function' ||
-          typeof obj.getAuthState === 'function' ||
-          typeof obj.getUserInfo === 'function')
-      ) {
-        if (obj._lsClient || obj.getUserStatus || obj.getAuthState || obj.getUserInfo) {
-          authService = obj;
-        }
-      }
-      if (obj.core && typeof obj.core === 'object') {
-        if (!cloudCodeService && typeof obj.core.retrieveUserQuotaSummary === 'function') {
-          cloudCodeService = obj.core;
-        } else if (
-          !cloudCodeService &&
-          obj.core.cloudCodeService &&
-          typeof obj.core.cloudCodeService.retrieveUserQuotaSummary === 'function'
-        ) {
-          cloudCodeService = obj.core.cloudCodeService;
-        }
-        if (!authService && obj.core.authService && typeof obj.core.authService === 'object') {
-          authService = obj.core.authService;
-        }
-      }
-      if (obj.cloudCodeService && typeof obj.cloudCodeService.retrieveUserQuotaSummary === 'function') {
-        cloudCodeService = obj.cloudCodeService;
-      }
-      if (obj.authService && typeof obj.authService === 'object') {
-        authService = obj.authService;
-      }
-      if (
-        !cachedFiberUserStatus &&
-        obj.userStatus &&
-        typeof obj.userStatus === 'object' &&
-        (obj.userStatus.email || obj.userStatus.userTier || obj.userStatus.planStatus)
-      ) {
-        cachedFiberUserStatus = obj.userStatus;
-      }
-      if (depth < 2 && obj.value && typeof obj.value === 'object') {
-        inspectBag(obj.value, depth + 1);
-      }
-      if (depth < 2 && obj.services && typeof obj.services === 'object') {
-        inspectBag(obj.services, depth + 1);
-      }
-    };
-
-    while (head < queue.length && steps < MAX_NODES) {
-      if ((steps & 127) === 127) {
-        const elapsed = (performance?.now ? performance.now() : Date.now()) - START_MS;
-        if (elapsed > 60) break;
-      }
-      const node = queue[head++];
-      if (!node || typeof node !== 'object') continue;
-      if (visited) {
-        if (visited.has(node)) continue;
-        visited.add(node);
-      }
-      steps++;
-
-      try {
-        inspectBag(node.memoizedProps, 0);
-        inspectBag(node.pendingProps, 0);
-        if (!cloudCodeService && !authService) {
-          inspectBag(node.stateNode, 0);
-        }
-      } catch (e) {}
-
-      if (cloudCodeService && authService && cachedFiberUserStatus) break;
-      if (node.child) queue.push(node.child);
-      if (node.sibling) queue.push(node.sibling);
-      if (node.alternate && (!visited || !visited.has(node.alternate))) queue.push(node.alternate);
-    }
-
-    if (!cloudCodeService) return cachedServices;
-    fiberAuthScanDone = true;
-    cachedServices = { cloudCodeService, authService };
-    return cachedServices;
-  }
-
-  function ensureAuthChangeListener(authService) {
-    if (authSubDisposable || !authService) return;
-    try {
-      const eventFn = authService._onAuthStateChange?.event || authService.onDidChangeLoginSession;
-      if (typeof eventFn === 'function') {
-        authSubDisposable = eventFn(() => {
-          if (!disposed) {
-            invalidateAccountMetaCache();
-            cachedServices = null;
-            fiberAuthScanDone = false;
-            quotaState = { updatedAtSec: 0, account: null, groups: [] };
-            lastFetchMs = 0;
-            renderAll();
-          }
-        });
-      }
-    } catch (e) {}
-  }
-
-  async function resolveAccountMetadata(authService, force = false) {
-    if (
-      !force &&
-      accountMetaResolved && cachedAccountMeta &&
-      accountMetaResolvedAtMs > 0 &&
-      Date.now() - accountMetaResolvedAtMs < ACCOUNT_META_TTL_MS
-    ) {
-      return cachedAccountMeta;
-    }
-
-    const acceptRaw = (raw) => {
-      if (!raw || typeof raw !== 'object') return null;
-      const src = raw.userStatus && typeof raw.userStatus === 'object' ? raw.userStatus : raw;
-      const norm = normalizeAccountInfo(src);
-      if (!norm) return null;
-      cachedRawAccountStatus = src;
-      cachedAccountMeta = norm;
-      accountMetaResolved = true;
-      accountMetaResolvedAtMs = Date.now();
-      return norm;
-    };
-
-    // Zero extra RPC: read account metadata strictly from in-memory React Fiber / cached state (never call getUserStatus/getUserInfo RPCs)
-
-    return (
-      acceptRaw(cachedFiberUserStatus) ||
-      acceptRaw(authService) ||
-      cachedAccountMeta ||
-      quotaState.account
-    );
-  }
-
   function notifyQuotaUpdatedHook(rawGroups = null) {
     const hooks = getHooks();
     if (typeof hooks.onQuotaUpdated !== 'function') return;
     try {
       hooks.onQuotaUpdated({
-        account: quotaState.account,
-        rawAccountStatus: cachedRawAccountStatus,
+        account: null,
+        rawAccountStatus: null,
         groups: quotaState.groups,
         rawGroups,
         nowSec: Math.floor(Date.now() / 1000)
@@ -1177,12 +998,9 @@
     if (!fresh) return false;
     const freshMs = fresh.updatedAtSec ? fresh.updatedAtSec * 1000 : 0;
     if (fresh.updatedAtSec > quotaState.updatedAtSec) {
-      const accountChanged = accountsDiffer(quotaState.account, fresh.account);
-      if (accountChanged) {
-        invalidateAccountMetaCache();
-      }
-      quotaState = fresh;
+      quotaState = { updatedAtSec: fresh.updatedAtSec, account: null, groups: fresh.groups };
       hasError = false;
+      lastErrorCode = null;
       if (freshMs > lastFetchMs) {
         lastFetchMs = freshMs;
       }
@@ -1195,59 +1013,180 @@
     return false;
   }
 
-  async function fetchQuota(force = false, opts = {}) {
-    // Hard guard: only explicit user-initiated clicks may query the quota API
-    if (!opts || opts.manual !== true) return;
-    if (disposed || isFetching) return;
-    const now = Date.now();
-    if (quotaState.groups.length > 0 && lastFetchMs > 0 && now - lastFetchMs < MANUAL_COOLDOWN_MS) {
-      manualCooldownNoticeUntil = now + 2200;
-      renderAll();
-      setTimeout(() => { if (!disposed) renderAll(); }, 2300);
-      return;
-    }
-    invalidateAccountMetaCache();
+  function applyOfficialQuotaSnapshot(payload) {
+    if (disposed || !payload || typeof payload !== 'object') return false;
+    const rawGroups = Array.isArray(payload.groups) ? payload.groups : [];
+    const normalizedGroups = normalizeGroupsForCache(rawGroups);
+    if (normalizedGroups.length === 0) return false;
+    const updatedAtSec = Number(payload.updatedAtSec) || Math.floor(Date.now() / 1000);
+    quotaState = {
+      updatedAtSec,
+      account: null,
+      groups: normalizedGroups
+    };
+    hasError = false;
+    lastErrorCode = null;
+    lastFetchMs = Math.max(lastFetchMs, updatedAtSec * 1000, Date.now());
+    writeCacheToStorage(quotaState);
+    initialHookSynced = true;
+    notifyQuotaUpdatedHook(rawGroups);
+    return true;
+  }
 
-    const services = findFrontendServices();
-    if (!services?.cloudCodeService) {
-      hasError = quotaState.groups.length === 0;
-      renderAll();
+  function requestOfficialQuotaViaDaemon() {
+    if (typeof window.__agQueryOfficialQuota !== 'function') {
+      return Promise.resolve({ ok: false, errorCode: 'binding_unavailable' });
+    }
+    return new Promise((resolve) => {
+      if (pendingOfficialQuotaTimer) {
+        clearTimeout(pendingOfficialQuotaTimer);
+        pendingOfficialQuotaTimer = null;
+      }
+      if (pendingOfficialQuotaResolve) {
+        const prevResolve = pendingOfficialQuotaResolve;
+        pendingOfficialQuotaResolve = null;
+        prevResolve({ ok: false, errorCode: 'superseded' });
+      }
+      const reqId = `qb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      pendingOfficialQuotaReqId = reqId;
+      pendingOfficialQuotaResolve = resolve;
+      pendingOfficialQuotaTimer = setTimeout(() => {
+        pendingOfficialQuotaTimer = null;
+        if (pendingOfficialQuotaReqId === reqId && pendingOfficialQuotaResolve) {
+          const r = pendingOfficialQuotaResolve;
+          pendingOfficialQuotaReqId = null;
+          pendingOfficialQuotaResolve = null;
+          r({ ok: false, errorCode: 'cli_timeout' });
+        }
+      }, 18000);
+      try {
+        window.__agQueryOfficialQuota(reqId);
+      } catch (e) {
+        if (pendingOfficialQuotaTimer) {
+          clearTimeout(pendingOfficialQuotaTimer);
+          pendingOfficialQuotaTimer = null;
+        }
+        pendingOfficialQuotaReqId = null;
+        pendingOfficialQuotaResolve = null;
+        resolve({ ok: false, errorCode: 'cli_error', error: String(e?.message || e) });
+      }
+    });
+  }
+
+  window.__ag_on_official_quota_result = (payload) => {
+    if (disposed || !payload || typeof payload !== 'object') return;
+    if (payload.reqId && payload.reqId === pendingOfficialQuotaReqId && pendingOfficialQuotaResolve) {
+      if (pendingOfficialQuotaTimer) {
+        clearTimeout(pendingOfficialQuotaTimer);
+        pendingOfficialQuotaTimer = null;
+      }
+      const r = pendingOfficialQuotaResolve;
+      pendingOfficialQuotaReqId = null;
+      pendingOfficialQuotaResolve = null;
+      r(payload);
       return;
     }
-    ensureAuthChangeListener(services.authService);
+    // Cross-window broadcast from another Antigravity window's manual agy usage query
+    if (payload.ok && Array.isArray(payload.groups) && payload.groups.length > 0) {
+      if (applyOfficialQuotaSnapshot(payload)) {
+        renderAll();
+      }
+    }
+  };
+
+  function hideQuotaCooldownToast() {
+    if (cdToastTimer) {
+      clearTimeout(cdToastTimer);
+      cdToastTimer = null;
+    }
+    const toast = document.getElementById(CD_TOAST_ID);
+    if (toast) {
+      toast.removeAttribute('data-visible');
+    }
+  }
+
+  function showQuotaCooldownToast(message) {
+    if (disposed || !message || !document.body) return;
+    let toast = document.getElementById(CD_TOAST_ID);
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = CD_TOAST_ID;
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      toast.setAttribute('data-ag-quota-ui', '1');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+
+    const btn = document.getElementById(SIDEBAR_BTN_ID);
+    const tt = tooltipOpen ? document.getElementById(TOOLTIP_ID) : null;
+    const anchor =
+      tt && tt.getAttribute('data-open') === '1' && tt.getBoundingClientRect().height > 0 ? tt : btn;
+    if (anchor) {
+      toast.style.visibility = 'hidden';
+      toast.setAttribute('data-visible', '1');
+      const ar = anchor.getBoundingClientRect();
+      const tr = toast.getBoundingClientRect();
+      const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      let left = sidebarCompact && anchor === btn ? ar.right + 10 : ar.left;
+      let top = sidebarCompact && anchor === btn ? ar.top + (ar.height - tr.height) / 2 : ar.top - tr.height - 8;
+      if (top < 10) top = ar.bottom + 8;
+      left = Math.max(10, Math.min(left, vw - tr.width - 10));
+      top = Math.max(10, Math.min(top, vh - tr.height - 10));
+      toast.style.left = `${Math.round(left)}px`;
+      toast.style.top = `${Math.round(top)}px`;
+      toast.style.visibility = '';
+    } else {
+      toast.setAttribute('data-visible', '1');
+    }
+
+    if (cdToastTimer) clearTimeout(cdToastTimer);
+    cdToastTimer = setTimeout(() => {
+      cdToastTimer = null;
+      hideQuotaCooldownToast();
+    }, 1800);
+  }
+
+  async function fetchQuota(force = false, opts = {}) {
+    // Hard guard: only explicit user-initiated clicks or intentional hover may query the official `agy usage --json` CLI
+    if (!opts || opts.manual !== true) return;
+    if (disposed) return;
+    const isHoverTrigger = opts.trigger === 'hover';
+    const isZh = isZhLang();
+    if (isFetching) {
+      if (!isHoverTrigger) {
+        showQuotaCooldownToast(isZh ? '正在通过官方接口查询配额，请稍候…' : 'Querying quotas via official CLI…');
+      }
+      return;
+    }
+    const now = Date.now();
+    const cooldownMs = isHoverTrigger ? HOVER_REFRESH_COOLDOWN_MS : MANUAL_COOLDOWN_MS;
+    if (quotaState.groups.length > 0 && lastFetchMs > 0 && now - lastFetchMs < cooldownMs) {
+      if (!isHoverTrigger) {
+        const remCd = Math.max(1, Math.ceil((MANUAL_COOLDOWN_MS - (now - lastFetchMs)) / 1000));
+        manualCooldownNoticeUntil = now + 2200;
+        showQuotaCooldownToast(isZh ? `冷却中 · ${remCd}s 后可再次查询` : `Cooldown · retry in ${remCd}s`);
+        renderAll();
+        setTimeout(() => { if (!disposed) renderAll(); }, 2300);
+      }
+      return;
+    }
+
     isFetching = true;
+    lastErrorCode = null;
     renderAll();
     try {
-      const summary = await services.cloudCodeService.retrieveUserQuotaSummary(Boolean(force));
-      const rawGroups = Array.isArray(summary?.response?.groups)
-        ? summary.response.groups
-        : Array.isArray(summary?.groups)
-          ? summary.groups
-          : [];
-      const normalizedGroups = normalizeGroupsForCache(rawGroups);
-      const windowResetOrJumped = detectQuotaWindowResetOrJump(quotaState.groups, normalizedGroups);
-      if (windowResetOrJumped) {
-        invalidateAccountMetaCache();
-      }
-      const account = await resolveAccountMetadata(services.authService, Boolean(force) || windowResetOrJumped);
-      if (normalizedGroups.length > 0) {
-        quotaState = {
-          updatedAtSec: Math.floor(Date.now() / 1000),
-          account: account || quotaState.account || null,
-          groups: normalizedGroups
-        };
-        hasError = false;
-        lastFetchMs = Date.now();
-        writeCacheToStorage(quotaState);
-        initialHookSynced = true;
-        notifyQuotaUpdatedHook(rawGroups);
+      const res = await requestOfficialQuotaViaDaemon();
+      if (res && res.ok && applyOfficialQuotaSnapshot(res)) {
+        // applied & persisted
       } else {
+        lastErrorCode = res?.errorCode || 'cli_error';
         hasError = quotaState.groups.length === 0;
       }
     } catch (e) {
+      lastErrorCode = 'cli_error';
       hasError = quotaState.groups.length === 0;
-      cachedServices = null;
-      fiberAuthScanDone = false;
     } finally {
       isFetching = false;
       renderAll();
@@ -1495,6 +1434,27 @@
       return row;
     };
 
+    const insertQuotaSubRow = (rowEl, afterEl = null) => {
+      const box =
+        qbCard.querySelector(':scope > [data-ag-plugin-settings-box="1"]') ||
+        (typeof window.__ag_ensure_plugin_settings_box === 'function'
+          ? window.__ag_ensure_plugin_settings_box(qbCard, qbThemeRow)
+          : null);
+      const container = box || qbCard;
+      if (afterEl && afterEl.parentElement === container) {
+        if (afterEl.nextSibling) container.insertBefore(rowEl, afterEl.nextSibling);
+        else container.appendChild(rowEl);
+        return;
+      }
+      const masterRow = container.querySelector('[data-ag-quota-enable-row="1"]');
+      if (masterRow && masterRow.parentElement === container) {
+        if (masterRow.nextSibling) container.insertBefore(rowEl, masterRow.nextSibling);
+        else container.appendChild(rowEl);
+        return;
+      }
+      container.appendChild(rowEl);
+    };
+
     if (!qbCard.querySelector('[data-ag-quota-style-row="1"]')) {
       const curStyle = getStylePref();
       const styleRow = mkSegRow(
@@ -1524,7 +1484,7 @@
           setQuotaBarPrefs({ style: val }, true);
         }
       );
-      qbCard.appendChild(styleRow);
+      insertQuotaSubRow(styleRow);
     }
 
     qbCard.querySelectorAll('[data-ag-quota-click-row="1"]').forEach((el) => el.remove());
@@ -1572,7 +1532,7 @@
 
       reset5hRow.appendChild(leftCol);
       reset5hRow.appendChild(rightCol);
-      qbCard.appendChild(reset5hRow);
+      insertQuotaSubRow(reset5hRow, qbCard.querySelector('[data-ag-quota-style-row="1"]'));
     }
 
     syncAppearanceQuotaSettingsRows();
@@ -1611,6 +1571,8 @@
       if (disposed || !anchorEl || !anchorEl.isConnected) return;
       if (!anchorEl.matches(':hover')) return;
       openTooltip(anchorEl, false);
+      // Intentional hover (in sync with prism hover sheen) triggers an on-demand official CLI refresh with 30s cooldown
+      void fetchQuota(true, { manual: true, trigger: 'hover' });
     }, 260);
   }
 
@@ -1966,6 +1928,7 @@
         nowMs,
         isLoading: isFetching,
         hasError,
+        errorCode: lastErrorCode,
         hasData: quotaState.groups.length > 0,
         isZh
       });
@@ -2127,11 +2090,15 @@
       empty.className = 'ag-qb-tt-empty';
       empty.textContent = isFetching
         ? isZh
-          ? '正在读取模型配额...'
-          : 'Loading model quotas...'
-        : isZh
-          ? '默认不自动查询 · 单击配额条或左下角刷新按钮主动查询一次'
-          : 'Auto-polling disabled · Click the bar or refresh icon to query once';
+          ? '正在通过官方 agy CLI 查询配额...'
+          : 'Querying official agy CLI...'
+        : lastErrorCode === 'cli_not_found'
+          ? isZh
+            ? '未检测到官方 agy CLI · 请先在 Antigravity 命令面板安装 agy CLI'
+            : 'Official agy CLI not found · Install agy CLI from Antigravity command palette'
+          : isZh
+            ? '默认不自动查询 · 单击配额卡片通过官方 agy CLI 主动查询一次'
+            : 'Auto-polling disabled · Click the card to query once via official agy CLI';
       tt.appendChild(empty);
     } else {
       const list = document.createElement('div');
@@ -2394,15 +2361,7 @@
 
     if (!initialHookSynced && quotaState.groups.length > 0 && typeof getHooks().onQuotaUpdated === 'function') {
       initialHookSynced = true;
-      void (async () => {
-        if (!accountMetaResolved) {
-          const svcs = findFrontendServices();
-          if (svcs?.authService) {
-            await resolveAccountMetadata(svcs.authService, false);
-          }
-        }
-        if (!disposed) notifyQuotaUpdatedHook(null);
-      })();
+      notifyQuotaUpdatedHook(null);
     }
   }
 
@@ -2472,29 +2431,13 @@
     if (ev.key !== STORAGE_KEY || !ev.newValue) return;
     const nextCached = readCacheFromStorage();
     if (nextCached && nextCached.updatedAtSec >= quotaState.updatedAtSec) {
-      const accountChanged = accountsDiffer(quotaState.account, nextCached.account);
-      if (accountChanged) {
-        invalidateAccountMetaCache();
-      }
-      quotaState = nextCached;
+      quotaState = { updatedAtSec: nextCached.updatedAtSec, account: null, groups: nextCached.groups };
       const syncedAtMs = nextCached.updatedAtSec ? nextCached.updatedAtSec * 1000 : Date.now();
       lastFetchMs = Math.max(lastFetchMs, syncedAtMs);
       hasError = false;
+      lastErrorCode = null;
       renderAll();
-      if (accountChanged) {
-        void (async () => {
-          const svcs = findFrontendServices();
-          if (svcs?.authService) {
-            await resolveAccountMetadata(svcs.authService, true);
-          }
-          if (!disposed) {
-            renderAll();
-            notifyQuotaUpdatedHook(null);
-          }
-        })();
-      } else {
-        notifyQuotaUpdatedHook(null);
-      }
+      notifyQuotaUpdatedHook(null);
     }
   }
 
@@ -2520,6 +2463,7 @@
       document.getElementById(SIDEBAR_WRAP_ID)?.remove();
       document.getElementById(LEGACY_PILL_ID)?.remove();
       document.getElementById(TOOLTIP_ID)?.remove();
+      document.getElementById(CD_TOAST_ID)?.remove();
       document.getElementById('ag-quota-bar-standalone-style')?.remove();
       document
         .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"]')
@@ -2536,14 +2480,24 @@
     if (stateWatcherTimer) clearInterval(stateWatcherTimer);
     if (hoverOpenTimer) clearTimeout(hoverOpenTimer);
     if (hoverCloseTimer) clearTimeout(hoverCloseTimer);
+    if (cdToastTimer) clearTimeout(cdToastTimer);
     if (settingsPollTimer) clearTimeout(settingsPollTimer);
     if (settingsRowTimer) clearTimeout(settingsRowTimer);
+    if (pendingOfficialQuotaTimer) clearTimeout(pendingOfficialQuotaTimer);
+    pendingOfficialQuotaTimer = null;
+    pendingOfficialQuotaReqId = null;
+    if (pendingOfficialQuotaResolve) {
+      const r = pendingOfficialQuotaResolve;
+      pendingOfficialQuotaResolve = null;
+      r({ ok: false, errorCode: 'disposed' });
+    }
     coldBootTimer =
       initialHookTimer =
       pollTimer =
       stateWatcherTimer =
       hoverOpenTimer =
       hoverCloseTimer =
+      cdToastTimer =
       settingsPollTimer =
       settingsRowTimer =
         null;
@@ -2553,16 +2507,6 @@
       } catch (e) {}
       sidebarResizeObserver = null;
     }
-    if (authSubDisposable && typeof authSubDisposable.dispose === 'function') {
-      try {
-        authSubDisposable.dispose();
-      } catch (e) {}
-    } else if (typeof authSubDisposable === 'function') {
-      try {
-        authSubDisposable();
-      } catch (e) {}
-    }
-    authSubDisposable = null;
     observedSidebarEl = null;
     document.removeEventListener('pointerdown', handleDocumentPointerDown, true);
     document.removeEventListener('mousedown', handleDocumentPointerDown, true);
@@ -2579,11 +2523,13 @@
       delete window.__ag_sync_quota_bar_fn;
       delete window.__ag_teardown_quota_bar_fn;
       delete window.__ag_set_quota_prefs_fn;
+      delete window.__ag_on_official_quota_result;
     } catch (e) {
       window.__ag_rerender_quota_bar_fn = null;
       window.__ag_sync_quota_bar_fn = null;
       window.__ag_teardown_quota_bar_fn = null;
       window.__ag_set_quota_prefs_fn = null;
+      window.__ag_on_official_quota_result = null;
     }
   }
 
@@ -2623,12 +2569,6 @@
     renderAll();
   }, POLL_INTERVAL_MS);
 
-  if (typeof ctx?.onCleanup === 'function') {
-    ctx.onCleanup(teardownQuotaBar);
-  } else if (Array.isArray(window.__ag_cleanup_fns)) {
-    window.__ag_cleanup_fns.push(teardownQuotaBar);
-  }
-
   if (document.body) {
     document.getElementById(LEGACY_PILL_ID)?.remove();
     ensureAppearanceQuotaSettingsRows();
@@ -2639,18 +2579,42 @@
         initialHookTimer = null;
         if (!disposed && !initialHookSynced && typeof getHooks().onQuotaUpdated === 'function') {
           initialHookSynced = true;
-          void (async () => {
-            if (!accountMetaResolved) {
-              const svcs = findFrontendServices();
-              if (svcs?.authService) {
-                await resolveAccountMetadata(svcs.authService, false);
-              }
-            }
-            if (!disposed) notifyQuotaUpdatedHook(null);
-          })();
+          notifyQuotaUpdatedHook(null);
         }
       }, 50);
     }
+  }
+  }
+
+  window.__ag_boot_quota_bar_fn = bootQuotaBar;
+  const fullTeardownQuotaBar = () => {
+    try {
+      window.__ag_teardown_quota_bar_fn?.();
+    } catch (e) {}
+    try {
+      delete window.__ag_boot_quota_bar_fn;
+    } catch (e) {
+      window.__ag_boot_quota_bar_fn = null;
+    }
+  };
+  if (typeof ctx?.onCleanup === 'function') {
+    ctx.onCleanup(fullTeardownQuotaBar);
+  } else if (Array.isArray(window.__ag_cleanup_fns)) {
+    window.__ag_cleanup_fns.push(fullTeardownQuotaBar);
+  }
+
+  if (ctx?.modules?.quotaBar !== false) {
+    bootQuotaBar();
+  } else {
+    try {
+      window.__ag_teardown_quota_bar_fn?.();
+      document.getElementById('ag-sidebar-quota-wrap')?.remove();
+      document.getElementById('ag-titlebar-quota-pill')?.remove();
+      document.getElementById('ag-quota-tooltip')?.remove();
+      document
+        .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"]')
+        .forEach((el) => el.remove());
+    } catch (e) {}
   }
 })({
     version: PATCH_VERSION,

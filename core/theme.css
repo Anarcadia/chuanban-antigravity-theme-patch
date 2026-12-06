@@ -1080,14 +1080,64 @@ body[data-agy-theme] [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][d
   color: var(--link, var(--primary)) !important;
 }
 
-/* Follow System Switch & Patch Version Update Row (100% Semantic Variable Driven) */
-[data-ag-sys-follow-desc="1"] {
+/* Appearance Card Layout: Theme Row (1) -> Plugin Custom Group Box with Subtle Green Frame (2) -> Official Native Rows (3) */
+.agy-card[data-ag-appearance-card="1"] {
+  display: flex !important;
+  flex-direction: column !important;
+  --ag-plugin-box-border: rgba(56, 114, 78, 0.30);
+  --ag-plugin-box-divider: rgba(56, 114, 78, 0.11);
+  --ag-plugin-box-bg: rgba(56, 114, 78, 0.025);
+}
+
+html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) .agy-card[data-ag-appearance-card="1"] {
+  --ag-plugin-box-border: rgba(48, 118, 74, 0.34);
+  --ag-plugin-box-divider: rgba(48, 118, 74, 0.12);
+  --ag-plugin-box-bg: rgba(48, 118, 74, 0.03);
+}
+
+:is(html[data-ag-theme-mode="dark"] body, html.dark body, body.dark) .agy-card[data-ag-appearance-card="1"] {
+  --ag-plugin-box-border: rgba(114, 182, 138, 0.28);
+  --ag-plugin-box-divider: rgba(114, 182, 138, 0.12);
+  --ag-plugin-box-bg: rgba(114, 182, 138, 0.035);
+}
+
+:is(html[data-ag-theme-mode="dark"][data-ag-dark-preset="forest-night"] body, html.dark[data-ag-dark-preset="forest-night"] body) .agy-card[data-ag-appearance-card="1"] {
+  --ag-plugin-box-border: rgba(122, 206, 146, 0.33);
+  --ag-plugin-box-divider: rgba(122, 206, 146, 0.13);
+  --ag-plugin-box-bg: rgba(122, 206, 146, 0.04);
+}
+
+.agy-card[data-ag-appearance-card="1"] > [data-ag-appearance-theme-row="1"] {
+  order: 1;
+}
+
+.agy-card[data-ag-appearance-card="1"] > [data-ag-plugin-settings-box="1"] {
+  order: 2;
+  margin: 6px 8px 8px;
+  border: 1px solid var(--ag-plugin-box-border) !important;
+  border-radius: 10px;
+  background: var(--ag-plugin-box-bg);
+  overflow: hidden;
+}
+
+.agy-card[data-ag-appearance-card="1"] > [data-ag-plugin-settings-box="1"] > :not([hidden]) ~ :not([hidden]) {
+  border-top: 1px solid var(--ag-plugin-box-divider);
+}
+
+.agy-card[data-ag-appearance-card="1"] > :not([data-ag-appearance-theme-row="1"]):not([data-ag-plugin-settings-box="1"]) {
+  order: 3;
+}
+
+/* Follow System Switch, Quota Master Switch & Patch Version Update Row (100% Semantic Variable Driven) */
+[data-ag-sys-follow-desc="1"],
+[data-ag-quota-enable-desc="1"] {
   font-size: 11.5px;
   line-height: 1.35;
   color: var(--muted-foreground, var(--secondary-foreground));
 }
 
-[role="switch"][data-ag-sys-follow-switch="1"] {
+[role="switch"][data-ag-sys-follow-switch="1"],
+[role="switch"][data-ag-quota-enable-switch="1"] {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -1102,12 +1152,14 @@ body[data-agy-theme] [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][d
   transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
-[role="switch"][data-ag-sys-follow-switch="1"]:focus-visible {
+[role="switch"][data-ag-sys-follow-switch="1"]:focus-visible,
+[role="switch"][data-ag-quota-enable-switch="1"]:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 35%, transparent);
 }
 
-[role="switch"][data-ag-sys-follow-switch="1"] .ag-sys-follow-thumb {
+[role="switch"][data-ag-sys-follow-switch="1"] .ag-sys-follow-thumb,
+[role="switch"][data-ag-quota-enable-switch="1"] .ag-quota-enable-thumb {
   display: block;
   width: 13px;
   height: 13px;
@@ -1118,12 +1170,14 @@ body[data-agy-theme] [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][d
   transition: transform 150ms ease, background-color 150ms ease;
 }
 
-[role="switch"][data-ag-sys-follow-switch="1"][aria-checked="true"] {
+[role="switch"][data-ag-sys-follow-switch="1"][aria-checked="true"],
+[role="switch"][data-ag-quota-enable-switch="1"][aria-checked="true"] {
   background: var(--ag-send-btn-bg, var(--primary));
   border-color: var(--ag-send-btn-bg, var(--primary));
 }
 
-[role="switch"][data-ag-sys-follow-switch="1"][aria-checked="true"] .ag-sys-follow-thumb {
+[role="switch"][data-ag-sys-follow-switch="1"][aria-checked="true"] .ag-sys-follow-thumb,
+[role="switch"][data-ag-quota-enable-switch="1"][aria-checked="true"] .ag-quota-enable-thumb {
   background: var(--primary-foreground, #FFFFFF);
   transform: translateX(15px);
 }
@@ -2643,8 +2697,9 @@ html[data-ag-preset="native"]:not([data-ag-theme-mode="dark"]) body:not(.dark) {
 }
 
 /* Compact minimalist single-row style (Codex-like, aligned with Settings row) */
+/* Issue #77: keep 2px top / 4px bottom breathing margin in compact expanded mode so hover/focus never collides with Settings button */
 #ag-sidebar-quota-wrap[data-style-mode="compact"]:not([data-compact="1"]) {
-  margin: 0 !important;
+  margin: 2px 0 4px 0 !important;
 }
 
 #ag-sidebar-quota-wrap:not([data-compact="1"]) #ag-sidebar-quota-btn[data-style="compact"] {
@@ -3660,6 +3715,32 @@ html:is([data-ag-preset="absolutely"], [data-ag-preset="claude-desktop-purewhite
   box-shadow: var(--ag-qb-active-shadow);
   transform: translateY(1px) scale(0.92);
   transition: transform 60ms ease, box-shadow 60ms ease;
+}
+
+/* Lightweight cooldown / querying feedback pill above bottom-left quota card */
+#ag-quota-cd-toast {
+  position: fixed;
+  z-index: 2147483647;
+  pointer-events: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ag-qb-border);
+  background: var(--ag-qb-tt-bg);
+  color: var(--ag-qb-muted);
+  box-shadow: var(--ag-qb-tt-shadow);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+#ag-quota-cd-toast[data-visible="1"] {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -537,6 +537,29 @@
         }
       }
 
+      const quotaEnableOn = MODULES.quotaBar !== false;
+      const quotaEnableRows = document.querySelectorAll('[data-ag-quota-enable-row="1"]');
+      for (let i = 0; i < quotaEnableRows.length; i++) {
+        const row = quotaEnableRows[i];
+        const lbl = row.querySelector('[data-ag-quota-enable-label="1"]');
+        if (lbl && lbl.textContent !== uiStr.quotaBarEnableLabel) {
+          lbl.textContent = uiStr.quotaBarEnableLabel;
+        }
+        const desc = row.querySelector('[data-ag-quota-enable-desc="1"]');
+        if (desc && desc.textContent !== uiStr.quotaBarEnableDesc) {
+          desc.textContent = uiStr.quotaBarEnableDesc;
+        }
+        const sw = row.querySelector('[data-ag-quota-enable-switch="1"]');
+        if (sw) {
+          if (sw.getAttribute('aria-checked') !== String(quotaEnableOn)) {
+            sw.setAttribute('aria-checked', String(quotaEnableOn));
+          }
+          if (sw.getAttribute('aria-label') !== uiStr.quotaBarEnableLabel) {
+            sw.setAttribute('aria-label', uiStr.quotaBarEnableLabel);
+          }
+        }
+      }
+
       if (typeof syncAllAppearanceUpdateUi === 'function') {
         syncAllAppearanceUpdateUi();
       }
@@ -1053,10 +1076,11 @@
         group.appendChild(bookBtn);
       }
 
-      // 外观卡片独立「跟随系统 / Follow System」开关行（挂载在 .agy-card 末尾，复用预设记忆，不新增 config 字段）
+      // 外观卡片独立分组容器：零移动官方 React 节点，通过 CSS flex order 将原生项挪至插件自定义项后方，并用微偏绿外框线柔和区分
       const themeRow = group.closest ? group.closest('.agy-card > div') : null;
       const card = themeRow ? themeRow.parentElement : null;
-      if (card && !card.querySelector('[data-ag-sys-follow-row="1"]')) {
+      const pluginBox = ensurePluginSettingsBox(card, themeRow);
+      if (pluginBox && !pluginBox.querySelector('[data-ag-sys-follow-row="1"]')) {
         const uiStr = getSelfUiStrings();
         const curPresetAttr = document.documentElement.getAttribute('data-ag-preset') || PRESETS.MORANDI;
         const curDarkAttr = document.documentElement.getAttribute('data-ag-dark-preset') || DEFAULT_DARK_PRESET;
@@ -1108,19 +1132,19 @@
 
         sysFollowRow.appendChild(leftCol);
         sysFollowRow.appendChild(rightCol);
-        const sysFollowAnchor = card.querySelector(
-          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"]'
+        const sysFollowAnchor = pluginBox.querySelector(
+          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
         );
-        if (sysFollowAnchor && sysFollowAnchor.parentElement === card) {
-          card.insertBefore(sysFollowRow, sysFollowAnchor);
+        if (sysFollowAnchor && sysFollowAnchor.parentElement === pluginBox) {
+          pluginBox.insertBefore(sysFollowRow, sysFollowAnchor);
         } else {
-          card.appendChild(sysFollowRow);
+          pluginBox.appendChild(sysFollowRow);
         }
       }
 
-      // 外观卡片独立「界面语言 / Language」二元切换行（严格限定挂载在 .agy-card 内，零侵入 React 子节点顺序；预留 installedLocale 映射）
+      // 外观卡片独立「界面语言 / Language」二元切换行（挂载在插件自定义分组容器内，零侵入 React 子节点顺序；预留 installedLocale 映射）
       if (HAS_LOCALE_PACK) {
-        if (card && !card.querySelector('[data-ag-lang-row="1"]')) {
+        if (pluginBox && !pluginBox.querySelector('[data-ag-lang-row="1"]')) {
           const localeInfo = LOCALE_META[INSTALLED_LOCALE] || LOCALE_META['zh-CN'];
           const langRow = document.createElement('div');
           langRow.setAttribute('data-ag-lang-row', '1');
@@ -1178,19 +1202,141 @@
           rightCol.appendChild(langGroup);
           langRow.appendChild(leftCol);
           langRow.appendChild(rightCol);
-          const langAnchor = card.querySelector('[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"]');
-          if (langAnchor && langAnchor.parentElement === card) {
-            card.insertBefore(langRow, langAnchor);
+          const langAnchor = pluginBox.querySelector(
+            '[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+          );
+          if (langAnchor && langAnchor.parentElement === pluginBox) {
+            pluginBox.insertBefore(langRow, langAnchor);
           } else {
-            card.appendChild(langRow);
+            pluginBox.appendChild(langRow);
           }
         }
       }
 
       syncAppearanceUpdateRowOnCard(card, themeRow);
       syncSettingsAppearanceUpdateDot();
+
+      // 外观卡片独立「左下角配额卡片」总开关行（常驻于 05-settings-switcher，关闭时彻底卸载 08b 卡片与子设置行并可随时重新开启）
+      if (pluginBox && !pluginBox.querySelector('[data-ag-quota-enable-row="1"]')) {
+        const uiStr = getSelfUiStrings();
+        const isQuotaEnabled = MODULES.quotaBar !== false;
+        const quotaEnableRow = document.createElement('div');
+        quotaEnableRow.setAttribute('data-ag-quota-enable-row', '1');
+        quotaEnableRow.className =
+          themeRow.className || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
+
+        const leftCol = document.createElement('div');
+        leftCol.className = 'flex-1 flex flex-col gap-0.5';
+        const labelInner = document.createElement('div');
+        labelInner.className = 'flex items-center gap-1.5';
+        const labelSpan = document.createElement('span');
+        labelSpan.setAttribute('data-ag-quota-enable-label', '1');
+        labelSpan.textContent = uiStr.quotaBarEnableLabel;
+        labelInner.appendChild(labelSpan);
+        const descSpan = document.createElement('span');
+        descSpan.setAttribute('data-ag-quota-enable-desc', '1');
+        descSpan.textContent = uiStr.quotaBarEnableDesc;
+        leftCol.appendChild(labelInner);
+        leftCol.appendChild(descSpan);
+
+        const rightCol = document.createElement('div');
+        rightCol.className = 'shrink-0 flex items-center';
+        const swBtn = document.createElement('button');
+        swBtn.type = 'button';
+        swBtn.setAttribute('role', 'switch');
+        swBtn.setAttribute('data-ag-quota-enable-switch', '1');
+        swBtn.setAttribute('aria-checked', String(isQuotaEnabled));
+        swBtn.setAttribute('aria-label', uiStr.quotaBarEnableLabel);
+        const thumb = document.createElement('span');
+        thumb.className = 'ag-quota-enable-thumb';
+        thumb.setAttribute('aria-hidden', 'true');
+        swBtn.appendChild(thumb);
+        swBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const nextOn = MODULES.quotaBar === false;
+          window.__ag_set_host_quota_bar_enabled?.(nextOn, true);
+        });
+        rightCol.appendChild(swBtn);
+
+        quotaEnableRow.appendChild(leftCol);
+        quotaEnableRow.appendChild(rightCol);
+        const quotaSubAnchor = pluginBox.querySelector('[data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]');
+        if (quotaSubAnchor && quotaSubAnchor.parentElement === pluginBox) {
+          pluginBox.insertBefore(quotaEnableRow, quotaSubAnchor);
+        } else {
+          pluginBox.appendChild(quotaEnableRow);
+        }
+      }
       return true;
     }
+
+    function ensurePluginSettingsBox(card, themeRow) {
+      if (!card) return null;
+      if (card.getAttribute('data-ag-appearance-card') !== '1') {
+        card.setAttribute('data-ag-appearance-card', '1');
+      }
+      if (themeRow && themeRow.getAttribute('data-ag-appearance-theme-row') !== '1') {
+        themeRow.setAttribute('data-ag-appearance-theme-row', '1');
+      }
+      let box = card.querySelector(':scope > [data-ag-plugin-settings-box="1"]');
+      if (!box) {
+        box = document.createElement('div');
+        box.setAttribute('data-ag-plugin-settings-box', '1');
+        card.appendChild(box);
+      }
+      // Absorb any direct plugin rows on card (e.g. if 08b mounted before 05-settings-switcher)
+      const straySelectors = [
+        ':scope > [data-ag-sys-follow-row="1"]',
+        ':scope > [data-ag-lang-row="1"]',
+        ':scope > [data-ag-patch-update-row="1"]',
+        ':scope > [data-ag-patch-update-drawer="1"]',
+        ':scope > [data-ag-quota-enable-row="1"]',
+        ':scope > [data-ag-quota-style-row="1"]',
+        ':scope > [data-ag-quota-reset5h-row="1"]'
+      ];
+      for (const sel of straySelectors) {
+        const stray = card.querySelector(sel);
+        if (stray && stray.parentElement === card) {
+          box.appendChild(stray);
+        }
+      }
+      return box;
+    }
+    window.__ag_ensure_plugin_settings_box = ensurePluginSettingsBox;
+
+    window.__ag_quota_bar_enabled = MODULES.quotaBar !== false;
+    window.__ag_set_host_quota_bar_enabled = (rawEnabled, shouldPersist = false) => {
+      const nextOn = rawEnabled !== false && rawEnabled !== 'false' && rawEnabled !== '0';
+      MODULES.quotaBar = nextOn;
+      window.__ag_quota_bar_enabled = nextOn;
+      document.querySelectorAll('[data-ag-quota-enable-switch="1"]').forEach((sw) => {
+        sw.setAttribute('aria-checked', String(nextOn));
+      });
+      if (!nextOn) {
+        try {
+          window.__ag_teardown_quota_bar_fn?.();
+        } catch (e) {}
+        document
+          .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"]')
+          .forEach((el) => el.remove());
+      } else {
+        try {
+          if (typeof window.__ag_boot_quota_bar_fn === 'function') {
+            window.__ag_boot_quota_bar_fn();
+          } else {
+            window.__ag_sync_quota_bar_fn?.();
+          }
+        } catch (e) {}
+      }
+      if (shouldPersist) {
+        try {
+          if (typeof window.__agSetQuotaBarEnabled === 'function') {
+            window.__agSetQuotaBarEnabled(nextOn ? 'true' : 'false');
+          }
+        } catch (e) {}
+      }
+    };
 
     function sendUpdateAction(action, extra = {}) {
       try {
@@ -1333,17 +1479,35 @@
         copied: Boolean(updateCopyDone)
       });
 
+      const pluginBox = ensurePluginSettingsBox(card, baseThemeRow);
+      const container = pluginBox || card;
       if (!row) {
         row = document.createElement('div');
         row.setAttribute('data-ag-patch-update-row', '1');
-        card.appendChild(row);
+        const updAnchor = container.querySelector(
+          '[data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+        );
+        if (updAnchor && updAnchor.parentElement === container) {
+          container.insertBefore(row, updAnchor);
+        } else {
+          container.appendChild(row);
+        }
+      } else if (row.parentElement !== container) {
+        const updAnchor = container.querySelector(
+          '[data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+        );
+        if (updAnchor && updAnchor.parentElement === container) {
+          container.insertBefore(row, updAnchor);
+        } else {
+          container.appendChild(row);
+        }
       }
       if (!drawer) {
         drawer = document.createElement('div');
         drawer.setAttribute('data-ag-patch-update-drawer', '1');
-        card.insertBefore(drawer, row.nextSibling);
-      } else if (drawer.parentElement !== card || row.nextSibling !== drawer) {
-        card.insertBefore(drawer, row.nextSibling);
+        container.insertBefore(drawer, row.nextSibling);
+      } else if (drawer.parentElement !== container || row.nextSibling !== drawer) {
+        container.insertBefore(drawer, row.nextSibling);
       }
       if (row.getAttribute('data-ag-update-sig') === sig) return;
       row.setAttribute('data-ag-update-sig', sig);
@@ -1685,7 +1849,7 @@
         } catch (e) {}
       }
       const APPEARANCE_SKIP_SELECTOR =
-        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
+        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
       const scheduleAppearanceGroupScan = () => {
         if (document.hidden || typeof requestAnimationFrame !== 'function') {
           if (!window.__ag_appearance_scan_timer) {

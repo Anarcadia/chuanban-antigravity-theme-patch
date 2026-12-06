@@ -474,8 +474,9 @@ html[data-ag-preset="native"]:not([data-ag-theme-mode="dark"]) body:not(.dark) {
 }
 
 /* Compact minimalist single-row style (Codex-like, aligned with Settings row) */
+/* Issue #77: keep 2px top / 4px bottom breathing margin in compact expanded mode so hover/focus never collides with Settings button */
 #ag-sidebar-quota-wrap[data-style-mode="compact"]:not([data-compact="1"]) {
-  margin: 0 !important;
+  margin: 2px 0 4px 0 !important;
 }
 
 #ag-sidebar-quota-wrap:not([data-compact="1"]) #ag-sidebar-quota-btn[data-style="compact"] {
@@ -1491,6 +1492,32 @@ html:is([data-ag-preset="absolutely"], [data-ag-preset="claude-desktop-purewhite
   box-shadow: var(--ag-qb-active-shadow);
   transform: translateY(1px) scale(0.92);
   transition: transform 60ms ease, box-shadow 60ms ease;
+}
+
+/* Lightweight cooldown / querying feedback pill above bottom-left quota card */
+#ag-quota-cd-toast {
+  position: fixed;
+  z-index: 2147483647;
+  pointer-events: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ag-qb-border);
+  background: var(--ag-qb-tt-bg);
+  color: var(--ag-qb-muted);
+  box-shadow: var(--ag-qb-tt-shadow);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+#ag-quota-cd-toast[data-visible="1"] {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
