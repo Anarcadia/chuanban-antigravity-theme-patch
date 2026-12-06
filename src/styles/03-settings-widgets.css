@@ -116,8 +116,9 @@ body[data-agy-theme] [data-slot="toggle-group"][data-ag-theme-toggle-group="1"][
   color: #74CF7B !important;
 }
 
-/* Language Toggle Group */
-[data-slot="toggle-group"][data-ag-lang-toggle-group="1"] > button[data-ag-lang-btn] {
+/* Language & Token Icon Segmented Toggle Groups */
+[data-slot="toggle-group"][data-ag-lang-toggle-group="1"] > button[data-ag-lang-btn],
+[data-slot="toggle-group"][data-ag-token-icon-group="1"] > button[data-ag-token-icon-btn] {
   font-size: 12px !important;
   font-weight: 560 !important;
   letter-spacing: 0.01em !important;
@@ -128,27 +129,35 @@ body[data-agy-theme] [data-slot="toggle-group"][data-ag-theme-toggle-group="1"][
   color: var(--secondary-foreground, var(--muted-foreground)) !important;
 }
 
-[data-slot="toggle-group"][data-ag-lang-toggle-group="1"] > button[data-ag-lang-btn]:hover {
+[data-slot="toggle-group"][data-ag-lang-toggle-group="1"] > button[data-ag-lang-btn]:hover,
+[data-slot="toggle-group"][data-ag-token-icon-group="1"] > button[data-ag-token-icon-btn]:hover {
   color: var(--foreground) !important;
 }
 
 body[data-agy-theme] [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="en"] > button[data-ag-lang-btn="en"][data-ag-lang-btn="en"],
 [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="en"] > button[data-ag-lang-btn="en"][data-ag-lang-btn="en"],
 body[data-agy-theme] [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="target"] > button[data-ag-lang-btn="target"][data-ag-lang-btn="target"],
-[data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="target"] > button[data-ag-lang-btn="target"][data-ag-lang-btn="target"] {
+[data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="target"] > button[data-ag-lang-btn="target"][data-ag-lang-btn="target"],
+body[data-agy-theme] [data-slot="toggle-group"][data-ag-token-icon-group="1"][data-ag-active-icon="color"] > button[data-ag-token-icon-btn="color"][data-ag-token-icon-btn="color"],
+[data-slot="toggle-group"][data-ag-token-icon-group="1"][data-ag-active-icon="color"] > button[data-ag-token-icon-btn="color"][data-ag-token-icon-btn="color"],
+body[data-agy-theme] [data-slot="toggle-group"][data-ag-token-icon-group="1"][data-ag-active-icon="monochrome"] > button[data-ag-token-icon-btn="monochrome"][data-ag-token-icon-btn="monochrome"],
+[data-slot="toggle-group"][data-ag-token-icon-group="1"][data-ag-active-icon="monochrome"] > button[data-ag-token-icon-btn="monochrome"][data-ag-token-icon-btn="monochrome"] {
   background-color: var(--onyx-raised, var(--card)) !important;
   color: var(--foreground) !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 0.5px var(--border) !important;
 }
 
 :is(html[data-ag-theme-mode="dark"] body, html.dark body, body.dark) [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-lang-toggle-group="1"][data-ag-active-lang="en"] > button[data-ag-lang-btn="en"][data-ag-lang-btn="en"],
-:is(html[data-ag-theme-mode="dark"] body, html.dark body, body.dark) [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-lang-toggle-group="1"][data-ag-active-lang="target"] > button[data-ag-lang-btn="target"][data-ag-lang-btn="target"] {
+:is(html[data-ag-theme-mode="dark"] body, html.dark body, body.dark) [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-lang-toggle-group="1"][data-ag-active-lang="target"] > button[data-ag-lang-btn="target"][data-ag-lang-btn="target"],
+:is(html[data-ag-theme-mode="dark"] body, html.dark body, body.dark) [data-slot="toggle-group"][data-ag-token-icon-group="1"][data-ag-token-icon-group="1"][data-ag-active-icon="color"] > button[data-ag-token-icon-btn="color"][data-ag-token-icon-btn="color"],
+:is(html[data-ag-theme-mode="dark"] body, html.dark body, body.dark) [data-slot="toggle-group"][data-ag-token-icon-group="1"][data-ag-token-icon-group="1"][data-ag-active-icon="monochrome"] > button[data-ag-token-icon-btn="monochrome"][data-ag-token-icon-btn="monochrome"] {
   background-color: var(--onyx-selected, var(--card)) !important;
   color: var(--foreground) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 1px 3px rgba(0, 0, 0, 0.36) !important;
 }
 
-[data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="target"] > button[data-ag-lang-btn="target"] {
+[data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="target"] > button[data-ag-lang-btn="target"],
+[data-slot="toggle-group"][data-ag-token-icon-group="1"][data-ag-active-icon="monochrome"] > button[data-ag-token-icon-btn="monochrome"] {
   color: var(--link, var(--primary)) !important;
 }
 

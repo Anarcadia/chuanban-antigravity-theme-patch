@@ -272,58 +272,12 @@
     };
     window.__ag_open_token_analytics_sidecar = openTokenAnalyticsInAuxPane;
 
-    const ensureSettingsTokenSidecarNavBtn = () => {
-      const appearanceNav =
-        document.querySelector('[data-testid="settings-nav-item-Appearance"]') ||
-        document.querySelector('[data-testid="settings-nav-item-General"]');
-      const navContainer = appearanceNav ? appearanceNav.parentElement : null;
-      if (!navContainer || !isVisEl(navContainer)) return;
-
-      let btn = navContainer.querySelector('#ag-token-analytics-nav-btn');
-      const uiStr = getSelfUiStrings();
-      const labelText = `${uiStr.tokenTab || 'Token Analytics'} ↗`;
-      if (!btn) {
-        btn = appearanceNav.cloneNode(false);
-        btn.id = 'ag-token-analytics-nav-btn';
-        btn.removeAttribute('data-testid');
-        btn.removeAttribute('data-active');
-        btn.removeAttribute('aria-current');
-        btn.setAttribute('type', 'button');
-        btn.setAttribute('data-ag-i18n-ignore', '1');
-        btn.style.cssText = 'margin-top:4px;opacity:0.95;display:inline-flex;align-items:center;gap:6px;';
-        btn.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          openTokenAnalyticsInAuxPane();
-        });
-        navContainer.appendChild(btn);
-      }
-      if (btn.getAttribute('data-ag-label') !== labelText) {
-        btn.setAttribute('data-ag-label', labelText);
-        btn.innerHTML =
-          '<svg width="15" height="15" viewBox="0 0 64 64" fill="none" aria-hidden="true" style="flex-shrink:0;border-radius:3.5px;">' +
-          '<rect x="4" y="4" width="56" height="56" rx="14" fill="#14202B"/>' +
-          '<rect x="4.75" y="4.75" width="54.5" height="54.5" rx="13.25" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>' +
-          '<rect x="13" y="34" width="9.5" height="17" rx="3" fill="#38BDF8"/>' +
-          '<rect x="27.25" y="25" width="9.5" height="26" rx="3" fill="#34D399"/>' +
-          '<rect x="41.5" y="18" width="9.5" height="33" rx="3" fill="#FB923C"/>' +
-          '<path d="M16.5 26.5L29.5 18.5L45.5 12" stroke="#FDE047" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' +
-          '<circle cx="45.5" cy="12" r="3.4" fill="#FEF08A"/>' +
-          '</svg>' +
-          `<span class="truncate">${labelText}</span>`;
-      }
-    };
-
-    const settingsNavTimer = setInterval(() => {
-      if (document.hidden) return;
-      if (document.querySelector('[role="dialog"]:not([data-closed]):not([hidden])')) {
-        ensureSettingsTokenSidecarNavBtn();
-      }
-    }, 450);
+    // Remove legacy Settings modal sidebar "Token 统计 ↗" shortcut if left over from an earlier hot-reload
+    const legacySettingsNavBtn = document.getElementById('ag-token-analytics-nav-btn');
+    if (legacySettingsNavBtn) legacySettingsNavBtn.remove();
 
     window.__ag_cleanup_fns.push(() => {
       if (taAuxTimer) clearTimeout(taAuxTimer);
-      clearInterval(settingsNavTimer);
       window.__ag_open_token_analytics_sidecar = null;
       const navBtn = document.getElementById('ag-token-analytics-nav-btn');
       if (navBtn) navBtn.remove();

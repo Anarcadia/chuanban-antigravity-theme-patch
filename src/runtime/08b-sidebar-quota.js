@@ -22,7 +22,7 @@
   if (ctx?.config?.enabled === false) return;
 
   function bootQuotaBar() {
-    if (ctx?.config?.enabled === false || ctx?.modules?.quotaBar === false) return;
+    if (ctx?.config?.enabled === false || ctx?.modules?.quotaBar !== true) return;
     if (typeof window.__ag_teardown_quota_bar_fn === 'function') {
       try {
         window.__ag_teardown_quota_bar_fn();
@@ -2340,7 +2340,7 @@
   }
 
   function renderAll() {
-    if (disposed || ctx?.config?.enabled === false || ctx?.modules?.quotaBar === false) return;
+    if (disposed || ctx?.config?.enabled === false || ctx?.modules?.quotaBar !== true) return;
     renderSidebarWidget();
     if (tooltipOpen) {
       renderTooltip();
@@ -2603,7 +2603,7 @@
     window.__ag_cleanup_fns.push(fullTeardownQuotaBar);
   }
 
-  if (ctx?.modules?.quotaBar !== false) {
+  if (ctx?.modules?.quotaBar === true) {
     bootQuotaBar();
   } else {
     try {

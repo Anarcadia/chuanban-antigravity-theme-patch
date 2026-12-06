@@ -537,7 +537,7 @@
         }
       }
 
-      const quotaEnableOn = MODULES.quotaBar !== false;
+      const quotaEnableOn = MODULES.quotaBar === true;
       const quotaEnableRows = document.querySelectorAll('[data-ag-quota-enable-row="1"]');
       for (let i = 0; i < quotaEnableRows.length; i++) {
         const row = quotaEnableRows[i];
@@ -556,6 +556,40 @@
           }
           if (sw.getAttribute('aria-label') !== uiStr.quotaBarEnableLabel) {
             sw.setAttribute('aria-label', uiStr.quotaBarEnableLabel);
+          }
+        }
+      }
+
+      const curTokenIconStyle = window.__ag_token_icon_style === 'color' ? 'color' : 'monochrome';
+      const tokenIconRows = document.querySelectorAll('[data-ag-token-icon-row="1"]');
+      for (let i = 0; i < tokenIconRows.length; i++) {
+        const row = tokenIconRows[i];
+        const lbl = row.querySelector('[data-ag-token-icon-label="1"]');
+        if (lbl && lbl.textContent !== uiStr.tokenIconLabel) {
+          lbl.textContent = uiStr.tokenIconLabel;
+        }
+        const grp = row.querySelector('[data-ag-token-icon-group="1"]');
+        if (grp) {
+          if (grp.getAttribute('data-ag-active-icon') !== curTokenIconStyle) {
+            grp.setAttribute('data-ag-active-icon', curTokenIconStyle);
+          }
+          const colorBtn = grp.querySelector('button[data-ag-token-icon-btn="color"]');
+          if (colorBtn) {
+            if (colorBtn.textContent !== uiStr.tokenIconColor) colorBtn.textContent = uiStr.tokenIconColor;
+            if (colorBtn.getAttribute('aria-label') !== uiStr.tokenIconColorTip) {
+              colorBtn.setAttribute('aria-label', uiStr.tokenIconColorTip);
+            }
+            const pressed = String(curTokenIconStyle === 'color');
+            if (colorBtn.getAttribute('aria-pressed') !== pressed) colorBtn.setAttribute('aria-pressed', pressed);
+          }
+          const monoBtn = grp.querySelector('button[data-ag-token-icon-btn="monochrome"]');
+          if (monoBtn) {
+            if (monoBtn.textContent !== uiStr.tokenIconMono) monoBtn.textContent = uiStr.tokenIconMono;
+            if (monoBtn.getAttribute('aria-label') !== uiStr.tokenIconMonoTip) {
+              monoBtn.setAttribute('aria-label', uiStr.tokenIconMonoTip);
+            }
+            const pressed = String(curTokenIconStyle === 'monochrome');
+            if (monoBtn.getAttribute('aria-pressed') !== pressed) monoBtn.setAttribute('aria-pressed', pressed);
           }
         }
       }
@@ -1133,7 +1167,7 @@
         sysFollowRow.appendChild(leftCol);
         sysFollowRow.appendChild(rightCol);
         const sysFollowAnchor = pluginBox.querySelector(
-          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-token-icon-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
         );
         if (sysFollowAnchor && sysFollowAnchor.parentElement === pluginBox) {
           pluginBox.insertBefore(sysFollowRow, sysFollowAnchor);
@@ -1203,7 +1237,7 @@
           langRow.appendChild(leftCol);
           langRow.appendChild(rightCol);
           const langAnchor = pluginBox.querySelector(
-            '[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+            '[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-token-icon-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
           );
           if (langAnchor && langAnchor.parentElement === pluginBox) {
             pluginBox.insertBefore(langRow, langAnchor);
@@ -1216,10 +1250,98 @@
       syncAppearanceUpdateRowOnCard(card, themeRow);
       syncSettingsAppearanceUpdateDot();
 
+      // 外观卡片独立「侧栏插件图标」二段切换行（Token 统计 / Amark 彩色或原味单色线性图标，0ms 无刷新热切）
+      if (
+        pluginBox &&
+        ((boot.tokenSidecarInstalled !== false && MODULES.tokenAnalytics !== false) ||
+          !!document.querySelector('[data-testid="plugin-sidebar-mcp-app-item"][data-entry-key*="amark"]')) &&
+        !pluginBox.querySelector('[data-ag-token-icon-row="1"]')
+      ) {
+        const uiStr = getSelfUiStrings();
+        const curStyle = window.__ag_token_icon_style === 'color' ? 'color' : 'monochrome';
+        const iconRow = document.createElement('div');
+        iconRow.setAttribute('data-ag-token-icon-row', '1');
+        iconRow.className =
+          themeRow.className || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
+
+        const leftCol = document.createElement('div');
+        leftCol.className = 'flex-1 flex flex-col gap-0.5';
+        const labelInner = document.createElement('div');
+        labelInner.className = 'flex items-center gap-1.5';
+        const labelSpan = document.createElement('span');
+        labelSpan.setAttribute('data-ag-token-icon-label', '1');
+        labelSpan.textContent = uiStr.tokenIconLabel;
+        labelInner.appendChild(labelSpan);
+        leftCol.appendChild(labelInner);
+
+        const rightCol = document.createElement('div');
+        rightCol.className = 'shrink-0';
+        const iconGroup = document.createElement('div');
+        iconGroup.setAttribute('data-orientation', 'horizontal');
+        iconGroup.setAttribute('aria-orientation', 'horizontal');
+        iconGroup.setAttribute('role', 'group');
+        iconGroup.setAttribute('data-slot', 'toggle-group');
+        iconGroup.setAttribute('data-ag-theme-toggle-group', '0');
+        iconGroup.setAttribute('data-ag-token-icon-group', '1');
+        iconGroup.setAttribute('data-ag-active-icon', curStyle);
+        iconGroup.className = group.className;
+
+        const mkTokenIconBtn = (slotVal, getLabelFn, getTipFn) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute('data-ag-token-icon-btn', slotVal);
+          b.setAttribute('aria-label', getTipFn());
+          b.setAttribute('aria-pressed', String(curStyle === slotVal));
+          b.className = lightBtn.className;
+          b.textContent = getLabelFn();
+          b.addEventListener('mouseenter', () => {
+            scheduleThemeBtnTooltip(b, getTipFn(), false);
+          });
+          b.addEventListener('mouseleave', hideThemeBtnTooltip);
+          b.addEventListener('focus', () => {
+            scheduleThemeBtnTooltip(b, getTipFn(), false);
+          });
+          b.addEventListener('blur', hideThemeBtnTooltip);
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            hideThemeBtnTooltip(false);
+            window.__ag_set_host_token_icon_style?.(slotVal, true);
+          });
+          return b;
+        };
+
+        iconGroup.appendChild(
+          mkTokenIconBtn(
+            'color',
+            () => getSelfUiStrings().tokenIconColor,
+            () => getSelfUiStrings().tokenIconColorTip
+          )
+        );
+        iconGroup.appendChild(
+          mkTokenIconBtn(
+            'monochrome',
+            () => getSelfUiStrings().tokenIconMono,
+            () => getSelfUiStrings().tokenIconMonoTip
+          )
+        );
+        rightCol.appendChild(iconGroup);
+        iconRow.appendChild(leftCol);
+        iconRow.appendChild(rightCol);
+        const iconAnchor = pluginBox.querySelector(
+          '[data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+        );
+        if (iconAnchor && iconAnchor.parentElement === pluginBox) {
+          pluginBox.insertBefore(iconRow, iconAnchor);
+        } else {
+          pluginBox.appendChild(iconRow);
+        }
+      }
+
       // 外观卡片独立「左下角配额卡片」总开关行（常驻于 05-settings-switcher，关闭时彻底卸载 08b 卡片与子设置行并可随时重新开启）
       if (pluginBox && !pluginBox.querySelector('[data-ag-quota-enable-row="1"]')) {
         const uiStr = getSelfUiStrings();
-        const isQuotaEnabled = MODULES.quotaBar !== false;
+        const isQuotaEnabled = MODULES.quotaBar === true;
         const quotaEnableRow = document.createElement('div');
         quotaEnableRow.setAttribute('data-ag-quota-enable-row', '1');
         quotaEnableRow.className =
@@ -1254,7 +1376,7 @@
         swBtn.addEventListener('click', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
-          const nextOn = MODULES.quotaBar === false;
+          const nextOn = MODULES.quotaBar !== true;
           window.__ag_set_host_quota_bar_enabled?.(nextOn, true);
         });
         rightCol.appendChild(swBtn);
@@ -1291,6 +1413,7 @@
         ':scope > [data-ag-lang-row="1"]',
         ':scope > [data-ag-patch-update-row="1"]',
         ':scope > [data-ag-patch-update-drawer="1"]',
+        ':scope > [data-ag-token-icon-row="1"]',
         ':scope > [data-ag-quota-enable-row="1"]',
         ':scope > [data-ag-quota-style-row="1"]',
         ':scope > [data-ag-quota-reset5h-row="1"]'
@@ -1305,7 +1428,7 @@
     }
     window.__ag_ensure_plugin_settings_box = ensurePluginSettingsBox;
 
-    window.__ag_quota_bar_enabled = MODULES.quotaBar !== false;
+    window.__ag_quota_bar_enabled = MODULES.quotaBar === true;
     window.__ag_set_host_quota_bar_enabled = (rawEnabled, shouldPersist = false) => {
       const nextOn = rawEnabled !== false && rawEnabled !== 'false' && rawEnabled !== '0';
       MODULES.quotaBar = nextOn;
@@ -1333,6 +1456,37 @@
         try {
           if (typeof window.__agSetQuotaBarEnabled === 'function') {
             window.__agSetQuotaBarEnabled(nextOn ? 'true' : 'false');
+          }
+        } catch (e) {}
+      }
+    };
+
+    const normalizeTokenIconStyle = (v) =>
+      String(v ?? '')
+        .trim()
+        .toLowerCase() === 'color'
+        ? 'color'
+        : 'monochrome';
+    window.__ag_token_icon_style = normalizeTokenIconStyle(boot.tokenIconStyle ?? boot.config?.tokenIconStyle);
+    try {
+      document.documentElement?.setAttribute('data-ag-token-icon', window.__ag_token_icon_style);
+    } catch (e) {}
+    window.__ag_set_host_token_icon_style = (rawStyle, shouldPersist = false) => {
+      const nextStyle = normalizeTokenIconStyle(rawStyle);
+      window.__ag_token_icon_style = nextStyle;
+      try {
+        document.documentElement?.setAttribute('data-ag-token-icon', nextStyle);
+      } catch (e) {}
+      document.querySelectorAll('[data-ag-token-icon-group="1"]').forEach((grp) => {
+        grp.setAttribute('data-ag-active-icon', nextStyle);
+        grp.querySelectorAll('button[data-ag-token-icon-btn]').forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.getAttribute('data-ag-token-icon-btn') === nextStyle));
+        });
+      });
+      if (shouldPersist) {
+        try {
+          if (typeof window.__agSetTokenIconStyle === 'function') {
+            window.__agSetTokenIconStyle(nextStyle);
           }
         } catch (e) {}
       }
@@ -1485,7 +1639,7 @@
         row = document.createElement('div');
         row.setAttribute('data-ag-patch-update-row', '1');
         const updAnchor = container.querySelector(
-          '[data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+          '[data-ag-token-icon-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
         );
         if (updAnchor && updAnchor.parentElement === container) {
           container.insertBefore(row, updAnchor);
@@ -1494,7 +1648,7 @@
         }
       } else if (row.parentElement !== container) {
         const updAnchor = container.querySelector(
-          '[data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
+          '[data-ag-token-icon-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"]'
         );
         if (updAnchor && updAnchor.parentElement === container) {
           container.insertBefore(row, updAnchor);
@@ -1849,7 +2003,7 @@
         } catch (e) {}
       }
       const APPEARANCE_SKIP_SELECTOR =
-        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
+        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
       const scheduleAppearanceGroupScan = () => {
         if (document.hidden || typeof requestAnimationFrame !== 'function') {
           if (!window.__ag_appearance_scan_timer) {

@@ -794,7 +794,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261206-v6.3.6';
+const BASE_VERSION = '20261206-v6.3.7';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -2532,6 +2532,82 @@ function persistQuotaBarEnabledToUserConfig(rawEnabled, skipNewDocSync = false) 
       if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
     } catch {}
     logDaemonEvent(`persistQuotaBarEnabled error: ${err?.message || err}`);
+    return false;
+  }
+}
+
+function normalizeTokenIconStyleValue(rawVal) {
+  const s = String(rawVal ?? '').trim().toLowerCase();
+  if (s === 'color' || s === 'colorful' || s === 'colour' || s === '彩色') {
+    return 'color';
+  }
+  return 'monochrome';
+}
+
+function broadcastTokenIconStyleToTargets(rawStyle, excludeTargetId = null) {
+  if (!activeConfig.enabled) return;
+  const normStyle = normalizeTokenIconStyleValue(rawStyle);
+  activeConfig.tokenIconStyle = normStyle;
+  const expr = `window.__ag_set_host_token_icon_style && window.__ag_set_host_token_icon_style(${JSON.stringify(normStyle)}, false)`;
+  const tasks = [];
+  for (const [id, entry] of attachedTargets.entries()) {
+    if (!entry?.hostConfirmed) continue;
+    if (entry.updateNewDocScript) {
+      tasks.push(entry.updateNewDocScript().catch(() => {}));
+    }
+    if (!excludeTargetId || id !== excludeTargetId) {
+      if (entry.send && entry.type !== 'iframe') {
+        tasks.push(entry.send('Runtime.evaluate', { expression: expr, returnByValue: false }).catch(() => {}));
+      }
+    }
+  }
+  if (tasks.length > 0) {
+    void Promise.allSettled(tasks);
+  }
+}
+
+function persistTokenIconStyleToUserConfig(rawStyle, skipNewDocSync = false) {
+  if (SAFE_MODE) return false;
+  const normStyle = normalizeTokenIconStyleValue(rawStyle);
+  const cfgPath = path.join(USER_DIR, 'config.json');
+  const tmpPath = `${cfgPath}.tmp-${process.pid}-ti-${++cfgWriteSeq}`;
+  try {
+    fs.mkdirSync(USER_DIR, { recursive: true });
+    let currentObj = {};
+    if (fs.existsSync(cfgPath)) {
+      let parsed = null;
+      try {
+        const rawText = fs.readFileSync(cfgPath, 'utf8').replace(/^\uFEFF/, '');
+        parsed = JSON.parse(rawText);
+      } catch (parseErr) {
+        logDaemonEvent(`persistTokenIconStyle skipped: user/config.json unreadable (${parseErr?.message || parseErr})`);
+        return false;
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return false;
+      }
+      currentObj = parsed;
+    }
+    if (normalizeTokenIconStyleValue(currentObj.tokenIconStyle) === normStyle && 'tokenIconStyle' in currentObj) {
+      return true;
+    }
+    const updatedObj = Object.assign({}, currentObj, { tokenIconStyle: normStyle });
+    atomicWriteTextFileSync(tmpPath, cfgPath, `${JSON.stringify(updatedObj, null, 2)}\n`);
+    if (rebuildBundleIfNeeded({ fromUiPersist: true }) && !skipNewDocSync) {
+      const tasks = [];
+      for (const [, entry] of attachedTargets.entries()) {
+        if (entry?.hostConfirmed && entry.updateNewDocScript) {
+          tasks.push(entry.updateNewDocScript().catch(() => {}));
+        }
+      }
+      if (tasks.length > 0) void Promise.allSettled(tasks);
+    }
+    return true;
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {}
+    logDaemonEvent(`persistTokenIconStyle error: ${err?.message || err}`);
     return false;
   }
 }
@@ -4481,7 +4557,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     {
       i18n: true,
       metrics: true,
-      quotaBar: true,
+      quotaBar: false,
       tokenAnalytics: true,
       composerWaxSeal: true,
       perfShield: true,
@@ -4676,7 +4752,8 @@ function rebuildBundleIfNeeded(opts = {}) {
         hostThemeMode,
         installedEditors,
         amarkInstalled: amarkState.installed,
-        tokenSidecarInstalled
+        tokenSidecarInstalled,
+        tokenIconStyle: normalizeTokenIconStyleValue(userCfg.tokenIconStyle)
       })
     )
     .digest('hex')
@@ -4720,6 +4797,8 @@ function rebuildBundleIfNeeded(opts = {}) {
     pageRuntime = pageRuntime.replace(RE_STRIP_CM_JS, '  cleanupContextMenuDom();');
   }
 
+  const tokenIconStyle = normalizeTokenIconStyleValue(userCfg.tokenIconStyle);
+  activeConfig.tokenIconStyle = tokenIconStyle;
   const bootPayload = {
     version: cachedPatchVersion,
     platform: process.platform,
@@ -4728,6 +4807,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     preset,
     darkPreset,
     installedLocale,
+    tokenIconStyle,
     cssText: pageCss,
     customCss,
     themeVars,
@@ -4748,6 +4828,7 @@ function rebuildBundleIfNeeded(opts = {}) {
       preset,
       darkPreset,
       installedLocale,
+      tokenIconStyle,
       contextLimit,
       contextLimitOverride,
       modules,
@@ -6770,7 +6851,7 @@ function parseConversationMetrics(cascadeId, endpointOrDir, precomputedState = n
 
     const ctxBreakdownSectionEn = [
       `<div class="ag-tt-hdr"><span>Context Window</span><span class="ag-tt-hdr-meta ag-tt-num-${ctxVolTier}">${clampedPct}% used · ${fmtTok(last.ctx)} / ${limitStr}</span></div>`,
-      `<div class="ag-tt-ctx-stack" role="img"><span class="ag-tt-ctx-seg-instr" style="width:${instrBarPct.toFixed(1)}%"></span><span class="ag-tt-ctx-seg-conv ${ctxClass}" style="width:${convBarPct.toFixed(1)}%"></span></div>`,
+      `<div class="ag-tt-ctx-stack" role="img"><span class="ag-tt-ctx-seg-instr" style="width:${instrBarPct.toFixed(1)}%"></span><span class="ag-tt-ctx-seg-conv" style="width:${convBarPct.toFixed(1)}%"></span></div>`,
       hasBreakdown
         ? `<div class="ag-tt-ctx-legend"><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-instr"></i>Instructions &amp; tools <b>${fmtTok(instrTok)}</b></span><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-conv"></i>Conversation <b>${fmtTok(convTok)}</b></span><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-free"></i>Free <b>${fmtTok(freeTok)}</b></span></div>`
         : `<div class="ag-tt-ctx-legend"><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-conv"></i>Used <b>${fmtTok(last.ctx)}</b></span><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-free"></i>Free <b>${fmtTok(freeTok)}</b></span></div>`,
@@ -6781,7 +6862,7 @@ function parseConversationMetrics(cascadeId, endpointOrDir, precomputedState = n
 
     const ctxBreakdownSectionZh = [
       `<div class="ag-tt-hdr"><span>上下文窗口</span><span class="ag-tt-hdr-meta ag-tt-num-${ctxVolTier}">已用 ${clampedPct}% · ${fmtTok(last.ctx)} / ${limitStr}</span></div>`,
-      `<div class="ag-tt-ctx-stack" role="img"><span class="ag-tt-ctx-seg-instr" style="width:${instrBarPct.toFixed(1)}%"></span><span class="ag-tt-ctx-seg-conv ${ctxClass}" style="width:${convBarPct.toFixed(1)}%"></span></div>`,
+      `<div class="ag-tt-ctx-stack" role="img"><span class="ag-tt-ctx-seg-instr" style="width:${instrBarPct.toFixed(1)}%"></span><span class="ag-tt-ctx-seg-conv" style="width:${convBarPct.toFixed(1)}%"></span></div>`,
       hasBreakdown
         ? `<div class="ag-tt-ctx-legend"><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-instr"></i>指令与工具 <b>${fmtTok(instrTok)}</b></span><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-conv"></i>对话上下文 <b>${fmtTok(convTok)}</b></span><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-free"></i>剩余可用 <b>${fmtTok(freeTok)}</b></span></div>`
         : `<div class="ag-tt-ctx-legend"><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-conv"></i>当前已用 <b>${fmtTok(last.ctx)}</b></span><span class="ag-tt-leg-item"><i class="ag-tt-swatch ag-tt-swatch-free"></i>剩余可用 <b>${fmtTok(freeTok)}</b></span></div>`,
@@ -8825,6 +8906,7 @@ function attachTarget(target, endpoint) {
             await send('Runtime.addBinding', { name: '__agSetLightPreset' });
             await send('Runtime.addBinding', { name: '__agSetUiLang' });
             await send('Runtime.addBinding', { name: '__agSetQuotaBarEnabled' });
+            await send('Runtime.addBinding', { name: '__agSetTokenIconStyle' });
             await send('Runtime.addBinding', { name: '__agQueryOfficialQuota' });
             await send('Runtime.addBinding', { name: '__agSyncHostThemeMode' });
             await send('Runtime.addBinding', { name: '__agOpenInBrowser' });
@@ -9112,8 +9194,19 @@ function attachTarget(target, endpoint) {
             }
             return;
           }
+          if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agSetTokenIconStyle') {
+            if (!hostConfirmed || target.type !== 'page' || !activeConfig.enabled) {
+              return;
+            }
+            const normStyle = normalizeTokenIconStyleValue(msg.params.payload);
+            const persistedOk = SAFE_MODE ? true : persistTokenIconStyleToUserConfig(normStyle, true);
+            if (persistedOk) {
+              broadcastTokenIconStyleToTargets(normStyle, target.id);
+            }
+            return;
+          }
           if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agQueryOfficialQuota') {
-            if (!hostConfirmed || target.type !== 'page' || !activeConfig.enabled || activeConfig.modules?.quotaBar === false) {
+            if (!hostConfirmed || target.type !== 'page' || !activeConfig.enabled || activeConfig.modules?.quotaBar !== true) {
               return;
             }
             const reqId = String(msg.params.payload || '');

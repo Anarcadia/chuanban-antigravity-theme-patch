@@ -4,6 +4,24 @@
 
 ---
 
+## [v6.3.7] - 2026-12-06
+
+> **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）
+
+### Added & Refined (Monochrome Native Plugin Icons, Default Clean State, Settings Nav Cleanup, Context Bar & Telemetry Pill Tactile Polish)
+- **新增「侧栏插件图标」二段切换开关，默认采用原生「原味」纯色线条风格（解决 Issue #76 · `core/daemon.mjs` / `src/runtime/00-bootstrap.js` / `05-settings-switcher.js` / `src/styles/03-settings-widgets.css` / `04-metrics-and-ctxmenu.css`）**：
+  - 在「设置 → 外观界面」绿色插件自定义区内新增 **`侧栏插件图标 [ 彩色 | 原味 ]`**（EN: `Plugin Icons [ Color | Native ]`），同步覆盖左侧栏与标签页的 **Token 统计**（`1.85px` 描边 Lucide 柱状图）与 **Amark**（`1.85px` 描边 `A.` 线条图标）；
+  - 默认启用 **`原味`（`tokenIconStyle: "monochrome"`）**，通过 `html[data-ag-token-icon="monochrome"]` + CSS `mask-image` + `background-color: currentColor` 实现 `0ms` 无刷新热切、全套 8 款皮肤 + 原生浅/深色自动匹配，并经 CDP Binding `__agSetTokenIconStyle` 原子持久化至 `user/config.json` 且多窗同步；切回 `彩色` 可恢复外置插件原有的深底多彩标识。
+- **左下角配额卡片改为默认关闭（`core/daemon.mjs` / `src/runtime/00-bootstrap.js` / `05-settings-switcher.js` / `08b-sidebar-quota.js` / `user/config.json`）**：
+  - 新装或未显式开启过配额卡的配置默认 `modules.quotaBar: false`（彻底不挂载、零 DOM / 零定时器开销），有需要的用户可随时在「设置 → 外观界面」一键开启；已在本地显式开启的用户配置保持不变。
+- **移除设置弹窗左侧导航旧版「Token 统计 ↗」快捷入口（`src/runtime/08-context-menu-and-amark.js`）**：
+  - 删除 `ensureSettingsTokenSidecarNavBtn()` 及对应的 `450ms` 设置导航定时巡检，保持设置侧栏清爽精简，并自动清理升级前遗留的 `#ag-token-analytics-nav-btn`（主侧边栏原生「Token 统计」入口完整保留）。
+- **修复上下文进度条高水位与图例色块不一致，并优化实时速度/上下文胶囊按钮手感（`core/daemon.mjs` / `src/styles/04-metrics-and-ctxmenu.css`）**：
+  - 移除上下文悬停卡中「对话上下文」条（`.ag-tt-ctx-seg-conv`）的黄/红覆盖，使其始终保持主题绿色并与下方绿色图例方块一一对应，高水位警戒色仅保留在右上角已用百分比与数值；
+  - 移除输入框右下角速度/上下文数字（`.ag-live-metrics-pill`）悬停时的文字变色效果，改为克制半透细外框 + 轻淡背景的悬停按钮提示，以及点击按下（`:active`）和官方上下文选项卡展开态（`aria-expanded="true"`）的浅色按压按钮反馈。
+
+---
+
 ## [v6.3.6] - 2026-12-06
 
 > **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）

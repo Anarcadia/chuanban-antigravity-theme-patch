@@ -4,10 +4,12 @@
   "preset": "morandi",
   "darkPreset": "onyx",
   "installedLocale": "zh-CN",
+  "tokenIconStyle": "monochrome",
   "contextLimit": 256000,
   "modules": {
     "i18n": true,
     "metrics": true,
+    "quotaBar": false,
     "tokenAnalytics": true,
     "perfShield": true,
     "composerWaxSeal": true,
