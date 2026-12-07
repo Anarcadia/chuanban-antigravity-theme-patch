@@ -343,6 +343,11 @@ html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) .agy-card[data-ag
   color: var(--link, var(--primary));
 }
 
+html[data-ag-preset="native"] .ag-patch-ver-badge,
+html[data-ag-preset="native"] .ag-patch-update-cmd-box {
+  font-family: 'Google Sans Code', 'Cascadia Mono', Consolas, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+}
+
 .ag-patch-ver-badge.is-ok {
   border-color: color-mix(in srgb, var(--success, #2D6A4F) 32%, transparent);
   background: color-mix(in srgb, var(--success, #2D6A4F) 11%, transparent);

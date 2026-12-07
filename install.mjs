@@ -314,7 +314,7 @@ function buildManifest(baseDir = __dirname) {
       bytes: stat.size
     };
   }
-  const targetVersion = '6.3.8';
+  const targetVersion = '6.3.9';
   const daemonSrc = fs.readFileSync(path.join(coreDir, 'daemon.mjs'), 'utf8');
   const escapedTargetVer = targetVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!new RegExp(`-v${escapedTargetVer}(?:-en)?['"]`).test(daemonSrc)) {
@@ -2499,6 +2499,187 @@ function inspectWindowsKeepAliveTask(targetDir) {
   }
 }
 
+function parseDarwinLaunchctlPrint(exitCode, stdout) {
+  const out = String(stdout || '');
+  if (exitCode !== 0) {
+    return {
+      loaded: false,
+      running: false,
+      pid: null,
+      state: null,
+      jobState: null,
+      lastExitCode: null,
+      needsLwcrUpdate: false,
+      spawnFailed: false
+    };
+  }
+  const pidMatch = out.match(/^\s*pid\s*=\s*(\d+)\b/im);
+  const pid = pidMatch ? parseInt(pidMatch[1], 10) : null;
+  const stateMatch = out.match(/^\s*state\s*=\s*(.+)$/im);
+  const state = stateMatch ? stateMatch[1].trim() : null;
+  const jobStateMatch = out.match(/^\s*job state\s*=\s*(.+)$/im);
+  const jobState = jobStateMatch ? jobStateMatch[1].trim() : null;
+  const exitMatch = out.match(/^\s*last exit code\s*=\s*(\d+)\b/im);
+  const lastExitCode = exitMatch ? parseInt(exitMatch[1], 10) : null;
+  const needsLwcrUpdate = /\bneeds LWCR update\b/i.test(out);
+  const activeJobRunning = Boolean(pid && pid > 0 && jobState && /\brunning\b/i.test(jobState));
+  const spawnFailed = Boolean(
+    (jobState && /spawn failed/i.test(jobState)) ||
+    needsLwcrUpdate ||
+    (!activeJobRunning && lastExitCode === 78)
+  );
+  const running = Boolean(pid && pid > 0 && !spawnFailed);
+  return {
+    loaded: true,
+    running,
+    pid,
+    state,
+    jobState,
+    lastExitCode,
+    needsLwcrUpdate,
+    spawnFailed
+  };
+}
+
+function queryDarwinLaunchAgentState(domainTarget, spawnFn = spawnSync) {
+  try {
+    const r = spawnFn('launchctl', ['print', domainTarget], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore']
+    });
+    return parseDarwinLaunchctlPrint(r.status, r.stdout);
+  } catch {
+    return parseDarwinLaunchctlPrint(1, '');
+  }
+}
+
+function resolveDarwinLaunchAgentTarget(launchAgentsDir = path.join(os.homedir(), 'Library', 'LaunchAgents')) {
+  const existingCustomFontPlist = path.join(launchAgentsDir, 'com.antigravity.customfont.plist');
+  const themePlist = path.join(launchAgentsDir, 'com.antigravity.theme.plist');
+  const customExists = fs.existsSync(existingCustomFontPlist);
+  const activePlist = customExists ? existingCustomFontPlist : themePlist;
+  const label = path.basename(activePlist, '.plist');
+  const uid = process.getuid ? process.getuid() : 501;
+  return {
+    launchAgentsDir,
+    activePlist,
+    exists: customExists || fs.existsSync(themePlist),
+    label,
+    uid,
+    domainTarget: `gui/${uid}/${label}`
+  };
+}
+
+function sleepDarwinLaunchMs(ms) {
+  try {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  } catch {}
+}
+
+/**
+ * Ensure a macOS LaunchAgent is running cleanly. When Homebrew upgrades `node`
+ * behind a stable symlink (e.g. `/opt/homebrew/bin/node`), the plist stays
+ * unchanged while launchd's cached LWCR cdhash turns stale (`78: EX_CONFIG` /
+ * `spawn failed`), which `kickstart -k` alone cannot heal.
+ */
+function ensureDarwinLaunchAgentRunning({
+  uid,
+  label,
+  plistPath,
+  forceRebootstrap = false,
+  queryState = queryDarwinLaunchAgentState,
+  spawnLaunchctl = (args) => spawnSync('launchctl', args, { stdio: 'ignore' }),
+  sleep = sleepDarwinLaunchMs
+}) {
+  const domainTarget = `gui/${uid}/${label}`;
+  const pollUntilSettled = (previousPid = null, maxAttempts = 10) => {
+    let latest = queryState(domainTarget);
+    for (let i = 0; i < maxAttempts; i++) {
+      if (latest.spawnFailed) return latest;
+      if (latest.running && (previousPid == null || latest.pid !== previousPid)) {
+        return latest;
+      }
+      sleep(80);
+      latest = queryState(domainTarget);
+    }
+    return latest;
+  };
+
+  const runRebootstrap = () => {
+    if (queryState(domainTarget).loaded) {
+      spawnLaunchctl(['bootout', domainTarget]);
+      for (let i = 0; i < 20 && queryState(domainTarget).loaded; i++) {
+        sleep(100);
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      if (!queryState(domainTarget).loaded) {
+        const bootRes = spawnLaunchctl(['bootstrap', `gui/${uid}`, plistPath]);
+        if (bootRes && bootRes.status !== 0 && !queryState(domainTarget).loaded) {
+          spawnLaunchctl(['load', '-w', plistPath]);
+        }
+      }
+      if (queryState(domainTarget).loaded) break;
+      sleep(120);
+    }
+    // RunAtLoad=true usually spawns the fresh daemon immediately upon bootstrap;
+    // check briefly before issuing an extra `kickstart -k` so we don't needlessly kill it.
+    const afterBoot = pollUntilSettled(null, 4);
+    if (afterBoot.running) {
+      return afterBoot;
+    }
+    spawnLaunchctl(['kickstart', '-k', domainTarget]);
+    return pollUntilSettled(afterBoot.pid);
+  };
+
+  const initial = queryState(domainTarget);
+  if (forceRebootstrap || !initial.loaded || initial.spawnFailed || !initial.running) {
+    const finalState = runRebootstrap();
+    return { ...finalState, rebootstrapped: true };
+  }
+
+  // Fast path: plist unchanged and service already running; kickstart and verify the new
+  // process spawned cleanly rather than hitting LWCR/EX_CONFIG (78) behind a symlink.
+  spawnLaunchctl(['kickstart', '-k', domainTarget]);
+  const afterKickstart = pollUntilSettled(initial.pid);
+  if (afterKickstart.running) {
+    return { ...afterKickstart, rebootstrapped: false };
+  }
+
+  const finalState = runRebootstrap();
+  return { ...finalState, rebootstrapped: true };
+}
+
+function inspectDarwinLaunchAgent(targetDir) {
+  if (process.platform !== 'darwin') return null;
+  const target = resolveDarwinLaunchAgentTarget();
+  if (!target.exists) {
+    return {
+      registered: false,
+      running: false,
+      label: target.label,
+      plistPath: target.activePlist,
+      warning: null
+    };
+  }
+  const st = queryDarwinLaunchAgentState(target.domainTarget);
+  const installScriptPath = path.join(targetDir || resolveDefaultTargetDir(), 'install.mjs');
+  const warning = st.spawnFailed
+    ? `LaunchAgent ${target.label} 启动失败（lastExitCode=${st.lastExitCode ?? 'unknown'}${st.needsLwcrUpdate ? ', needs LWCR update' : ''}），可能因 Node 升级变更签名哈希所致；请执行 node "${installScriptPath}" install 重新引导服务`
+    : !st.loaded
+    ? `LaunchAgent ${target.label} 尚未加载；请执行 node "${installScriptPath}" install`
+    : !st.running
+    ? `LaunchAgent ${target.label} 已加载但当前未运行（lastExitCode=${st.lastExitCode ?? 'none'}）`
+    : null;
+  return {
+    registered: true,
+    label: target.label,
+    plistPath: target.activePlist,
+    ...st,
+    warning
+  };
+}
+
 function buildFontReport(env) {
   const missingFonts = [];
   if (!env.hasAnthropicSerifFont) {
@@ -2712,8 +2893,10 @@ async function runDoctor() {
       ? 'in-place-lnk'
       : 'desktop-entry';
 
+  const keepAliveTask = inspectWindowsKeepAliveTask(targetDir);
+  const launchAgent = inspectDarwinLaunchAgent(targetDir);
   const report = {
-    ok: Boolean(env.nodeBasicOk && integrity.ok && !cdpMissingFlag),
+    ok: Boolean(env.nodeBasicOk && integrity.ok && !cdpMissingFlag && (isCustomSandboxTarget || !launchAgent || !launchAgent.spawnFailed)),
     node: {
       version: env.nodeVer,
       execPath: process.execPath,
@@ -2742,7 +2925,8 @@ async function runDoctor() {
     },
     officialPlugins: inspectBundledOfficialPlugins(targetDir),
     contextUsageIndicator: inspectHostContextUsageIndicatorState(targetDir),
-    keepAliveTask: inspectWindowsKeepAliveTask(targetDir),
+    keepAliveTask,
+    launchAgent,
     update: buildDoctorUpdateSection(targetDir, env),
     liveWindow: live
   };
@@ -3712,12 +3896,10 @@ function registerSystemService(targetDir, wrapperDaemon) {
   const home = os.homedir();
   const serviceNodeExec = resolveStableNodeExecPath();
   if (process.platform === 'darwin') {
-    const launchAgentsDir = path.join(home, 'Library', 'LaunchAgents');
-    fs.mkdirSync(launchAgentsDir, { recursive: true });
-    const existingCustomFontPlist = path.join(launchAgentsDir, 'com.antigravity.customfont.plist');
-    const themePlist = path.join(launchAgentsDir, 'com.antigravity.theme.plist');
-    const activePlist = fs.existsSync(existingCustomFontPlist) ? existingCustomFontPlist : themePlist;
-    const label = path.basename(activePlist, '.plist');
+    const target = resolveDarwinLaunchAgentTarget();
+    fs.mkdirSync(target.launchAgentsDir, { recursive: true });
+    const activePlist = target.activePlist;
+    const label = target.label;
 
     const plistContent = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -3755,54 +3937,29 @@ function registerSystemService(targetDir, wrapperDaemon) {
       fs.writeFileSync(activePlist, plistContent, 'utf8');
     }
 
-    const uid = process.getuid ? process.getuid() : 501;
-    const domainTarget = `gui/${uid}/${label}`;
-    const sleepSync = (ms) => {
-      try {
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-      } catch {}
-    };
-    const queryServiceState = () => {
-      const r = spawnSync('launchctl', ['print', domainTarget], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      const out = String(r.stdout || '');
-      return { loaded: r.status === 0, running: r.status === 0 && /\bpid\s*=\s*\d+/i.test(out) };
-    };
-
-    let runningNow = false;
+    let finalState = { running: false, pid: null, spawnFailed: false, lastExitCode: null, needsLwcrUpdate: false, rebootstrapped: false };
     try {
-      const initial = queryServiceState();
-      if (initial.loaded && !plistChanged) {
-        spawnSync('launchctl', ['kickstart', '-k', domainTarget], { stdio: 'ignore' });
-      } else {
-        if (initial.loaded) {
-          spawnSync('launchctl', ['bootout', domainTarget], { stdio: 'ignore' });
-          for (let i = 0; i < 20 && queryServiceState().loaded; i++) {
-            sleepSync(100);
-          }
-        }
-        for (let i = 0; i < 6; i++) {
-          if (!queryServiceState().loaded) {
-            const bootRes = spawnSync('launchctl', ['bootstrap', `gui/${uid}`, activePlist], { stdio: 'ignore' });
-            if (bootRes.status !== 0 && !queryServiceState().loaded) {
-              spawnSync('launchctl', ['load', '-w', activePlist], { stdio: 'ignore' });
-            }
-          }
-          if (queryServiceState().loaded) break;
-          sleepSync(120);
-        }
-        spawnSync('launchctl', ['kickstart', '-k', domainTarget], { stdio: 'ignore' });
-      }
-      for (let i = 0; i < 5; i++) {
-        const st = queryServiceState();
-        if (st.running) {
-          runningNow = true;
-          break;
-        }
-        sleepSync(60);
-      }
-      if (!runningNow) runningNow = queryServiceState().loaded;
+      finalState = ensureDarwinLaunchAgentRunning({
+        uid: target.uid,
+        label,
+        plistPath: activePlist,
+        forceRebootstrap: plistChanged
+      });
     } catch {}
-    return { platform: 'darwin', serviceFile: activePlist, label, nodeExec: serviceNodeExec, runningNow };
+    const runningNow = Boolean(finalState.running);
+    const serviceWarning = !runningNow
+      ? `LaunchAgent ${label} failed to stay running after registration (${finalState.spawnFailed ? `spawnFailed, lastExitCode=${finalState.lastExitCode ?? 'unknown'}${finalState.needsLwcrUpdate ? ', needs LWCR update' : ''}` : `loaded=${Boolean(finalState.loaded)}, lastExitCode=${finalState.lastExitCode ?? 'none'}`}).`
+      : null;
+    return {
+      platform: 'darwin',
+      serviceFile: activePlist,
+      label,
+      nodeExec: serviceNodeExec,
+      runningNow,
+      ...(finalState.pid ? { pid: finalState.pid } : {}),
+      ...(finalState.rebootstrapped ? { rebootstrapped: true } : {}),
+      ...(serviceWarning ? { serviceWarning, spawnFailed: Boolean(finalState.spawnFailed), lastExitCode: finalState.lastExitCode ?? null } : {})
+    };
   }
 
   if (process.platform === 'linux') {
@@ -4426,6 +4583,9 @@ async function runInstall() {
   const keepAliveUpgradeWarning =
     !isCustomSandboxTarget && serviceInfo && typeof serviceInfo === 'object' ? serviceInfo.taskUpdateWarning || null : null;
   const warnings = keepAliveUpgradeWarning ? [keepAliveUpgradeWarning] : [];
+  if (!isCustomSandboxTarget && serviceInfo && typeof serviceInfo === 'object' && serviceInfo.serviceWarning) {
+    warnings.push(serviceInfo.serviceWarning);
+  }
   if (!fontsReport.allRequiredInstalled) {
     warnings.push(
       `Missing required fonts (${fontsReport.missing.join('; ')}). Run: node ${JSON.stringify(path.join(targetDir, 'install.mjs'))} install-fonts --auto-download`
@@ -5462,9 +5622,19 @@ async function runRollback() {
   if (!isCustomSandboxTarget) {
     if (!skipServiceRestart) {
       if (process.platform === 'darwin') {
-        const uid = process.getuid ? process.getuid() : 501;
         try {
-          execSync(`launchctl kickstart -k gui/${uid}/com.antigravity.customfont 2>/dev/null || launchctl kickstart -k gui/${uid}/com.antigravity.theme 2>/dev/null || true`);
+          const target = resolveDarwinLaunchAgentTarget();
+          if (target.exists) {
+            ensureDarwinLaunchAgentRunning({
+              uid: target.uid,
+              label: target.label,
+              plistPath: target.activePlist
+            });
+          } else {
+            execSync(
+              `launchctl kickstart -k gui/${target.uid}/com.antigravity.customfont 2>/dev/null || launchctl kickstart -k gui/${target.uid}/com.antigravity.theme 2>/dev/null || true`
+            );
+          }
         } catch {}
       } else if (process.platform === 'linux') {
         try {

@@ -395,6 +395,14 @@ html:not([data-ag-metrics-official-btn="0"]) .ag-live-metrics-pill:not(#__ag_s)[
   pointer-events: auto !important;
 }
 
+/* Native preset (A 原版配色) CJK fallback guard: keep official Google Sans Code for Latin/digits while preventing Windows Chromium generic `monospace`/`ui-monospace` from falling back to NSimSun */
+html[data-ag-preset="native"] .ag-live-metrics-pill:not(#__ag_s),
+html[data-ag-preset="native"] .ag-live-metrics-pill:not(#__ag_s) .ag-live-metrics-text:not(#__ag_s),
+html[data-ag-preset="native"] #ag-live-metrics-tooltip,
+html[data-ag-preset="native"] #ag-live-metrics-tooltip .ag-tt-warn-cmd {
+  font-family: 'Google Sans Code', 'Cascadia Mono', Consolas, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif !important;
+}
+
 #ag-live-metrics-tooltip .ag-tt-ctx-stack {
   display: flex;
   align-items: stretch;
@@ -792,6 +800,10 @@ html:not([data-ag-metrics-official-btn="0"]) .ag-live-metrics-pill:not(#__ag_s)[
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: none;
+}
+
+html[data-ag-preset="native"] .ag-ctx-card .ag-ctx-header {
+  font-family: 'Google Sans Code', 'Cascadia Mono', Consolas, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif !important;
 }
 
 .ag-ctx-card .ag-ctx-item {

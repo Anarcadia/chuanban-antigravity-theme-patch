@@ -4,6 +4,23 @@
 
 ---
 
+## [v6.3.9] - 2026-12-07
+
+> **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 吸纳 PR #79、Issue #78 与 Windows 11 原版态中文字体回退实机热修）
+
+### Fixed & Hardened (macOS LaunchAgent LWCR Auto-Heal, Windows Native CJK Font Fallback & Project/SSH i18n)
+- **修复 macOS Node 升级导致 LaunchAgent LWCR cdhash 失配卡死（合入并加固 PR #79 by `@jaredwang` · `install.mjs` / `scripts/verify-darwin-launchagent.mjs`）**：
+  - 当通过 Homebrew 等方式原地升级稳定软链（如 `/opt/homebrew/bin/node`）背后的 `node` 二进制时，plist 文本未变化但 macOS `launchd` 缓存的 LWCR cdhash 失效，`launchctl kickstart -k` 会持续陷入 `job state = spawn failed` / `last exit code = 78: EX_CONFIG` / `needs LWCR update`；
+  - 新增 `parseDarwinLaunchctlPrint()`、`queryDarwinLaunchAgentState()`、`resolveDarwinLaunchAgentTarget()` 与 `ensureDarwinLaunchAgentRunning()`：健康不变时保持 `kickstart -k` 快路径并等待旧 PID 退清，一旦检测到 `spawnFailed` / `78: EX_CONFIG` / `needs LWCR update` 或未拉起新 PID，自动执行 `bootout` → `bootstrap` 自愈（`RunAtLoad` 拉起成功后不再多余二次杀进程，未拉起时自动补发 `kickstart -k`），并剔除历史上残留 `last exit code = 78` 对当前运行态的误判；
+  - 移除 `registerSystemService()` 误导性的 `.loaded` 兜底，使 `runningNow` 真实反映活跃 PID 并上报 `serviceWarning` / `spawnFailed` / `lastExitCode`；`runRollback()` 复用同套自愈器，`node install.mjs doctor` 在 macOS 新增 `launchAgent` 诊断段（与 Windows `keepAliveTask` 对齐）；配套新增 `scripts/verify-darwin-launchagent.mjs` 回归测试。
+- **修复 Windows 原版配色与原版字体模式下小部件中文落回新宋体（`NSimSun`）的问题（`src/styles/01-typography-and-surfaces.css` / `03-settings-widgets.css` / `04-metrics-and-ctxmenu.css`）**：
+  - 在 `A 原版配色`（`html[data-ag-preset="native"]`）模式下，保留的实时指标胶囊（`.ag-live-metrics-pill` / `.ag-live-metrics-text`）、悬浮详卡（`#ag-live-metrics-tooltip` / `.ag-tt-warn-cmd`）、设置页版本徽标与更新命令框（`.ag-patch-ver-badge` / `.ag-patch-update-cmd-box`）以及右键菜单懒加载段标题（`.ag-ctx-card .ag-ctx-header`）显式指定 `'Google Sans Code', 'Cascadia Mono', Consolas, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif`，西文数字保持官方 `Google Sans Code` 等宽对齐，Windows 中文直落系统预置 `Microsoft YaHei UI`、macOS 走 `PingFang SC`，彻底消除 `NSimSun` 细宋体锯齿（经 Windows 11 实机 CDP `CSS.getPlatformFontsForNode` 与 200% HiDPI 截屏验真）；
+  - 同步修正 `01-typography-and-surfaces.css` 中 Windows `--editor-font-family` 及 `html[data-ag-font-mode="native"]` 纯原版字体模式的字体栈顺序，将具体等宽与预置 CJK 字体前置到 `ui-monospace, monospace` 之前，消除未安装更纱黑体或纯原版字体模式下的 `NSimSun` 漏网。
+- **补齐项目菜单与 SSH 设置漏汉化词条（解决 Issue #78 by `@suiahae` · `src/i18n/base-zh-CN.json`）**：
+  - 补全 `Pin Project`（置顶项目）、`Copy Project Name`（复制项目名称）、`SSH Host`（SSH 主机）、`SSH Config`（SSH 配置）、`Search Hosts...` / `Search Hosts…`（搜索主机...），汉化词典增至 `2,424` 条。
+
+---
+
 ## [v6.3.8] - 2026-12-06
 
 > **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 经 macOS & Windows 11 双端全量实机验收与多视角对抗审议加固）

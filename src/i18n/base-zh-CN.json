@@ -2395,5 +2395,11 @@
   "Hide your name, email, and profile photo from the greeting, settings, and feedback screens.": "在欢迎页、设置与反馈界面中隐藏您的姓名、邮箱与头像。",
   "Same conversation each run": "每次运行沿用同一对话",
   "New conversation each run": "每次运行新建对话",
-  "Runs in": "运行方式"
+  "Runs in": "运行方式",
+  "Pin Project": "置顶项目",
+  "Copy Project Name": "复制项目名称",
+  "SSH Host": "SSH 主机",
+  "SSH Config": "SSH 配置",
+  "Search Hosts...": "搜索主机...",
+  "Search Hosts…": "搜索主机…"
 }

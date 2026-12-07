@@ -1,7 +1,7 @@
 {
   "name": "chuanban-token-analytics",
   "display_name": "Chuanban Token Analytics",
-  "version": "6.3.8",
+  "version": "6.3.9",
   "logo": "assets/logo.svg",
   "description": "Zero-CDP native Sidecar UI Plugin for offline read-only local SQLite Token Analytics (26-week heatmap, models, quota pools, scenarios, projects, subagent trees, /btw fork deduplication & API cost estimates). Automatically syncs with Antigravity 2.37.0+ host theme tokens.",
   "author": {
