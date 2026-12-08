@@ -2401,5 +2401,19 @@
   "SSH Host": "SSH 主机",
   "SSH Config": "SSH 配置",
   "Search Hosts...": "搜索主机...",
-  "Search Hosts…": "搜索主机…"
+  "Search Hosts…": "搜索主机…",
+  "AI Credits are used when you've exceeded your model quota.": "当模型配额耗尽后将消耗 AI 点数。",
+  "Keep track of your current AI Credits in the": "您可前往以下页面查看当前 AI 点数余额：",
+  "When toggled on, Antigravity - Insiders will use your AI credits to fulfill model requests once you're out of model quota. Antigravity - Insiders will always use your model quota first before using AI credits.": "开启后，当模型配额用尽时，Antigravity - Insiders 将使用您的 AI 点数继续响应模型请求。系统始终会优先消耗模型配额，再使用 AI 点数。",
+  "Organization prepaid AI credits are empty": "组织预付 AI 点数已用尽",
+  "Your organization is out of prepaid credits. Add credits or ask your admin to continue.": "您所在组织的预付点数已耗尽，请充值点数或联系管理员以继续使用。",
+  "Guided model selection": "引导式模型选择",
+  "Use each model's recommended thinking level. Turn off to choose thinking levels manually.": "默认采用各模型推荐的思考强度；关闭后可手动选择思考强度。",
+  "Wake now": "立即唤醒",
+  "Other plan options": "其他方案选项",
+  "Relaunch": "重新启动",
+  "Relaunching...": "正在重启...",
+  "API Keys": "API 密钥",
+  "Deleted conversation": "已删除的对话",
+  "Original conversation": "原对话"
 }

@@ -229,12 +229,13 @@
           }
         }
 
-        // Open New Tab inside an already-open side panel (exact 2.36/2.37 testid `side-panel-new-tab-button`)
+        // Open New Tab inside an already-open side panel (exact 2.36-2.39/Insiders testid `side-panel-new-tab-button`;
+        // Insiders capitalized aria-label from "New tab" -> "New Tab", so match case-insensitively)
         const newTabBtn =
           document.querySelector('button[data-testid="side-panel-new-tab-button"]') ||
           (strip &&
             strip.querySelector(
-              'button[data-testid="side-panel-new-tab-button"], button[data-testid="side-panel-new-tab"], button[aria-label*="New tab"], button[aria-label*="新标签"]'
+              'button[data-testid="side-panel-new-tab-button"], button[data-testid="side-panel-new-tab"], button[aria-label*="New tab" i], button[aria-label*="新标签"]'
             )) ||
           document.querySelector('button[data-testid="side-panel-new-tab"]');
         if (newTabBtn && isOnScreenEl(newTabBtn) && now - clickedNewTabAt > 650) {
@@ -258,6 +259,7 @@
           return;
         }
 
+        // Legacy 2.35/2.36 fallback (removed in 2.39+/Insiders where `side-panel-new-tab-button` handles all tabs)
         const plusDropdown = document.querySelector('[data-testid="aux-panel-plus-dropdown-trigger"]');
         if (plusDropdown && isOnScreenEl(plusDropdown) && now - clickedNewTabAt > 650) {
           clickedNewTabAt = now;
@@ -2195,6 +2197,7 @@
           return;
         }
 
+        // Legacy 2.35/2.36 fallback (removed in 2.39+/Insiders where `side-panel-new-tab-button` handles all tabs)
         const plusDropdown = document.querySelector('[data-testid="aux-panel-plus-dropdown-trigger"]');
         if (plusDropdown && isVisibleAmarkUiEl(plusDropdown) && now - clickedNewTabAt > 650) {
           clickedNewTabAt = now;
