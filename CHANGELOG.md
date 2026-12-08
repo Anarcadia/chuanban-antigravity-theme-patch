@@ -4,6 +4,29 @@
 
 ---
 
+## [v6.3.10] - 2026-12-08
+
+> **适用版本**：Antigravity **`2.39.0+` / Insiders** 及 `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 汇总 Insiders 2.39 P0 侧栏配额卡挂载修复与漂移适配、Issue #80「卡片褪色」开关、Issue #81 原版 `ghang` 标记冲突三层闭环、Windows 11 实机 `F-W6310-1 ~ F-W6310-2` 收口与 README 调整）
+
+### Fixed & Added (Antigravity 2.39+/Insiders P0 Mount Fix, Quota Card Fade Toggle & Legacy `ghang` Conflict Closure)
+- **【P0】修复 Antigravity `2.39+` / Insiders（含 Windows `showWslLabel`）侧栏配额卡错挂至水平设置按钮行内的问题（`src/runtime/08b-sidebar-quota.js` / `scripts/verify-sidebar-quota-mount.mjs`）**：
+  - 适配 `2.39+` 为左侧栏底部设置按钮新增的水平包裹行（`div.flex.items-center.min-w-0`），挂载与自愈时自动跳过水平包裹层、精准插入外层垂直 `flex-col` 容器内设置行上方；
+  - 支持热升级与运行时 React 重包裹自动自愈，同步新增 `scripts/verify-sidebar-quota-mount.mjs` 6 组回归测试。
+- **同步 Antigravity `2.39+` / Insiders 漂移适配与 14 条新汉化词条（`src/runtime/00-bootstrap.js` / `07-i18n-engine.js` / `08-context-menu-and-amark.js` / `core/daemon.mjs` / `src/i18n/base-zh-CN.json` / `scripts/verify-insiders-239-drift.mjs`）**：
+  - 同步新建标签页按钮选择器，补齐 `sidebar-agent-row-summary`、`conversation-hover-card-machine-name`、`mobile-deployment-name`、`breadcrumb-collapsible-label` 四项 `excludeI18n` 防误翻守卫，扩充 `14` 条新词条（总计 `2,438` 条）并配套 `scripts/verify-insiders-239-drift.mjs` 漂移校验。
+- **新增左下角配额卡片「卡片褪色」独立开关（解决 Issue #80 by `@GuyunLuke` · `src/styles/05-sidebar-quota.css` / `src/runtime/08b-sidebar-quota.js` / `05-settings-switcher.js`）**：
+  - 在「系统设置 → 外观界面」配额子项区（紧跟「同时展示 5h 倒计时」下方）新增 **`卡片褪色`** 开关（默认开启，解说：`开启褪色时卡片不干扰用户注意力，关闭时恢复色泽，更清晰可见`）；
+  - 开启时保持当前静置灰白 + 悬停显色效果不变；关闭时仅解除主界面非接触态的常时褪色，恢复加褪色前的原版正常深黑数字与各主题语义色泽（进度条/圆环/极简双环），鼠标悬停浮起、22° 斜向棱镜扫光、按压回弹及扫光后显示效果均完全保持原样；支持 `localStorage` + 向后兼容 5 段 `ag_qb_prefs` Cookie 持久化与跨窗口同步。
+- **三层闭环根治旧版原版 `ghang` 标记残留导致的“新皮旧核”静默冲突（解决 Issue #81 by `@GuyunLuke` · `install.mjs` / `core/daemon.mjs` / `src/runtime/08b-sidebar-quota.js` / `05-settings-switcher.js`）**：
+  - **安装/升级自动备份清理**：`migrateLegacyChuanbanQuotaUserBlocks()` 补齐 `user/custom.js` 与 `user/custom.css` 中原版 `/* __AG_PLUGIN_QUOTA_BAR_START__ */` ～ `/* __AG_PLUGIN_QUOTA_BAR_END__ */` 的自动备份剥离；
+  - **守护进程内存态兜底过滤（含 `F-W6310-1` 跨平台加固）**：`rebuildBundleIfNeeded()` 读取 `user/custom.{css,js}` 时在内存中实时剥离残留旧块，改由 `console.warn` + `logDaemonEvent` 双路输出防刷屏告警（修复初版调用未定义 `log()` 导致热更新遇旧块时 `ReferenceError` 崩溃的问题，配套新增 `scripts/verify-legacy-quota-cleanup.mjs` 双仓真进程沙箱回归）；
+  - **内置 `teardown` 闭包隔离防夺权**：内部卸载改走闭包与显式协议 `{ takeoverProtocol: 'chuanban-quota-v2' }`，旧版脚本无参调用 `window.__ag_teardown_quota_bar_fn()` 直接忽略并输出告警。
+- **修复左下角配额卡片悬停顶边棱线与点击物理回弹 CSS 权重遮蔽（`F-W6310-2` · `src/styles/05-sidebar-quota.css` / 双仓 `core/theme.css`）**：
+  - 为 `#ag-sidebar-quota-btn:hover::before`、`:hover::after`、`[aria-expanded="true"]::after`、`:active` / `[data-pressed="1"]` 及 `:active::after` 统一补齐 `#ag-sidebar-quota-wrap` 前缀，消除被 `(2,0,0)` / `(2,0,1)` 规则压制导致的顶边棱线不显及 `bar`/`ring` 样式点击无物理回弹问题（`compact` 样式 `(2,3,0)` 规则及 `prefers-reduced-motion` 保持零冲突）。
+- **更新双仓 `README.md` 扩展与致谢说明**：将原版 `ghang-antigravity-local-ui` 撤出可选插件列表移入致谢区（说明已内置纯手动安全版，避免重复安装冲突），并将 **Amark** 置顶于插件说明第 1 位阐明定位与随时跳过/卸载边界。
+
+---
+
 ## [v6.3.9] - 2026-12-07
 
 > **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 吸纳 PR #79、Issue #78 与 Windows 11 原版态中文字体回退实机热修）

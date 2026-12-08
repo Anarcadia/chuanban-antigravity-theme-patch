@@ -314,7 +314,7 @@ function buildManifest(baseDir = __dirname) {
       bytes: stat.size
     };
   }
-  const targetVersion = '6.3.9';
+  const targetVersion = '6.3.10';
   const daemonSrc = fs.readFileSync(path.join(coreDir, 'daemon.mjs'), 'utf8');
   const escapedTargetVer = targetVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!new RegExp(`-v${escapedTargetVer}(?:-en)?['"]`).test(daemonSrc)) {
@@ -4665,13 +4665,17 @@ function migrateLegacyChuanbanQuotaUserBlocks(targetUserDir, backupsDir) {
   const specs = [
     {
       filename: 'custom.js',
-      markers: [['/* __CHUANBAN_GHANG_MANUAL_QUOTA_START__ */', '/* __CHUANBAN_GHANG_MANUAL_QUOTA_END__ */']]
+      markers: [
+        ['/* __CHUANBAN_GHANG_MANUAL_QUOTA_START__ */', '/* __CHUANBAN_GHANG_MANUAL_QUOTA_END__ */'],
+        ['/* __AG_PLUGIN_QUOTA_BAR_START__ */', '/* __AG_PLUGIN_QUOTA_BAR_END__ */']
+      ]
     },
     {
       filename: 'custom.css',
       markers: [
         ['/* __CHUANBAN_GHANG_MANUAL_QUOTA_CSS_START__ */', '/* __CHUANBAN_GHANG_MANUAL_QUOTA_CSS_END__ */'],
-        ['/* __CHUANBAN_PRISM_TACTILE_OVERRIDE_START__ */', '/* __CHUANBAN_PRISM_TACTILE_OVERRIDE_END__ */']
+        ['/* __CHUANBAN_PRISM_TACTILE_OVERRIDE_START__ */', '/* __CHUANBAN_PRISM_TACTILE_OVERRIDE_END__ */'],
+        ['/* __AG_PLUGIN_QUOTA_BAR_START__ */', '/* __AG_PLUGIN_QUOTA_BAR_END__ */']
       ]
     }
   ];

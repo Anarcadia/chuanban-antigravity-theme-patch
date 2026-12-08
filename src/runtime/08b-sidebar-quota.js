@@ -21,11 +21,18 @@
   if (window.location && String(window.location.protocol || '').startsWith('plugin:')) return;
   if (ctx?.config?.enabled === false) return;
 
+  const QUOTA_TAKEOVER_PROTOCOL = 'chuanban-quota-v2';
+  let activeTeardownQuotaBar = null;
+
   function bootQuotaBar() {
     if (ctx?.config?.enabled === false || ctx?.modules?.quotaBar !== true) return;
-    if (typeof window.__ag_teardown_quota_bar_fn === 'function') {
+    if (typeof activeTeardownQuotaBar === 'function') {
       try {
-        window.__ag_teardown_quota_bar_fn();
+        activeTeardownQuotaBar();
+      } catch (e) {}
+    } else if (typeof window.__ag_teardown_quota_bar_fn === 'function') {
+      try {
+        window.__ag_teardown_quota_bar_fn({ takeoverProtocol: QUOTA_TAKEOVER_PROTOCOL });
       } catch (e) {}
     }
 
@@ -64,6 +71,14 @@
     if (typeof rawVal === 'boolean') return rawVal;
     const s = String(rawVal ?? '').trim().toLowerCase();
     return s === 'true' || s === '1' || s === 'yes' || s === 'on';
+  }
+
+  function normalizeQuotaBarCardFadeValue(rawVal) {
+    if (rawVal === undefined || rawVal === null || rawVal === '') return true;
+    if (typeof rawVal === 'boolean') return rawVal;
+    const s = String(rawVal).trim().toLowerCase();
+    if (s === 'false' || s === '0' || s === 'no' || s === 'off') return false;
+    return true;
   }
 
   function readBucketRemainingFraction(bucket) {
@@ -534,9 +549,10 @@
     const style = normalizeQuotaBarStyleValue(prefsObj?.style);
     const click = normalizeQuotaBarClickValue(prefsObj?.click);
     const reset5h = normalizeQuotaBarReset5hValue(prefsObj?.reset5h) ? '1' : '0';
+    const cardFade = normalizeQuotaBarCardFadeValue(prefsObj?.cardFade) ? '1' : '0';
     const rawTs = Number(updatedAtSec);
     const ts = Number.isFinite(rawTs) && rawTs > 0 ? Math.floor(rawTs) : 0;
-    return ts > 0 ? `${style}|${click}|${reset5h}|${ts}` : `${style}|${click}|${reset5h}`;
+    return `${style}|${click}|${reset5h}|${ts}|${cardFade}`;
   }
 
   function parsePrefsCookieString(cookieStr, key = 'ag_qb_prefs') {
@@ -560,27 +576,35 @@
       decoded = decodeURIComponent(rawVal);
     } catch (e) {}
     const fields = decoded.split('|');
-    if (fields.length !== 3 && fields.length !== 4) return null;
+    if (fields.length !== 3 && fields.length !== 4 && fields.length !== 5) return null;
     if (!fields[0] || !fields[1] || (fields[2] !== '0' && fields[2] !== '1')) return null;
     let updatedAt = 0;
-    if (fields.length === 4) {
+    if (fields.length >= 4) {
       if (!/^\d+$/.test(fields[3])) return null;
       const n = Number(fields[3]);
       updatedAt = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
     }
-    return {
+    let cardFade;
+    if (fields.length === 5) {
+      if (fields[4] !== '0' && fields[4] !== '1') return null;
+      cardFade = fields[4] === '1';
+    }
+    const parsed = {
       style: normalizeQuotaBarStyleValue(fields[0]),
       click: normalizeQuotaBarClickValue(fields[1]),
       reset5h: fields[2] === '1',
       updatedAt
     };
+    if (cardFade !== undefined) parsed.cardFade = cardFade;
+    return parsed;
   }
 
   function mergeStoredPrefs(localParsed, cookieParsed, defaults = {}) {
     const def = {
       style: normalizeQuotaBarStyleValue(defaults?.style),
       click: normalizeQuotaBarClickValue(defaults?.click),
-      reset5h: normalizeQuotaBarReset5hValue(defaults?.reset5h)
+      reset5h: normalizeQuotaBarReset5hValue(defaults?.reset5h),
+      cardFade: normalizeQuotaBarCardFadeValue(defaults?.cardFade)
     };
     const normalizeEntry = (entry) => {
       if (!entry || typeof entry !== 'object') return null;
@@ -589,6 +613,7 @@
         style: entry.style !== undefined ? normalizeQuotaBarStyleValue(entry.style) : def.style,
         click: entry.click !== undefined ? normalizeQuotaBarClickValue(entry.click) : def.click,
         reset5h: entry.reset5h !== undefined ? normalizeQuotaBarReset5hValue(entry.reset5h) : def.reset5h,
+        cardFade: entry.cardFade !== undefined ? normalizeQuotaBarCardFadeValue(entry.cardFade) : def.cardFade,
         updatedAt: Number.isFinite(rawTs) && rawTs > 0 ? Math.floor(rawTs) : 0
       };
     };
@@ -599,7 +624,12 @@
     if (localEntry && cookieEntry) {
       if (cookieEntry.updatedAt > localEntry.updatedAt) {
         return {
-          prefs: { style: cookieEntry.style, click: cookieEntry.click, reset5h: cookieEntry.reset5h },
+          prefs: {
+            style: cookieEntry.style,
+            click: cookieEntry.click,
+            reset5h: cookieEntry.reset5h,
+            cardFade: cookieEntry.cardFade
+          },
           source: 'cookie',
           updatedAt: cookieEntry.updatedAt,
           needsLocalBackfill: true,
@@ -609,9 +639,15 @@
       const sameVals =
         localEntry.style === cookieEntry.style &&
         localEntry.click === cookieEntry.click &&
-        localEntry.reset5h === cookieEntry.reset5h;
+        localEntry.reset5h === cookieEntry.reset5h &&
+        localEntry.cardFade === cookieEntry.cardFade;
       return {
-        prefs: { style: localEntry.style, click: localEntry.click, reset5h: localEntry.reset5h },
+        prefs: {
+          style: localEntry.style,
+          click: localEntry.click,
+          reset5h: localEntry.reset5h,
+          cardFade: localEntry.cardFade
+        },
         source: 'local',
         updatedAt: Math.max(localEntry.updatedAt, cookieEntry.updatedAt),
         needsLocalBackfill: false,
@@ -621,7 +657,12 @@
 
     if (localEntry) {
       return {
-        prefs: { style: localEntry.style, click: localEntry.click, reset5h: localEntry.reset5h },
+        prefs: {
+          style: localEntry.style,
+          click: localEntry.click,
+          reset5h: localEntry.reset5h,
+          cardFade: localEntry.cardFade
+        },
         source: 'local',
         updatedAt: localEntry.updatedAt,
         needsLocalBackfill: false,
@@ -631,7 +672,12 @@
 
     if (cookieEntry) {
       return {
-        prefs: { style: cookieEntry.style, click: cookieEntry.click, reset5h: cookieEntry.reset5h },
+        prefs: {
+          style: cookieEntry.style,
+          click: cookieEntry.click,
+          reset5h: cookieEntry.reset5h,
+          cardFade: cookieEntry.cardFade
+        },
         source: 'cookie',
         updatedAt: cookieEntry.updatedAt,
         needsLocalBackfill: true,
@@ -654,6 +700,8 @@
       styleLabel: '配额样式',
       reset5hLabel: '同时展示 5h 倒计时',
       reset5hDesc: '不勾选时仅显示周限额倒计时，5h 剩余 ≤25% 时自动切换',
+      cardFadeLabel: '卡片褪色',
+      cardFadeDesc: '开启褪色时卡片不干扰用户注意力，关闭时恢复色泽，更清晰可见',
       styleBar: '进度条',
       styleRing: '圆环',
       styleCompact: '极简',
@@ -665,6 +713,8 @@
       styleLabel: 'クォータ表示',
       reset5hLabel: '5時間リセットも同時表示',
       reset5hDesc: 'オフ時は週間リセットのみ表示（5時間残量 ≤25% で自動切替）',
+      cardFadeLabel: 'カードフェード',
+      cardFadeDesc: 'オン時は待機中に控えめな色調で集中を妨げず、オフ時は本来の色と視認性を保ちます',
       styleBar: 'バー',
       styleRing: 'リング',
       styleCompact: 'コンパクト',
@@ -676,6 +726,8 @@
       styleLabel: 'Quota Display',
       reset5hLabel: 'Also Show 5h Countdown',
       reset5hDesc: 'When off, shows weekly reset only; auto-switches to 5h when ≤25% left',
+      cardFadeLabel: 'Card Fade',
+      cardFadeDesc: 'Dims the resting card to stay out of your way; turn off to restore full color and clarity',
       styleBar: 'Bar',
       styleRing: 'Ring',
       styleCompact: 'Compact',
@@ -739,6 +791,7 @@
           style: normalizeQuotaBarStyleValue(nextPrefs.style),
           click: normalizeQuotaBarClickValue(nextPrefs.click),
           reset5h: normalizeQuotaBarReset5hValue(nextPrefs.reset5h),
+          cardFade: normalizeQuotaBarCardFadeValue(nextPrefs.cardFade),
           updatedAt: updatedAt > 0 ? updatedAt : Math.floor(Date.now() / 1000)
         })
       );
@@ -760,7 +813,8 @@
     const defaults = {
       style: normalizeQuotaBarStyleValue(cfg.quotaBarStyle ?? window.__ag_quota_bar_style),
       click: 'refresh',
-      reset5h: normalizeQuotaBarReset5hValue(cfg.quotaBarReset5h ?? window.__ag_quota_bar_reset_5h)
+      reset5h: normalizeQuotaBarReset5hValue(cfg.quotaBarReset5h ?? window.__ag_quota_bar_reset_5h),
+      cardFade: normalizeQuotaBarCardFadeValue(cfg.quotaBarCardFade ?? window.__ag_quota_bar_card_fade)
     };
     const rawLocal = readPrefsFromLocalStorage();
     const rawCookie = readPrefsFromCookie();
@@ -783,7 +837,8 @@
     const normalized = {
       style: normalizeQuotaBarStyleValue(nextPrefs.style),
       click: normalizeQuotaBarClickValue(nextPrefs.click),
-      reset5h: normalizeQuotaBarReset5hValue(nextPrefs.reset5h)
+      reset5h: normalizeQuotaBarReset5hValue(nextPrefs.reset5h),
+      cardFade: normalizeQuotaBarCardFadeValue(nextPrefs.cardFade)
     };
     writePrefsToLocalStorage(normalized, updatedAt);
     writePrefsToCookie(normalized, updatedAt);
@@ -793,6 +848,7 @@
   window.__ag_quota_bar_style = prefs.style;
   window.__ag_quota_bar_click = prefs.click;
   window.__ag_quota_bar_reset_5h = prefs.reset5h;
+  window.__ag_quota_bar_card_fade = prefs.cardFade;
 
   function getStylePref() {
     return normalizeQuotaBarStyleValue(prefs.style);
@@ -800,6 +856,10 @@
 
   function getReset5hPref() {
     return normalizeQuotaBarReset5hValue(prefs.reset5h);
+  }
+
+  function getCardFadePref() {
+    return normalizeQuotaBarCardFadeValue(prefs.cardFade);
   }
 
   function getClickPref() {
@@ -1367,6 +1427,7 @@
     const qbStrings = getQbStrings();
     const curStyle = getStylePref();
     const curReset5h = getReset5hPref();
+    const curCardFade = getCardFadePref();
 
     const styleRows = document.querySelectorAll('[data-ag-quota-style-row="1"]');
     for (let i = 0; i < styleRows.length; i++) {
@@ -1405,6 +1466,20 @@
       if (sw) {
         if (sw.getAttribute('aria-checked') !== String(curReset5h)) sw.setAttribute('aria-checked', String(curReset5h));
         if (sw.getAttribute('aria-label') !== qbStrings.reset5hLabel) sw.setAttribute('aria-label', qbStrings.reset5hLabel);
+      }
+    }
+
+    const fadeRows = document.querySelectorAll('[data-ag-quota-fade-row="1"]');
+    for (let i = 0; i < fadeRows.length; i++) {
+      const row = fadeRows[i];
+      const lbl = row.querySelector('[data-ag-quota-fade-row-label="1"]');
+      if (lbl && lbl.textContent !== qbStrings.cardFadeLabel) lbl.textContent = qbStrings.cardFadeLabel;
+      const desc = row.querySelector('[data-ag-quota-fade-row-desc="1"]');
+      if (desc && desc.textContent !== qbStrings.cardFadeDesc) desc.textContent = qbStrings.cardFadeDesc;
+      const sw = row.querySelector('[data-ag-qb-fade-switch="1"]');
+      if (sw) {
+        if (sw.getAttribute('aria-checked') !== String(curCardFade)) sw.setAttribute('aria-checked', String(curCardFade));
+        if (sw.getAttribute('aria-label') !== qbStrings.cardFadeLabel) sw.setAttribute('aria-label', qbStrings.cardFadeLabel);
       }
     }
   }
@@ -1582,6 +1657,55 @@
       insertQuotaSubRow(reset5hRow, qbCard.querySelector('[data-ag-quota-style-row="1"]'));
     }
 
+    if (!qbCard.querySelector('[data-ag-quota-fade-row="1"]')) {
+      const curCardFade = getCardFadePref();
+      const fadeRow = document.createElement('div');
+      fadeRow.setAttribute('data-ag-quota-fade-row', '1');
+      fadeRow.setAttribute('data-ag-quota-ui', '1');
+      fadeRow.className = rowClassName;
+
+      const leftCol = document.createElement('div');
+      leftCol.className = 'flex-1 flex flex-col gap-0.5';
+      const labelInner = document.createElement('div');
+      labelInner.className = 'flex items-center gap-1.5';
+      const labelSpan = document.createElement('span');
+      labelSpan.setAttribute('data-ag-quota-fade-row-label', '1');
+      labelSpan.textContent = qbStrings.cardFadeLabel;
+      labelInner.appendChild(labelSpan);
+      const descSpan = document.createElement('span');
+      descSpan.className = 'ag-qb-row-desc';
+      descSpan.setAttribute('data-ag-quota-fade-row-desc', '1');
+      descSpan.textContent = qbStrings.cardFadeDesc;
+      leftCol.appendChild(labelInner);
+      leftCol.appendChild(descSpan);
+
+      const rightCol = document.createElement('div');
+      rightCol.className = 'shrink-0 flex items-center';
+      const sw = document.createElement('button');
+      sw.type = 'button';
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('data-ag-qb-fade-switch', '1');
+      sw.setAttribute('aria-checked', String(curCardFade));
+      sw.setAttribute('aria-label', qbStrings.cardFadeLabel);
+      const thumb = document.createElement('span');
+      thumb.className = 'ag-qb-switch-thumb';
+      sw.appendChild(thumb);
+      sw.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const nextVal = !getCardFadePref();
+        setQuotaBarPrefs({ cardFade: nextVal }, true);
+      });
+      rightCol.appendChild(sw);
+
+      fadeRow.appendChild(leftCol);
+      fadeRow.appendChild(rightCol);
+      insertQuotaSubRow(
+        fadeRow,
+        qbCard.querySelector('[data-ag-quota-reset5h-row="1"]') || qbCard.querySelector('[data-ag-quota-style-row="1"]')
+      );
+    }
+
     syncAppearanceQuotaSettingsRows();
     return true;
   }
@@ -1591,12 +1715,14 @@
     const next = {
       style: nextPrefs.style !== undefined ? normalizeQuotaBarStyleValue(nextPrefs.style) : prefs.style,
       click: nextPrefs.click !== undefined ? normalizeQuotaBarClickValue(nextPrefs.click) : prefs.click,
-      reset5h: nextPrefs.reset5h !== undefined ? normalizeQuotaBarReset5hValue(nextPrefs.reset5h) : prefs.reset5h
+      reset5h: nextPrefs.reset5h !== undefined ? normalizeQuotaBarReset5hValue(nextPrefs.reset5h) : prefs.reset5h,
+      cardFade: nextPrefs.cardFade !== undefined ? normalizeQuotaBarCardFadeValue(nextPrefs.cardFade) : prefs.cardFade
     };
     prefs = next;
     window.__ag_quota_bar_style = next.style;
     window.__ag_quota_bar_click = next.click;
     window.__ag_quota_bar_reset_5h = next.reset5h;
+    window.__ag_quota_bar_card_fade = next.cardFade;
     if (persist) {
       writePrefsToStorage(next);
     }
@@ -1923,8 +2049,11 @@
     const { wrap, btn } = refs;
     const isZh = isZhLang();
     const stylePref = getStylePref();
+    const cardFadePref = getCardFadePref();
     wrap.setAttribute('data-style-mode', stylePref);
     btn.setAttribute('data-style', stylePref);
+    wrap.setAttribute('data-card-fade', cardFadePref ? '1' : '0');
+    btn.setAttribute('data-card-fade', cardFadePref ? '1' : '0');
     if (isFetching) btn.setAttribute('data-loading', '1');
     else btn.removeAttribute('data-loading');
 
@@ -2582,7 +2711,7 @@
       document.getElementById(CD_TOAST_ID)?.remove();
       document.getElementById('ag-quota-bar-standalone-style')?.remove();
       document
-        .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"]')
+        .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"]')
         .forEach((el) => el.remove());
     } catch (e) {}
   }
@@ -2635,6 +2764,7 @@
     window.removeEventListener('resize', handleWindowResize);
     window.removeEventListener('blur', closeTooltip);
     cleanupQuotaBarDom();
+    activeTeardownQuotaBar = null;
     try {
       delete window.__ag_rerender_quota_bar_fn;
       delete window.__ag_sync_quota_bar_fn;
@@ -2650,7 +2780,19 @@
     }
   }
 
-  window.__ag_teardown_quota_bar_fn = teardownQuotaBar;
+  activeTeardownQuotaBar = teardownQuotaBar;
+  window.__ag_teardown_quota_bar_fn = (opts) => {
+    if (!opts || opts.takeoverProtocol !== QUOTA_TAKEOVER_PROTOCOL) {
+      try {
+        console.warn(
+          '[chuanban-theme] Ignored legacy window.__ag_teardown_quota_bar_fn() call from stale user/custom.js. Run "node install.mjs install" to clean legacy __AG_PLUGIN_QUOTA_BAR_* blocks, or pass { takeoverProtocol: "chuanban-quota-v2" } for explicit takeover.'
+        );
+      } catch (e) {}
+      return false;
+    }
+    teardownQuotaBar();
+    return true;
+  };
   window.__ag_rerender_quota_bar_fn = () => {
     if (!disposed) renderAll();
   };
@@ -2706,7 +2848,11 @@
   window.__ag_boot_quota_bar_fn = bootQuotaBar;
   const fullTeardownQuotaBar = () => {
     try {
-      window.__ag_teardown_quota_bar_fn?.();
+      if (typeof activeTeardownQuotaBar === 'function') {
+        activeTeardownQuotaBar();
+      } else {
+        window.__ag_teardown_quota_bar_fn?.({ takeoverProtocol: QUOTA_TAKEOVER_PROTOCOL });
+      }
     } catch (e) {}
     try {
       delete window.__ag_boot_quota_bar_fn;
@@ -2724,12 +2870,16 @@
     bootQuotaBar();
   } else {
     try {
-      window.__ag_teardown_quota_bar_fn?.();
+      if (typeof activeTeardownQuotaBar === 'function') {
+        activeTeardownQuotaBar();
+      } else {
+        window.__ag_teardown_quota_bar_fn?.({ takeoverProtocol: QUOTA_TAKEOVER_PROTOCOL });
+      }
       document.getElementById('ag-sidebar-quota-wrap')?.remove();
       document.getElementById('ag-titlebar-quota-pill')?.remove();
       document.getElementById('ag-quota-tooltip')?.remove();
       document
-        .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"]')
+        .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"]')
         .forEach((el) => el.remove());
     } catch (e) {}
   }

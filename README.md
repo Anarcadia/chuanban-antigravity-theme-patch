@@ -1,7 +1,7 @@
-# 船板的 Antigravity 主题、字体与汉化补丁 (v6.3.9)
+# 船板的 Antigravity 主题、字体与汉化补丁 (v6.3.10)
 
-[![Version](https://img.shields.io/badge/version-6.3.9-3D6470.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
-[![Antigravity](https://img.shields.io/badge/Antigravity-2.37.0%2B-3F6E7A.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
+[![Version](https://img.shields.io/badge/version-6.3.10-3D6470.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
+[![Antigravity](https://img.shields.io/badge/Antigravity-2.39.0%2B-3F6E7A.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0%20(22.13%2B%20Full)-339933.svg)](https://nodejs.org/)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -19,7 +19,7 @@
 ## ✨ 核心特性
 
 -   **多套深度调教皮肤，绝非简单换色**：「草墨石砚」负责清新愉快，「莫兰迪古典矿物风格」负责典雅、书卷暖白风格「`Absolutely！`」负责Claude味儿、「温润书卷夜间风格」负责夜晚护眼，独立的 **「跟随系统」** 自动日夜配对开关，支持一键切回官方原版冰蓝色皮肤。
--   **母语级汉化与中英一键双切**：`2,371` **条**自然中文汉化，提供 `[ EN | 中文 ]` 独立按钮，可随时一键退回英文。
+-   **母语级汉化与中英一键双切**：`2,438` **条**自然中文汉化，提供 `[ EN | 中文 ]` 独立按钮，可随时一键退回英文。
 -   **字体美化与润墨感特效**：精选书卷衬线长文、现代无衬线界面与人文等宽代码字体组合，并在浅色纸面融入细腻的活字微润墨效果。
 -   **精细中西文混排调校**：分层桥接中西文字重比例，消除中英文混排发虚与字重断层。
 -   **极简美观的上下文信息胶囊**：输入框底栏内嵌迷你信息胶囊，支持Token生成速率、首字延迟与上下文占用圆环，悬停可见详细信息。
@@ -115,26 +115,20 @@
 
 本仓库的定位是保持极简、稳定的**外观与汉化底座**。在此之上，社区开发者开发的进阶功能可以通过 **「预留的 `user/` 扩展插槽」** 或 **「客户端原生的 `plugins/` 独立插件槽」** 像搭积木一样按需加装（并自动继承本补丁的配色与已打通的端口）——**不用重装或改动本补丁主内核，以后正常升级主仓库不会丢失插件，不想要了也能随时一键关停或让 Agent 干净拆掉，互不干扰。**
 
-### 1\. 常驻模型配额进度条与独立池胶囊 — `ghang/ghang-antigravity-local-ui`（by [@ghang](https://github.com/ghang)）
+### 1\. 内置 AI 协同 Markdown 编辑器 — [`Anarcadia/Amark-antigravity-editor`](https://github.com/Anarcadia/Amark-antigravity-editor)（Amark · 安装引导默认推荐配套）
 
-#### 👤 选择添加这个插件，你能获得什么？
+> **说明**：本节仅作功能定位介绍。安装引导（`SKILL.md`）在首次部署本主题时会自动向你推荐一并安装 **Amark**；它与本主题补丁独立维护、不合并代码，后续更新直接在 Amark 面板右上角 `⚙ 设置 → 版本与一键更新` 中独立完成。
 
--   **左下角常驻额度看板**：在左侧栏「设置」上方常驻显示 **Gemini 全局池**的「周限额」与「5h 限额」剩余百分比、红橙绿三级预警色及重置倒计时（拉窄侧边栏时自动折叠为紧凑双圆环）。
--   **顶栏独立配额池胶囊**：当你切换到独立计费池模型（如 Claude、GPT 或 Argon）时，顶部标题栏右侧自动浮现该池的剩余额度胶囊，切回 Gemini 自动隐藏。
--   **详情浮窗与外观自定义**：悬停或点击即可展开全部模型池明细；在「系统设置 → 外观界面」同步新增「进度条 / 圆环」样式、点击动作与 5h 倒计时常驻开关，完整适配本补丁全部五套日夜配色。
--   **想要安装或卸载？** 直接对你的 Agent 说：*“帮我按船板主题补丁 README 的扩展说明，安装（或卸载）*`ghang/ghang-antigravity-local-ui` *配额条插件”* 即可。
+#### 💡 为何安装引导默认推荐一并安装？
 
-#### 🤖 面向 AI Agent：技术接入说明与免责边界
+-   **补齐内置文档编辑短板**：在对话右侧辅助分屏点击 **`+` → Amark** 或直接点击聊天中的 `.md` 文件即可原地阅读与编辑，无需频繁切出客户端。
+-   **专为 AI 协同与中文阅读打磨**：支持**划选句子直接提问或开新对话提问**、一键翻译、一键 Unicode / Markdown / Obsidian 排版转换与优化，并内置针对汉字 CJK 排版的深度视觉优化。
+-   **与本主题深度无缝联动**：实时同步本补丁的全部日夜模式与多套皮肤配色，视觉浑然一体；复用客户端内置 Node 运行时，零编译开箱即用。
 
-当你的用户选择安装、更新或卸载该插件时，请按以下契约执行：
+#### 🧹 什么情况下可以不安装或卸载？
 
-1.  **前置确认**：确认本机已部署本主仓 `chuanban-antigravity-theme-patch >= 6.0.0`（默认目标目录 `~/.gemini/antigravity/theme-patch/user`），且 `user/config.json` 中 `enabled`、`modules.customCss`、`modules.customJs` 未被显式设为 `false`。*(注：若在 WSL 终端内操作 Windows 宿主客户端，须传入* `--target-dir "/mnt/c/Users/<Windows用户名>/.gemini/antigravity/theme-patch/user"` *或切回 Windows 侧执行。)*
-2.  **幂等安装 / 更新 / 卸载**：将 `https://github.com/ghang/ghang-antigravity-local-ui.git` 克隆（或 `git pull`）至临时目录后运行：
-    
-    -   安装或更新：`node install.mjs install --json`（以 `/* __AG_PLUGIN_QUOTA_BAR_START__ */` 标记块原子更新 `user/custom.{js,css}`，保留用户原有自定义代码，守护进程约 `2.5s` 自动热重载生效，无需重启客户端）
-    -   查看状态 / 无损卸载：`node install.mjs status --json` / `node install.mjs uninstall --json`（仅剥离该插件标记块，不触碰用户其余 `user/*` 配置）
-    -   冲突定界：若安装后界面异常，可在主仓目录执行 `node install.mjs verify --safe-mode` 旁路 `user/` 层快速定界。
-3.  **技术原理与免责说明**：该插件由 [@ghang](https://github.com/ghang) 独立开发维护；不同于本主仓“纯表层视觉 + 只读本地 SQLite”的边界，它通过只读遍历前端 React Fiber 调用宿主内部 `cloudCodeService` / `authService` 轮询配额（官方大版本改动内部服务命名时可能阶段性失效）。主仓仅做友情索引，不对其后续提交、兼容性及客户端条款风险承担担保；Agent 拉取新版本前建议快速审阅其 `install.mjs` 与 `quota-bar.js` 变更。
+-   如果你**不需要客户端内置编辑器**（更习惯在 Obsidian、VS Code、Typora 等外部工具中读写文档），或希望**进一步减轻运行内存与常驻服务负担**，在安装引导询问时直接跳过即可。
+-   已安装后也可随时在客户端「自定义 / 插件」页面禁用，或直接移除 `~/.gemini/config/plugins/amark/`（Windows 为 `%USERPROFILE%\.gemini\config\plugins\amark\`）无损卸载，不影响本主题补丁的任何功能。
 
 ### 2\. 右侧栏双栏文献阅读、编辑与划词引用工作台 — `guiyulou/guiyulou-antigravity-sidebar`（by 西塞山的鳜鱼篓 [@guiyulou](https://github.com/guiyulou)）
 
@@ -171,7 +165,7 @@
 #### 🤖 面向 AI Agent：技术接入说明与免责边界
 
 1.  **前置确认**：确认本机已部署 `chuanban-antigravity-theme-patch >= 6.0.0` 且 `user/config.json` 中 `enabled`、`modules.customCss`、`modules.customJs` 未被禁用（WSL 操作 Windows 宿主时传 `--target-dir` 指向 Windows 用户目录）。
-2.  **幂等安装 / 更新 / 卸载**：克隆 `https://github.com/wysxxx/antigravity-sidebar-enhance.git` 后执行 `node install.mjs install --json`（以 `__AG_PLUGIN_SIDEBAR_ENHANCE_START__` 标记块原子维护 `user/custom.{js,css}`，与 `ghang-antigravity-local-ui` 标记块互不冲突，守护进程 `2.5s` 自动热生效）；查看状态或无损卸载运行 `node install.mjs status --json` / `uninstall --json`。
+2.  **幂等安装 / 更新 / 卸载**：克隆 `https://github.com/wysxxx/antigravity-sidebar-enhance.git` 后执行 `node install.mjs install --json`（以 `__AG_PLUGIN_SIDEBAR_ENHANCE_START__` 标记块原子维护 `user/custom.{js,css}`，与其他扩展标记块互不冲突，守护进程 `2.5s` 自动热生效）；查看状态或无损卸载运行 `node install.mjs status --json` / `uninstall --json`。
 3.  **技术原理与免责说明**：该插件由 [@wysxxx](https://github.com/wysxxx) 独立开发维护，通过只读遍历前端 React Fiber / Redux Store 聚合会话状态并复用宿主自身路由回调（零外部网络请求、通过 `ctx.onCleanup` 回收监听；本主仓 `>= v6.0.7` 已在底座层为 `[data-ag-sb-ui]` / `[data-ag-plugin-ui]` / `[data-ag-quota-ui]` 内置免误翻保护与观察器零开销旁路）。主仓仅做友情索引，不对其后续提交及客户端大版本内部 Store 结构变更风险承担担保。
 
 ### 4. 模型池配额预测、掉缓存请求诊断与人民币汇率 — [`shixiaogaoya/chuanban-antigravity-diag`](https://github.com/shixiaogaoya/chuanban-antigravity-diag)（by [@shixiaogaoya](https://github.com/shixiaogaoya)）
@@ -203,6 +197,12 @@
 | **3\. Google Drive 资源包（海外备用源）** | [**Google Drive 共享文件夹**](https://drive.google.com/drive/folders/1NX92SgVUqtSjWg6bt6sIJXy-cn7J_boC) | 含最新正式包与全套字体备用文件：`AnthropicSerif-Regular/Bold.ttf`、`AnthropicMono-Regular.ttf`、`Windows-Sarasa-Split-SC-TTF-v1.0.43.zip` 及 `Sarasa-SuperTTC.ttc`。 |
 | **4\. GitHub 代码仓库（双语平行版）** | **[中文主仓 (`theme-patch`)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)** · **[Global 英文轻仓 (`theme`)](https://github.com/Anarcadia/chuanban-antigravity-theme)** | 预封装内核 `core/`、个人改装层 `user/`、生命周期 CLI `install.mjs`、`SKILL.md` 与 `CHANGELOG.md`。 |
 | **5\. Notion 引导页** | [**chuanban-antigravity-theme-patch**](https://chuanban.notion.site/chuanban-antigravity-theme-patch-db7c5846f37546be9481cd791aed0554) | 图文说明与安装引导海外镜像页。 |
+
+---
+
+## 🙏 致谢
+
+-   **内置左下角配额卡片** — 改编并整合自 [@ghang](https://github.com/ghang) 的 [`ghang/ghang-antigravity-local-ui`](https://github.com/ghang/ghang-antigravity-local-ui)。本主仓现已在「系统设置 → 外观界面」内置纯手动查询安全版（基于官方 `agy usage --json`，零后台自动轮询），开箱即用，**无需再外部安装旧版插件**；若你确有 60s 后台自动轮询或顶栏独立池胶囊等进阶需求，可自行前往其仓库了解可选模块 `quota-bar-pro`（自动轮询风控风险需自担）。
 
 ---
 
