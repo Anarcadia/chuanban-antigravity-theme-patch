@@ -1752,13 +1752,63 @@
     });
   }
 
+  function isHorizontalFlexRow(el) {
+    if (!el || el.nodeType !== 1) return false;
+    try {
+      if (typeof window.getComputedStyle === 'function') {
+        const cs = window.getComputedStyle(el);
+        if (cs) {
+          const display = (cs.display || '').toLowerCase();
+          const dir = (cs.flexDirection || '').toLowerCase();
+          if (display === 'flex' || display === 'inline-flex') {
+            return dir === 'row' || dir === 'row-reverse' || !dir;
+          }
+          if (display && display !== 'block' && display !== 'contents') {
+            return false;
+          }
+        }
+      }
+    } catch (e) {}
+    const cls = el.classList;
+    if (cls && (cls.contains('flex') || cls.contains('inline-flex'))) {
+      if (cls.contains('flex-col') || cls.contains('flex-col-reverse')) return false;
+      return true;
+    }
+    return false;
+  }
+
+  function resolveSidebarMountTarget(settingsBtn) {
+    if (!settingsBtn || !settingsBtn.parentElement) return null;
+    const directParent = settingsBtn.parentElement;
+    let anchor = settingsBtn;
+    let parent = directParent;
+    let hops = 0;
+    while (
+      parent &&
+      parent !== document.body &&
+      parent !== document.documentElement &&
+      hops < 4 &&
+      isHorizontalFlexRow(parent)
+    ) {
+      const nextParent = parent.parentElement;
+      if (!nextParent || nextParent === document.body || nextParent === document.documentElement) {
+        return { parent: directParent, anchor: settingsBtn };
+      }
+      anchor = parent;
+      parent = nextParent;
+      hops += 1;
+    }
+    return { parent, anchor };
+  }
+
   function ensureSidebarWrap() {
     const settingsBtn = document.querySelector('[data-testid="settings-button"]');
-    if (!settingsBtn || !settingsBtn.parentElement) {
+    const mountTarget = resolveSidebarMountTarget(settingsBtn);
+    if (!mountTarget) {
       document.getElementById(SIDEBAR_WRAP_ID)?.remove();
       return null;
     }
-    const parent = settingsBtn.parentElement;
+    const { parent, anchor } = mountTarget;
     if (parent !== observedSidebarEl) {
       if (sidebarResizeObserver) {
         try {
@@ -1789,8 +1839,8 @@
       wrap.id = SIDEBAR_WRAP_ID;
       wrap.setAttribute('data-ag-quota-ui', '1');
     }
-    if (wrap.parentElement !== parent || wrap.nextElementSibling !== settingsBtn) {
-      parent.insertBefore(wrap, settingsBtn);
+    if (wrap.parentElement !== parent || wrap.nextElementSibling !== anchor) {
+      parent.insertBefore(wrap, anchor);
     }
     if (sidebarCompact) {
       wrap.setAttribute('data-compact', '1');
@@ -2410,8 +2460,19 @@
       ensureAppearanceQuotaSettingsRows();
     }
 
-    if (!document.getElementById(SIDEBAR_WRAP_ID)) {
+    const existingWrap = document.getElementById(SIDEBAR_WRAP_ID);
+    if (!existingWrap) {
       renderAll();
+    } else {
+      const settingsBtn = document.querySelector('[data-testid="settings-button"]');
+      const mountTarget = resolveSidebarMountTarget(settingsBtn);
+      if (
+        !mountTarget ||
+        existingWrap.parentElement !== mountTarget.parent ||
+        existingWrap.nextElementSibling !== mountTarget.anchor
+      ) {
+        renderAll();
+      }
     }
 
     if (!initialHookSynced && quotaState.groups.length > 0 && typeof getHooks().onQuotaUpdated === 'function') {
