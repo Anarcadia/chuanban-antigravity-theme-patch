@@ -4,6 +4,28 @@
 
 ---
 
+## [v6.3.11] - 2026-12-10
+
+> **适用版本**：Antigravity **`2.39.0+` / Insiders** 及 `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 经 macOS `2.39.0` & Windows 11 `2.39.0.0` 双端全量实机验收零缺陷签收，彻底根治 Issue #84 PDF 预览假死/卡顿问题）
+
+### Performance & Refactored (Issue #84 PDF Preview Hang/Lag Fix & Zero `:has()` CSS Architecture)
+- **彻底清零 `core/theme.css` 全部 21 处活跃 `:has()` 规则并建立永久构建门禁（解决 Issue #84 by `@AAustinFAN` · `src/styles/01-typography-and-surfaces.css` / `02-composer-and-perf.css` / `04-metrics-and-ctxmenu.css` / `src/runtime/02-stylesheets.js` / `05-settings-switcher.js` / `06-metrics-pill.js` / `scripts/build.mjs`）**：
+  - 消除 Blink `RuleFeatureSet::uses_has_` 引发的整页 style invalidation 连锁拖慢，将全部 21 处 `:has()` 迁移为轻量 `data-*` 属性与零常驻 Observer 方案：
+    - 插件单色图标（10 条，含常驻 `#ag-ui-widgets` 后代 `:has()`）：改用 `data-ag-mono-icon="token-analytics"|"amark"` + `@keyframes ag-mono-icon-probe` 挂载探针及微粒度 `src`/`childList` 观察器，切 tab 自动清理；
+    - 官方上下文弹窗展开态（2 条）：`syncOfficialCtxExpandedState(box)` 仅监听 `[data-testid="context-usage-indicator"]` 单属性 `aria-expanded`，实时同步 `data-ag-ctx-open="1"`；
+    - 指标浮层复制按钮交互放行（1 条）：`syncMetricsTooltipCopyAttr(tt)` 在写入 `innerHTML` 时同步 `data-has-copy-btn="1"`（零 Observer）；
+    - Lexical 输入框占位符字体（3 条）：替换为 `.surface-composer-card p.pointer-events-none` 配合 `[data-lexical-editor="true"] ~ p.pointer-events-none`；
+    - 斜杠命令双行折行（2 条，PR #74）：复用聚焦输入框微观察器 `syncSlashMenus()` 精准同步 `data-ag-slash-wrap-row`，不误折行带右侧快捷键项；
+    - 悬浮输入框收起态状态架（3 条）：改用 `:not([data-ag-closed-shelf-wrap="1"])` + `@keyframes ag-composer-shelf-probe` 同步 `shelf[data-open]`；
+  - 附带 CSS 减负：移除 `.pdf-sdk-root` 三处字体变量强制覆写（完整保留 PDF 原生文本层度量），并移除 `:not([data-markdown-root] *)` 跨层祖先否定匹配（macOS 改用正向 `[data-markdown-root] :where(.font-sans)`，Windows 保持 UI `400` / 正文 `400`/`600` 零晕墨）；
+  - 在 `scripts/build.mjs` `validateCompiledCss()` 新增硬门禁：编译产物去注释后若出现任何 `:has(`，构建直接失败。
+- **新增统一 O(1) 缓存 PDF 子树识别与全链路 Observer/事件短路（`src/runtime/00-bootstrap.js` / `02-stylesheets.js` / `03-host-guards.js` / `05-settings-switcher.js` / `06-metrics-pill.js` / `07-i18n-engine.js` / `08b-sidebar-quota.js` / `core/daemon.mjs`）**：
+  - 实现 `window.__ag_is_pdf_subtree`：静态精确白名单（`.pdf-sdk-root` / `.pdf-viewer` / `.pdfViewer` / `.textLayer` / `.annotationLayer` / `.canvasWrapper` / `[data-page-number]` / `canvas`）叠加 300ms 节流动态大 `<canvas>` 容器识别（排除终端、编辑器、对话视图、侧栏与 Token 统计），使用同时缓存 `true`/`false` 的 `WeakMap` + `WeakRef` 首尾追踪（打开或关闭 PDF 自动重建失效陈旧缓存，防止复用侧栏误隔离）；
+  - 全链路接入 `i18n`（含 `DEFAULT_EXCLUDE_I18N`、`CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR`、`daemon.mjs` 存量配置自动迁移、`FAST_EXCL_TAGS` 加入 `CANVAS`，并在 `flushTranslations()` 超过 1500 节点全量扫描兜底前先过滤断连与 PDF 节点）、`appearance`（关闭设置弹窗时跳过 PDF 增删且 `ensureAppearanceWarmNightToggle` 直接早退零扫描）、`metrics` 及所有文档级 `click`/`focusin` 监听；
+  - 新增 `scripts/verify-pdf-perf-zero-has.mjs` 双仓离线 + V8 VM 专项回归脚本（14/14 回归门禁全绿，Windows 11 `2.39.0.0` 15 页 3,266 span PDF 实机 61 帧滚动平均 `13.35 ms`、保持 PDF 打开打字平均 `5.15 ms`、英文文本零误翻）。
+
+---
+
 ## [v6.3.10] - 2026-12-08
 
 > **适用版本**：Antigravity **`2.39.0+` / Insiders** 及 `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 汇总 Insiders 2.39 P0 侧栏配额卡挂载修复与漂移适配、Issue #80「卡片褪色」开关、Issue #81 原版 `ghang` 标记冲突三层闭环、Windows 11 实机 `F-W6310-1 ~ F-W6310-2` 收口与 README 调整）
