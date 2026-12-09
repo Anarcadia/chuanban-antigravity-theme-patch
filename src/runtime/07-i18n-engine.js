@@ -203,7 +203,7 @@
     }
 
     const CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR =
-      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
+      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
     const TEXT_IMMUTABLE_EXCLUDE_SELECTOR =
       'textarea, input, [contenteditable="true"], [data-testid="conversation-navigator-turn"], ' +
       CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR;
@@ -581,12 +581,14 @@
       'STYLE',
       'SCRIPT',
       'NOSCRIPT',
-      'SVG'
+      'SVG',
+      'CANVAS'
     ]);
 
     function isExcludedElement(el, batchSafeSet) {
       if (!el || el.nodeType !== 1) return true;
       if (FAST_EXCL_TAGS.has(el.tagName)) return true;
+      if (isPdfSubtree(el)) return true;
       if (immutableTextExclCache.get(el) === true) return true;
       if (batchSafeSet && batchSafeSet.has(el)) return false;
       if (el.closest(TEXT_IMMUTABLE_EXCLUDE_SELECTOR)) {
@@ -616,6 +618,7 @@
 
     function canTranslateElementAttrs(el, batchSafeSet) {
       if (!el || el.nodeType !== 1) return false;
+      if (isPdfSubtree(el)) return false;
       if (isMarkdownChromeAttrTarget(el)) return true;
       if (isFormAttrTarget(el)) {
         if (immutableContainerExclCache.get(el) === true) return false;
@@ -1750,6 +1753,7 @@
     const walkerFilter = {
       acceptNode(node) {
         if (node.nodeType === 1) {
+          if (isPdfSubtree(node)) return NodeFilter.FILTER_REJECT;
           if (node.matches && node.matches(EXCLUDE_SELECTOR)) {
             if (node.isConnected && node.matches(TEXT_IMMUTABLE_EXCLUDE_SELECTOR)) {
               immutableTextExclCache.set(node, true);
@@ -1840,22 +1844,29 @@
       }
       if (dirtyRoots.size === 0) return;
 
-      if (dirtyRoots.size > 1500) {
-        dirtyRoots.clear();
+      // Filter disconnected & PDF preview nodes BEFORE > 1500 full-body scan fallback (Issue #84)
+      const roots = [];
+      for (const r of dirtyRoots) {
+        if (!r || !r.isConnected) continue;
+        const probeEl = r.nodeType === 3 ? r.parentElement : r;
+        if (probeEl && isPdfSubtree(probeEl)) continue;
+        roots.push(r);
+      }
+      dirtyRoots.clear();
+      if (roots.length === 0) return;
+
+      if (roots.length > 1500) {
         try {
           scanAndTranslate(document.body);
         } catch (e) {}
         return;
       }
 
-      const roots = Array.from(dirtyRoots);
       const rootSet = new Set(roots);
-      dirtyRoots.clear();
 
       const topRoots = [];
       for (let i = 0; i < roots.length; i++) {
         const r = roots[i];
-        if (!r || !r.isConnected) continue;
         let covered = false;
         for (let p = r.parentNode; p; p = p.parentNode) {
           if (rootSet.has(p)) {
@@ -2248,7 +2259,7 @@
           if (rec && rec.lastVal === t.nodeValue && rec.ver === PATCH_VERSION) {
             continue;
           }
-          if (t.parentElement && !isExcludedElement(t.parentElement, batchSafeSet)) {
+          if (t.parentElement && !isPdfSubtree(t.parentElement) && !isExcludedElement(t.parentElement, batchSafeSet)) {
             dirtyRoots.add(t);
           }
         } else if (m.type === 'attributes') {
@@ -2256,6 +2267,7 @@
           const attr = m.attributeName;
           if (!el || el.nodeType !== 1 || !attr) continue;
           if (attr !== 'title' && attr !== 'placeholder' && attr !== 'aria-label') continue;
+          if (isPdfSubtree(el)) continue;
           const origDataAttr = 'data-ag-orig-' + attr;
           if (
             el['__ag_attr_ver_' + attr] === PATCH_VERSION &&
@@ -2269,6 +2281,9 @@
             } catch (e) {}
           }
         } else if (m.type === 'childList' && m.addedNodes.length > 0) {
+          if (m.target && m.target.nodeType === 1 && isPdfSubtree(m.target)) {
+            continue;
+          }
           if (m.target && m.target.nodeType === 1 && isExcludedElement(m.target, batchSafeSet)) {
             if (
               m.target.closest &&
@@ -2279,6 +2294,7 @@
                 const n = m.addedNodes[j];
                 if (
                   n.nodeType === 1 &&
+                  !isPdfSubtree(n) &&
                   ((n.matches && n.matches(MARKDOWN_UI_ATTR_SELECTOR)) ||
                     (n.firstElementChild && n.querySelector && n.querySelector(MARKDOWN_UI_ATTR_SELECTOR)))
                 ) {
@@ -2290,7 +2306,11 @@
           }
           for (let j = 0; j < m.addedNodes.length; j++) {
             const n = m.addedNodes[j];
-            if (n.nodeType === 1 || n.nodeType === 3) {
+            if (n.nodeType === 1) {
+              if (isPdfSubtree(n)) continue;
+              dirtyRoots.add(n);
+            } else if (n.nodeType === 3) {
+              if (n.parentElement && isPdfSubtree(n.parentElement)) continue;
               dirtyRoots.add(n);
             }
           }

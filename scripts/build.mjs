@@ -120,6 +120,13 @@ function validateCompiledCss(css) {
       }
     }
   }
+
+  // Guard against Blink document-wide `:has()` style invalidation regression (Issue #61 / #84)
+  if (/:has\s*\(/i.test(clean)) {
+    const idx = clean.search(/:has\s*\(/i);
+    const snippet = clean.slice(Math.max(0, idx - 60), idx + 80).replace(/\s+/g, " ");
+    throw new Error(`Forbidden ":has(" selector detected in compiled CSS (Issue #84 zero-:has() gate): "...${snippet}..."`);
+  }
 }
 
 function buildStyles({ checkOnly = false } = {}) {

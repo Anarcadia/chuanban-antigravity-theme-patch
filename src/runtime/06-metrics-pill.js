@@ -26,6 +26,8 @@
           else if (orig !== null) btn.setAttribute('tabindex', orig);
           btn.removeAttribute('data-ag-orig-tabindex');
         }
+        const ownerBox = findComposerBoxForNode(btn);
+        if (ownerBox) syncOfficialCtxExpandedState(ownerBox);
       });
     } catch (e) {}
   }
@@ -42,6 +44,8 @@
             btn.style.left = '';
             btn.style.top = '';
           }
+          const ownerBox = findComposerBoxForNode(btn);
+          if (ownerBox) ownerBox.removeAttribute('data-ag-ctx-open');
         } catch (e) {}
       });
     } catch (e) {}
@@ -224,7 +228,71 @@
         el.removeAttribute('data-ag-pill-visible');
         resetOfficialCtxAnchorStyle(el);
       });
+      document.querySelectorAll('[data-ag-ctx-open]').forEach((el) => {
+        el.removeAttribute('data-ag-ctx-open');
+      });
     } catch (e) {}
+  }
+
+  // Zero-:has() sync for official context popover open state (`[data-ag-ctx-open="1"]` on composer box, Issue #84).
+  const observedOfficialCtxEls = typeof WeakSet === 'function' ? new WeakSet() : null;
+  let officialCtxAttrObs = null;
+
+  function findComposerBoxForNode(el) {
+    if (!el || !el.closest) return null;
+    const rawId = String(SELECTORS.inputBoxId || '').trim();
+    const escId = rawId.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    return rawId ? el.closest('[id="' + escId + '"]') : el.closest('#antigravity\\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]');
+  }
+
+  function syncOfficialCtxExpandedState(box) {
+    if (!box || !box.querySelector) return;
+    const ind = box.querySelector('[data-testid="context-usage-indicator"]');
+    const btn = ind && ind.tagName !== 'BUTTON' && ind.querySelector ? ind.querySelector('button') : null;
+    if (ind && typeof MutationObserver === 'function') {
+      if (!officialCtxAttrObs) {
+        officialCtxAttrObs = new MutationObserver((mutations) => {
+          const seenBoxes = new Set();
+          for (let i = 0; i < mutations.length; i++) {
+            const b = findComposerBoxForNode(mutations[i].target);
+            if (b && !seenBoxes.has(b)) {
+              seenBoxes.add(b);
+              syncOfficialCtxExpandedState(b);
+            }
+          }
+        });
+        activeMetricsObservers.add(officialCtxAttrObs);
+      }
+      if (observedOfficialCtxEls && !observedOfficialCtxEls.has(ind)) {
+        observedOfficialCtxEls.add(ind);
+        try {
+          officialCtxAttrObs.observe(ind, { attributes: true, attributeFilter: ['aria-expanded'] });
+        } catch (e) {}
+      }
+      if (btn && observedOfficialCtxEls && !observedOfficialCtxEls.has(btn)) {
+        observedOfficialCtxEls.add(btn);
+        try {
+          officialCtxAttrObs.observe(btn, { attributes: true, attributeFilter: ['aria-expanded'] });
+        } catch (e) {}
+      }
+    }
+    const isOpen = Boolean(
+      (ind && ind.getAttribute('aria-expanded') === 'true') || (btn && btn.getAttribute('aria-expanded') === 'true')
+    );
+    if (isOpen) {
+      if (box.getAttribute('data-ag-ctx-open') !== '1') box.setAttribute('data-ag-ctx-open', '1');
+    } else if (box.hasAttribute('data-ag-ctx-open')) {
+      box.removeAttribute('data-ag-ctx-open');
+    }
+  }
+
+  function syncMetricsTooltipCopyAttr(tt) {
+    if (!tt || !tt.setAttribute) return;
+    if (tt.querySelector && tt.querySelector('.ag-tt-copy-btn')) {
+      if (tt.getAttribute('data-has-copy-btn') !== '1') tt.setAttribute('data-has-copy-btn', '1');
+    } else if (tt.hasAttribute('data-has-copy-btn')) {
+      tt.removeAttribute('data-has-copy-btn');
+    }
   }
 
   function findOfficialCtxButtonForPill(pill) {
@@ -549,6 +617,7 @@
       if (tt) {
         tt.removeAttribute('data-visible');
         tt.removeAttribute('data-pinned');
+        tt.removeAttribute('data-has-copy-btn');
       }
       if (!pill || window.__ag_tooltip_pinned_pill === pill) {
         window.__ag_tooltip_pinned_pill = null;
@@ -757,6 +826,7 @@
     if (tt.innerHTML !== ttHtml) {
       tt.innerHTML = ttHtml;
     }
+    syncMetricsTooltipCopyAttr(tt);
     window.__ag_active_tooltip_pill = pill;
     const r = pill.getBoundingClientRect();
     const ttWidth = Math.min(480, Math.max(350, tt.offsetWidth || 400));
@@ -844,6 +914,8 @@
       }
       const officialBtn = findOfficialCtxButtonForPill(pill);
       if (officialBtn && typeof officialBtn.click === 'function') {
+        const ownerBox = findComposerBoxForNode(pill);
+        if (ownerBox) syncOfficialCtxExpandedState(ownerBox);
         const wasOpenOnDown = Boolean(pill.__ag_official_open_on_down);
         pill.__ag_official_open_on_down = false;
         clearMetricsTooltipShowTimer();
@@ -1154,6 +1226,7 @@
       const tt = document.getElementById('ag-live-metrics-tooltip');
       if (tt && tt.getAttribute('data-visible') === '1' && tt.innerHTML !== nextTooltip) {
         tt.innerHTML = nextTooltip;
+        syncMetricsTooltipCopyAttr(tt);
         if (tt.__ag_copy_feedback_until > Date.now() && tt.__ag_copy_feedback_cmd) {
           const newBtn = tt.querySelector && tt.querySelector('.ag-tt-copy-btn');
           if (
@@ -1350,6 +1423,10 @@
         if (pill) {
           syncPillForResolvedCascade(box, pill, paneCids[i]);
         }
+        syncOfficialCtxExpandedState(box);
+        if (typeof window.__ag_sync_composer_shelves_fn === 'function') {
+          window.__ag_sync_composer_shelves_fn(box);
+        }
       }
 
       const kept = pruneOrphanedPills(boxes);
@@ -1462,6 +1539,7 @@
   window.__ag_metrics_focusin_fn = (e) => {
     const t = e && e.target;
     if (!t || !t.closest) return;
+    if (isPdfSubtree(t)) return;
     const rawId = String(SELECTORS.inputBoxId || '').trim().replace(/\\/g, '\\\\').replace(/"/g, '\\"');
     const baseSel =
       '[data-pane-id], [data-testid="conversation-view"], [data-testid="side-question-tab-content"], [data-media-drop-scope="subpane"], [data-side-panel-strip]';
@@ -1497,6 +1575,14 @@
   window.__ag_metrics_click_fn = (e) => {
     const t = e && e.target;
     if (!t || !t.closest) return;
+    if (isPdfSubtree(t)) {
+      if (window.__ag_tooltip_pinned_pill) {
+        const pinned = window.__ag_tooltip_pinned_pill;
+        window.__ag_tooltip_pinned_pill = null;
+        hideMetricsTooltipIfOwner(pinned);
+      }
+      return;
+    }
     if (
       !isMetricsOfficialBtnEnabled() &&
       !window.__ag_ctx_close_bypass &&
@@ -1517,6 +1603,13 @@
     }
     if (t.closest('[data-tab-id], [data-side-panel-strip]')) {
       scheduleRouteCheck();
+      if (window.__ag_token_icon_style === 'monochrome' && typeof window.__ag_sync_mono_plugin_icons_fn === 'function') {
+        requestAnimationFrame(() => {
+          try {
+            window.__ag_sync_mono_plugin_icons_fn();
+          } catch (e) {}
+        });
+      }
     }
   };
   window.__ag_metrics_keydown_fn = (e) => {
@@ -1604,7 +1697,7 @@
   }
 
   const METRICS_DOM_SKIP_SEL =
-    '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, [data-testid="conversation-list-sidebar"]';
+    '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, [data-testid="conversation-list-sidebar"]';
 
   function isMetricsRelevantNode(node, rawInputId, watchDescendantSel) {
     if (!node || node.nodeType !== 1) return 0;
@@ -1667,10 +1760,13 @@
         for (let i = 0; i < mutations.length; i++) {
           const m = mutations[i];
           const t = m.target;
+          if (t && t.nodeType === 1 && isPdfSubtree(t)) continue;
           if (t && t.nodeType === 1 && t.closest && t.closest(METRICS_DOM_SKIP_SEL)) continue;
           const added = m.addedNodes;
           for (let j = 0; j < added.length; j++) {
-            const hit = isMetricsRelevantNode(added[j], rawId, watchDescendantSel);
+            const an = added[j];
+            if (an && an.nodeType === 1 && isPdfSubtree(an)) continue;
+            const hit = isMetricsRelevantNode(an, rawId, watchDescendantSel);
             if (hit > 0) {
               shouldSync = true;
               break;
@@ -1678,7 +1774,9 @@
           }
           const removed = m.removedNodes;
           for (let k = 0; k < removed.length; k++) {
-            const hit = isMetricsRelevantNode(removed[k], rawId, watchDescendantSel);
+            const rn = removed[k];
+            if (rn && rn.nodeType === 1 && isPdfSubtree(rn)) continue;
+            const hit = isMetricsRelevantNode(rn, rawId, watchDescendantSel);
             if (hit === 2) {
               shouldSync = true;
               cancelRemoved = true;

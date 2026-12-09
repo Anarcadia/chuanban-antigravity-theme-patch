@@ -13,8 +13,7 @@ body[data-agy-theme],
 body[data-agy-theme] :where(.font-sans),
 body[data-agy-font],
 body[data-agy-font="google-sans"],
-body[data-agy-font] :where(.font-sans),
-.pdf-sdk-root {
+body[data-agy-font] :where(.font-sans) {
   --font-sans: 'Google Sans Flex', 'Google Sans', 'AgSarasaUI', 'Sarasa UI SC', '更纱黑体 UI SC', 'PingFang SC', 'Hiragino Sans GB', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif !important;
   --vscode-font-family: var(--font-sans) !important;
   --editor-font-family: 'Anthropic Mono', 'Anthropic Mono Web', 'anthropic-mono', 'Sarasa Mono Slab SC', '等距更纱黑体 Slab SC', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, monospace !important;
@@ -62,7 +61,7 @@ html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) {
 }
 
 html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark):not([data-agy-font="inter"]),
-html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark):not([data-agy-font="inter"]) :where(.font-sans:not([data-markdown-root]):not([data-markdown-root] *)) {
+html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark):not([data-agy-font="inter"]) :where(.font-sans:not([data-markdown-root])) {
   --font-weight-light: 245;
   --font-weight-normal: 340;
   --font-weight-medium: 430;
@@ -92,8 +91,7 @@ html[data-ag-os="win32"] body[data-agy-theme],
 html[data-ag-os="win32"] body[data-agy-theme] :where(.font-sans),
 html[data-ag-os="win32"] body[data-agy-font],
 html[data-ag-os="win32"] body[data-agy-font="google-sans"],
-html[data-ag-os="win32"] body[data-agy-font] :where(.font-sans),
-html[data-ag-os="win32"] .pdf-sdk-root {
+html[data-ag-os="win32"] body[data-agy-font] :where(.font-sans) {
   --ag-ink-shadow-xs: none !important;
   --ag-ink-shadow-sm: none !important;
   --ag-ink-shadow-md: none !important;
@@ -139,10 +137,13 @@ body:not([data-agy-font="inter"]) :where(.font-sans) {
   font-variant-ligatures: no-contextual;
 }
 
-html[data-ag-os="win32"] body:not([data-agy-font="inter"]),
-html[data-ag-os="win32"] body:not([data-agy-font="inter"]) :where(.font-sans:not([data-markdown-root]):not([data-markdown-root] *)) {
+html[data-ag-os="win32"] body:not([data-agy-font="inter"]) {
   --font-weight-normal: 400;
   font-weight: var(--font-weight-normal, 400);
+}
+
+html[data-ag-os="win32"] body:not([data-agy-font="inter"]) :where(.font-sans) {
+  --font-weight-normal: 400;
 }
 
 body:not([data-agy-font="inter"]) :is(code, pre, kbd, samp, .font-mono, .code-block, .xterm, .monaco-editor, .katex, .google-symbols, .codicon):not(.font-sans) {
@@ -262,6 +263,16 @@ html:not([data-ag-prose="native-sans"]) :is([data-markdown-root], .select-text, 
   letter-spacing: -0.003em;
 }
 
+/* Preserve prose weight variables on .font-sans descendants inside [data-markdown-root] on macOS light mode without ancestor-negation selectors (Issue #84) */
+html[data-ag-os="darwin"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark):not([data-agy-font="inter"]) [data-markdown-root] :where(.font-sans) {
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --agy-gsf-bold-wght: 600;
+}
+
 html:not([data-ag-prose="native-sans"]) :is([data-markdown-root], .select-text, .prose, .markdown) :is(p, li, blockquote) {
   line-height: 1.62;
 }
@@ -367,7 +378,7 @@ div[contenteditable="true"] :is(p, span, div),
 [data-lexical-editor="true"],
 [data-lexical-editor="true"] :is(p, span, div),
 [data-lexical-editor="true"] ~ p.pointer-events-none,
-:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) div:has(> [data-lexical-editor="true"]) > p.pointer-events-none,
+:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) .surface-composer-card p.pointer-events-none,
 [data-composer],
 .ProseMirror,
 .ProseMirror :is(p, span) {
@@ -375,7 +386,7 @@ div[contenteditable="true"] :is(p, span, div),
   font-variation-settings: normal !important;
 }
 
-html[data-ag-os="win32"] :is(div[contenteditable="true"], textarea, div[contenteditable="true"] :is(p, span, div), [data-lexical-editor="true"], [data-lexical-editor="true"] :is(p, span, div), [data-lexical-editor="true"] ~ p.pointer-events-none, :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) div:has(> [data-lexical-editor="true"]) > p.pointer-events-none, [data-composer], .ProseMirror, .ProseMirror :is(p, span)) {
+html[data-ag-os="win32"] :is(div[contenteditable="true"], textarea, div[contenteditable="true"] :is(p, span, div), [data-lexical-editor="true"], [data-lexical-editor="true"] :is(p, span, div), [data-lexical-editor="true"] ~ p.pointer-events-none, :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) .surface-composer-card p.pointer-events-none, [data-composer], .ProseMirror, .ProseMirror :is(p, span)) {
   font-family: 'Sarasa Mono Slab SC', 'Anthropic Mono', 'Anthropic Mono Web', ui-monospace, 'Microsoft YaHei UI', 'Microsoft YaHei', monospace !important;
 }
 
@@ -504,8 +515,7 @@ body[data-agy-theme] .agy-sidebar-row[data-selected="true"] {
 /* Zero-Download Pure Native Font Mode (`fontMode: "native"`) */
 html[data-ag-font-mode="native"],
 html[data-ag-font-mode="native"] body,
-html[data-ag-font-mode="native"] body[data-agy-theme],
-html[data-ag-font-mode="native"] .pdf-sdk-root {
+html[data-ag-font-mode="native"] body[data-agy-theme] {
   --editor-font-family: 'Google Sans Code', SFMono-Regular, 'SF Mono', Menlo, Monaco, 'Cascadia Mono', Consolas, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', ui-monospace, monospace !important;
   --font-mono: var(--editor-font-family) !important;
 }
@@ -514,6 +524,6 @@ html[data-ag-font-mode="native"] :is([data-markdown-root], [data-testid="user-me
   font-family: var(--font-sans) !important;
   font-variation-settings: normal !important;
 }
-html[data-ag-font-mode="native"] :is(div[contenteditable="true"], textarea, div[contenteditable="true"] :is(p, span, div), [data-lexical-editor="true"], [data-lexical-editor="true"] :is(p, span, div), [data-lexical-editor="true"] ~ p.pointer-events-none, :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) div:has(> [data-lexical-editor="true"]) > p.pointer-events-none, [data-composer], .ProseMirror, .ProseMirror :is(p, span)) {
+html[data-ag-font-mode="native"] :is(div[contenteditable="true"], textarea, div[contenteditable="true"] :is(p, span, div), [data-lexical-editor="true"], [data-lexical-editor="true"] :is(p, span, div), [data-lexical-editor="true"] ~ p.pointer-events-none, :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) .surface-composer-card p.pointer-events-none, [data-composer], .ProseMirror, .ProseMirror :is(p, span)) {
   font-family: var(--font-sans) !important;
 }

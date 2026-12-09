@@ -1590,12 +1590,136 @@
     try {
       document.documentElement?.setAttribute('data-ag-token-icon', window.__ag_token_icon_style);
     } catch (e) {}
+
+    // Zero-:has() monochrome plugin icon wrapper tagging (`data-ag-mono-icon`, Issue #76 + Issue #84).
+    const MONO_ICON_IMG_SEL =
+      '[data-tab-id*="chuanban-token-analytics"] img[src^="data:image/svg+xml"], ' +
+      '[data-tab-id*="amark"] img[src^="data:image/svg+xml"], ' +
+      '[data-testid="plugin-view-title-bar"] img[src^="data:image/svg+xml"][src*="barCyan"]:only-child, ' +
+      '[data-testid="plugin-view-title-bar"] img[src^="data:image/svg+xml"][src*="31.5"][src*="47.5"]:only-child';
+    const observedMonoIconHosts = typeof WeakSet === 'function' ? new WeakSet() : null;
+
+    const resolveMonoIconKindForHost = (hostEl) => {
+      if (!hostEl || hostEl.nodeType !== 1 || !hostEl.isConnected) return '';
+      const ch = hostEl.children;
+      if (!ch || ch.length === 0 || !hostEl.closest) return '';
+      if (hostEl.closest('[data-tab-id*="chuanban-token-analytics"]')) {
+        for (let i = 0; i < ch.length; i++) {
+          const c = ch[i];
+          if (c.tagName === 'IMG' && String(c.getAttribute('src') || '').startsWith('data:image/svg+xml')) {
+            return 'token-analytics';
+          }
+        }
+        return '';
+      }
+      if (hostEl.closest('[data-tab-id*="amark"]')) {
+        for (let i = 0; i < ch.length; i++) {
+          const c = ch[i];
+          if (c.tagName === 'IMG' && String(c.getAttribute('src') || '').startsWith('data:image/svg+xml')) {
+            return 'amark';
+          }
+        }
+        return '';
+      }
+      if (hostEl.closest('[data-testid="plugin-view-title-bar"]')) {
+        if (ch.length === 1 && ch[0].tagName === 'IMG') {
+          const src = String(ch[0].getAttribute('src') || '');
+          if (src.startsWith('data:image/svg+xml')) {
+            if (src.includes('barCyan')) return 'token-analytics';
+            if (src.includes('31.5') && src.includes('47.5')) return 'amark';
+          }
+        }
+        return '';
+      }
+      return '';
+    };
+
+    const monoIconHostObs =
+      typeof MutationObserver === 'function'
+        ? new MutationObserver((mutations) => {
+            const seen = new Set();
+            for (let i = 0; i < mutations.length; i++) {
+              const m = mutations[i];
+              const host =
+                m.type === 'attributes' && m.target && m.target.parentElement
+                  ? m.target.parentElement
+                  : m.target && m.target.nodeType === 1
+                  ? m.target
+                  : null;
+              if (host && !seen.has(host)) {
+                seen.add(host);
+                syncMonoIconHost(host);
+              }
+            }
+          })
+        : null;
+
+    function syncMonoIconHost(hostEl) {
+      if (!hostEl || hostEl.nodeType !== 1) return;
+      const kind = resolveMonoIconKindForHost(hostEl);
+      if (kind) {
+        if (hostEl.getAttribute('data-ag-mono-icon') !== kind) {
+          hostEl.setAttribute('data-ag-mono-icon', kind);
+        }
+        if (monoIconHostObs && observedMonoIconHosts && !observedMonoIconHosts.has(hostEl)) {
+          observedMonoIconHosts.add(hostEl);
+          try {
+            monoIconHostObs.observe(hostEl, {
+              childList: true,
+              attributes: true,
+              subtree: true,
+              attributeFilter: ['src']
+            });
+          } catch (e) {}
+        }
+      } else if (hostEl.hasAttribute('data-ag-mono-icon')) {
+        hostEl.removeAttribute('data-ag-mono-icon');
+      }
+    }
+
+    function syncAllMonoPluginIcons() {
+      try {
+        document.querySelectorAll('[data-ag-mono-icon]').forEach((host) => syncMonoIconHost(host));
+        const imgs = document.querySelectorAll(MONO_ICON_IMG_SEL);
+        for (let i = 0; i < imgs.length; i++) {
+          const parent = imgs[i].parentElement;
+          if (parent) syncMonoIconHost(parent);
+        }
+      } catch (e) {}
+    }
+
+    const onMonoIconProbeAnim = (ev) => {
+      if (ev && ev.animationName === 'ag-mono-icon-probe' && ev.target && ev.target.parentElement) {
+        syncMonoIconHost(ev.target.parentElement);
+      }
+    };
+    document.addEventListener('animationstart', onMonoIconProbeAnim, true);
+    window.__ag_sync_mono_plugin_icons_fn = syncAllMonoPluginIcons;
+    syncAllMonoPluginIcons();
+    window.__ag_cleanup_fns.push(() => {
+      try {
+        document.removeEventListener('animationstart', onMonoIconProbeAnim, true);
+      } catch (e) {}
+      if (monoIconHostObs) {
+        try {
+          monoIconHostObs.disconnect();
+        } catch (e) {}
+      }
+      try {
+        document.querySelectorAll('[data-ag-mono-icon]').forEach((el) => el.removeAttribute('data-ag-mono-icon'));
+      } catch (e) {}
+      window.__ag_sync_mono_plugin_icons_fn = null;
+    });
+
     window.__ag_set_host_token_icon_style = (rawStyle, shouldPersist = false) => {
       const nextStyle = normalizeTokenIconStyle(rawStyle);
       window.__ag_token_icon_style = nextStyle;
       try {
         document.documentElement?.setAttribute('data-ag-token-icon', nextStyle);
       } catch (e) {}
+      if (nextStyle === 'monochrome') {
+        syncAllMonoPluginIcons();
+      }
       document.querySelectorAll('[data-ag-token-icon-group="1"]').forEach((grp) => {
         grp.setAttribute('data-ag-active-icon', nextStyle);
         grp.querySelectorAll('button[data-ag-token-icon-btn]').forEach((btn) => {
@@ -2070,6 +2194,9 @@
     function ensureAppearanceWarmNightToggle(root, forceRemount = false) {
       if (!document.body) return;
       const scope = root && root.nodeType === 1 ? root : document;
+      if (!forceRemount && scope === document && !document.querySelector(SETTINGS_SURFACE_SEL)) {
+        return;
+      }
       const selector = forceRemount
         ? '[data-slot="toggle-group"]:not([data-ag-theme-toggle-group="0"])'
         : '[data-slot="toggle-group"]:not([data-ag-theme-toggle-group])';
@@ -2122,7 +2249,7 @@
         } catch (e) {}
       }
       const APPEARANCE_SKIP_SELECTOR =
-        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
+        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
       const scheduleAppearanceGroupScan = () => {
         if (document.hidden || typeof requestAnimationFrame !== 'function') {
           if (!window.__ag_appearance_scan_timer) {
@@ -2145,11 +2272,13 @@
           const m = mutations[i];
           if (m.type !== 'childList') continue;
           const targetEl = m.target && m.target.nodeType === 1 ? m.target : null;
+          if (targetEl && isPdfSubtree(targetEl)) continue;
           if (targetEl && targetEl.closest && targetEl.closest(APPEARANCE_SKIP_SELECTOR)) continue;
           if (!shouldScan && m.addedNodes.length > 0) {
             for (let j = 0; j < m.addedNodes.length; j++) {
               const n = m.addedNodes[j];
               if (!n || n.nodeType !== 1) continue;
+              if (isPdfSubtree(n)) continue;
               if (n.matches && n.matches(APPEARANCE_SKIP_SELECTOR)) continue;
               shouldScan = true;
               break;
@@ -2159,20 +2288,23 @@
             for (let k = 0; k < m.removedNodes.length; k++) {
               const rn = m.removedNodes[k];
               if (rn && rn.nodeType === 1) {
+                if (isPdfSubtree(rn)) continue;
                 sawRemoved = true;
                 break;
               }
             }
           }
         }
+        if (!shouldScan && !sawRemoved) return;
+        const hasSettingsSurface = Boolean(document.querySelector(SETTINGS_SURFACE_SEL));
         if (typeof window.__ag_set_settings_style_active === 'function') {
-          if (shouldScan && document.querySelector(SETTINGS_SURFACE_SEL)) {
+          if (shouldScan && hasSettingsSurface) {
             window.__ag_set_settings_style_active(true);
-          } else if (sawRemoved && !document.querySelector(SETTINGS_SURFACE_SEL)) {
+          } else if (sawRemoved && !hasSettingsSurface) {
             window.__ag_set_settings_style_active(false);
           }
         }
-        if (shouldScan) {
+        if (shouldScan && hasSettingsSurface) {
           scheduleAppearanceGroupScan();
         }
       });

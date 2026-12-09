@@ -29,13 +29,13 @@ html[data-ag-flat-surface="true"] :is([role="menu"], [data-select-popup], [data-
   --sash-line: var(--card-border, rgba(0, 0, 0, 0.25)) !important;
 }
 
-/* Let slash command descriptions move below the label when space runs out (PR #74). */
-[data-ag-slash-wrap] [role="option"] > div:has(> [data-testid="menu-option-description"]):not(:has(> [data-testid="menu-option-trailing-label"])) {
+/* Let slash command descriptions move below the label when space runs out (PR #74, zero-:has() data-attr sync via 02-stylesheets.js for Issue #84). */
+[data-ag-slash-wrap] [role="option"] > div[data-ag-slash-wrap-row] {
   flex-wrap: wrap;
   row-gap: 0;
 }
 
-[data-ag-slash-wrap] [role="option"] > div:not(:has(> [data-testid="menu-option-trailing-label"])) > [data-testid="menu-option-description"] {
+[data-ag-slash-wrap] [role="option"] > div[data-ag-slash-wrap-row] > [data-testid="menu-option-description"] {
   display: -webkit-box;
   flex: 1 1 max-content;
   overflow-wrap: anywhere;
@@ -179,21 +179,35 @@ html[data-ag-wax-seal="off"] :is(.agy-floating-composer-pill.surface-composer, .
   box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.18), 0 4px 10px -2px rgba(0, 0, 0, 0.08) !important;
 }
 
+/* Zero-cost mount probe so closed floating shelf wrappers receive `data-ag-closed-shelf-wrap="1"` without CSS `:has()` (Issue #84). */
+@keyframes ag-composer-shelf-probe {
+  from {
+    outline-offset: 0px;
+  }
+  to {
+    outline-offset: 0.01px;
+  }
+}
+
+.agy-floating-composer-shelf-wrap {
+  animation: ag-composer-shelf-probe 1ms linear 1;
+}
+
 /* Exclude decorative full-bleed overlays (2.38.0+ `holiday-snow-overlay` / `holiday-frost-overlay`: `pointer-events-none absolute inset-0`, no aria-hidden)
  * from the top-tray heuristics. Otherwise the overlay becomes `nth-child(1 of ...)`, gets painted with opaque --ag-composer-tray-bg and,
  * at z-[2], covers the whole composer card. `:not(:where(...))` keeps selector specificity unchanged. */
-:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(:where([data-testid^="holiday-"], .pointer-events-none.absolute.inset-0)):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:has(> .agy-floating-composer-shelf-wrap:not([data-open="true"]))):not(:empty):not([hidden]) ~ .surface-composer-card {
+:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(:where([data-testid^="holiday-"], .pointer-events-none.absolute.inset-0)):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not([data-ag-closed-shelf-wrap="1"]):not(:empty):not([hidden]) ~ .surface-composer-card {
   border-top-left-radius: 0 !important;
   border-top-right-radius: 0 !important;
 }
 
-:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(:where([data-testid^="holiday-"], .pointer-events-none.absolute.inset-0)):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:has(> .agy-floating-composer-shelf-wrap:not([data-open="true"]))):not(:empty):not([hidden])) {
+:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(:where([data-testid^="holiday-"], .pointer-events-none.absolute.inset-0)):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not([data-ag-closed-shelf-wrap="1"]):not(:empty):not([hidden])) {
   background-color: var(--ag-composer-tray-bg, var(--onyx-well, var(--sidebar))) !important;
   border-bottom: 1px solid var(--ag-composer-tray-divider, var(--border)) !important;
   border-radius: calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) 0 0 !important;
 }
 
-div.agy-home :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(:where([data-testid^="holiday-"], .pointer-events-none.absolute.inset-0)):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not(:has(> .agy-floating-composer-shelf-wrap:not([data-open="true"]))):not(:empty):not([hidden])) {
+div.agy-home :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(:where([data-testid^="holiday-"], .pointer-events-none.absolute.inset-0)):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not([data-ag-closed-shelf-wrap="1"]):not(:empty):not([hidden])) {
   border-bottom: 0 solid transparent !important;
 }
 

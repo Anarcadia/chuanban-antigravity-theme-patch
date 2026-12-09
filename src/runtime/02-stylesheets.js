@@ -323,12 +323,37 @@
     });
   }
 
-  // Slash commands and @ mentions share the same menu markup and can open together (PR #74 hardened).
+  // Slash commands and @ mentions share the same menu markup and can open together (PR #74 hardened, zero-:has() row tagging for Issue #84).
   if (!IS_SWARM_PLUGIN_FRAME) {
     const menuSelector = '[data-mention-menu][role="listbox"]';
     const wrapAttr = 'data-ag-slash-wrap';
+    const wrapRowAttr = 'data-ag-slash-wrap-row';
     let activeComposer = null;
     let menuFrame = 0;
+
+    const syncSlashMenuRows = (menu, isSlashMenu) => {
+      if (!menu || !menu.querySelectorAll) return;
+      if (!isSlashMenu) {
+        menu.querySelectorAll(`[${wrapRowAttr}]`).forEach((row) => row.removeAttribute(wrapRowAttr));
+        return;
+      }
+      const rows = menu.querySelectorAll('[role="option"] > div');
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        let hasDesc = false;
+        let hasTrailing = false;
+        const ch = row.children;
+        for (let c = 0; c < ch.length; c++) {
+          const tid = ch[c].getAttribute && ch[c].getAttribute('data-testid');
+          if (tid === 'menu-option-description') hasDesc = true;
+          else if (tid === 'menu-option-trailing-label') hasTrailing = true;
+        }
+        const shouldWrapRow = hasDesc && !hasTrailing;
+        if (row.hasAttribute(wrapRowAttr) !== shouldWrapRow) {
+          row.toggleAttribute(wrapRowAttr, shouldWrapRow);
+        }
+      }
+    };
 
     const syncSlashMenus = () => {
       menuFrame = 0;
@@ -350,6 +375,7 @@
           if (menu.hasAttribute(wrapAttr) !== isSlashMenu) {
             menu.toggleAttribute(wrapAttr, isSlashMenu);
           }
+          syncSlashMenuRows(menu, isSlashMenu);
         }
       } catch {}
     };
@@ -378,10 +404,15 @@
       if (menuFrame) cancelAnimationFrame(menuFrame);
       menuFrame = 0;
       activeComposer?.querySelectorAll(`[${wrapAttr}]`).forEach((menu) => menu.removeAttribute(wrapAttr));
+      activeComposer?.querySelectorAll(`[${wrapRowAttr}]`).forEach((row) => row.removeAttribute(wrapRowAttr));
       activeComposer = null;
     };
     const watchFocusedComposer = () => {
       const ae = document.activeElement;
+      if (ae && isPdfSubtree(ae)) {
+        stopWatchingComposer();
+        return;
+      }
       if (ae && typeof ae.closest === 'function' && ae.closest(menuSelector)) return;
       const composer = ae && typeof ae.closest === 'function' ? ae.closest('[data-testid="agent-input-box"]') : null;
       if (composer === activeComposer) return;
@@ -398,6 +429,107 @@
       stopWatchingComposer();
     });
     watchFocusedComposer();
+
+    // Zero-:has() closed floating composer shelf wrapper tagging (`data-ag-closed-shelf-wrap="1"`, Issue #84).
+    const COMPOSER_HOST_SEL =
+      '#antigravity\\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer';
+    const CLOSED_SHELF_ATTR = 'data-ag-closed-shelf-wrap';
+    const observedShelfEls = typeof WeakSet === 'function' ? new WeakSet() : null;
+    const observedShelfParents = typeof WeakSet === 'function' ? new WeakSet() : null;
+
+    const syncClosedShelfWrapper = (wrapEl) => {
+      if (!wrapEl || wrapEl.nodeType !== 1) return;
+      const parent = wrapEl.parentElement;
+      const isDirectComposerDiv =
+        wrapEl.tagName === 'DIV' && parent && parent.matches && parent.matches(COMPOSER_HOST_SEL);
+      if (!isDirectComposerDiv) {
+        if (wrapEl.hasAttribute(CLOSED_SHELF_ATTR)) wrapEl.removeAttribute(CLOSED_SHELF_ATTR);
+        return;
+      }
+      let hasClosedShelf = false;
+      const ch = wrapEl.children;
+      for (let i = 0; i < ch.length; i++) {
+        const c = ch[i];
+        if (c.classList && c.classList.contains('agy-floating-composer-shelf-wrap') && c.getAttribute('data-open') !== 'true') {
+          hasClosedShelf = true;
+          break;
+        }
+      }
+      if (hasClosedShelf) {
+        if (wrapEl.getAttribute(CLOSED_SHELF_ATTR) !== '1') wrapEl.setAttribute(CLOSED_SHELF_ATTR, '1');
+      } else if (wrapEl.hasAttribute(CLOSED_SHELF_ATTR)) {
+        wrapEl.removeAttribute(CLOSED_SHELF_ATTR);
+      }
+    };
+
+    const shelfStateObs =
+      typeof MutationObserver === 'function'
+        ? new MutationObserver((mutations) => {
+            for (let i = 0; i < mutations.length; i++) {
+              const m = mutations[i];
+              if (m.type === 'attributes' && m.target && m.target.parentElement) {
+                syncClosedShelfWrapper(m.target.parentElement);
+              } else if (m.type === 'childList' && m.target && m.target.nodeType === 1) {
+                syncClosedShelfWrapper(m.target);
+              }
+            }
+          })
+        : null;
+
+    const bindFloatingShelf = (shelfEl) => {
+      if (!shelfEl || shelfEl.nodeType !== 1) return;
+      const wrapEl = shelfEl.parentElement;
+      if (!wrapEl || wrapEl.nodeType !== 1) return;
+      syncClosedShelfWrapper(wrapEl);
+      if (shelfStateObs) {
+        if (observedShelfEls && !observedShelfEls.has(shelfEl)) {
+          observedShelfEls.add(shelfEl);
+          try {
+            shelfStateObs.observe(shelfEl, { attributes: true, attributeFilter: ['data-open'] });
+          } catch (e) {}
+        }
+        if (observedShelfParents && !observedShelfParents.has(wrapEl)) {
+          observedShelfParents.add(wrapEl);
+          try {
+            shelfStateObs.observe(wrapEl, { childList: true });
+          } catch (e) {}
+        }
+      }
+    };
+
+    const syncAllClosedShelfWrappers = (rootScope) => {
+      try {
+        const scope = rootScope && rootScope.querySelectorAll ? rootScope : document;
+        const shelves = scope.querySelectorAll('.agy-floating-composer-shelf-wrap');
+        for (let i = 0; i < shelves.length; i++) {
+          bindFloatingShelf(shelves[i]);
+        }
+      } catch (e) {}
+    };
+
+    const onShelfProbeAnim = (ev) => {
+      if (ev && ev.animationName === 'ag-composer-shelf-probe' && ev.target && ev.target.nodeType === 1) {
+        bindFloatingShelf(ev.target);
+      }
+    };
+
+    document.addEventListener('animationstart', onShelfProbeAnim, true);
+    window.__ag_sync_composer_shelves_fn = syncAllClosedShelfWrappers;
+    syncAllClosedShelfWrappers();
+    window.__ag_cleanup_fns.push(() => {
+      try {
+        document.removeEventListener('animationstart', onShelfProbeAnim, true);
+      } catch (e) {}
+      if (shelfStateObs) {
+        try {
+          shelfStateObs.disconnect();
+        } catch (e) {}
+      }
+      try {
+        document.querySelectorAll(`[${CLOSED_SHELF_ATTR}]`).forEach((el) => el.removeAttribute(CLOSED_SHELF_ATTR));
+      } catch (e) {}
+      window.__ag_sync_composer_shelves_fn = null;
+    });
   }
 
   let userStyle = document.getElementById('antigravity-user-custom-style');

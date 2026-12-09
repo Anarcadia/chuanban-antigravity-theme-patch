@@ -3,6 +3,7 @@
   // ============================================================================
   window.__ag_settings_click_fn = (e) => {
     if (IS_SWARM_PLUGIN_FRAME || MODULES.deadlockHealer === false) return;
+    if (e && e.target && isPdfSubtree(e.target)) return;
     const btn = e.target && e.target.closest && e.target.closest('[data-testid="settings-button"]');
     if (!btn) return;
 

@@ -794,7 +794,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261208-v6.3.10';
+const BASE_VERSION = '20261209-v6.3.11-rc.1';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -4943,6 +4943,16 @@ function rebuildBundleIfNeeded(opts = {}) {
   ) {
     normalizedSelectors.excludeI18n +=
       ', [data-testid="sidebar-agent-row-summary"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"]';
+  }
+  if (
+    typeof normalizedSelectors.excludeI18n === 'string' &&
+    normalizedSelectors.excludeI18n.trim() &&
+    !normalizedSelectors.excludeI18n.includes('.pdf-viewer')
+  ) {
+    const pdfExtra = normalizedSelectors.excludeI18n.includes('.pdf-sdk-root')
+      ? ', .pdf-viewer, .pdfViewer, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas'
+      : ', .pdf-sdk-root, .pdf-viewer, .pdfViewer, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas';
+    normalizedSelectors.excludeI18n += pdfExtra;
   }
 
   const DEFAULT_ALLOWED_ORIGINS = [

@@ -2657,6 +2657,7 @@
     if (disposed) return;
     const target = ev.target;
     if (!(target instanceof Element)) return;
+    if (typeof window.__ag_is_pdf_subtree === 'function' && window.__ag_is_pdf_subtree(target)) return;
     if (target.closest('[data-testid="settings-button"], [data-testid^="settings-nav-item-"], [data-ag-lang-btn]')) {
       scheduleSettingsRowsSync();
     }
