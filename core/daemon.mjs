@@ -2843,25 +2843,7 @@ function parseOfficialAgyResetEpochSec(raw) {
   return sec;
 }
 
-function parseOfficialAgyUsagePayload(stdoutText) {
-  const trimmed = String(stdoutText || '').trim();
-  if (!trimmed) {
-    throw Object.assign(new Error('Empty response from agy usage'), { code: 'cli_empty' });
-  }
-  let parsed = null;
-  try {
-    parsed = JSON.parse(trimmed);
-  } catch {
-    const lastBrace = trimmed.lastIndexOf('}');
-    if (lastBrace >= 0) {
-      for (let idx = trimmed.indexOf('{'); idx >= 0 && idx < lastBrace; idx = trimmed.indexOf('{', idx + 1)) {
-        try {
-          parsed = JSON.parse(trimmed.slice(idx, lastBrace + 1));
-          break;
-        } catch {}
-      }
-    }
-  }
+function normalizeOfficialAgyUsagePayload(parsed) {
   if (!parsed || typeof parsed !== 'object') {
     throw Object.assign(new Error('Invalid JSON output from agy usage'), { code: 'cli_parse_error' });
   }
@@ -2901,6 +2883,28 @@ function parseOfficialAgyUsagePayload(stdoutText) {
   };
 }
 
+function parseOfficialAgyUsagePayload(stdoutText) {
+  const trimmed = String(stdoutText || '').trim();
+  if (!trimmed) {
+    throw Object.assign(new Error('Empty response from agy usage'), { code: 'cli_empty' });
+  }
+  let parsed = null;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    const lastBrace = trimmed.lastIndexOf('}');
+    if (lastBrace >= 0) {
+      for (let idx = trimmed.indexOf('{'); idx >= 0 && idx < lastBrace; idx = trimmed.indexOf('{', idx + 1)) {
+        try {
+          parsed = JSON.parse(trimmed.slice(idx, lastBrace + 1));
+          break;
+        } catch {}
+      }
+    }
+  }
+  return normalizeOfficialAgyUsagePayload(parsed);
+}
+
 function classifyOfficialAgyExecError(err, stdout, stderr, timedOut = false) {
   const stderrStr = String(stderr || '').trim();
   const stdoutStr = String(stdout || '').trim();
@@ -2937,13 +2941,32 @@ function classifyOfficialAgyExecError(err, stdout, stderr, timedOut = false) {
   return { errorCode: 'cli_error', error: String(stderrStr || err?.message || 'cli_error').trim().slice(0, 240) };
 }
 
+function tryParseEarlyOfficialAgyUsagePayload(stdoutText) {
+  const trimmed = String(stdoutText || '').trim();
+  if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return null;
+  let parsed = null;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== 'object') return null;
+  if (String(parsed.status || '').toUpperCase() !== 'SUCCESS') return null;
+  try {
+    const result = normalizeOfficialAgyUsagePayload(parsed);
+    return result.groups.length > 0 ? result : null;
+  } catch {
+    return null;
+  }
+}
+
 function execOfficialAgyBinaryOnce(bin) {
   return new Promise((resolve) => {
     const isWinCmd = process.platform === 'win32' && /\.(cmd|bat)$/i.test(bin.cmd);
     const exe = isWinCmd ? process.env.ComSpec || 'cmd.exe' : bin.cmd;
     // With cmd /d /s /c + windowsVerbatimArguments, outer quotes are stripped leaving `"<path>" usage --json` intact even with spaces or CJK chars
     const args = isWinCmd ? ['/d', '/s', '/c', `""${bin.cmd}" usage --json"`] : ['usage', '--json'];
-    const env = { ...process.env, NO_COLOR: '1' };
+    const env = { ...process.env, NO_COLOR: '1', AGY_CLI_DISABLE_AUTO_UPDATE: 'true' };
     if (process.platform === 'darwin' || process.platform === 'linux') {
       const home = os.homedir();
       const extraPaths = [
@@ -2960,44 +2983,23 @@ function execOfficialAgyBinaryOnce(bin) {
         env.PATH = [...missing, existing].filter(Boolean).join(':');
       }
     }
+    const maxBuffer = 2 * 1024 * 1024;
+    let settled = false;
     let timedOut = false;
-    const child = execFile(
-      exe,
-      args,
-      {
-        encoding: 'utf8',
-        maxBuffer: 2 * 1024 * 1024,
-        windowsHide: true,
-        env,
-        ...(isWinCmd ? { windowsVerbatimArguments: true } : {})
-      },
-      (err, stdout, stderr) => {
-        clearTimeout(killTimer);
-        if (err) {
-          const classified = classifyOfficialAgyExecError(err, stdout, stderr, timedOut);
-          resolve({
-            ok: false,
-            errorCode: classified.errorCode,
-            error: classified.error,
-            binaryPath: bin.cmd
-          });
-          return;
-        }
-        try {
-          const parsed = parseOfficialAgyUsagePayload(stdout);
-          resolve(Object.assign(parsed, { binaryPath: bin.cmd }));
-        } catch (parseErr) {
-          resolve({
-            ok: false,
-            errorCode: parseErr?.code || 'cli_parse_error',
-            error: String(parseErr?.message || parseErr).slice(0, 240),
-            binaryPath: bin.cmd
-          });
-        }
-      }
-    );
-    const killTimer = setTimeout(() => {
-      timedOut = true;
+    let maxBufferExceeded = false;
+    let stdout = '';
+    let stderr = '';
+    let stdoutBytes = 0;
+    let stderrBytes = 0;
+
+    const child = spawn(exe, args, {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+      env,
+      ...(isWinCmd ? { windowsVerbatimArguments: true } : {})
+    });
+
+    const killChildTree = () => {
       if (process.platform === 'win32' && child?.pid) {
         try {
           const killer = spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
@@ -3010,8 +3012,103 @@ function execOfficialAgyBinaryOnce(bin) {
       try {
         child.kill('SIGTERM');
       } catch {}
+    };
+
+    const settle = (result) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+
+    const onStdoutData = (chunk) => {
+      if (settled) return;
+      stdoutBytes += chunk.length;
+      if (stdoutBytes > maxBuffer) {
+        maxBufferExceeded = true;
+        killChildTree();
+        return;
+      }
+      stdout += chunk.toString('utf8');
+      const early = tryParseEarlyOfficialAgyUsagePayload(stdout);
+      if (early) {
+        child.stdout?.off('data', onStdoutData);
+        child.stderr?.off('data', onStderrData);
+        stdout = '';
+        stderr = '';
+        child.stdout?.resume();
+        child.stderr?.resume();
+        if (typeof child.stdout?.unref === 'function') child.stdout.unref();
+        if (typeof child.stderr?.unref === 'function') child.stderr.unref();
+        if (typeof child.unref === 'function') child.unref();
+        settle(Object.assign(early, { binaryPath: bin.cmd }));
+      }
+    };
+
+    const onStderrData = (chunk) => {
+      if (settled) return;
+      if (stderrBytes >= maxBuffer) return;
+      const remaining = maxBuffer - stderrBytes;
+      const slice = chunk.length > remaining ? chunk.subarray(0, remaining) : chunk;
+      stderrBytes += slice.length;
+      stderr += slice.toString('utf8');
+    };
+
+    child.stdout?.on('data', onStdoutData);
+    child.stderr?.on('data', onStderrData);
+
+    const killTimer = setTimeout(() => {
+      timedOut = true;
+      killChildTree();
     }, OFFICIAL_QUOTA_TIMEOUT_MS);
     if (typeof killTimer.unref === 'function') killTimer.unref();
+
+    child.on('error', (err) => {
+      clearTimeout(killTimer);
+      if (settled) return;
+      const classified = classifyOfficialAgyExecError(err, stdout, stderr, timedOut);
+      settle({
+        ok: false,
+        errorCode: classified.errorCode,
+        error: classified.error,
+        binaryPath: bin.cmd
+      });
+    });
+
+    child.on('close', (code, signal) => {
+      clearTimeout(killTimer);
+      if (settled) return;
+      if (timedOut || maxBufferExceeded || code !== 0 || signal) {
+        const msg = maxBufferExceeded
+          ? 'agy usage stdout exceeded maxBuffer'
+          : signal
+            ? `agy usage terminated by ${signal}`
+            : `agy usage exited with code ${code}`;
+        const err = Object.assign(new Error(msg), {
+          code,
+          signal,
+          killed: Boolean(timedOut || signal)
+        });
+        const classified = classifyOfficialAgyExecError(err, stdout, stderr, timedOut);
+        settle({
+          ok: false,
+          errorCode: classified.errorCode,
+          error: classified.error,
+          binaryPath: bin.cmd
+        });
+        return;
+      }
+      try {
+        const parsed = parseOfficialAgyUsagePayload(stdout);
+        settle(Object.assign(parsed, { binaryPath: bin.cmd }));
+      } catch (parseErr) {
+        settle({
+          ok: false,
+          errorCode: parseErr?.code || 'cli_parse_error',
+          error: String(parseErr?.message || parseErr).slice(0, 240),
+          binaryPath: bin.cmd
+        });
+      }
+    });
   });
 }
 
