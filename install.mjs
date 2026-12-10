@@ -314,7 +314,7 @@ function buildManifest(baseDir = __dirname) {
       bytes: stat.size
     };
   }
-  const targetVersion = '6.3.12';
+  const targetVersion = '6.3.13';
   const daemonSrc = fs.readFileSync(path.join(coreDir, 'daemon.mjs'), 'utf8');
   const escapedTargetVer = targetVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!new RegExp(`-v${escapedTargetVer}(?:-en)?['"]`).test(daemonSrc)) {

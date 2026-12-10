@@ -4,6 +4,18 @@
 
 ---
 
+## [v6.3.13] - 2026-12-11
+
+> **适用版本**：Antigravity **`2.39.0+` / Insiders** 及 `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 合入并加固社区 PR #88，根治常驻守护进程运行期间升级 Node 后点击「立即热升级」报 `ENOENT` 及 LaunchAgent `plist` 退化问题）
+
+### Fixed (PR #88 Hot-Upgrade Stale `process.execPath` Recovery & Cross-Formula Symlink Guard)
+- **修复常驻守护进程运行期间升级/清理 Node（如 `brew upgrade node` / `fnm` / `nvm` / `volta` / `mise` / `asdf`）后点击面板「立即热升级」报 `ENOENT` 失败的问题（合入并加固 PR #88 by `@jaredwang` · `core/daemon.mjs` / `scripts/verify-daemon-upgrade-node.mjs`）**：
+  - **Homebrew `Cellar` 同公式稳定软链优先解析与跨公式防劫持（Opus 审阅加固 `R1`）**：常驻 `daemon` 从 `Cellar/<formula>/<ver>/bin/node` 启动时，优先解析回同前缀稳定入口（普通 `node` 优先 `<brewPrefix>/bin/node`，keg-only 如 `node@22` 优先 `<brewPrefix>/opt/<formula>/bin/node`），并通过 `realpathSync` 核验候选软链确实指向同一 `Cellar/<formula>/`（兼容 `/var` → `/private/var` 软链前缀），既避免 `brew cleanup` 删除旧版本后 `spawn` 报 `ENOENT` 及 `HOMEBREW_NO_INSTALL_CLEANUP=1` 下 `LaunchAgent plist` 退化为具体版本号路径，又防止 `bin/node` 被跨公式链接（如 `node@20`）劫持降级；
+  - **多版本管理器旧目录清理后的零阻塞恢复**：当旧 `process.execPath` 已被删除时，按 `AG_STABLE_NODE_CANDIDATES` → Homebrew `Cellar` → 同源版本管理器稳定入口（`fnm` 含旧版 `~/.fnm`、`nvm` 按最高 semver 回退、`mise`、`asdf`、`volta` 跨平台推导入口）→ `PATH`（含 Windows 引号路径与 `.exe` 校验）→ 平台标准路径顺序回退解析，全程纯同步文件系统元数据检查（`<0.1 ms`，零外部子进程阻塞），发生路径切换时自动记录 `logDaemonEvent` 诊断日志；
+  - **双仓自动化回归门禁**：新增 `scripts/verify-daemon-upgrade-node.mjs`，覆盖 Homebrew 清理/保留、跨公式软链防劫持、keg-only 卸载回退、6 类版本管理器推导、真实文件系统悬空/跨公式软链及双仓隔离沙箱 `daemon.mjs --once` 子进程冒烟测试。
+
+---
+
 ## [v6.3.12] - 2026-12-10
 
 > **适用版本**：Antigravity **`2.39.0+` / Insiders** 及 `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 合入社区 PR #87 并彻底根治 Issue #86 macOS PDF 预览滚动 JS/CSS/drawImage 全链路开销）

@@ -737,7 +737,7 @@ function createRichMockDom({ platform = "win32" } = {}) {
 function bootRuntime(env, runtimeSrc, bootOverride = {}) {
   const payload = Object.assign(
     {
-      version: "20261210-v6.3.12",
+      version: "20261211-v6.3.13",
       platform: "win32",
       enabled: true,
       preset: "absolutely",

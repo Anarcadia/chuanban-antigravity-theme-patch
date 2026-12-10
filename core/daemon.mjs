@@ -794,7 +794,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261210-v6.3.12';
+const BASE_VERSION = '20261211-v6.3.13';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -1884,6 +1884,25 @@ function parseNvmVersionDirName(name) {
   return [Number(m[1]), Number(m[2]), Number(m[3])];
 }
 
+function isSameHomebrewFormulaCandidate(candPath, brewPrefix, formula, platform = process.platform, fsApi = fs) {
+  if (!candPath || !brewPrefix || !formula || typeof fsApi?.realpathSync !== 'function') return false;
+  try {
+    const realCand = String(fsApi.realpathSync(candPath) || '');
+    if (!realCand) return false;
+    let realPrefix = String(brewPrefix || '');
+    try {
+      realPrefix = String(fsApi.realpathSync(brewPrefix) || brewPrefix);
+    } catch {}
+    const expectedPrefix = `${realPrefix.replace(/\/+$/, '')}/Cellar/${formula}/`;
+    if (platform === 'darwin') {
+      return realCand.slice(0, expectedPrefix.length).toLowerCase() === expectedPrefix.toLowerCase();
+    }
+    return realCand.startsWith(expectedPrefix);
+  } catch {
+    return false;
+  }
+}
+
 function resolveUpgradeNodeExecPath({
   execPath = process.execPath,
   platform = process.platform,
@@ -1902,6 +1921,8 @@ function resolveUpgradeNodeExecPath({
         .filter(Boolean)
     : [];
 
+  let cellarBrewPrefix = '';
+  let cellarFormula = '';
   const cellarCandidates = [];
   const derivedManagerCandidates = [];
   const normalizedExec = String(execPath || '');
@@ -1909,19 +1930,19 @@ function resolveUpgradeNodeExecPath({
   if (platform === 'darwin' || platform === 'linux') {
     const cellarMatch = normalizedExec.match(/^(.*)\/Cellar\/([^/]+)\/[^/]+\/bin\/(node)$/i);
     if (cellarMatch) {
-      const brewPrefix = cellarMatch[1];
-      const formula = cellarMatch[2];
+      cellarBrewPrefix = cellarMatch[1];
+      cellarFormula = cellarMatch[2];
       const binName = cellarMatch[3];
-      if (formula.toLowerCase() !== 'node') {
-        cellarCandidates.push(pathMod.join(brewPrefix, 'opt', formula, 'bin', binName));
-        cellarCandidates.push(pathMod.join(brewPrefix, 'bin', binName));
+      if (cellarFormula.toLowerCase() !== 'node') {
+        cellarCandidates.push(pathMod.join(cellarBrewPrefix, 'opt', cellarFormula, 'bin', binName));
+        cellarCandidates.push(pathMod.join(cellarBrewPrefix, 'bin', binName));
       } else {
-        cellarCandidates.push(pathMod.join(brewPrefix, 'bin', binName));
-        cellarCandidates.push(pathMod.join(brewPrefix, 'opt', formula, 'bin', binName));
+        cellarCandidates.push(pathMod.join(cellarBrewPrefix, 'bin', binName));
+        cellarCandidates.push(pathMod.join(cellarBrewPrefix, 'opt', cellarFormula, 'bin', binName));
       }
     }
 
-    const fnmMatch = normalizedExec.match(/^(.*\/fnm)\/node-versions\/[^/]+\/installation\/bin\/(node)$/i);
+    const fnmMatch = normalizedExec.match(/^(.*\/\.?fnm)\/node-versions\/[^/]+\/installation\/bin\/(node)$/i);
     if (fnmMatch) {
       derivedManagerCandidates.push(pathMod.join(fnmMatch[1], 'aliases', 'default', 'bin', fnmMatch[2]));
     }
@@ -1960,21 +1981,42 @@ function resolveUpgradeNodeExecPath({
     if (asdfMatch) {
       derivedManagerCandidates.push(pathMod.join(asdfMatch[1], 'shims', asdfMatch[2]));
     }
+
+    const voltaMatch = normalizedExec.match(/^(.*)\/tools\/image\/node\/[^/]+\/bin\/(node)$/i);
+    if (voltaMatch) {
+      derivedManagerCandidates.push(pathMod.join(voltaMatch[1], 'bin', voltaMatch[2]));
+    }
   } else if (platform === 'win32') {
     const winFnmMatch = normalizedExec.match(
-      /^(.*[\\/]fnm)[\\/]node-versions[\\/][^\\/]+[\\/]installation[\\/](node\.exe)$/i
+      /^(.*[\\/]\.?fnm)[\\/]node-versions[\\/][^\\/]+[\\/]installation[\\/](node\.exe)$/i
     );
     if (winFnmMatch) {
       derivedManagerCandidates.push(pathMod.join(winFnmMatch[1], 'aliases', 'default', winFnmMatch[2]));
     }
+
+    const winVoltaMatch = normalizedExec.match(
+      /^(.*)[\\/]tools[\\/]image[\\/]node[\\/][^\\/]+[\\/](node\.exe)$/i
+    );
+    if (winVoltaMatch) {
+      derivedManagerCandidates.push(pathMod.join(winVoltaMatch[1], 'bin', winVoltaMatch[2]));
+    }
   }
 
-  // 常驻 daemon 从 Homebrew 版本化 Cellar 路径运行时，优先解析回稳定软链：
+  // 常驻 daemon 从 Homebrew 版本化 Cellar 路径运行时，优先解析回同公式稳定软链：
   // 既避免 `brew upgrade node && brew cleanup` 后旧路径被删导致 ENOENT，
-  // 也避免 `HOMEBREW_NO_INSTALL_CLEANUP=1` 时子进程仍沿用旧 Cellar 导致 plist 退化。
+  // 也避免 `HOMEBREW_NO_INSTALL_CLEANUP=1` 时子进程仍沿用旧 Cellar 导致 plist 退化，
+  // 同时通过 realpathSync 核验候选确实属于同一 Cellar/<formula>/，防止被跨公式软链（如 node@20）劫持降级。
   if (cellarCandidates.length > 0) {
-    for (const cand of [...envExtra, ...cellarCandidates]) {
+    for (const cand of envExtra) {
       if (isRunnableNodeBinary(cand, platform, fsApi)) return cand;
+    }
+    for (const cand of cellarCandidates) {
+      if (
+        isRunnableNodeBinary(cand, platform, fsApi) &&
+        isSameHomebrewFormulaCandidate(cand, cellarBrewPrefix, cellarFormula, platform, fsApi)
+      ) {
+        return cand;
+      }
     }
   }
 
