@@ -794,7 +794,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261210-v6.3.11';
+const BASE_VERSION = '20261210-v6.3.12';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -4947,11 +4947,25 @@ function rebuildBundleIfNeeded(opts = {}) {
   if (
     typeof normalizedSelectors.excludeI18n === 'string' &&
     normalizedSelectors.excludeI18n.trim() &&
-    !normalizedSelectors.excludeI18n.includes('.pdf-viewer')
+    !normalizedSelectors.excludeI18n.includes('.pdf-viewport')
   ) {
-    const pdfExtra = normalizedSelectors.excludeI18n.includes('.pdf-sdk-root')
-      ? ', .pdf-viewer, .pdfViewer, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas'
-      : ', .pdf-sdk-root, .pdf-viewer, .pdfViewer, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas';
+    let pdfExtra = '';
+    for (const pdfTok of [
+      '.pdf-sdk-root',
+      '.pdf-viewer',
+      '.pdfViewer',
+      '.pdf-viewport',
+      '.page-container',
+      '.textLayer',
+      '.annotationLayer',
+      '.canvasWrapper',
+      '[data-page-number]',
+      'canvas'
+    ]) {
+      if (!normalizedSelectors.excludeI18n.includes(pdfTok)) {
+        pdfExtra += `, ${pdfTok}`;
+      }
+    }
     normalizedSelectors.excludeI18n += pdfExtra;
   }
 

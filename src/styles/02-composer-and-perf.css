@@ -13,7 +13,8 @@
 }
 
 /* Flat botanical skins (`data-ag-flat-surface="true"` · Meadow & Forest Night): solid opaque popups */
-html[data-ag-flat-surface="true"] :is([role="menu"], [role="listbox"], [role="dialog"], [data-radix-popper-content-wrapper] > div, .agy-overlay, .surface-glass, [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"]) {
+html[data-ag-flat-surface="true"] [data-radix-popper-content-wrapper] > div,
+html[data-ag-flat-surface="true"] :is([role="menu"], [role="listbox"], [role="dialog"], .agy-overlay, .surface-glass, [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"]) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   background-image: none !important;
@@ -87,7 +88,9 @@ html:not([data-ag-preset="native"]) body[data-agy-contrast="strong"][data-agy-co
 }
 
 /* Single-Layer Wax-Seal Composer Frame */
-:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border) {
+#antigravity\.agentSidePanelInputBox,
+.surface-composer,
+.surface-composer.bg-card-border {
   --ag-composer-bw: 2px;
   padding: 0 !important;
   background-color: var(--ag-composer-card-bg, var(--card)) !important;
@@ -95,29 +98,43 @@ html:not([data-ag-preset="native"]) body[data-agy-contrast="strong"][data-agy-co
   transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
-html:not([data-ag-wax-seal="off"]) :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border) {
+html:not([data-ag-wax-seal="off"]) #antigravity\.agentSidePanelInputBox,
+html:not([data-ag-wax-seal="off"]) .surface-composer,
+html:not([data-ag-wax-seal="off"]) .surface-composer.bg-card-border {
   border: var(--ag-composer-bw, 2px) solid var(--ag-seal-chat-border, var(--card-border)) !important;
   box-shadow: var(--ag-seal-chat-shadow, 0 2px 8px -2px rgba(45, 58, 62, 0.06)) !important;
 }
 
-html:not([data-ag-wax-seal="off"]) :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border):hover:not(:focus-within) {
+html:not([data-ag-wax-seal="off"]) #antigravity\.agentSidePanelInputBox:hover:not(:focus-within),
+html:not([data-ag-wax-seal="off"]) .surface-composer:hover:not(:focus-within),
+html:not([data-ag-wax-seal="off"]) .surface-composer.bg-card-border:hover:not(:focus-within) {
   border-color: var(--ag-seal-chat-hover-border, color-mix(in srgb, var(--primary) 58%, var(--card-border))) !important;
 }
 
-html:not([data-ag-wax-seal="off"]) :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border):focus-within {
+html:not([data-ag-wax-seal="off"]) #antigravity\.agentSidePanelInputBox:focus-within,
+html:not([data-ag-wax-seal="off"]) .surface-composer:focus-within,
+html:not([data-ag-wax-seal="off"]) .surface-composer.bg-card-border:focus-within {
   border: var(--ag-composer-bw, 2px) solid var(--ag-seal-chat-focus-border, var(--primary)) !important;
   box-shadow: var(--ag-seal-chat-focus-shadow, 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent)) !important;
 }
 
 /* Flat botanical 1px composer border */
-html[data-ag-flat-surface="true"]:not([data-ag-wax-seal="off"]) :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border),
-html[data-ag-flat-surface="true"]:not([data-ag-wax-seal="off"]) :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border):focus-within {
+html[data-ag-flat-surface="true"]:not([data-ag-wax-seal="off"]) #antigravity\.agentSidePanelInputBox,
+html[data-ag-flat-surface="true"]:not([data-ag-wax-seal="off"]) .surface-composer,
+html[data-ag-flat-surface="true"]:not([data-ag-wax-seal="off"]) .surface-composer.bg-card-border,
+html[data-ag-flat-surface="true"]:not([data-ag-wax-seal="off"]) #antigravity\.agentSidePanelInputBox:focus-within,
+html[data-ag-flat-surface="true"]:not([data-ag-wax-seal="off"]) .surface-composer:focus-within,
+html[data-ag-flat-surface="true"]:not([data-ag-wax-seal="off"]) .surface-composer.bg-card-border:focus-within {
   --ag-composer-bw: 1px;
   border-width: 1px !important;
 }
 
-html[data-ag-wax-seal="off"] :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border),
-html[data-ag-wax-seal="off"] :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer.bg-card-border):is(:hover, :focus-within) {
+html[data-ag-wax-seal="off"] #antigravity\.agentSidePanelInputBox,
+html[data-ag-wax-seal="off"] .surface-composer,
+html[data-ag-wax-seal="off"] .surface-composer.bg-card-border,
+html[data-ag-wax-seal="off"] #antigravity\.agentSidePanelInputBox:is(:hover, :focus-within),
+html[data-ag-wax-seal="off"] .surface-composer:is(:hover, :focus-within),
+html[data-ag-wax-seal="off"] .surface-composer.bg-card-border:is(:hover, :focus-within) {
   --ag-composer-bw: 1px;
   border: 1px solid var(--card-border) !important;
   box-shadow: none !important;
@@ -159,27 +176,55 @@ body[data-agy-theme][data-newux-theme="onyx"] .surface-composer:focus-within > .
   border-radius: var(--nux-composer-frame-radius, 21px) !important;
 }
 
-html:not([data-ag-wax-seal="off"]):not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer) {
+html:not([data-ag-wax-seal="off"]):not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .agy-floating-composer-pill.surface-composer,
+html:not([data-ag-wax-seal="off"]):not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .agy-floating-composer-expanded .surface-composer {
   box-shadow: var(--ag-seal-chat-shadow, 0 2px 8px -2px rgba(45, 58, 62, 0.06)), 0 12px 30px -8px rgba(15, 20, 18, 0.16), 0 4px 10px -2px rgba(15, 20, 18, 0.07) !important;
 }
 
-html:not([data-ag-wax-seal="off"]):not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer):focus-within {
+html:not([data-ag-wax-seal="off"]):not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .agy-floating-composer-pill.surface-composer:focus-within,
+html:not([data-ag-wax-seal="off"]):not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .agy-floating-composer-expanded .surface-composer:focus-within {
   box-shadow: var(--ag-seal-chat-focus-shadow, 0 6px 20px -4px rgba(61, 100, 112, 0.16)), 0 14px 34px -8px rgba(15, 20, 18, 0.18), 0 4px 12px -2px rgba(15, 20, 18, 0.08) !important;
 }
 
-:is(html[data-ag-theme-mode="dark"]:not([data-ag-wax-seal="off"]) body, html:not([data-ag-wax-seal="off"]) body.dark, html:not([data-ag-wax-seal="off"]) body.theme-dark) :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer) {
+html[data-ag-theme-mode="dark"]:not([data-ag-wax-seal="off"]) body .agy-floating-composer-pill.surface-composer,
+html[data-ag-theme-mode="dark"]:not([data-ag-wax-seal="off"]) body .agy-floating-composer-expanded .surface-composer,
+html:not([data-ag-wax-seal="off"]) body.dark .agy-floating-composer-pill.surface-composer,
+html:not([data-ag-wax-seal="off"]) body.dark .agy-floating-composer-expanded .surface-composer,
+html:not([data-ag-wax-seal="off"]) body.theme-dark .agy-floating-composer-pill.surface-composer,
+html:not([data-ag-wax-seal="off"]) body.theme-dark .agy-floating-composer-expanded .surface-composer {
   box-shadow: var(--ag-seal-chat-shadow, 0 2px 8px -2px rgba(0, 0, 0, 0.25)), 0 16px 40px -10px rgba(0, 0, 0, 0.56), 0 4px 14px -2px rgba(0, 0, 0, 0.36) !important;
 }
 
-:is(html[data-ag-theme-mode="dark"]:not([data-ag-wax-seal="off"]) body, html:not([data-ag-wax-seal="off"]) body.dark, html:not([data-ag-wax-seal="off"]) body.theme-dark) :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer):focus-within {
+html[data-ag-theme-mode="dark"]:not([data-ag-wax-seal="off"]) body .agy-floating-composer-pill.surface-composer:focus-within,
+html[data-ag-theme-mode="dark"]:not([data-ag-wax-seal="off"]) body .agy-floating-composer-expanded .surface-composer:focus-within,
+html:not([data-ag-wax-seal="off"]) body.dark .agy-floating-composer-pill.surface-composer:focus-within,
+html:not([data-ag-wax-seal="off"]) body.dark .agy-floating-composer-expanded .surface-composer:focus-within,
+html:not([data-ag-wax-seal="off"]) body.theme-dark .agy-floating-composer-pill.surface-composer:focus-within,
+html:not([data-ag-wax-seal="off"]) body.theme-dark .agy-floating-composer-expanded .surface-composer:focus-within {
   box-shadow: var(--ag-seal-chat-focus-shadow, 0 6px 20px -4px rgba(0, 0, 0, 0.36)), 0 18px 44px -10px rgba(0, 0, 0, 0.62), 0 4px 14px -2px rgba(0, 0, 0, 0.38) !important;
 }
 
-html[data-ag-wax-seal="off"] :is(.agy-floating-composer-pill.surface-composer, .agy-floating-composer-expanded .surface-composer) {
+html[data-ag-wax-seal="off"] .agy-floating-composer-pill.surface-composer,
+html[data-ag-wax-seal="off"] .agy-floating-composer-expanded .surface-composer {
   box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.18), 0 4px 10px -2px rgba(0, 0, 0, 0.08) !important;
 }
 
-/* Zero-cost mount probe so closed floating shelf wrappers receive `data-ag-closed-shelf-wrap="1"` without CSS `:has()` (Issue #84). */
+/* Zero-cost mount probes so composer hosts & closed floating shelf wrappers receive `data-ag-composer-tray` /
+ * `data-ag-closed-shelf-wrap="1"` without CSS `:has()`, `:nth-child(1 of ...)`, or `:not(:empty)` (Issue #84 / #86). */
+@keyframes ag-composer-host-probe {
+  from {
+    outline-offset: 0px;
+  }
+  to {
+    outline-offset: 0.01px;
+  }
+}
+
+#antigravity\.agentSidePanelInputBox,
+.surface-composer {
+  animation: ag-composer-host-probe 1ms linear 1;
+}
+
 @keyframes ag-composer-shelf-probe {
   from {
     outline-offset: 0px;
@@ -193,30 +238,38 @@ html[data-ag-wax-seal="off"] :is(.agy-floating-composer-pill.surface-composer, .
   animation: ag-composer-shelf-probe 1ms linear 1;
 }
 
-/* Exclude decorative full-bleed overlays (2.38.0+ `holiday-snow-overlay` / `holiday-frost-overlay`: `pointer-events-none absolute inset-0`, no aria-hidden)
- * from the top-tray heuristics. Otherwise the overlay becomes `nth-child(1 of ...)`, gets painted with opaque --ag-composer-tray-bg and,
- * at z-[2], covers the whole composer card. `:not(:where(...))` keeps selector specificity unchanged. */
-:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(:where([data-testid^="holiday-"], .pointer-events-none.absolute.inset-0)):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not([data-ag-closed-shelf-wrap="1"]):not(:empty):not([hidden]) ~ .surface-composer-card {
+/* Scoped data-attr composer top-tray geometry (`data-ag-composer-tray="1"|"extra"` synced by `02-stylesheets.js`).
+ * Eliminates global `div:nth-child(1 of ...:not(:empty))` positional/empty style invalidation & broken `:is()` Bloom filters during PDF scroll (#86). */
+#antigravity\.agentSidePanelInputBox > div[data-ag-composer-tray]:not([data-ag-closed-shelf-wrap="1"]) ~ .surface-composer-card,
+.surface-composer > div[data-ag-composer-tray]:not([data-ag-closed-shelf-wrap="1"]) ~ .surface-composer-card {
   border-top-left-radius: 0 !important;
   border-top-right-radius: 0 !important;
 }
 
-:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(:where([data-testid^="holiday-"], .pointer-events-none.absolute.inset-0)):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not([data-ag-closed-shelf-wrap="1"]):not(:empty):not([hidden])) {
+#antigravity\.agentSidePanelInputBox > div[data-ag-composer-tray="1"]:not([data-ag-closed-shelf-wrap="1"]),
+.surface-composer > div[data-ag-composer-tray="1"]:not([data-ag-closed-shelf-wrap="1"]) {
   background-color: var(--ag-composer-tray-bg, var(--onyx-well, var(--sidebar))) !important;
   border-bottom: 1px solid var(--ag-composer-tray-divider, var(--border)) !important;
   border-radius: calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) 0 0 !important;
 }
 
-div.agy-home :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(:where([data-testid^="holiday-"], .pointer-events-none.absolute.inset-0)):not(.agy-floating-composer-shelf-wrap:not([data-open="true"])):not([data-ag-closed-shelf-wrap="1"]):not(:empty):not([hidden])) {
+div.agy-home #antigravity\.agentSidePanelInputBox > div[data-ag-composer-tray="1"]:not([data-ag-closed-shelf-wrap="1"]),
+div.agy-home .surface-composer > div[data-ag-composer-tray="1"]:not([data-ag-closed-shelf-wrap="1"]) {
   border-bottom: 0 solid transparent !important;
 }
 
-/* Composer Top/Bottom Controls & Send Button */
-:is([id="antigravity.agentSidePanelInputBox"], .agy-floating-composer-expanded .surface-composer) > div:not(.surface-composer-card):not(.voice-glow-ring):not(:where([data-testid^="holiday-"], .pointer-events-none.absolute.inset-0)) :is(button, span, svg) {
+/* Composer Top/Bottom Controls & Send Button (split ancestor ID vs class so Blink SelectorFilter Bloom filter fast-rejects PDF spans in O(1)) */
+#antigravity\.agentSidePanelInputBox > div:not(.surface-composer-card):not(.voice-glow-ring):not([data-testid^="holiday-"]):not(.pointer-events-none.absolute.inset-0) button,
+#antigravity\.agentSidePanelInputBox > div:not(.surface-composer-card):not(.voice-glow-ring):not([data-testid^="holiday-"]):not(.pointer-events-none.absolute.inset-0) span,
+#antigravity\.agentSidePanelInputBox > div:not(.surface-composer-card):not(.voice-glow-ring):not([data-testid^="holiday-"]):not(.pointer-events-none.absolute.inset-0) svg,
+.agy-floating-composer-expanded .surface-composer > div:not(.surface-composer-card):not(.voice-glow-ring):not([data-testid^="holiday-"]):not(.pointer-events-none.absolute.inset-0) button,
+.agy-floating-composer-expanded .surface-composer > div:not(.surface-composer-card):not(.voice-glow-ring):not([data-testid^="holiday-"]):not(.pointer-events-none.absolute.inset-0) span,
+.agy-floating-composer-expanded .surface-composer > div:not(.surface-composer-card):not(.voice-glow-ring):not([data-testid^="holiday-"]):not(.pointer-events-none.absolute.inset-0) svg {
   color: var(--ag-composer-top-fg, var(--secondary-foreground, var(--foreground))) !important;
 }
 
-:is([id="antigravity.agentSidePanelInputBox"], .agy-floating-composer-expanded .surface-composer) > div:not(.surface-composer-card):not(.voice-glow-ring):not(:where([data-testid^="holiday-"], .pointer-events-none.absolute.inset-0)) button:hover {
+#antigravity\.agentSidePanelInputBox > div:not(.surface-composer-card):not(.voice-glow-ring):not([data-testid^="holiday-"]):not(.pointer-events-none.absolute.inset-0) button:hover,
+.agy-floating-composer-expanded .surface-composer > div:not(.surface-composer-card):not(.voice-glow-ring):not([data-testid^="holiday-"]):not(.pointer-events-none.absolute.inset-0) button:hover {
   background-color: var(--ag-composer-top-hover-bg, color-mix(in srgb, var(--primary) 10%, transparent)) !important;
   color: var(--ag-composer-top-hover-fg, var(--foreground)) !important;
 }

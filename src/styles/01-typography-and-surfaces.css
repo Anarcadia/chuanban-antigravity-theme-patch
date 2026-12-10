@@ -348,12 +348,13 @@ html:not([data-ag-prose="native-sans"]) :is([data-markdown-root], [data-testid="
   font-variation-settings: normal;
 }
 
-html[data-ag-custom-font-size="true"] :is([data-markdown-root], [data-testid="user-message-content"], [data-testid="user-message-content"] .select-text, .agy-user-bubble, .prose, .markdown) {
+html[data-ag-custom-font-size="true"] [data-testid="user-message-content"] .select-text,
+html[data-ag-custom-font-size="true"] :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown) {
   font-size: var(--ag-chat-font-size) !important;
 }
 
 /* Code, Terminal, Diff, Monaco & File Pills (`Anthropic Mono` + Sarasa Mono) */
-code, pre, kbd, samp, .font-mono, code[class*="language-"], pre[class*="language-"], .monaco-editor, .xterm, pre .select-text, .group\/file-title, .group\/file-title .select-text, [data-path], [data-file-path], [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], :is([data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"]) .select-text, :is([data-markdown-root], .select-text) :is(code, pre, kbd, samp, .font-mono) {
+code, pre, kbd, samp, .font-mono, code[class*="language-"], pre[class*="language-"], .monaco-editor, .xterm, pre .select-text, .group\/file-title, .group\/file-title .select-text, [data-path], [data-file-path], [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-uri^="file:"] .select-text, [data-uri^="vscode-"] .select-text, a.inline-pill[href^="file:"] .select-text, a.inline-pill[href^="vscode-"] .select-text, [data-markdown-root] :is(code, pre, kbd, samp), [data-markdown-root] .font-mono, .select-text :is(code, pre, kbd, samp), .select-text .font-mono {
   font-family: var(--font-mono) !important;
   font-variation-settings: normal !important;
 }
@@ -386,7 +387,16 @@ div[contenteditable="true"] :is(p, span, div),
   font-variation-settings: normal !important;
 }
 
-html[data-ag-os="win32"] :is(div[contenteditable="true"], textarea, div[contenteditable="true"] :is(p, span, div), [data-lexical-editor="true"], [data-lexical-editor="true"] :is(p, span, div), [data-lexical-editor="true"] ~ p.pointer-events-none, :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) .surface-composer-card p.pointer-events-none, [data-composer], .ProseMirror, .ProseMirror :is(p, span)) {
+html[data-ag-os="win32"] div[contenteditable="true"],
+html[data-ag-os="win32"] textarea,
+html[data-ag-os="win32"] div[contenteditable="true"] :is(p, span, div),
+html[data-ag-os="win32"] [data-lexical-editor="true"],
+html[data-ag-os="win32"] [data-lexical-editor="true"] :is(p, span, div),
+html[data-ag-os="win32"] [data-lexical-editor="true"] ~ p.pointer-events-none,
+html[data-ag-os="win32"] #antigravity\.agentSidePanelInputBox .surface-composer-card p.pointer-events-none,
+html[data-ag-os="win32"] [data-composer],
+html[data-ag-os="win32"] .ProseMirror,
+html[data-ag-os="win32"] .ProseMirror :is(p, span) {
   font-family: 'Sarasa Mono Slab SC', 'Anthropic Mono', 'Anthropic Mono Web', ui-monospace, 'Microsoft YaHei UI', 'Microsoft YaHei', monospace !important;
 }
 
@@ -397,12 +407,26 @@ html[data-ag-os="win32"] :is(div[contenteditable="true"], textarea, div[contente
   font-variation-settings: normal !important;
 }
 
-:is(.monaco-editor, .monaco-diff-editor, .xterm, pre, pre .select-text, [data-uri^="file:"], [data-uri^="vscode-"], [data-uri^="file:"] .select-text, [data-uri^="vscode-"] .select-text, #ag-live-metrics-pill, .ag-live-metrics-pill) {
+.monaco-editor,
+.monaco-diff-editor,
+.xterm,
+pre,
+pre .select-text,
+[data-uri^="file:"],
+[data-uri^="vscode-"],
+[data-uri^="file:"] .select-text,
+[data-uri^="vscode-"] .select-text,
+#ag-live-metrics-pill,
+.ag-live-metrics-pill,
+[data-testid="artifact-pdf-view"],
+.pdf-viewport,
+.textLayer {
   text-shadow: none !important;
 }
 
 /* Sidebar, Conversation List, Menus & Dialogs — 100% Semantic Token Driven */
-.bg-sidebar :is(a, button, .truncate, .text-sm, .text-xs),
+.bg-sidebar :is(.truncate, .text-sm, .text-xs),
+.bg-sidebar :is(a, button),
 aside :is(a, button) {
   font-weight: var(--ag-ui-w-mid, 450) !important;
   color: var(--ag-sidebar-fg, var(--foreground)) !important;
@@ -472,13 +496,15 @@ body[data-agy-theme] .agy-sidebar-row[data-selected="true"] {
   color: var(--ag-menu-item-fg, var(--foreground)) !important;
 }
 
-[role="menu"] :is([role="menuitem"], .agy-overlay-item, .truncate, .text-xs, .text-\[13px\], span),
+[role="menu"] :is([role="menuitem"], .agy-overlay-item, .truncate, .text-xs, .text-\[13px\]),
+[role="menu"] span,
 .agy-overlay .agy-overlay-item {
   font-weight: var(--ag-ui-w-row, 400) !important;
   color: var(--ag-menu-item-fg, var(--foreground)) !important;
 }
 
-[role="menu"] :is(.font-medium, .text-muted-foreground, .\!text-muted-foreground, .text-muted-foreground\/60, .text-muted-foreground\/70, h2, h3, h4),
+[role="menu"] :is(.font-medium, .text-muted-foreground, .\!text-muted-foreground, .text-muted-foreground\/60, .text-muted-foreground\/70),
+[role="menu"] :is(h2, h3, h4),
 .agy-overlay :is(.font-medium, .text-muted-foreground, .\!text-muted-foreground, .text-muted-foreground\/60, .text-muted-foreground\/70) {
   font-weight: var(--ag-ui-w-ctrl, 500) !important;
   color: var(--ag-menu-header-fg, var(--muted-foreground)) !important;
@@ -524,6 +550,15 @@ html[data-ag-font-mode="native"] :is([data-markdown-root], [data-testid="user-me
   font-family: var(--font-sans) !important;
   font-variation-settings: normal !important;
 }
-html[data-ag-font-mode="native"] :is(div[contenteditable="true"], textarea, div[contenteditable="true"] :is(p, span, div), [data-lexical-editor="true"], [data-lexical-editor="true"] :is(p, span, div), [data-lexical-editor="true"] ~ p.pointer-events-none, :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) .surface-composer-card p.pointer-events-none, [data-composer], .ProseMirror, .ProseMirror :is(p, span)) {
+html[data-ag-font-mode="native"] div[contenteditable="true"],
+html[data-ag-font-mode="native"] textarea,
+html[data-ag-font-mode="native"] div[contenteditable="true"] :is(p, span, div),
+html[data-ag-font-mode="native"] [data-lexical-editor="true"],
+html[data-ag-font-mode="native"] [data-lexical-editor="true"] :is(p, span, div),
+html[data-ag-font-mode="native"] [data-lexical-editor="true"] ~ p.pointer-events-none,
+html[data-ag-font-mode="native"] #antigravity\.agentSidePanelInputBox .surface-composer-card p.pointer-events-none,
+html[data-ag-font-mode="native"] [data-composer],
+html[data-ag-font-mode="native"] .ProseMirror,
+html[data-ag-font-mode="native"] .ProseMirror :is(p, span) {
   font-family: var(--font-sans) !important;
 }

@@ -127,6 +127,23 @@ function validateCompiledCss(css) {
     const snippet = clean.slice(Math.max(0, idx - 60), idx + 80).replace(/\s+/g, " ");
     throw new Error(`Forbidden ":has(" selector detected in compiled CSS (Issue #84 zero-:has() gate): "...${snippet}..."`);
   }
+
+  // Guard against THEME_ONLY_CSS `:nth-*(` & `:empty` positional/empty cascade invalidation during PDF scroll (Issue #86)
+  const themeStartIdx = css.indexOf("/* __AG_THEME_RULES_START__ */");
+  const widgetsStartIdx = css.indexOf("/* __AG_WIDGETS_CSS_START__ */");
+  if (themeStartIdx >= 0 && widgetsStartIdx > themeStartIdx) {
+    const cleanThemeOnly = stripCssComments(css.slice(themeStartIdx, widgetsStartIdx));
+    if (/:nth-(?:last-)?(?:child|of-type)\s*\(/i.test(cleanThemeOnly)) {
+      const idx = cleanThemeOnly.search(/:nth-(?:last-)?(?:child|of-type)\s*\(/i);
+      const snippet = cleanThemeOnly.slice(Math.max(0, idx - 60), idx + 80).replace(/\s+/g, " ");
+      throw new Error(`Forbidden ":nth-*(" selector in THEME_ONLY_CSS (Issue #86 PDF scroll invalidation gate): "...${snippet}..."`);
+    }
+    if (/:empty\b/i.test(cleanThemeOnly)) {
+      const idx = cleanThemeOnly.search(/:empty\b/i);
+      const snippet = cleanThemeOnly.slice(Math.max(0, idx - 60), idx + 80).replace(/\s+/g, " ");
+      throw new Error(`Forbidden ":empty" selector in THEME_ONLY_CSS (Issue #86 PDF scroll invalidation gate): "...${snippet}..."`);
+    }
+  }
 }
 
 function buildStyles({ checkOnly = false } = {}) {

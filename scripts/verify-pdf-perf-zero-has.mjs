@@ -49,24 +49,47 @@ assert.equal(
 for (const token of [
   "[data-ag-slash-wrap-row]",
   '[data-ag-closed-shelf-wrap="1"]',
+  '[data-ag-composer-tray="1"]',
+  "[data-ag-composer-tray]",
   '[data-ag-ctx-open="1"]',
   '[data-has-copy-btn="1"]',
   '[data-ag-mono-icon="token-analytics"]',
   '[data-ag-mono-icon="amark"]',
+  "@keyframes ag-composer-host-probe",
   "@keyframes ag-composer-shelf-probe",
   "@keyframes ag-mono-icon-probe",
 ]) {
-  assert.ok(cleanCss.includes(token), `Compiled core/theme.css missing zero-:has() replacement token: ${token}`);
+  assert.ok(cleanCss.includes(token), `Compiled core/theme.css missing zero-:has() / Issue #86 replacement token: ${token}`);
 }
+
+// Issue #86 CSS invalidation & Blink bucket gates on THEME_ONLY_CSS
+const themeStartIdx = cnCss.indexOf("/* __AG_THEME_RULES_START__ */");
+const widgetsStartIdx = cnCss.indexOf("/* __AG_WIDGETS_CSS_START__ */");
+assert.ok(themeStartIdx >= 0 && widgetsStartIdx > themeStartIdx, "core/theme.css must contain THEME & WIDGETS sentinels");
+const cleanThemeOnly = stripCssComments(cnCss.slice(themeStartIdx, widgetsStartIdx));
+assert.equal(
+  /:nth-(?:last-)?(?:child|of-type)\s*\(/i.test(cleanThemeOnly),
+  false,
+  "THEME_ONLY_CSS must contain ZERO :nth-*(...) positional selectors (prevents PDF scroll ChildrenAffectedByForwardPositionalRules)"
+);
+assert.equal(
+  /:empty\b/i.test(cleanThemeOnly),
+  false,
+  "THEME_ONLY_CSS must contain ZERO :empty selectors (prevents PDF scroll ChildrenAffectedByEmpty)"
+);
 
 const buildScriptSrc = fs.readFileSync(path.join(CN_ROOT, "scripts", "build.mjs"), "utf8");
 assert.ok(buildScriptSrc.includes("/:has\\s*\\(/i.test(clean)"), "scripts/build.mjs must enforce zero-:has() gate");
-console.log("✓ Static CSS checks passed: 0 active :has(), 0 .pdf-sdk-root overrides, 0 ancestor negation, build gate active");
+assert.ok(buildScriptSrc.includes(":nth-(?:last-)?(?:child|of-type)"), "scripts/build.mjs must enforce zero-:nth-*() gate on THEME_ONLY_CSS");
+assert.ok(buildScriptSrc.includes(":empty\\b"), "scripts/build.mjs must enforce zero-:empty gate on THEME_ONLY_CSS");
+console.log("✓ Static CSS checks passed: 0 active :has(), 0 THEME :nth-*/:empty, 0 .pdf-sdk-root overrides, 0 ancestor negation, build gates active");
 
 const REQUIRED_PDF_SELECTORS = [
   ".pdf-sdk-root",
   ".pdf-viewer",
   ".pdfViewer",
+  ".pdf-viewport",
+  ".page-container",
   ".textLayer",
   ".annotationLayer",
   ".canvasWrapper",
@@ -91,7 +114,7 @@ for (const [label, fp] of SYNC_FILES) {
     assert.ok(txt.includes(sel), `${label} missing PDF exclude selector: ${sel}`);
   }
 }
-console.log("✓ Static sync checks passed: all 8 PDF selectors present across CN/EN source, runtime, and daemon");
+console.log("✓ Static sync checks passed: all 10 PDF selectors present across CN/EN source, runtime, and daemon");
 
 // ============================================================================
 // 2. Minimal DOM Simulator for Live V8 VM Verification of core/runtime.js
@@ -289,6 +312,8 @@ function createRichMockDom({ platform = "win32" } = {}) {
   let perfNow = 1000;
   let closestCalls = 0;
   let docQsaCalls = [];
+  let canvasTagScanCalls = 0;
+  let layoutReadCalls = 0;
   const storageMap = new Map();
   const observers = [];
   const docListeners = new Map();
@@ -301,6 +326,12 @@ function createRichMockDom({ platform = "win32" } = {}) {
       this.nodeValue = String(val ?? "");
       this.parentNode = null;
       this.parentElement = null;
+    }
+    get nextSibling() {
+      if (!this.parentNode) return null;
+      const sibs = this.parentNode.childNodes;
+      const i = sibs.indexOf(this);
+      return i >= 0 && i + 1 < sibs.length ? sibs[i + 1] : null;
     }
     get isConnected() {
       let p = this.parentNode;
@@ -348,14 +379,25 @@ function createRichMockDom({ platform = "win32" } = {}) {
       this.sheet = { disabled: false };
       this.width = 0;
       this.height = 0;
-      this.clientWidth = 0;
-      this.clientHeight = 0;
+      this._clientWidth = 0;
+      this._clientHeight = 0;
       this.offsetWidth = 100;
       this.offsetHeight = 24;
       this.scrollWidth = 100;
       this._listeners = new Map();
     }
+    get clientWidth() { layoutReadCalls++; return this._clientWidth; }
+    set clientWidth(v) { this._clientWidth = Number(v) || 0; }
+    get clientHeight() { layoutReadCalls++; return this._clientHeight; }
+    set clientHeight(v) { this._clientHeight = Number(v) || 0; }
     get children() { return this.childNodes.filter((n) => n.nodeType === 1); }
+    get firstChild() { return this.childNodes[0] || null; }
+    get nextSibling() {
+      if (!this.parentNode) return null;
+      const sibs = this.parentNode.childNodes;
+      const i = sibs.indexOf(this);
+      return i >= 0 && i + 1 < sibs.length ? sibs[i + 1] : null;
+    }
     get firstElementChild() { return this.children[0] || null; }
     get nextElementSibling() {
       if (!this.parentElement) return null;
@@ -580,6 +622,7 @@ function createRichMockDom({ platform = "win32" } = {}) {
     },
     getElementsByTagName: (tag) => {
       const upper = String(tag || "").toUpperCase();
+      if (upper === "CANVAS") canvasTagScanCalls++;
       const out = [];
       const walk = (n) => {
         for (const c of n.childNodes) {
@@ -684,13 +727,17 @@ function createRichMockDom({ platform = "win32" } = {}) {
     resetClosestCalls: () => { closestCalls = 0; },
     getDocQsaCalls: () => docQsaCalls.slice(),
     resetDocQsaCalls: () => { docQsaCalls = []; },
+    getCanvasTagScanCalls: () => canvasTagScanCalls,
+    resetCanvasTagScanCalls: () => { canvasTagScanCalls = 0; },
+    getLayoutReadCalls: () => layoutReadCalls,
+    resetLayoutReadCalls: () => { layoutReadCalls = 0; },
   };
 }
 
 function bootRuntime(env, runtimeSrc, bootOverride = {}) {
   const payload = Object.assign(
     {
-      version: "20261210-v6.3.11",
+      version: "20261210-v6.3.12",
       platform: "win32",
       enabled: true,
       preset: "absolutely",
@@ -953,14 +1000,101 @@ for (const edition of ["zh", "en"]) {
   env.flushObservers();
   assert.equal(titleBarIconWrap.hasAttribute("data-ag-mono-icon"), false, `[${edition}] Switching title bar icon to another plugin must clear data-ag-mono-icon`);
 
-  // F2: Composer closed floating shelf wrapper
+  // F2: Composer closed floating shelf wrapper + Issue #86 top-tray `data-ag-composer-tray` state sync
   assert.equal(shelfOuter.getAttribute("data-ag-closed-shelf-wrap"), "1", `[${edition}] Closed floating shelf wrapper must have data-ag-closed-shelf-wrap="1"`);
+  assert.equal(shelfOuter.hasAttribute("data-ag-composer-tray"), false, `[${edition}] Closed floating shelf wrapper must NOT be marked as open composer tray`);
   shelfWrap.setAttribute("data-open", "true");
   env.flushObservers();
   assert.equal(shelfOuter.hasAttribute("data-ag-closed-shelf-wrap"), false, `[${edition}] Opening floating shelf must clear data-ag-closed-shelf-wrap`);
+  assert.equal(shelfOuter.getAttribute("data-ag-composer-tray"), "1", `[${edition}] Opening floating shelf must mark wrapper as first qualifying composer tray (data-ag-composer-tray="1")`);
+  // Decorative holiday overlay & empty div must never steal data-ag-composer-tray="1"
+  const holidayOverlay = new MockElement("div");
+  holidayOverlay.setAttribute("data-testid", "holiday-snow-overlay");
+  holidayOverlay.appendChild(new MockElement("span"));
+  const emptyTray = new MockElement("div");
+  const secondTray = new MockElement("div");
+  secondTray.appendChild(new MockElement("button"));
+  composerBox.insertBefore(holidayOverlay, shelfOuter);
+  composerBox.insertBefore(emptyTray, shelfOuter);
+  composerBox.insertBefore(secondTray, composerCard);
+  env.flushObservers();
+  assert.equal(holidayOverlay.hasAttribute("data-ag-composer-tray"), false, `[${edition}] holiday-snow-overlay must NOT get data-ag-composer-tray`);
+  assert.equal(emptyTray.hasAttribute("data-ag-composer-tray"), false, `[${edition}] empty div must NOT get data-ag-composer-tray`);
+  assert.equal(shelfOuter.getAttribute("data-ag-composer-tray"), "1", `[${edition}] first qualifying tray keeps data-ag-composer-tray="1"`);
+  assert.equal(secondTray.getAttribute("data-ag-composer-tray"), "extra", `[${edition}] second qualifying tray gets data-ag-composer-tray="extra"`);
   shelfWrap.setAttribute("data-open", "false");
   env.flushObservers();
   assert.equal(shelfOuter.getAttribute("data-ag-closed-shelf-wrap"), "1", `[${edition}] Closing floating shelf must restore data-ag-closed-shelf-wrap="1"`);
+  assert.equal(shelfOuter.hasAttribute("data-ag-composer-tray"), false, `[${edition}] Closing floating shelf must clear data-ag-composer-tray on closed wrapper`);
+  assert.equal(secondTray.getAttribute("data-ag-composer-tray"), "1", `[${edition}] Next qualifying tray must promote to data-ag-composer-tray="1"`);
+
+  // F2b (Issue #86): Official .pdf-sdk-root page canvas recycling + 500-span scroll storm + chat streaming must do 0 canvas HTMLCollection walks, 0 forced layouts & 0 cache wipes
+  const officialSdkRoot = new MockElement("div");
+  officialSdkRoot.className = "pdf-sdk-root";
+  const officialViewport = new MockElement("div");
+  officialViewport.className = "pdf-viewport";
+  officialSdkRoot.appendChild(officialViewport);
+  sideBody.appendChild(officialSdkRoot);
+  // Warm chat uiBtn negative cache once
+  assert.equal(isPdf(uiBtn), false);
+  env.resetCanvasTagScanCalls();
+  env.resetLayoutReadCalls();
+  env.resetDocQsaCalls();
+  for (let pageIdx = 0; pageIdx < 15; pageIdx++) {
+    const pageBox = new MockElement("div");
+    pageBox.className = "page-container";
+    const cv = new MockElement("canvas");
+    cv.setAttribute("width", "1224");
+    cv.setAttribute("height", "1584");
+    const tl = new MockElement("div");
+    tl.className = "textLayer";
+    pageBox.appendChild(cv);
+    pageBox.appendChild(tl);
+    officialViewport.appendChild(pageBox);
+    for (let s = 0; s < 40; s++) {
+      const sp = new MockElement("span");
+      sp.textContent = "Settings";
+      tl.appendChild(sp);
+    }
+    env.flushObservers();
+    env.flushRafs();
+    // Recycle previous page canvas & container just like PDF virtualizer during scroll
+    pageBox.remove();
+    env.flushObservers();
+  }
+  assert.equal(
+    env.getCanvasTagScanCalls(),
+    0,
+    `[${edition}] Issue #86 gate: official .pdf-sdk-root scroll & canvas recycling must trigger ZERO document.getElementsByTagName('canvas') walks`
+  );
+  assert.equal(
+    env.getLayoutReadCalls(),
+    0,
+    `[${edition}] Issue #86 gate: PDF scroll must trigger ZERO clientWidth/clientHeight forced layouts`
+  );
+  // Chat negative cache must remain intact (0 closest calls) despite 15 PDF canvases mounting & unmounting!
+  env.resetClosestCalls();
+  assert.equal(isPdf(uiBtn), false);
+  assert.equal(
+    env.getClosestCalls(),
+    0,
+    `[${edition}] Issue #86 gate: recycling .pdf-sdk-root canvases must NEVER wipe chat WeakMap negative cache`
+  );
+  // Chat streaming 50 spans while no dynamic canvas changed must ALSO trigger 0 document.getElementsByTagName('canvas') walks in internal observers
+  env.resetCanvasTagScanCalls();
+  for (let m = 0; m < 50; m++) {
+    const chatSpan = new MockElement("span");
+    chatSpan.textContent = "streaming token " + m;
+    convView.appendChild(chatSpan);
+  }
+  env.flushObservers();
+  env.flushRafs();
+  assert.equal(
+    env.getCanvasTagScanCalls(),
+    0,
+    `[${edition}] Issue #86 gate: chat message streaming must trigger ZERO document.getElementsByTagName('canvas') walks via pdfSentinel`
+  );
+  officialSdkRoot.remove();
 
   // F3: Composer official context usage popover expanded state
   assert.equal(composerBox.hasAttribute("data-ag-ctx-open"), false, `[${edition}] Collapsed ctx button must not set data-ag-ctx-open`);
@@ -1022,6 +1156,7 @@ for (const edition of ["zh", "en"]) {
   bootRuntime(env, runtimeSrc, { enabled: false });
   assert.equal(taTabIconWrap.hasAttribute("data-ag-mono-icon"), false, `[${edition}] disable must clear data-ag-mono-icon`);
   assert.equal(shelfOuter.hasAttribute("data-ag-closed-shelf-wrap"), false, `[${edition}] disable must clear data-ag-closed-shelf-wrap`);
+  assert.equal(secondTray.hasAttribute("data-ag-composer-tray"), false, `[${edition}] disable must clear data-ag-composer-tray`);
   assert.equal(composerBox.hasAttribute("data-ag-ctx-open"), false, `[${edition}] disable must clear data-ag-ctx-open`);
   assert.equal(row1.hasAttribute("data-ag-slash-wrap-row"), false, `[${edition}] disable must clear data-ag-slash-wrap-row`);
   assert.equal(env.windowObj.__ag_is_pdf_subtree, null, `[${edition}] disable must clear window.__ag_is_pdf_subtree`);

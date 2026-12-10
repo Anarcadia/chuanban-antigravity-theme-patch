@@ -4,6 +4,21 @@
 
 ---
 
+## [v6.3.12] - 2026-12-10
+
+> **适用版本**：Antigravity **`2.39.0+` / Insiders** 及 `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 合入社区 PR #87 并彻底根治 Issue #86 macOS PDF 预览滚动 JS/CSS/drawImage 全链路开销）
+
+### Performance & Refactored (Issue #86 & PR #87 True O(1) PDF Scroll Architecture & Zero-Positional/Empty CSS)
+- **重构 PDF 预览子树识别为「静态分层缓存 + 事件驱动 `pdfSentinel` 脏标记」真 O(1) 架构（合入并深化 PR #87 by `@Kagura-0001`，根治 Issue #86 JS 侧开销 · `src/runtime/00-bootstrap.js` / `05-settings-switcher.js` / `06-metrics-pill.js` / `07-i18n-engine.js` / `core/daemon.mjs`）**：
+  - **静态优先短路与双层 WeakMap 隔离**：将 `staticPdfCache`（精确匹配 `.pdf-sdk-root` / `.pdf-viewport` / `.page-container` / `.textLayer` 等 10 项静态选择器）与 `dynamicPdfCache`（无类名动态大 `<canvas>` 容器）物理解耦；`isPdfSubtree()` 优先查静态缓存与 `parentElement` 静态命中（同一 `.textLayer` 下第 2~N 个文本 `span` 零 `closest`、零 `refresh`），官方 PDF 虚拟滚动回收双缓冲 `<canvas>` 时**调用 `refreshDynamicPdfRoots()` 次数为 `0`、清空聊天侧负缓存次数为 `0`**；
+  - **最先注册 `pdfSentinel` MutationObserver 消除 `HTMLCollection` 全文档遍历税**：在 `§0.9` 首位创建轻量哨兵观察器，仅当非静态 `<canvas>` 增删或 `width`/`height` 属性变化时置 `pdfRootsDirty = true`，彻底消除每次 DOM 变更后读取 `document.getElementsByTagName('canvas').length` 引发的 Blink C++ 全文档遍历（日常对话流式输出同样受益）；
+  - **动态扫描零强制布局 + O(1) Guard 祖先集**：在 PR #87 单次 `document.querySelectorAll(PDF_NON_PREVIEW_GUARD_SEL)` + `contains()` 基础上预构建 `guardAncestors` `Set` 并按 `cv.parentElement` 去重，前置跳过已被静态容器覆盖的 `<canvas>`，彻底移除 `cv.clientWidth / cv.clientHeight` 强制同步布局读取（20 页高密度 PDF 连续滚动补丁纯 JS 耗时从 `62.3–103.8 ms` 压降至 `0.7 ms`）。
+- **彻底根治 Issue #86 非 JS 侧 `RecalcStyle` 翻倍与 PDF `drawImage` 暴涨（`src/styles/02-composer-and-perf.css` / `01-typography-and-surfaces.css` / `src/runtime/02-stylesheets.js` / `scripts/build.mjs` / `scripts/verify-pdf-perf-zero-has.mjs`）**：
+  - **根因定位**：`02-composer-and-perf.css` 顶栏托盘规则中的 `div:nth-child(1 of div:not(...)...:not(:empty))` 落入 Blink 全局 `tag_rules_["div"]` 桶，给 PDF 虚拟页列表与 `.textLayer` 打上粘性 `ChildrenAffectedByForwardPositionalRules` + `ChildrenAffectedByEmpty` 重样式标志，使滚动增删子节点触发级联样式失效，并令 `<canvas>` 在 `ctx.drawImage()` C++ 调用内被迫同步执行 `UpdateStyleAndLayoutTreeForNode`；同时跨类型祖先 `:is([id="antigravity.agentSidePanelInputBox"], .agy-floating-composer-expanded .surface-composer)` 因分支交集为空导致 Blink `SelectorFilter` Bloom 过滤器失效，迫使每个 PDF `span` 回溯整条祖先链；
+  - **修复与永久门禁**：移除 `THEME_ONLY_CSS` 全部 `:nth-*(` 与 `:empty` 伪类，改为由 `02-stylesheets.js` 仅限作曲框宿主的局部微观察器 + `@keyframes ag-composer-host-probe` 同步 `data-ag-composer-tray="1"|"extra"`（PDF 滚动与对话流式期间 0 回调）；拆开跨类型祖先 `:is()` 恢复 O(1) Bloom 快速拒绝，清理多处含组合子 `:is()` 通用桶退化并补充 PDF 视图 `text-shadow: none`；在 `scripts/build.mjs` 与 `scripts/verify-pdf-perf-zero-has.mjs` 新增零 `:nth-*/:empty`、零 `HTMLCollection` 遍历与零强制布局永久门禁（实测 `RecalcStyle` 下降 `50.8%`、`drawImage` 回落至原生区间、最大帧 `29.4 ms`、`>50ms` 卡顿帧归零）。
+
+---
+
 ## [v6.3.11] - 2026-12-10
 
 > **适用版本**：Antigravity **`2.39.0+` / Insiders** 及 `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 经 macOS `2.39.0` & Windows 11 `2.39.0.0` 双端全量实机验收零缺陷签收，彻底根治 Issue #84 PDF 预览假死/卡顿问题）
