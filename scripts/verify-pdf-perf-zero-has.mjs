@@ -477,6 +477,10 @@ function createRichMockDom({ platform = "win32" } = {}) {
       return out;
     }
     querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+    contains(node) {
+      for (let n = node; n; n = n.parentNode) if (n === this) return true;
+      return false;
+    }
     getBoundingClientRect() { return { left: 100, top: 100, right: 200, bottom: 130, width: 100, height: 30 }; }
     addEventListener(type, fn) {
       if (!this._listeners.has(type)) this._listeners.set(type, new Set());

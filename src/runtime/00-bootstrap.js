@@ -1341,6 +1341,15 @@
   const PDF_CANVAS_SCAN_THROTTLE_MS = 300;
   const PDF_CANVAS_MAX_INSPECT = 64;
 
+  // Same result as el.querySelector(PDF_NON_PREVIEW_GUARD_SEL) !== null, without scanning el's subtree:
+  // the guards are a handful of elements, while el can hold every text-layer span of the PDF.
+  function containsAnyGuard(el, guards) {
+    for (let i = 0; i < guards.length; i++) {
+      if (guards[i] !== el && el.contains(guards[i])) return true;
+    }
+    return false;
+  }
+
   function pdfRootSetsEqual(a, b) {
     if (a.size !== b.size) return false;
     for (const item of a) {
@@ -1386,6 +1395,7 @@
     lastPdfCanvasLastRef = lastCv && typeof WeakRef === 'function' ? new WeakRef(lastCv) : lastCv;
 
     const nextRoots = new Set();
+    let guardEls = null;
     const limit = Math.min(count, PDF_CANVAS_MAX_INSPECT);
     for (let i = 0; i < limit; i++) {
       const cv = canvases[i];
@@ -1412,7 +1422,8 @@
         if (cur.matches && (cur.matches(PDF_CONTAINER_BOUNDARY_SEL) || cur.matches(PDF_NON_PREVIEW_GUARD_SEL))) {
           break;
         }
-        if (cur.querySelector && cur.querySelector(PDF_NON_PREVIEW_GUARD_SEL)) {
+        if (guardEls === null) guardEls = document.querySelectorAll(PDF_NON_PREVIEW_GUARD_SEL);
+        if (containsAnyGuard(cur, guardEls)) {
           break;
         }
         best = cur;
