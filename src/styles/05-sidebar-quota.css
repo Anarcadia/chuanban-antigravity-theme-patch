@@ -966,7 +966,7 @@ html:is([data-ag-preset="absolutely"], [data-ag-preset="claude-desktop-purewhite
   color: var(--muted-foreground, var(--ag-qb-muted));
 }
 
-[role="switch"]:is([data-ag-qb-reset5h-switch="1"], [data-ag-qb-fade-switch="1"]) {
+[role="switch"]:is([data-ag-qb-reset5h-switch="1"], [data-ag-qb-fade-switch="1"], [data-ag-qb-smart-switch="1"]) {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -981,7 +981,7 @@ html:is([data-ag-preset="absolutely"], [data-ag-preset="claude-desktop-purewhite
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 
-[role="switch"]:is([data-ag-qb-reset5h-switch="1"], [data-ag-qb-fade-switch="1"]) .ag-qb-switch-thumb {
+[role="switch"]:is([data-ag-qb-reset5h-switch="1"], [data-ag-qb-fade-switch="1"], [data-ag-qb-smart-switch="1"]) .ag-qb-switch-thumb {
   display: block;
   width: 13px;
   height: 13px;
@@ -992,22 +992,22 @@ html:is([data-ag-preset="absolutely"], [data-ag-preset="claude-desktop-purewhite
   transition: transform 150ms ease, background-color 150ms ease;
 }
 
-[role="switch"]:is([data-ag-qb-reset5h-switch="1"], [data-ag-qb-fade-switch="1"])[aria-checked="true"] {
+[role="switch"]:is([data-ag-qb-reset5h-switch="1"], [data-ag-qb-fade-switch="1"], [data-ag-qb-smart-switch="1"])[aria-checked="true"] {
   background: #3F6E7A;
   border-color: #3F6E7A;
 }
 
-html:is([data-ag-preset="absolutely"], [data-ag-preset="claude-desktop-purewhite"]) [role="switch"]:is([data-ag-qb-reset5h-switch="1"], [data-ag-qb-fade-switch="1"])[aria-checked="true"] {
+html:is([data-ag-preset="absolutely"], [data-ag-preset="claude-desktop-purewhite"]) [role="switch"]:is([data-ag-qb-reset5h-switch="1"], [data-ag-qb-fade-switch="1"], [data-ag-qb-smart-switch="1"])[aria-checked="true"] {
   background: #D97757;
   border-color: #D97757;
 }
 
-:is(html[data-ag-theme-mode="dark"] body, body.dark) [role="switch"]:is([data-ag-qb-reset5h-switch="1"], [data-ag-qb-fade-switch="1"])[aria-checked="true"] {
+:is(html[data-ag-theme-mode="dark"] body, body.dark) [role="switch"]:is([data-ag-qb-reset5h-switch="1"], [data-ag-qb-fade-switch="1"], [data-ag-qb-smart-switch="1"])[aria-checked="true"] {
   background: #5E95A4;
   border-color: #5E95A4;
 }
 
-[role="switch"]:is([data-ag-qb-reset5h-switch="1"], [data-ag-qb-fade-switch="1"])[aria-checked="true"] .ag-qb-switch-thumb {
+[role="switch"]:is([data-ag-qb-reset5h-switch="1"], [data-ag-qb-fade-switch="1"], [data-ag-qb-smart-switch="1"])[aria-checked="true"] .ag-qb-switch-thumb {
   background: #FFFFFF;
   transform: translateX(15px);
 }

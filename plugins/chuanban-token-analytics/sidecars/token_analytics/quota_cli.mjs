@@ -6,20 +6,24 @@
  * - Only invokes the official first-party `agy` binary (`agy usage --json`) when
  *   explicitly requested by the user clicking Query / Refresh in the UI.
  * - Zero CDP, zero React Fiber inspection, zero OAuth/Keychain access, zero shell
- *   interpolation (`execFile` with fixed argv only).
+ *   interpolation (`spawn` with fixed argv only, `AGY_CLI_DISABLE_AUTO_UPDATE=true`).
  * - Built-in cooldown cache (`CACHE_TTL_MS = 60s`, hard minimum debounce `15s`)
  *   and in-flight deduplication to avoid redundant requests.
  */
 
-import { execFile, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { StringDecoder } from "node:string_decoder";
 
 const CACHE_TTL_MS = 60_000;
 const MIN_FORCE_INTERVAL_MS = 15_000;
 const MIN_FAIL_INTERVAL_MS = 5_000;
-const EXEC_TIMEOUT_MS = 12_000;
+const EXEC_TIMEOUT_MS = 16_000;
+const DRAIN_GRACE_MS = 6_500;
+const SIGKILL_ESCALATE_MS = 1_500;
+const EXIT_PIPE_FLUSH_MS = 250;
 
 let cachedSnapshot = null;
 let cachedAtMs = 0;
@@ -28,6 +32,7 @@ let lastFailAtMs = 0;
 let lastFailErrorCode = "cli_error";
 let lastFailError = "";
 let inFlightPromise = null;
+let drainingChildState = null;
 let resolvedBinaryCache = null;
 
 function isExecutableFile(p) {
@@ -214,7 +219,93 @@ function parseUsageJsonPayload(stdoutText) {
   };
 }
 
-function runAgyUsageSubprocess() {
+function tryParseEarlyUsageJsonPayload(stdoutText) {
+  const trimmed = String(stdoutText || "").trim();
+  if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return null;
+  let parsed = null;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object") return null;
+  if (String(parsed.status || "").toUpperCase() !== "SUCCESS") return null;
+  try {
+    const result = parseUsageJsonPayload(trimmed);
+    return result.groups.length > 0 ? result : null;
+  } catch {
+    return null;
+  }
+}
+
+function classifySidecarAgyError(err, stdout, stderr, timedOut = false) {
+  const stderrStr = String(stderr || "").trim();
+  const stdoutStr = String(stdout || "").trim();
+  let stdoutIsJson = false;
+  if (stdoutStr.startsWith("{") && stdoutStr.endsWith("}")) {
+    try {
+      const p = JSON.parse(stdoutStr);
+      if (p && typeof p === "object") stdoutIsJson = true;
+    } catch {}
+  }
+  const outputLower = (stdoutIsJson ? stderrStr : `${stderrStr} ${stdoutStr}`).toLowerCase();
+  const combinedLower = `${err?.message || ""} ${outputLower}`.toLowerCase();
+
+  if (err?.code === "ENOENT") {
+    resolvedBinaryCache = null;
+    return Object.assign(new Error("agy CLI not found"), { code: "cli_not_found" });
+  }
+  if (timedOut || err?.killed || err?.signal === "SIGTERM" || combinedLower.includes("timed out")) {
+    return Object.assign(new Error("agy usage timed out"), { code: "cli_timeout" });
+  }
+  if (
+    outputLower.includes("unknown command") ||
+    outputLower.includes("unknown subcommand") ||
+    outputLower.includes("unrecognized subcommand") ||
+    outputLower.includes("unrecognized option") ||
+    outputLower.includes("unknown flag") ||
+    outputLower.includes("unexpected argument") ||
+    outputLower.includes("flag provided but not defined")
+  ) {
+    return Object.assign(
+      new Error("agy CLI version does not support `agy usage --json` (requires >= 1.5.22)"),
+      { code: "cli_outdated" }
+    );
+  }
+  if (
+    /not logged in|please (?:log ?in|sign in)|unauthenticated|not signed in|authentication required/i.test(
+      outputLower
+    )
+  ) {
+    return Object.assign(new Error("agy CLI is not signed in"), { code: "cli_not_logged_in" });
+  }
+  return Object.assign(new Error(stderrStr || err?.message || "agy usage failed"), { code: "cli_error" });
+}
+
+async function runAgyUsageSubprocess() {
+  const currentDrain = drainingChildState;
+  if (currentDrain?.promise) {
+    let capTimer = null;
+    try {
+      await Promise.race([
+        currentDrain.promise,
+        new Promise((r) => {
+          capTimer = setTimeout(() => {
+            capTimer = null;
+            try {
+              currentDrain.kill?.();
+            } catch {}
+            if (drainingChildState === currentDrain) {
+              drainingChildState = null;
+            }
+            r();
+          }, DRAIN_GRACE_MS + SIGKILL_ESCALATE_MS + 500);
+        }),
+      ]);
+    } catch {} finally {
+      if (capTimer) clearTimeout(capTimer);
+    }
+  }
   const bin = resolveAgyBinary();
   return new Promise((resolve, reject) => {
     const isWinBatch = process.platform === "win32" && /\.(cmd|bat)$/i.test(bin.cmd);
@@ -224,7 +315,7 @@ function runAgyUsageSubprocess() {
       ? ["/d", "/s", "/c", `""${bin.cmd}" usage --json"`]
       : ["usage", "--json"];
 
-    const env = { ...process.env, NO_COLOR: "1" };
+    const env = { ...process.env, NO_COLOR: "1", AGY_CLI_DISABLE_AUTO_UPDATE: "true" };
     if (process.platform === "darwin" || process.platform === "linux") {
       const home = os.homedir();
       const extraPaths = [
@@ -241,78 +332,43 @@ function runAgyUsageSubprocess() {
       }
     }
 
+    const maxBuffer = 2 * 1024 * 1024;
+    const stdoutDecoder = new StringDecoder("utf8");
+    const stderrDecoder = new StringDecoder("utf8");
+    let settled = false;
+    let finalized = false;
     let timedOut = false;
-    const child = execFile(
-      execCmd,
-      execArgs,
-      {
-        maxBuffer: 1024 * 1024,
-        windowsHide: true,
-        ...(isWinBatch ? { windowsVerbatimArguments: true } : {}),
-        env,
-      },
-      (err, stdout, stderr) => {
-        clearTimeout(killTimer);
-        if (err) {
-          const stderrStr = String(stderr || "").trim();
-          const stdoutStr = String(stdout || "").trim();
-          let stdoutIsJson = false;
-          if (stdoutStr.startsWith("{") && stdoutStr.endsWith("}")) {
-            try {
-              const p = JSON.parse(stdoutStr);
-              if (p && typeof p === "object") stdoutIsJson = true;
-            } catch {}
-          }
-          const outputLower = (stdoutIsJson ? stderrStr : `${stderrStr} ${stdoutStr}`).toLowerCase();
-          const combinedLower = `${err.message || ""} ${outputLower}`.toLowerCase();
+    let maxBufferExceeded = false;
+    let stdout = "";
+    let stderr = "";
+    let stdoutBytes = 0;
+    let stderrBytes = 0;
+    let drainGraceTimer = null;
+    let sigkillTimer = null;
+    let exitPipeTimer = null;
+    let resolveDrain = null;
+    const drainPromise = new Promise((r) => {
+      resolveDrain = r;
+    });
 
-          if (err.code === "ENOENT") {
-            resolvedBinaryCache = null;
-            return reject(Object.assign(new Error("agy CLI not found"), { code: "cli_not_found" }));
-          }
-          if (timedOut || err.killed || err.signal === "SIGTERM" || combinedLower.includes("timed out")) {
-            return reject(Object.assign(new Error("agy usage timed out"), { code: "cli_timeout" }));
-          }
-          if (
-            outputLower.includes("unknown command") ||
-            outputLower.includes("unknown subcommand") ||
-            outputLower.includes("unrecognized subcommand") ||
-            outputLower.includes("unrecognized option") ||
-            outputLower.includes("unknown flag") ||
-            outputLower.includes("unexpected argument") ||
-            outputLower.includes("flag provided but not defined")
-          ) {
-            return reject(
-              Object.assign(new Error("agy CLI version does not support `agy usage --json` (requires >= 1.5.22)"), {
-                code: "cli_outdated",
-              })
-            );
-          }
-          if (
-            /not logged in|please (?:log ?in|sign in)|unauthenticated|not signed in|authentication required/i.test(
-              outputLower
-            )
-          ) {
-            return reject(Object.assign(new Error("agy CLI is not signed in"), { code: "cli_not_logged_in" }));
-          }
-          return reject(
-            Object.assign(new Error(stderrStr || err.message || "agy usage failed"), { code: "cli_error" })
-          );
-        }
-        try {
-          const parsed = parseUsageJsonPayload(stdout);
-          resolve({
-            ...parsed,
-            binaryPath: bin.cmd,
-          });
-        } catch (parseErr) {
-          reject(parseErr);
-        }
-      }
-    );
+    const child = spawn(execCmd, execArgs, {
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
+      ...(isWinBatch ? { windowsVerbatimArguments: true } : {}),
+      env,
+    });
 
-    const killTimer = setTimeout(() => {
-      timedOut = true;
+    const destroyChildPipes = () => {
+      try {
+        child.stdout?.destroy();
+      } catch {}
+      try {
+        child.stderr?.destroy();
+      } catch {}
+    };
+
+    const killChildTree = () => {
+      destroyChildPipes();
       if (process.platform === "win32" && child?.pid) {
         try {
           const killer = spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
@@ -325,8 +381,166 @@ function runAgyUsageSubprocess() {
       try {
         child.kill("SIGTERM");
       } catch {}
+      if (!finalized && !sigkillTimer) {
+        sigkillTimer = setTimeout(() => {
+          sigkillTimer = null;
+          destroyChildPipes();
+          try {
+            child.kill("SIGKILL");
+          } catch {}
+          finalizeDrain();
+          if (!settled) {
+            settled = true;
+            const err = Object.assign(new Error("agy usage terminated by SIGKILL"), {
+              code: null,
+              signal: "SIGKILL",
+              killed: true,
+            });
+            reject(classifySidecarAgyError(err, stdout, stderr, timedOut));
+          }
+        }, SIGKILL_ESCALATE_MS);
+        if (typeof sigkillTimer.unref === "function") sigkillTimer.unref();
+      }
+    };
+
+    const finalizeDrain = () => {
+      if (finalized) return;
+      finalized = true;
+      if (drainGraceTimer) {
+        clearTimeout(drainGraceTimer);
+        drainGraceTimer = null;
+      }
+      if (sigkillTimer) {
+        clearTimeout(sigkillTimer);
+        sigkillTimer = null;
+      }
+      if (exitPipeTimer) {
+        clearTimeout(exitPipeTimer);
+        exitPipeTimer = null;
+      }
+      if (drainingChildState && drainingChildState.promise === drainPromise) {
+        drainingChildState = null;
+      }
+      if (resolveDrain) {
+        const r = resolveDrain;
+        resolveDrain = null;
+        r();
+      }
+    };
+
+    const finishFromExitOrClose = (code, signal) => {
+      clearTimeout(killTimer);
+      finalizeDrain();
+      if (settled) return;
+      settled = true;
+      stdout += stdoutDecoder.end();
+      stderr += stderrDecoder.end();
+      if (timedOut || maxBufferExceeded || code !== 0 || signal) {
+        const msg = maxBufferExceeded
+          ? "agy usage stdout exceeded maxBuffer"
+          : signal
+            ? `agy usage terminated by ${signal}`
+            : `agy usage exited with code ${code}`;
+        const err = Object.assign(new Error(msg), {
+          code,
+          signal,
+          killed: Boolean(timedOut || signal),
+        });
+        reject(classifySidecarAgyError(err, stdout, stderr, timedOut));
+        return;
+      }
+      try {
+        const parsed = parseUsageJsonPayload(stdout);
+        resolve({ ...parsed, binaryPath: bin.cmd });
+      } catch (parseErr) {
+        reject(parseErr);
+      }
+    };
+
+    const onStdoutData = (chunk) => {
+      if (settled) return;
+      stdoutBytes += chunk.length;
+      if (stdoutBytes > maxBuffer) {
+        maxBufferExceeded = true;
+        killChildTree();
+        return;
+      }
+      stdout += stdoutDecoder.write(chunk);
+      const early = tryParseEarlyUsageJsonPayload(stdout);
+      if (early) {
+        settled = true;
+        clearTimeout(killTimer);
+        child.stdout?.off("data", onStdoutData);
+        child.stderr?.off("data", onStderrData);
+        stdout = "";
+        stderr = "";
+        if (!finalized) {
+          drainingChildState = { promise: drainPromise, kill: killChildTree };
+          drainGraceTimer = setTimeout(() => {
+            drainGraceTimer = null;
+            killChildTree();
+          }, DRAIN_GRACE_MS);
+          if (typeof drainGraceTimer.unref === "function") drainGraceTimer.unref();
+        }
+        child.stdout?.resume();
+        child.stderr?.resume();
+        if (typeof child.stdout?.unref === "function") child.stdout.unref();
+        if (typeof child.stderr?.unref === "function") child.stderr.unref();
+        if (typeof child.unref === "function") child.unref();
+        resolve({ ...early, binaryPath: bin.cmd });
+      }
+    };
+
+    const onStderrData = (chunk) => {
+      if (settled) return;
+      if (stderrBytes >= maxBuffer) return;
+      const remaining = maxBuffer - stderrBytes;
+      const slice = chunk.length > remaining ? chunk.subarray(0, remaining) : chunk;
+      stderrBytes += slice.length;
+      stderr += stderrDecoder.write(slice);
+    };
+
+    child.stdout?.on("data", onStdoutData);
+    child.stderr?.on("data", onStderrData);
+
+    const killTimer = setTimeout(() => {
+      timedOut = true;
+      killChildTree();
     }, EXEC_TIMEOUT_MS);
     if (typeof killTimer.unref === "function") killTimer.unref();
+
+    child.on("error", (err) => {
+      clearTimeout(killTimer);
+      destroyChildPipes();
+      finalizeDrain();
+      if (settled) return;
+      settled = true;
+      stdout += stdoutDecoder.end();
+      stderr += stderrDecoder.end();
+      reject(classifySidecarAgyError(err, stdout, stderr, timedOut));
+    });
+
+    child.on("exit", (code, signal) => {
+      clearTimeout(killTimer);
+      if (settled) {
+        destroyChildPipes();
+        finalizeDrain();
+        return;
+      }
+      if (!exitPipeTimer) {
+        exitPipeTimer = setTimeout(() => {
+          exitPipeTimer = null;
+          destroyChildPipes();
+          finishFromExitOrClose(code, signal);
+        }, EXIT_PIPE_FLUSH_MS);
+        if (typeof exitPipeTimer.unref === "function") exitPipeTimer.unref();
+      }
+    });
+
+    child.on("close", (code, signal) => {
+      destroyChildPipes();
+      finishFromExitOrClose(code, signal);
+    });
   });
 }
 

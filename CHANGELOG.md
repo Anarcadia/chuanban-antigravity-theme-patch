@@ -4,6 +4,22 @@
 
 ---
 
+## [v6.3.14] - 2026-12-11
+
+> **适用版本**：Antigravity **`2.39.0+` / Insiders** 及 `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 合入并加固 PR #85 根治 Issue #83 Windows 闪窗与 Clearcut 退出拖尾，并新增默认关闭的「按消耗自动刷新」蓄水池事件驱动机制以优雅回应 Issue #82）
+
+### Added & Performance (PR #85 + Issue #82 & #83 Streaming Quota CLI, Zero-Flash Auto-Update Suppression & Usage-Gated Reservoir Auto-Refresh)
+- **流式解析官方 `agy usage --json` 提前返回、透传 `AGY_CLI_DISABLE_AUTO_UPDATE=true` 与单实例收尾互斥锁（合入并加固 PR #85 by `@lingengyuan`，解决 Issue #83 by `@GuyunLuke` · `core/daemon.mjs` / `plugins/chuanban-token-analytics/sidecars/token_analytics/quota_cli.mjs`）**：
+  - **根治 Windows 11 空白终端闪窗抢焦点（Issue #83）**：在 `daemon.mjs` 与 Token 统计 Sidecar `quota_cli.mjs` 派生 `agy usage --json` 时统一透传官方内置环境变量 `AGY_CLI_DISABLE_AUTO_UPDATE=true`，从源头阻断 `--bg-updater` → `agy --version` 无隐藏控制台派生；
+  - **`spawn` + `StringDecoder` 流式解析提前返回（提速 ~57%）**：检测到顶层完整合法 JSON（`status === 'SUCCESS'` 且 `groups.length > 0`）即刻返回并广播全窗口（绕开官方 CLI 退出阶段 `clearcut.(*Client).FlushAndStop()` 5s 超时拖尾），同时 `unref()` 让子进程自然收尾；
+  - **单实例收尾互斥锁（Single-Instance Drain Guard）**：跟踪提前返回后仍在后台自然收尾的 `agy` 子进程句柄（附 `6.5s` 上限兜底回收），下一次查询在旧进程完全 `close` 前等待互斥锁释放，物理确保本机任何时刻最多仅存活 `1` 个 `agy` 进程实例。
+- **新增默认关闭的「按消耗自动刷新（Smart Auto-Refresh on Usage）」二级开关与本地 Token 消耗蓄水池状态机（回应 Issue #82 · `core/daemon.mjs` / `src/runtime/08b-sidebar-quota.js` / `05-settings-switcher.js` / `00-bootstrap.js` / `05-sidebar-quota.css`）**：
+  - **严守默认零后台动作边界**：`user/config.json` 顶层 `quotaBarSmartRefresh` 默认严格 `false`（100% 维持仅点击/悬停手势查询，零自动进程派生）；仅在用户于「设置 → 外观界面 → 左下角配额卡片」主动开启该二级开关后启用；
+  - **全局消耗蓄水池 + 停笔释放（空闲零轮询）**：基于各活跃会话（含子 Agent 树）的单调高水位差分（首次观测建基线记 $\Delta = 0$，翻看历史旧会话零误触；即使关闭实时指标胶囊亦支持无 DOM 标量采集），按 $\Delta W = \Delta\text{billedOut}\times 5 + \Delta\text{inTok}\times 1 + \Delta\text{cacheRead}\times 0.1$ 累加消耗；仅在**同时满足**① 满池（$W \ge 60,000$ 或新增调用步数 $S \ge 8$）、② 停笔静默 $\ge 8\text{s}$ 且无子索引扫描、③ 距上次刷新 $\ge 180\text{s}$、④ 至少一个窗口前台可见（后台最小化时进入 `Armed` 挂起态，切回前台瞬间释放）时触发 `1` 次查询，任意手动/自动刷新成功后双向联动清空蓄水池；
+  - **低频边界水合与故障静默退避**：开启状态下补充支持冷启动陈旧缓存（$\ge 30\text{ 分钟}$）`2.5s` 延迟水合与配额池跨过 `resetSec + 5s` 重置线单次满血刷新；自动查询遇到未安装/过旧/未登录 CLI 时立即硬锁停止自动重试且绝不弹出打扰 Toast。
+
+---
+
 ## [v6.3.13] - 2026-12-11
 
 > **适用版本**：Antigravity **`2.39.0+` / Insiders** 及 `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 合入并加固社区 PR #88，根治常驻守护进程运行期间升级 Node 后点击「立即热升级」报 `ENOENT` 及 LaunchAgent `plist` 退化问题）

@@ -702,6 +702,8 @@
       reset5hDesc: '不勾选时仅显示周限额倒计时，5h 剩余 ≤25% 时自动切换',
       cardFadeLabel: '卡片褪色',
       cardFadeDesc: '开启褪色时卡片不干扰用户注意力，关闭时恢复色泽，更清晰可见',
+      smartRefreshLabel: '按消耗自动刷新',
+      smartRefreshDesc: '关闭时，仅用点击或悬停卡片时查询配额；开启后，在长任务结束或者大量token消耗结束后，触发一次调用官方接口查询配额',
       styleBar: '进度条',
       styleRing: '圆环',
       styleCompact: '极简',
@@ -715,6 +717,8 @@
       reset5hDesc: 'オフ時は週間リセットのみ表示（5時間残量 ≤25% で自動切替）',
       cardFadeLabel: 'カードフェード',
       cardFadeDesc: 'オン時は待機中に控えめな色調で集中を妨げず、オフ時は本来の色と視認性を保ちます',
+      smartRefreshLabel: '消費量に応じた自動更新',
+      smartRefreshDesc: 'オフ時はカードのクリックまたはホバー時のみクォータを取得；オン時は長時間タスクまたは大量トークン消費の完了後に公式インターフェースを1回呼び出してクォータを取得します',
       styleBar: 'バー',
       styleRing: 'リング',
       styleCompact: 'コンパクト',
@@ -728,6 +732,8 @@
       reset5hDesc: 'When off, shows weekly reset only; auto-switches to 5h when ≤25% left',
       cardFadeLabel: 'Card Fade',
       cardFadeDesc: 'Dims the resting card to stay out of your way; turn off to restore full color and clarity',
+      smartRefreshLabel: 'Smart Auto-Refresh on Usage',
+      smartRefreshDesc: 'When off, queries quota only on card click or hover; when on, triggers a single official CLI quota query after a long task or heavy token usage finishes',
       styleBar: 'Bar',
       styleRing: 'Ring',
       styleCompact: 'Compact',
@@ -864,6 +870,74 @@
 
   function getClickPref() {
     return normalizeQuotaBarClickValue(prefs.click);
+  }
+
+  function normalizeQuotaBarSmartRefreshValue(v) {
+    if (v === null || typeof v === 'object') return false;
+    if (v === true || v === 1) return true;
+    const s = String(v ?? '').trim().toLowerCase();
+    return s === 'true' || s === '1' || s === 'on' || s === 'yes';
+  }
+
+  function getSmartRefreshPref() {
+    if (typeof window.__ag_quota_smart_refresh === 'boolean') {
+      return window.__ag_quota_smart_refresh;
+    }
+    return normalizeQuotaBarSmartRefreshValue(ctx?.config?.quotaBarSmartRefresh);
+  }
+
+  function collectQuotaResetSecsSnapshot() {
+    const out = [];
+    const groups = Array.isArray(quotaState?.groups) ? quotaState.groups : [];
+    for (let i = 0; i < groups.length; i++) {
+      const buckets = Array.isArray(groups[i]?.buckets) ? groups[i].buckets : [];
+      for (let j = 0; j < buckets.length; j++) {
+        const b = buckets[j];
+        const rSec = readResetSec(b?.resetSec ?? b?.resetTime ?? b);
+        if (typeof rSec === 'number' && rSec > 86400 && !out.includes(rSec)) {
+          out.push(rSec);
+        }
+      }
+    }
+    return out;
+  }
+
+  function reportQuotaVisibilityToDaemon(forceVisibleOverride = null) {
+    if (typeof window.__agReportQuotaVisibility !== 'function') return;
+    const visible =
+      typeof forceVisibleOverride === 'boolean'
+        ? forceVisibleOverride
+        : Boolean(!disposed && !document.hidden && document.visibilityState === 'visible');
+    try {
+      window.__agReportQuotaVisibility(
+        JSON.stringify({
+          visible,
+          cachedUpdatedAtSec: Number(quotaState?.updatedAtSec) || 0,
+          resetSecs: collectQuotaResetSecsSnapshot()
+        })
+      );
+    } catch (e) {}
+  }
+
+  function setSmartRefreshPref(nextVal, persist = true) {
+    const wantOn = normalizeQuotaBarSmartRefreshValue(nextVal);
+    if (typeof window.__ag_set_host_quota_smart_refresh === 'function') {
+      window.__ag_set_host_quota_smart_refresh(wantOn, persist);
+    } else {
+      window.__ag_quota_smart_refresh = wantOn;
+      if (ctx?.config && typeof ctx.config === 'object') {
+        ctx.config.quotaBarSmartRefresh = wantOn;
+      }
+      if (persist && typeof window.__agSetQuotaSmartRefresh === 'function') {
+        try {
+          window.__agSetQuotaSmartRefresh(wantOn ? 'true' : 'false');
+        } catch (e) {}
+      }
+      syncAppearanceQuotaSettingsRows();
+    }
+    if (wantOn) {
+      reportQuotaVisibilityToDaemon();
+    }
   }
 
   function getHooks() {
@@ -1096,6 +1170,7 @@
     lastFetchMs = Math.max(lastFetchMs, updatedAtSec * 1000, Date.now());
     writeCacheToStorage(quotaState);
     initialHookSynced = true;
+    reportQuotaVisibilityToDaemon();
     notifyQuotaUpdatedHook(rawGroups);
     return true;
   }
@@ -1482,6 +1557,25 @@
         if (sw.getAttribute('aria-label') !== qbStrings.cardFadeLabel) sw.setAttribute('aria-label', qbStrings.cardFadeLabel);
       }
     }
+
+    const curSmartRefresh = getSmartRefreshPref();
+    const smartRows = document.querySelectorAll('[data-ag-quota-smart-row="1"]');
+    for (let i = 0; i < smartRows.length; i++) {
+      const row = smartRows[i];
+      const lbl = row.querySelector('[data-ag-quota-smart-row-label="1"]');
+      if (lbl && lbl.textContent !== qbStrings.smartRefreshLabel) lbl.textContent = qbStrings.smartRefreshLabel;
+      const desc = row.querySelector('[data-ag-quota-smart-row-desc="1"]');
+      if (desc && desc.textContent !== qbStrings.smartRefreshDesc) desc.textContent = qbStrings.smartRefreshDesc;
+      const sw = row.querySelector('[data-ag-qb-smart-switch="1"]');
+      if (sw) {
+        if (sw.getAttribute('aria-checked') !== String(curSmartRefresh)) {
+          sw.setAttribute('aria-checked', String(curSmartRefresh));
+        }
+        if (sw.getAttribute('aria-label') !== qbStrings.smartRefreshLabel) {
+          sw.setAttribute('aria-label', qbStrings.smartRefreshLabel);
+        }
+      }
+    }
   }
 
   function ensureAppearanceQuotaSettingsRows() {
@@ -1706,6 +1800,56 @@
       );
     }
 
+    if (!qbCard.querySelector('[data-ag-quota-smart-row="1"]')) {
+      const curSmart = getSmartRefreshPref();
+      const smartRow = document.createElement('div');
+      smartRow.setAttribute('data-ag-quota-smart-row', '1');
+      smartRow.setAttribute('data-ag-quota-ui', '1');
+      smartRow.className = rowClassName;
+
+      const leftCol = document.createElement('div');
+      leftCol.className = 'flex-1 flex flex-col gap-0.5';
+      const labelInner = document.createElement('div');
+      labelInner.className = 'flex items-center gap-1.5';
+      const labelSpan = document.createElement('span');
+      labelSpan.setAttribute('data-ag-quota-smart-row-label', '1');
+      labelSpan.textContent = qbStrings.smartRefreshLabel;
+      labelInner.appendChild(labelSpan);
+      const descSpan = document.createElement('span');
+      descSpan.className = 'ag-qb-row-desc';
+      descSpan.setAttribute('data-ag-quota-smart-row-desc', '1');
+      descSpan.textContent = qbStrings.smartRefreshDesc;
+      leftCol.appendChild(labelInner);
+      leftCol.appendChild(descSpan);
+
+      const rightCol = document.createElement('div');
+      rightCol.className = 'shrink-0 flex items-center';
+      const sw = document.createElement('button');
+      sw.type = 'button';
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('data-ag-qb-smart-switch', '1');
+      sw.setAttribute('aria-checked', String(curSmart));
+      sw.setAttribute('aria-label', qbStrings.smartRefreshLabel);
+      const thumb = document.createElement('span');
+      thumb.className = 'ag-qb-switch-thumb';
+      sw.appendChild(thumb);
+      sw.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        setSmartRefreshPref(!getSmartRefreshPref(), true);
+      });
+      rightCol.appendChild(sw);
+
+      smartRow.appendChild(leftCol);
+      smartRow.appendChild(rightCol);
+      insertQuotaSubRow(
+        smartRow,
+        qbCard.querySelector('[data-ag-quota-fade-row="1"]') ||
+          qbCard.querySelector('[data-ag-quota-reset5h-row="1"]') ||
+          qbCard.querySelector('[data-ag-quota-style-row="1"]')
+      );
+    }
+
     syncAppearanceQuotaSettingsRows();
     return true;
   }
@@ -1725,6 +1869,9 @@
     window.__ag_quota_bar_card_fade = next.cardFade;
     if (persist) {
       writePrefsToStorage(next);
+    }
+    if (nextPrefs.smartRefresh !== undefined) {
+      setSmartRefreshPref(nextPrefs.smartRefresh, persist);
     }
     syncAppearanceQuotaSettingsRows();
     renderAll();
@@ -2688,7 +2835,10 @@
   }
 
   function handleVisibilityChange() {
-    if (disposed || document.hidden || document.visibilityState !== 'visible') return;
+    if (disposed) return;
+    const isVis = !document.hidden && document.visibilityState === 'visible';
+    reportQuotaVisibilityToDaemon(isVis);
+    if (!isVis) return;
     adoptFreshStorageCacheIfNewer();
     renderAll();
   }
@@ -2699,9 +2849,22 @@
     if (anchorEl) positionTooltip(anchorEl);
   }
 
+  let lastReportedExpiredResetSec = 0;
   function checkExpiredWindowsAndFetch() {
     adoptFreshStorageCacheIfNewer();
     renderAll();
+    if (!getSmartRefreshPref() || disposed || document.hidden || document.visibilityState !== 'visible') return;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const updatedSec = Number(quotaState?.updatedAtSec) || 0;
+    const resetSecs = collectQuotaResetSecsSnapshot();
+    for (let i = 0; i < resetSecs.length; i++) {
+      const rSec = resetSecs[i];
+      if (nowSec >= rSec + 5 && updatedSec < rSec && lastReportedExpiredResetSec < rSec) {
+        lastReportedExpiredResetSec = rSec;
+        reportQuotaVisibilityToDaemon(true);
+        break;
+      }
+    }
   }
 
   function cleanupQuotaBarDom() {
@@ -2712,12 +2875,13 @@
       document.getElementById(CD_TOAST_ID)?.remove();
       document.getElementById('ag-quota-bar-standalone-style')?.remove();
       document
-        .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"]')
+        .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"], [data-ag-quota-smart-row="1"]')
         .forEach((el) => el.remove());
     } catch (e) {}
   }
 
   function teardownQuotaBar() {
+    reportQuotaVisibilityToDaemon(false);
     disposed = true;
     manualIntentDuringFetch = false;
     hideOptTooltip();
@@ -2822,17 +2986,17 @@
 
   stateWatcherTimer = setInterval(pollRuntimeSignals, STATE_WATCH_INTERVAL_MS);
 
-  // Pure local countdown / cross-tab cache UI ticker — ZERO automatic quota requests
+  // Pure local countdown / cross-tab cache UI ticker — ZERO direct automatic CLI requests from renderer
   pollTimer = setInterval(() => {
     if (disposed || document.hidden || document.visibilityState !== 'visible') return;
-    adoptFreshStorageCacheIfNewer();
-    renderAll();
+    checkExpiredWindowsAndFetch();
   }, POLL_INTERVAL_MS);
 
   if (document.body) {
     document.getElementById(LEGACY_PILL_ID)?.remove();
     ensureAppearanceQuotaSettingsRows();
     renderAll();
+    reportQuotaVisibilityToDaemon();
     checkExpiredWindowsAndFetch();
     if (quotaState.groups.length > 0) {
       initialHookTimer = setTimeout(() => {
@@ -2880,7 +3044,7 @@
       document.getElementById('ag-titlebar-quota-pill')?.remove();
       document.getElementById('ag-quota-tooltip')?.remove();
       document
-        .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"]')
+        .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"], [data-ag-quota-smart-row="1"]')
         .forEach((el) => el.remove());
     } catch (e) {}
   }

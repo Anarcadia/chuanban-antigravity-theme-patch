@@ -1190,7 +1190,7 @@
         sysFollowRow.appendChild(leftCol);
         sysFollowRow.appendChild(rightCol);
         const sysFollowAnchor = pluginBox.querySelector(
-          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"]'
+          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"], [data-ag-quota-smart-row="1"]'
         );
         if (sysFollowAnchor && sysFollowAnchor.parentElement === pluginBox) {
           pluginBox.insertBefore(sysFollowRow, sysFollowAnchor);
@@ -1560,7 +1560,7 @@
           window.__ag_teardown_quota_bar_fn?.({ takeoverProtocol: 'chuanban-quota-v2' });
         } catch (e) {}
         document
-          .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"]')
+          .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"], [data-ag-quota-smart-row="1"]')
           .forEach((el) => el.remove());
       } else {
         try {
@@ -1575,6 +1575,36 @@
         try {
           if (typeof window.__agSetQuotaBarEnabled === 'function') {
             window.__agSetQuotaBarEnabled(nextOn ? 'true' : 'false');
+          }
+        } catch (e) {}
+      }
+    };
+
+    const normalizeQuotaSmartRefreshFlag = (v) => {
+      if (v === null || typeof v === 'object') return false;
+      if (v === true || v === 1) return true;
+      const s = String(v ?? '').trim().toLowerCase();
+      return s === 'true' || s === '1' || s === 'on' || s === 'yes';
+    };
+    window.__ag_quota_smart_refresh = normalizeQuotaSmartRefreshFlag(
+      boot.quotaBarSmartRefresh ?? boot.config?.quotaBarSmartRefresh
+    );
+    window.__ag_set_host_quota_smart_refresh = (rawEnabled, shouldPersist = false) => {
+      const nextOn = normalizeQuotaSmartRefreshFlag(rawEnabled);
+      window.__ag_quota_smart_refresh = nextOn;
+      if (boot.config && typeof boot.config === 'object') {
+        boot.config.quotaBarSmartRefresh = nextOn;
+      }
+      document.querySelectorAll('[data-ag-qb-smart-switch="1"]').forEach((sw) => {
+        sw.setAttribute('aria-checked', String(nextOn));
+      });
+      try {
+        window.__ag_sync_quota_bar_fn?.();
+      } catch (e) {}
+      if (shouldPersist) {
+        try {
+          if (typeof window.__agSetQuotaSmartRefresh === 'function') {
+            window.__agSetQuotaSmartRefresh(nextOn ? 'true' : 'false');
           }
         } catch (e) {}
       }
