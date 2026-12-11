@@ -1,6 +1,6 @@
-# 船板的 Antigravity 主题、字体与汉化补丁 (v6.3.14)
+# 船板的 Antigravity 主题、字体与汉化补丁 (v6.3.15)
 
-[![Version](https://img.shields.io/badge/version-6.3.14-3D6470.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
+[![Version](https://img.shields.io/badge/version-6.3.15-3D6470.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
 [![Antigravity](https://img.shields.io/badge/Antigravity-2.39.0%2B-3F6E7A.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0%20(22.13%2B%20Full)-339933.svg)](https://nodejs.org/)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
@@ -24,7 +24,7 @@
 -   **精细中西文混排调校**：分层桥接中西文字重比例，消除中英文混排发虚与字重断层。
 -   **极简美观的上下文信息胶囊**：输入框底栏内嵌迷你信息胶囊，支持Token生成速率、首字延迟与上下文占用圆环，悬停可见详细信息。
 -   **后台深度信息概括面板**：系统设置中集成「Token 统计」面板，按时间趋势、模型与配额池、工作场景及父子会话维度直观概括历史消耗与缓存命中表现。
--   **纯粹克制与非侵入式低风险设计**：仅通过本机回环（`127.0.0.1`）CDP 通道向前端渲染层注入 CSS 样式与静态汉化词条，不解包、不修改 `app.asar` 安装包，完整保留客户端官方数字签名与系统公证；内置的 Token 统计与指标胶囊仅离线只读解析本机已落盘的 SQLite 会话库，不读取系统钥匙串与 OAuth 凭据、不调用 Google 内部私有配额接口（如 `retrieveUserQuotaSummary`；左下角侧栏配额卡片与 Token 统计面板默认仅在点击或悬停时按需调用官方第一方公开 CLI `agy usage --json`，零后台定时轮询；另提供默认关闭的「按消耗自动刷新」二级开关，开启后亦仅在本地累计消耗达标且对话停笔后触发，并可在外观设置一键彻底卸载关闭）、不伪造客户端身份标识（`User-Agent` / `clientInfo`），亦不涉及任何 CDP 对话流自动化操控、网络代理拦截、多账号切换或跨工具目录扫描等其他技术手段（注：纯前端运行时渲染层注入虽不涉及网络请求与鉴权凭据交互，但在客户端服务条款字面上仍属未显式授权的本地修改灰区，并非绝对零风险，支持随时一键彻底卸载并无损还原）。
+-   **纯粹克制与非侵入式低风险设计**：仅通过本机回环（`127.0.0.1`）CDP 通道向前端渲染层注入 CSS 样式与静态汉化词条，不解包、不修改 `app.asar` 安装包，完整保留客户端官方数字签名与系统公证；内置的 Token 统计与指标胶囊仅离线只读解析本机已落盘的 SQLite 会话库，不读取系统钥匙串与 OAuth 凭据、不调用 Google 内部私有配额接口（如 `retrieveUserQuotaSummary`；左下角侧栏配额卡片开启后除客户端启动首次同步（`90s` 短冷却）外，与 Token 统计面板默认均仅在点击或悬停时按需调用官方第一方公开 CLI `agy usage --json`，零后台定时轮询；另提供默认关闭的「按消耗自动刷新」二级开关，开启后亦仅在本地累计消耗达标且对话停笔后触发，并可在外观设置一键彻底卸载关闭）、不伪造客户端身份标识（`User-Agent` / `clientInfo`），亦不涉及任何 CDP 对话流自动化操控、网络代理拦截、多账号切换或跨工具目录扫描等其他技术手段（注：纯前端运行时渲染层注入虽不涉及网络请求与鉴权凭据交互，但在客户端服务条款字面上仍属未显式授权的本地修改灰区，并非绝对零风险，支持随时一键彻底卸载并无损还原）。
 -   **流畅不卡顿的渲染优化**
 -   **本地只读增量解析**：基于 Node.js 原生 SQLite 接口对本地（及 WSL2）会话库做只读增量读取与本地索引缓存，快速响应且不阻塞主界面渲染。
 -   **内核与配置分离的热重载架构**：轻量后台守护运行，内核 `core/` 与用户配置 `user/` 分离，方便个性插件部署；自动一键更新补丁版本，升级也不会不覆盖个人设置。
@@ -202,7 +202,7 @@
 
 ## 🙏 致谢
 
--   **内置左下角配额卡片** — 改编并整合自 [@ghang](https://github.com/ghang) 的 [`ghang/ghang-antigravity-local-ui`](https://github.com/ghang/ghang-antigravity-local-ui)。本主仓现已在「系统设置 → 外观界面」内置基于官方 `agy usage --json` 的安全配额卡（默认仅点击/悬停查询，另带默认关闭的「按消耗自动刷新」事件驱动开关，零后台定时轮询），开箱即用，**无需再外部安装旧版插件**；若你确有 60s 后台自动轮询或顶栏独立池胶囊等进阶需求，可自行前往其仓库了解可选模块 `quota-bar-pro`（自动轮询风控风险需自担）。
+-   **内置左下角配额卡片** — 改编并整合自 [@ghang](https://github.com/ghang) 的 [`ghang/ghang-antigravity-local-ui`](https://github.com/ghang/ghang-antigravity-local-ui)。本主仓现已在「系统设置 → 外观界面」内置基于官方 `agy usage --json` 的安全配额卡（开启卡片后启动首次自动同步，平时默认点击/悬停查询，另带默认关闭的「按消耗自动刷新」事件驱动开关，零后台定时轮询），开箱即用，**无需再外部安装旧版插件**；若你确有 60s 后台自动轮询或顶栏独立池胶囊等进阶需求，可自行前往其仓库了解可选模块 `quota-bar-pro`（自动轮询风控风险需自担）。
 
 ---
 

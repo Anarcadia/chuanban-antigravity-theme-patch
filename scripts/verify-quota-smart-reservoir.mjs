@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Chuanban Antigravity Theme v6.3.14 — Official Quota Streaming & Smart Reservoir
+ * Chuanban Antigravity Theme v6.3.15 — Official Quota Streaming, Smart Reservoir & Decoupled Cold-Boot
  * Full Automated Verification & Adversarial Regression Suite
  *
- * Covers all 37 scenarios across both CN (`chuanban-antigravity-theme-patch`) and
+ * Covers all 38 scenarios across both CN (`chuanban-antigravity-theme-patch`) and
  * EN (`chuanban-antigravity-theme`) repositories:
- *   - Test Plan A (Main Agent): M-01 .. M-12
+ *   - Test Plan A (Main Agent): M-01 .. M-13
  *   - Test Plan B (Opus Independent Adversarial): O-01 .. O-25 (with Harnesses H-1 .. H-5)
  *
  * Usage:
@@ -361,10 +361,14 @@ function createDaemonStateMachineSandbox(src = cnDaemonSrc, opts = {}) {
       broadcastQuotaBarEnabledToTargets,
       persistQuotaSmartRefreshToUserConfig,
       queryOfficialQuotaViaAgyCli,
+      isQuotaColdBootGateOpen,
       isQuotaSmartRefreshGateOpen,
       clearQuotaSmartRefreshTimers,
       clearQuotaReservoirRuntimeState,
+      resetQuotaColdBootSessionState,
       pruneStaleQuotaTargetMaps,
+      hasAnyAttachedHostPageTarget,
+      observeQuotaClientSessionLifecycle,
       hasAnyVisibleQuotaTarget,
       hasAnyQuotaTargetDraining,
       setQuotaTargetDrainingState,
@@ -1255,7 +1259,7 @@ await runScenario("O-24", "CN↔EN 漂移与发布完整性（切片 diff / mani
     if (!checks.quotaCliHeaderFixed) failures.push("quota_cli.mjs header comment still references execFile");
   }
 
-  // b) manifest.json 6.3.14 + sha256/bytes
+  // b) manifest.json 6.3.15 + sha256/bytes
   for (const [label, root] of HAS_EN_REPO
     ? [
         ["CN", CN_ROOT],
@@ -1264,7 +1268,7 @@ await runScenario("O-24", "CN↔EN 漂移与发布完整性（切片 diff / mani
     : [["CN", CN_ROOT]]) {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, "core", "manifest.json"), "utf8"));
     checks[`${label}_version`] = manifest.version;
-    if (manifest.version !== "6.3.14") failures.push(`${label} manifest version=${manifest.version}, expected 6.3.14`);
+    if (manifest.version !== "6.3.15") failures.push(`${label} manifest version=${manifest.version}, expected 6.3.15`);
     for (const rel of ["daemon.mjs", "runtime.js", "theme.css"]) {
       const entry = manifest.files?.[rel];
       const buf = fs.readFileSync(path.join(root, "core", rel));
@@ -1337,15 +1341,15 @@ await runScenario("O-24", "CN↔EN 漂移与发布完整性（切片 diff / mani
 // =============================================================================
 // M-01 & O-01: Default OFF & Safe Mode Red Line (Zero Auto Process Spawns)
 // =============================================================================
-await runScenario("M-01", "默认关闭与安全模式红线（4种关闸状态零自动进程派生）", async () => {
-  const cases = [
+await runScenario("M-01", "默认关闭与安全模式红线（卡片关/安全模式零派生；卡片开+智能刷新关仅冷启动首拉1次）", async () => {
+  const zeroSpawnCases = [
     { name: "quotaBar_false", opts: { activeConfig: { enabled: true, modules: { quotaBar: false }, quotaBarSmartRefresh: true } } },
-    { name: "smartRefresh_default_false", opts: { activeConfig: { enabled: true, modules: { quotaBar: true }, quotaBarSmartRefresh: false } } },
+    { name: "master_enabled_false", opts: { activeConfig: { enabled: false, modules: { quotaBar: true }, quotaBarSmartRefresh: true } } },
     { name: "SAFE_MODE_true", opts: { SAFE_MODE: true, activeConfig: { enabled: true, modules: { quotaBar: true }, quotaBarSmartRefresh: true } } },
     { name: "RUN_ONCE_true", opts: { RUN_ONCE: true, activeConfig: { enabled: true, modules: { quotaBar: true }, quotaBarSmartRefresh: true } } },
   ];
   const measured = {};
-  for (const c of cases) {
+  for (const c of zeroSpawnCases) {
     const sb = createDaemonStateMachineSandbox(cnDaemonSrc, c.opts);
     sb.addPageTarget("w1");
     const nowSec = Math.floor(sb.clock.now() / 1000);
@@ -1354,15 +1358,40 @@ await runScenario("M-01", "默认关闭与安全模式红线（4种关闸状态�
     sb.api.recordQuotaReservoirObservation("c-m01", { calls: 30, inTok: 100000, cacheTok: 0, billedOut: 80000 });
     await sb.clock.advance(20000);
     await sb.api.evaluateQuotaSmartRefresh("reservoir");
+    const coldGate = sb.api.isQuotaColdBootGateOpen();
     const gate = sb.api.isQuotaSmartRefreshGateOpen();
-    measured[c.name] = { gate, cliCalls: sb.cliCalls.length, armed: sb.api.getState().armed };
+    measured[c.name] = { coldGate, gate, cliCalls: sb.cliCalls.length, armed: sb.api.getState().armed };
+    assert.equal(coldGate, false, `${c.name}: coldGate must be false`);
     assert.equal(gate, false, `${c.name}: gate must be false`);
     assert.equal(sb.cliCalls.length, 0, `${c.name}: cliCalls must be 0`);
   }
-  return { verdict: "PASS", measured, evidence: "All 4 closed-gate states produced gate=false and 0 CLI spawns" };
+
+  // Issue #91: quotaBar=true + smartRefresh=false -> coldGate=true, smartGate=false -> 1 cold_boot hydration, 0 reservoir calls
+  const sbDecoupled = createDaemonStateMachineSandbox(cnDaemonSrc, {
+    activeConfig: { enabled: true, modules: { quotaBar: true }, quotaBarSmartRefresh: false },
+  });
+  sbDecoupled.addPageTarget("w1");
+  const nowSecD = Math.floor(sbDecoupled.clock.now() / 1000);
+  sbDecoupled.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: 0, resetSecs: [nowSecD - 10] }));
+  sbDecoupled.api.recordQuotaReservoirObservation("c-m01d", { calls: 0, inTok: 0, cacheTok: 0, billedOut: 0 });
+  sbDecoupled.api.recordQuotaReservoirObservation("c-m01d", { calls: 30, inTok: 100000, cacheTok: 0, billedOut: 80000 });
+  await sbDecoupled.clock.advance(300000);
+  await sbDecoupled.api.evaluateQuotaSmartRefresh("reservoir");
+  measured.smartRefresh_default_false = {
+    coldGate: sbDecoupled.api.isQuotaColdBootGateOpen(),
+    gate: sbDecoupled.api.isQuotaSmartRefreshGateOpen(),
+    cliCalls: sbDecoupled.cliCalls.length,
+    armed: sbDecoupled.api.getState().armed,
+  };
+  assert.equal(measured.smartRefresh_default_false.coldGate, true);
+  assert.equal(measured.smartRefresh_default_false.gate, false);
+  assert.equal(sbDecoupled.cliCalls.length, 1, "Decoupled cold boot must fire once on startup when quotaBar=true");
+  assert.equal(sbDecoupled.api.getState().armed, false);
+
+  return { verdict: "PASS", measured, evidence: "4 closed-card states produced 0 CLI spawns; quotaBar=true + smartRefresh=false hydrated once on startup and 0 reservoir spawns" };
 });
 
-await runScenario("O-01", "默认 OFF 零自动子进程（200次大额观测+过期reset+2h推进+基线推进+前端OFF静默）", async () => {
+await runScenario("O-01", "智能刷新 OFF 仅冷启动首拉 1 次、后续零自动子进程（200次大额观测+过期reset+2h推进+基线推进+前端OFF静默）", async () => {
   const sb = createDaemonStateMachineSandbox(cnDaemonSrc, {
     activeConfig: { enabled: true, modules: { quotaBar: true }, quotaBarSmartRefresh: false },
   });
@@ -1377,7 +1406,7 @@ await runScenario("O-01", "默认 OFF 零自动子进程（200次大额观测+�
   await sb.clock.advance(2 * 3600 * 1000);
   const st = sb.api.getState();
   const base = sb.api.getBaselines().get("c-heavy");
-  assert.equal(sb.cliCalls.length, 0);
+  assert.equal(sb.cliCalls.length, 1, "Only 1 initial cold_boot call allowed over 2h when smartRefresh=false");
   assert.equal(st.accumulatedWeight, 0);
   assert.equal(st.accumulatedCalls, 0);
   assert.equal(st.armed, false);
@@ -1523,6 +1552,7 @@ await runScenario("M-05", "等效消耗公式与双阈值门控（轻问答 / �
     sb.addPageTarget("w1");
     const nowSec = Math.floor(sb.clock.now() / 1000);
     sb.api.setLastSuccessMs(sb.clock.now() - 3600000);
+    sb.api.getState().coldBootEvaluated = true;
     sb.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: nowSec - 300 }));
     sb.api.recordQuotaReservoirObservation("c1", { calls: 0, inTok: 0, cacheTok: 0, billedOut: 0 });
     let totals = { calls: 0, inTok: 0, cacheTok: 0, billedOut: 0 };
@@ -1635,6 +1665,7 @@ await runScenario("M-06", "停笔静默防抖（8s）与子 Agent isDraining 扫
   sb.addPageTarget("w1");
   const nowSec = Math.floor(sb.clock.now() / 1000);
   sb.api.setLastSuccessMs(sb.clock.now() - 3600000);
+  sb.api.getState().coldBootEvaluated = true;
   sb.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: nowSec - 300 }));
   sb.api.recordQuotaReservoirObservation("c1", { calls: 0, inTok: 0, cacheTok: 0, billedOut: 0 });
 
@@ -1668,6 +1699,7 @@ await runScenario("O-05", "停笔静默 8s / 180s 冷却 / 三条件合取与顺
   const sb = createDaemonStateMachineSandbox(cnDaemonSrc, { startMs: t0 });
   sb.addPageTarget("w1");
   sb.api.setLastSuccessMs(t0 - 100000); // lastSuccess = t0 - 100s -> remCooldown = 80s
+  sb.api.getState().coldBootEvaluated = true;
   sb.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: Math.floor((t0 - 100000) / 1000) }));
   sb.api.recordQuotaReservoirObservation("c1", { calls: 0, inTok: 0, cacheTok: 0, billedOut: 0 });
   sb.api.recordQuotaReservoirObservation("c1", { calls: 8, inTok: 0, cacheTok: 0, billedOut: 15000 });
@@ -1698,6 +1730,7 @@ await runScenario("O-05", "停笔静默 8s / 180s 冷却 / 三条件合取与顺
   const sb2 = createDaemonStateMachineSandbox(cnDaemonSrc, { startMs: t0 });
   sb2.addPageTarget("w1");
   sb2.api.setLastSuccessMs(t0 - 100000);
+  sb2.api.getState().coldBootEvaluated = true;
   sb2.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: Math.floor((t0 - 100000) / 1000) }));
   sb2.api.recordQuotaReservoirObservation("c1", { calls: 0, inTok: 0, cacheTok: 0, billedOut: 0 });
   sb2.api.recordQuotaReservoirObservation("c1", { calls: 8, inTok: 0, cacheTok: 0, billedOut: 15000 });
@@ -1725,6 +1758,7 @@ await runScenario("O-07", "排水保持 isDraining 与防 50ms 忙轮询检验�
   sb.addPageTarget("W2");
   const nowSec = Math.floor(sb.clock.now() / 1000);
   sb.api.setLastSuccessMs(sb.clock.now() - 3600000);
+  sb.api.getState().coldBootEvaluated = true;
   sb.api.handleQuotaVisibilityReport("W1", JSON.stringify({ visible: true, cachedUpdatedAtSec: nowSec - 300 }));
   sb.api.handleQuotaVisibilityReport("W2", JSON.stringify({ visible: true, cachedUpdatedAtSec: nowSec - 300 }));
   sb.api.recordQuotaReservoirObservation("c1", { calls: 0, inTok: 0, cacheTok: 0, billedOut: 0 });
@@ -1746,6 +1780,7 @@ await runScenario("O-07", "排水保持 isDraining 与防 50ms 忙轮询检验�
   const sb2 = createDaemonStateMachineSandbox(cnDaemonSrc);
   sb2.addPageTarget("W1");
   sb2.api.setLastSuccessMs(sb2.clock.now() - 3600000);
+  sb2.api.getState().coldBootEvaluated = true;
   sb2.api.handleQuotaVisibilityReport("W1", JSON.stringify({ visible: true, cachedUpdatedAtSec: Math.floor(sb2.clock.now() / 1000) - 300 }));
   sb2.api.recordQuotaReservoirObservation("c1", { calls: 0, inTok: 0, cacheTok: 0, billedOut: 0 });
   sb2.api.recordQuotaReservoirObservation("c1", { calls: 8, inTok: 0, cacheTok: 0, billedOut: 15000 });
@@ -1775,6 +1810,7 @@ await runScenario("O-08", "部分索引期低基线防误爆（D-6 修复深度�
   sb.addPageTarget("W1");
   const nowSec = Math.floor(sb.clock.now() / 1000);
   sb.api.setLastSuccessMs(sb.clock.now() - 3600000);
+  sb.api.getState().coldBootEvaluated = true;
   sb.api.handleQuotaVisibilityReport("W1", JSON.stringify({ visible: true, cachedUpdatedAtSec: nowSec - 300 }));
 
   // Tick 1: first observation while isDraining:true (2 of 50 subagents indexed -> billedOut=40000)
@@ -1900,6 +1936,7 @@ await runScenario("O-16", "手动/自动双向清池 + 全页面广播前端吸�
   const ifr = sb.addPageTarget("ifr", { type: "iframe" });
   const nowSec = Math.floor(sb.clock.now() / 1000);
   sb.api.setLastSuccessMs(sb.clock.now() - 3600000);
+  sb.api.getState().coldBootEvaluated = true;
   sb.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: nowSec - 300 }));
   sb.api.recordQuotaReservoirObservation("c1", { calls: 0, inTok: 0, cacheTok: 0, billedOut: 0 });
   sb.api.recordQuotaReservoirObservation("c1", { calls: 8, inTok: 0, cacheTok: 0, billedOut: 15000 });
@@ -2105,41 +2142,41 @@ await runScenario("O-22", "跨窗口竞态与广播一致性（同 tick 并发�
 });
 
 // =============================================================================
-// M-09 & O-10: Cold-Boot Stale Cache Hydration (>= 30m) & Clock Skew
+// M-09 & O-10: Cold-Boot Short Cooldown Hydration (>= 90s, Issue #91) & Clock Skew
 // =============================================================================
-await runScenario("M-09", "冷启动陈旧缓存水合（5m 新鲜免刷 vs 40m/无缓存 2.5s 自动水合）", async () => {
-  // M-09a fresh 5m
+await runScenario("M-09", "冷启动 90s 短冷却水合（60s 新鲜防重启抖动免刷 vs 120s/无缓存 2.5s 自动水合）", async () => {
+  // M-09a fresh 60s (< 90s cooldown)
   const sbA = createDaemonStateMachineSandbox(cnDaemonSrc);
   sbA.addPageTarget("w1");
   const nowSec = Math.floor(sbA.clock.now() / 1000);
-  sbA.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: nowSec - 300 }));
+  sbA.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: nowSec - 60 }));
   await sbA.clock.advance(5000);
   assert.equal(sbA.api.getState().coldBootEvaluated, true);
   assert.equal(sbA.cliCalls.length, 0);
 
-  // M-09b stale 40m
+  // M-09b stale 120s (>= 90s cooldown)
   const sbB = createDaemonStateMachineSandbox(cnDaemonSrc);
   sbB.addPageTarget("w1");
   const t0 = sbB.clock.now();
-  sbB.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: nowSec - 2400 }));
+  sbB.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: nowSec - 120 }));
   await sbB.clock.advance(2400);
   assert.equal(sbB.cliCalls.length, 0);
   await sbB.clock.advance(200);
   assert.equal(sbB.cliCalls.length, 1);
   const triggerDelay = sbB.cliCalls[0].atMs - t0;
-  // Re-report visible -> must not re-trigger cold boot
-  sbB.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: nowSec - 2400 }));
+  // Re-report visible -> must not re-trigger cold boot within same client session
+  sbB.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: nowSec - 120 }));
   await sbB.clock.advance(10000);
   assert.equal(sbB.cliCalls.length, 1);
 
   return {
     verdict: "PASS",
     measured: { freshCliCalls: sbA.cliCalls.length, staleCliCalls: sbB.cliCalls.length, staleDelayMs: triggerDelay },
-    evidence: `5m fresh skipped (0 calls); 40m stale hydrated at +${triggerDelay}ms once only`,
+    evidence: `60s fresh skipped (0 calls); 120s stale hydrated at +${triggerDelay}ms once only`,
   };
 });
 
-await runScenario("O-10", "冷启动 2.5s 精确边界（1799s vs 1800s / +59s vs +61s 时钟偏快 / 隐藏推迟 / 手动取消 / 超时退避）", async () => {
+await runScenario("O-10", "冷启动 2.5s 精确边界（89s vs 90s / +59s vs +61s 时钟偏快 / 隐藏推迟 / 手动取消 / 超时退避）", async () => {
   const testCold = async (offsetSec, setupFn = null) => {
     const sb = createDaemonStateMachineSandbox(cnDaemonSrc);
     sb.addPageTarget("w1");
@@ -2158,8 +2195,8 @@ await runScenario("O-10", "冷启动 2.5s 精确边界（1799s vs 1800s / +59s v
   assert.equal(a.delayMs, 2500);
   assert.equal(a.st.coldBootEvaluated, true);
 
-  const b1 = await testCold(-1799);
-  const b2 = await testCold(-1800);
+  const b1 = await testCold(-89);
+  const b2 = await testCold(-90);
   assert.equal(b1.calls, 0);
   assert.equal(b2.calls, 1);
 
@@ -2206,7 +2243,7 @@ await runScenario("O-10", "冷启动 2.5s 精确边界（1799s vs 1800s / +59s v
 
   return {
     verdict: "PASS",
-    measured: { emptyDelayMs: a.delayMs, b1799: b1.calls, b1800: b2.calls, skew59: c1.calls, skew61: c2.calls, hideResume: d.calls, manualCancel: e.calls, timeoutAutoCalls: sbF.cliCalls.length },
+    measured: { emptyDelayMs: a.delayMs, b89: b1.calls, b90: b2.calls, skew59: c1.calls, skew61: c2.calls, hideResume: d.calls, manualCancel: e.calls, timeoutAutoCalls: sbF.cliCalls.length },
     evidence: "All 6 cold-boot boundary subcases exact",
   };
 });
@@ -2426,6 +2463,7 @@ await runScenario("O-14", "armed 池撞手动 in-flight 失败后自动恢复重
   });
   sb.addPageTarget("w1");
   sb.api.setLastSuccessMs(sb.clock.now() - 3600000);
+  sb.api.getState().coldBootEvaluated = true;
   sb.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: Math.floor(sb.clock.now() / 1000) - 300 }));
   sb.api.recordQuotaReservoirObservation("c1", { calls: 0, inTok: 0, cacheTok: 0, billedOut: 0 });
   sb.api.recordQuotaReservoirObservation("c1", { calls: 8, inTok: 0, cacheTok: 0, billedOut: 15000 });
@@ -2492,6 +2530,7 @@ await runScenario("O-15", "失败 120s 退避、硬阻断与解锁、同 tick �
   });
   sb.addPageTarget("w1");
   sb.api.setLastSuccessMs(sb.clock.now() - 3600000);
+  sb.api.getState().coldBootEvaluated = true;
   sb.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: Math.floor(sb.clock.now() / 1000) - 300 }));
   sb.api.recordQuotaReservoirObservation("c1", { calls: 0, inTok: 0, cacheTok: 0, billedOut: 0 });
   sb.api.recordQuotaReservoirObservation("c1", { calls: 8, inTok: 0, cacheTok: 0, billedOut: 15000 });
@@ -2545,6 +2584,7 @@ await runScenario("O-15", "失败 120s 退避、硬阻断与解锁、同 tick �
   });
   sbE.addPageTarget("w1");
   sbE.api.setLastSuccessMs(sbE.clock.now() - 3600000);
+  sbE.api.getState().coldBootEvaluated = true;
   sbE.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: Math.floor(sbE.clock.now() / 1000) - 300 }));
   sbE.api.recordQuotaReservoirObservation("c1", { calls: 0, inTok: 0, cacheTok: 0, billedOut: 0 });
   sbE.api.recordQuotaReservoirObservation("c1", { calls: 8, inTok: 0, cacheTok: 0, billedOut: 15000 });
@@ -2703,14 +2743,17 @@ await runScenario("O-19", "关闭总开关/配额卡片/智能刷新时的零残
     return sb;
   };
 
-  // a) turn off smart refresh
+  // a) turn off smart refresh (quotaBar stays ON -> clears 2 smart timers, retains decoupled coldBootTimer for 1 startup hydration)
   const sbA = setupArmedAll3Timers();
   const cBeforeA = sbA.clock.clearTimeoutCount;
   sbA.api.broadcastQuotaSmartRefreshToTargets(false);
   const clearedA = sbA.clock.clearTimeoutCount - cBeforeA;
+  assert.equal(sbA.api.getState().settleTimer, null);
+  assert.equal(sbA.api.getState().resetTimer, null);
+  assert.ok(sbA.api.getState().coldBootTimer, "Decoupled coldBootTimer must remain while quotaBar=true");
   await sbA.clock.advance(24 * 3600 * 1000);
-  assert.equal(clearedA, 3);
-  assert.equal(sbA.cliCalls.length, 0);
+  assert.equal(clearedA, 2);
+  assert.equal(sbA.cliCalls.length, 1);
 
   // b) turn off quotaBar card
   const sbB = setupArmedAll3Timers();
@@ -2745,7 +2788,7 @@ await runScenario("O-19", "关闭总开关/配额卡片/智能刷新时的零残
   return {
     verdict: "PASS",
     measured: { clearedSmartOff: clearedA, clearedQuotaBarOff: clearedB, clearedThemeOff: clearedC, feSmartRowsAfterTeardown: 0, feTeardownVisibleReport: teardownVisReport.parsed?.visible },
-    evidence: "All 3 shutdown paths cleared exactly 3 timers with 0 calls over 24h; frontend reported visible:false & removed DOM",
+    evidence: "Smart-off cleared 2 smart timers (retaining 1 startup hydration); quotaBar-off & theme-off cleared all 3 timers with 0 calls over 24h; frontend reported visible:false & removed DOM",
   };
 });
 
@@ -2960,6 +3003,7 @@ await runScenario("M-12", "前端外观设置开关生命周期、三语文案�
   });
   const w1 = sb.addPageTarget("w1");
   sb.api.setLastSuccessMs(sb.clock.now() - 3600000);
+  sb.api.getState().coldBootEvaluated = true;
   sb.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: Math.floor(sb.clock.now() / 1000) - 300 }));
   sb.api.recordQuotaReservoirObservation("c1", { calls: 0, inTok: 0, cacheTok: 0, billedOut: 0 });
   sb.api.recordQuotaReservoirObservation("c1", { calls: 8, inTok: 0, cacheTok: 0, billedOut: 15000 });
@@ -3632,7 +3676,8 @@ await runScenario("O-23", "10,000 步随机长稳压测（48h 虚拟时钟 / 定
       // Toggle smart refresh OFF / ON
       const nextOn = rand() < 0.7;
       sb.api.broadcastQuotaSmartRefreshToTargets(nextOn);
-      if (!nextOn && sb.clock.liveCount !== 0) {
+      const stNow = sb.api.getState();
+      if (!nextOn && (stNow.settleTimer !== null || stNow.resetTimer !== null || sb.clock.liveCount > (stNow.coldBootTimer ? 1 : 0))) {
         gateOffTimerViolations += 1;
       }
     } else if (r < 0.8) {
@@ -3719,6 +3764,129 @@ await runScenario("O-23", "10,000 步随机长稳压测（48h 虚拟时钟 / 定
     evidence: ok
       ? `10,000 steps over ${simulatedHours}h virtual time: maxTimers=${maxLiveTimers}, maxBaselines=${maxBaselines}, resetSecsAfter10k=${resetSecsSizeAfter10k} (D-10 fixed), 0 violations, 0 unhandledRejections`
       : `Fuzz invariant violation(s): timers=${maxLiveTimers}, gateOff=${gateOffTimerViolations}, baselines=${maxBaselines}, stale=${staleKeyViolations}, resetSecs10k=${resetSecsSizeAfter10k}, resSpace=${reservoirSpacingViolations}, succSpace=${successSpacingViolations}, unhandled=${unhandledRejections.length}`,
+  };
+});
+
+// =============================================================================
+// M-13: Issue #91 Session-Scoped Decoupled Cold-Boot Hydration & 90s Cooldown
+// =============================================================================
+await runScenario("M-13", "Issue #91 会话级冷启动解耦：智能刷新关首拉、多开窗口免刷、常驻 Daemon 客户端退出/Dock 5s 空窗重置与 90s 冷却", async () => {
+  const sb = createDaemonStateMachineSandbox(cnDaemonSrc, {
+    activeConfig: { enabled: true, modules: { quotaBar: true }, quotaBarSmartRefresh: false },
+  });
+
+  // 1) Session 1 cold boot with smartRefresh=false & 20m stale cache -> hydrates once at +2.5s
+  sb.addPageTarget("w1");
+  const s1Sec = Math.floor(sb.clock.now() / 1000);
+  sb.api.handleQuotaVisibilityReport("w1", JSON.stringify({ visible: true, cachedUpdatedAtSec: s1Sec - 1200 }));
+  await sb.clock.advance(3000);
+  assert.equal(sb.cliCalls.length, 1, "Session 1 must hydrate once even with smartRefresh=false");
+
+  // 2) 10 minutes later (cache > 90s old), open 2nd project window w2 while w1 stays open -> 0 extra CLI spawns
+  await sb.clock.advance(10 * 60 * 1000);
+  sb.addPageTarget("w2");
+  const s1bSec = Math.floor(sb.clock.now() / 1000);
+  sb.api.handleQuotaVisibilityReport("w2", JSON.stringify({ visible: true, cachedUpdatedAtSec: s1bSec - 600 }));
+  await sb.clock.advance(5000);
+  assert.equal(sb.cliCalls.length, 1, "Opening 2nd workspace window in same client session must NOT spawn agy CLI");
+
+  // 3) Client quits completely (all targets detached + reachableChannelCount=0) -> immediate session reset; reopen 5m later -> hydrates once
+  sb.attachedTargets.clear();
+  const resetOnQuit = sb.api.observeQuotaClientSessionLifecycle({ reachableChannelCount: 0, attachingCount: 0 }, sb.clock.now());
+  assert.equal(resetOnQuit, true, "Full client quit must immediately reset cold-boot session state");
+  assert.equal(sb.api.getState().coldBootEvaluated, false);
+
+  await sb.clock.advance(5 * 60 * 1000);
+  sb.addPageTarget("w3");
+  sb.api.handleQuotaVisibilityReport("w3", JSON.stringify({ visible: true, cachedUpdatedAtSec: s1bSec - 600 }));
+  await sb.clock.advance(3000);
+  assert.equal(sb.cliCalls.length, 2, "Reopening client >90s after previous fetch must hydrate fresh quota");
+
+  // 4) Rapid restart 45s later (< 90s short cooldown, e.g. tweaking mcp.json) -> resets session, but skips CLI spawn due to 90s cooldown
+  const afterS2Sec = Math.floor(sb.clock.now() / 1000);
+  sb.attachedTargets.clear();
+  sb.api.observeQuotaClientSessionLifecycle({ reachableChannelCount: 0, attachingCount: 0 }, sb.clock.now());
+  await sb.clock.advance(45 * 1000);
+  sb.addPageTarget("w4");
+  sb.api.handleQuotaVisibilityReport("w4", JSON.stringify({ visible: true, cachedUpdatedAtSec: afterS2Sec }));
+  await sb.clock.advance(3000);
+  assert.equal(sb.cliCalls.length, 2, "Rapid client restart within 90s cooldown must skip redundant CLI spawn");
+  assert.equal(sb.api.getState().coldBootEvaluated, true);
+
+  // 5) macOS Dock 0-window idle: reachableChannelCount=1 with 0 pages -> 4999ms does NOT reset (protects transient reload), >=5000ms DOES reset
+  await sb.clock.advance(120 * 1000);
+  sb.attachedTargets.clear();
+  const tEmpty0 = sb.clock.now();
+  assert.equal(sb.api.observeQuotaClientSessionLifecycle({ reachableChannelCount: 1, attachingCount: 0 }, tEmpty0), false);
+  await sb.clock.advance(4999);
+  assert.equal(sb.api.observeQuotaClientSessionLifecycle({ reachableChannelCount: 1, attachingCount: 0 }, sb.clock.now()), false);
+  assert.equal(sb.api.getState().coldBootEvaluated, true, "4999ms empty window gap must not reset session");
+  await sb.clock.advance(1);
+  assert.equal(sb.api.observeQuotaClientSessionLifecycle({ reachableChannelCount: 1, attachingCount: 0 }, sb.clock.now()), true);
+  assert.equal(sb.api.getState().coldBootEvaluated, false, "5000ms empty Dock state must reset session");
+
+  sb.addPageTarget("w5");
+  sb.api.handleQuotaVisibilityReport("w5", JSON.stringify({ visible: true, cachedUpdatedAtSec: afterS2Sec }));
+  await sb.clock.advance(3000);
+  assert.equal(sb.cliCalls.length, 3, "Opening new window from macOS Dock after >=5s empty & >=90s stale must hydrate");
+
+  // 6) M2 defense: transient 450ms HTTP /json/list miss (reachableChannelCount=0) while BrowserWS stays connected (liveBrowserWatcherCount=1) -> must NOT instant-reset
+  await sb.clock.advance(120 * 1000);
+  sb.attachedTargets.clear();
+  const m2TransientReset = sb.api.observeQuotaClientSessionLifecycle(
+    { reachableChannelCount: 0, attachingCount: 0, liveBrowserWatcherCount: 1, eventDiscoveryEnabled: true },
+    sb.clock.now()
+  );
+  assert.equal(m2TransientReset, false, "M2: transient HTTP timeout while BrowserWS is open must not instant-reset session");
+  assert.equal(sb.api.getState().coldBootEvaluated, true);
+  await sb.clock.advance(2500);
+  sb.addPageTarget("w5-reattached");
+  sb.api.handleQuotaVisibilityReport("w5-reattached", JSON.stringify({ visible: true, cachedUpdatedAtSec: afterS2Sec }));
+  await sb.clock.advance(3000);
+  assert.equal(sb.cliCalls.length, 3, "M2: recovering on next 2.5s tick must NOT spawn extra agy CLI");
+
+  // 7) M3 defense: cdpEventDiscovery=false (eventDiscoveryEnabled=false) -> 0ms & 4999ms must NOT instant-reset (protects Reload Window), >=5000ms resets
+  await sb.clock.advance(120 * 1000);
+  sb.attachedTargets.clear();
+  assert.equal(
+    sb.api.observeQuotaClientSessionLifecycle(
+      { reachableChannelCount: 0, attachingCount: 0, liveBrowserWatcherCount: 0, eventDiscoveryEnabled: false },
+      sb.clock.now()
+    ),
+    false,
+    "M3: cdpEventDiscovery=false must use 5s debounce rather than instant reset"
+  );
+  await sb.clock.advance(4999);
+  assert.equal(
+    sb.api.observeQuotaClientSessionLifecycle(
+      { reachableChannelCount: 0, attachingCount: 0, liveBrowserWatcherCount: 0, eventDiscoveryEnabled: false },
+      sb.clock.now()
+    ),
+    false
+  );
+  await sb.clock.advance(1);
+  assert.equal(
+    sb.api.observeQuotaClientSessionLifecycle(
+      { reachableChannelCount: 0, attachingCount: 0, liveBrowserWatcherCount: 0, eventDiscoveryEnabled: false },
+      sb.clock.now()
+    ),
+    true,
+    "M3: cdpEventDiscovery=false resets cleanly after 5000ms empty"
+  );
+
+  // 8) M6 self-healing frontend visibility hook (__ag_report_quota_visibility_fn)
+  const feHook = createFrontendRuntimeSandbox(CN_ROOT, { quotaBar: true, quotaBarSmartRefresh: false });
+  assert.equal(typeof feHook.window.__ag_report_quota_visibility_fn, "function");
+  const hookReportsBefore = feHook.visReportCalls.length;
+  assert.equal(feHook.window.__ag_report_quota_visibility_fn(), true);
+  assert.equal(feHook.visReportCalls.length, hookReportsBefore + 1);
+  feHook.window.__ag_teardown_quota_bar_fn({ takeoverProtocol: "chuanban-quota-v2" });
+  assert.equal(feHook.window.__ag_report_quota_visibility_fn, undefined);
+
+  return {
+    verdict: "PASS",
+    measured: { totalCliCallsAcrossLifecycles: sb.cliCalls.length, m2Protected: true, m3Debounced: true, m6HookVerified: true },
+    evidence: "Decoupled startup hydration, multi-window 0-spawn, full quit reset, <90s rapid-restart skip, macOS 5s Dock reset & M2/M3/M6 defenses all verified",
   };
 });
 

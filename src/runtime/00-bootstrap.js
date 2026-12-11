@@ -190,7 +190,7 @@
       followSystemNativeDesc: '原版浅色 · 原版深色',
       followSystemTooltip: '随操作系统自动切换浅色与深色预设（点击反极性预设将立即切换预览并退出跟随）',
       quotaBarEnableLabel: '左下角配额卡片',
-      quotaBarEnableDesc: '默认仅点击或悬停查询（支持可选按消耗自动刷新），关闭后彻底卸载零占用',
+      quotaBarEnableDesc: '启动时首次自动同步配额，平时默认点击或悬停查询（可选按消耗自动刷新），关闭后彻底卸载零占用',
       metricsOfficialBtnLabel: '官方原生配额查询圆环',
       metricsOfficialBtnDesc:
         '1、官方原生在右下角提供上下文查询圆环按钮，点击后会显示选项卡。2、这个和左下角的配额查询常驻选项卡功能有所重复，推荐选择一个打开即可，但两个都打开也不会引起任何问题。3、全都关闭的话，也可以在模型选择处查询用量，界面也会更加快速清爽。',
@@ -251,7 +251,7 @@
       followSystemNativeDesc: '純正ライト · 純正ダーク',
       followSystemTooltip: 'OSの設定に合わせてライト／ダークを自動切替（反対極性のプリセットを選ぶと追従を解除して即時切替）',
       quotaBarEnableLabel: 'サイドバークォータカード',
-      quotaBarEnableDesc: '標準はクリック・ホバー時のみ取得（消費量に応じた自動更新も選択可）、オフ時は完全アンロード',
+      quotaBarEnableDesc: '起動時に初回自動同期、通常はクリック・ホバー時に取得（消費量に応じた自動更新も選択可）、オフ時は完全アンロード',
       metricsOfficialBtnLabel: '公式コンテキストクォータリングボタン',
       metricsOfficialBtnDesc:
         '1. 右下には公式のコンテキストクォータリングボタンがあり、クリックで公式ポップオーバーが開きます。2. 左下のサイドバークォータカードと機能が重複するため片方のみオン推奨ですが、両方オンでも問題ありません。3. 両方オフでもモデル選択から使用量を確認でき、より軽快でスッキリします。',
@@ -311,7 +311,7 @@
     followSystemNativeDesc: 'Original Light · Original Dark',
     followSystemTooltip: 'Auto-switch light/dark presets with OS (clicking an opposite-polarity preset previews immediately and exits follow mode)',
     quotaBarEnableLabel: 'Sidebar Quota Card',
-    quotaBarEnableDesc: 'Click/hover to query by default (optional usage-gated auto-refresh); completely unloaded when off',
+    quotaBarEnableDesc: 'Auto-syncs once on startup, then queries on click/hover by default (optional usage-gated auto-refresh); completely unloaded when off',
     metricsOfficialBtnLabel: 'Native Context Quota Ring Button',
     metricsOfficialBtnDesc:
       '1. Antigravity natively provides a clickable context quota ring button in the bottom-right corner that opens the official popover. 2. This overlaps with the bottom-left Sidebar Quota Card—enabling just one is recommended, though keeping both on causes no issues. 3. Turning both off keeps the UI faster and cleaner, and you can still check usage in the model selector.',

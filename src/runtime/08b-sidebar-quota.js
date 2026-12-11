@@ -703,7 +703,7 @@
       cardFadeLabel: '卡片褪色',
       cardFadeDesc: '开启褪色时卡片不干扰用户注意力，关闭时恢复色泽，更清晰可见',
       smartRefreshLabel: '按消耗自动刷新',
-      smartRefreshDesc: '关闭时，仅用点击或悬停卡片时查询配额；开启后，在长任务结束或者大量token消耗结束后，触发一次调用官方接口查询配额',
+      smartRefreshDesc: '关闭时，除客户端启动首次同步外仅在点击或悬停卡片时查询；开启后，在长任务或大量 Token 消耗结束后额外自动查询一次官方配额',
       styleBar: '进度条',
       styleRing: '圆环',
       styleCompact: '极简',
@@ -718,7 +718,7 @@
       cardFadeLabel: 'カードフェード',
       cardFadeDesc: 'オン時は待機中に控えめな色調で集中を妨げず、オフ時は本来の色と視認性を保ちます',
       smartRefreshLabel: '消費量に応じた自動更新',
-      smartRefreshDesc: 'オフ時はカードのクリックまたはホバー時のみクォータを取得；オン時は長時間タスクまたは大量トークン消費の完了後に公式インターフェースを1回呼び出してクォータを取得します',
+      smartRefreshDesc: 'オフ時は起動時の初回同期を除きカードのクリックまたはホバー時のみクォータを取得；オン時は長時間タスクや大量トークン消費の完了後にも公式CLIで1回自動取得します',
       styleBar: 'バー',
       styleRing: 'リング',
       styleCompact: 'コンパクト',
@@ -733,7 +733,7 @@
       cardFadeLabel: 'Card Fade',
       cardFadeDesc: 'Dims the resting card to stay out of your way; turn off to restore full color and clarity',
       smartRefreshLabel: 'Smart Auto-Refresh on Usage',
-      smartRefreshDesc: 'When off, queries quota only on card click or hover; when on, triggers a single official CLI quota query after a long task or heavy token usage finishes',
+      smartRefreshDesc: 'When off, queries quota once on client startup and otherwise only on card click or hover; when on, also triggers a single official CLI query after a long task or heavy token usage finishes',
       styleBar: 'Bar',
       styleRing: 'Ring',
       styleCompact: 'Compact',
@@ -903,7 +903,7 @@
   }
 
   function reportQuotaVisibilityToDaemon(forceVisibleOverride = null) {
-    if (typeof window.__agReportQuotaVisibility !== 'function') return;
+    if (typeof window.__agReportQuotaVisibility !== 'function') return false;
     const visible =
       typeof forceVisibleOverride === 'boolean'
         ? forceVisibleOverride
@@ -916,7 +916,13 @@
           resetSecs: collectQuotaResetSecsSnapshot()
         })
       );
-    } catch (e) {}
+      if (forceVisibleOverride !== false) {
+        initialVisibilityReportedToDaemon = true;
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 
   function setSmartRefreshPref(nextVal, persist = true) {
@@ -947,6 +953,8 @@
 
   let disposed = false;
   let initialHookSynced = false;
+  let initialVisibilityReportedToDaemon = false;
+  let pendingDomReadyHandler = null;
   let lastFetchMs = 0;
   let isFetching = false;
   let manualIntentDuringFetch = false;
@@ -2751,6 +2759,10 @@
       }
     }
 
+    if (!initialVisibilityReportedToDaemon && typeof window.__agReportQuotaVisibility === 'function') {
+      reportQuotaVisibilityToDaemon();
+    }
+
     if (!initialHookSynced && quotaState.groups.length > 0 && typeof getHooks().onQuotaUpdated === 'function') {
       initialHookSynced = true;
       notifyQuotaUpdatedHook(null);
@@ -2881,6 +2893,10 @@
   }
 
   function teardownQuotaBar() {
+    if (pendingDomReadyHandler) {
+      document.removeEventListener('DOMContentLoaded', pendingDomReadyHandler);
+      pendingDomReadyHandler = null;
+    }
     reportQuotaVisibilityToDaemon(false);
     disposed = true;
     manualIntentDuringFetch = false;
@@ -2935,12 +2951,14 @@
       delete window.__ag_sync_quota_bar_fn;
       delete window.__ag_teardown_quota_bar_fn;
       delete window.__ag_set_quota_prefs_fn;
+      delete window.__ag_report_quota_visibility_fn;
       delete window.__ag_on_official_quota_result;
     } catch (e) {
       window.__ag_rerender_quota_bar_fn = null;
       window.__ag_sync_quota_bar_fn = null;
       window.__ag_teardown_quota_bar_fn = null;
       window.__ag_set_quota_prefs_fn = null;
+      window.__ag_report_quota_visibility_fn = null;
       window.__ag_on_official_quota_result = null;
     }
   }
@@ -2967,6 +2985,10 @@
     renderAll();
   };
   window.__ag_set_quota_prefs_fn = setQuotaBarPrefs;
+  window.__ag_report_quota_visibility_fn = () => {
+    if (!disposed) return reportQuotaVisibilityToDaemon();
+    return false;
+  };
 
   const initialCache = readCacheFromStorage();
   if (initialCache) {
@@ -2992,7 +3014,8 @@
     checkExpiredWindowsAndFetch();
   }, POLL_INTERVAL_MS);
 
-  if (document.body) {
+  function finalizeQuotaBarDomBoot() {
+    if (disposed || !document.body) return;
     document.getElementById(LEGACY_PILL_ID)?.remove();
     ensureAppearanceQuotaSettingsRows();
     renderAll();
@@ -3007,6 +3030,16 @@
         }
       }, 50);
     }
+  }
+
+  if (document.body) {
+    finalizeQuotaBarDomBoot();
+  } else {
+    pendingDomReadyHandler = () => {
+      pendingDomReadyHandler = null;
+      finalizeQuotaBarDomBoot();
+    };
+    document.addEventListener('DOMContentLoaded', pendingDomReadyHandler, { once: true });
   }
   }
 

@@ -795,7 +795,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261211-v6.3.14';
+const BASE_VERSION = '20261211-v6.3.15';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -3028,8 +3028,9 @@ const QUOTA_RESERVOIR_WEIGHT_THRESHOLD = 60000;
 const QUOTA_RESERVOIR_CALLS_THRESHOLD = 8;
 const QUOTA_RESERVOIR_IDLE_SETTLE_MS = 8000;
 const QUOTA_SMART_AUTO_COOLDOWN_MS = 180000;
-const QUOTA_COLD_BOOT_STALE_SEC = 1800;
+const QUOTA_COLD_BOOT_STALE_SEC = 90;
 const QUOTA_COLD_BOOT_DELAY_MS = 2500;
+const QUOTA_SESSION_EMPTY_RESET_MS = 5000;
 const QUOTA_RESET_SETTLE_SEC = 5;
 const QUOTA_AUTO_FAIL_BACKOFF_MS = 120000;
 const QUOTA_CASCADE_BASELINE_CAP = 128;
@@ -3038,7 +3039,10 @@ const quotaCascadeBaselines = new Map();
 const targetQuotaVisibility = new Map();
 const targetQuotaDraining = new Map();
 const quotaReservoirState = {
+  coldBootGateWasOpen: false,
   gateWasOpen: false,
+  hadActiveHostSession: false,
+  emptyHostTargetsSinceMs: 0,
   accumulatedWeight: 0,
   accumulatedCalls: 0,
   armed: false,
@@ -3680,18 +3684,25 @@ async function queryOfficialQuotaViaAgyCli() {
   return inFlightOfficialQuotaPromise;
 }
 
-function isQuotaSmartRefreshGateOpen() {
+function isQuotaColdBootGateOpen() {
   if (RUN_ONCE || SAFE_MODE) return false;
   if (!activeConfig || !activeConfig.enabled) return false;
-  if (activeConfig.modules?.quotaBar !== true) return false;
+  return activeConfig.modules?.quotaBar === true;
+}
+
+function isQuotaSmartRefreshGateOpen() {
+  if (!isQuotaColdBootGateOpen()) return false;
   return activeConfig.quotaBarSmartRefresh === true;
 }
 
-function clearQuotaSmartRefreshTimers() {
+function clearQuotaColdBootTimer() {
   if (quotaReservoirState.coldBootTimer) {
     clearTimeout(quotaReservoirState.coldBootTimer);
     quotaReservoirState.coldBootTimer = null;
   }
+}
+
+function clearQuotaSmartOnlyTimers() {
   if (quotaReservoirState.settleTimer) {
     clearTimeout(quotaReservoirState.settleTimer);
     quotaReservoirState.settleTimer = null;
@@ -3702,18 +3713,36 @@ function clearQuotaSmartRefreshTimers() {
   }
 }
 
-function clearQuotaReservoirRuntimeState({ resetBaselines = false } = {}) {
-  clearQuotaSmartRefreshTimers();
+function clearQuotaSmartRefreshTimers() {
+  clearQuotaColdBootTimer();
+  clearQuotaSmartOnlyTimers();
+}
+
+function resetQuotaColdBootSessionState({ clearAutoBlock = false } = {}) {
+  clearQuotaColdBootTimer();
+  quotaReservoirState.pendingColdBoot = false;
+  quotaReservoirState.coldBootEvaluated = false;
+  quotaReservoirState.hadActiveHostSession = false;
+  quotaReservoirState.emptyHostTargetsSinceMs = 0;
+  if (clearAutoBlock) {
+    quotaReservoirState.lastAutoFailMs = 0;
+    quotaReservoirState.autoHardBlockedCode = null;
+  }
+}
+
+function clearQuotaSmartOnlyRuntimeState({ resetBaselines = false } = {}) {
+  clearQuotaSmartOnlyTimers();
   quotaReservoirState.accumulatedWeight = 0;
   quotaReservoirState.accumulatedCalls = 0;
   quotaReservoirState.armed = false;
-  quotaReservoirState.pendingColdBoot = false;
-  quotaReservoirState.coldBootEvaluated = false;
-  quotaReservoirState.lastAutoFailMs = 0;
-  quotaReservoirState.autoHardBlockedCode = null;
   if (resetBaselines) {
     quotaCascadeBaselines.clear();
   }
+}
+
+function clearQuotaReservoirRuntimeState({ resetBaselines = false } = {}) {
+  resetQuotaColdBootSessionState({ clearAutoBlock: true });
+  clearQuotaSmartOnlyRuntimeState({ resetBaselines });
 }
 
 function pruneStaleQuotaTargetMaps() {
@@ -3723,6 +3752,56 @@ function pruneStaleQuotaTargetMaps() {
   for (const id of targetQuotaDraining.keys()) {
     if (!attachedTargets.has(id)) targetQuotaDraining.delete(id);
   }
+}
+
+function hasAnyAttachedHostPageTarget() {
+  for (const [, entry] of attachedTargets.entries()) {
+    if (!entry?.hostConfirmed || entry.type !== 'page') continue;
+    if (entry.ws && entry.ws.readyState !== WebSocket.OPEN) continue;
+    return true;
+  }
+  return false;
+}
+
+function observeQuotaClientSessionLifecycle(
+  { reachableChannelCount = 0, attachingCount = 0, liveBrowserWatcherCount = 0, eventDiscoveryEnabled = true } = {},
+  nowMs = Date.now()
+) {
+  pruneStaleQuotaTargetMaps();
+  if (hasAnyAttachedHostPageTarget()) {
+    quotaReservoirState.hadActiveHostSession = true;
+    quotaReservoirState.emptyHostTargetsSinceMs = 0;
+    return false;
+  }
+  if (attachingCount > 0) {
+    return false;
+  }
+  const hasSessionMarker =
+    quotaReservoirState.hadActiveHostSession ||
+    quotaReservoirState.coldBootEvaluated ||
+    quotaReservoirState.pendingColdBoot ||
+    Boolean(quotaReservoirState.coldBootTimer);
+  if (!hasSessionMarker) {
+    quotaReservoirState.emptyHostTargetsSinceMs = 0;
+    return false;
+  }
+  if (eventDiscoveryEnabled && liveBrowserWatcherCount <= 0 && reachableChannelCount <= 0) {
+    resetQuotaColdBootSessionState({ clearAutoBlock: true });
+    clearQuotaSmartOnlyRuntimeState({ resetBaselines: false });
+    return true;
+  }
+  if (quotaReservoirState.emptyHostTargetsSinceMs <= 0) {
+    quotaReservoirState.emptyHostTargetsSinceMs = nowMs;
+    return false;
+  }
+  if (nowMs - quotaReservoirState.emptyHostTargetsSinceMs >= QUOTA_SESSION_EMPTY_RESET_MS) {
+    resetQuotaColdBootSessionState({ clearAutoBlock: true });
+    if (reachableChannelCount <= 0 && liveBrowserWatcherCount <= 0) {
+      clearQuotaSmartOnlyRuntimeState({ resetBaselines: false });
+    }
+    return true;
+  }
+  return false;
 }
 
 function hasAnyVisibleQuotaTarget() {
@@ -3816,6 +3895,8 @@ function scheduleNextQuotaResetCrossoverTimer(nowMs = Date.now()) {
     quotaReservoirState.resetTimer = null;
   }
   if (!isQuotaSmartRefreshGateOpen() || quotaReservoirState.knownResetSecs.size === 0) return;
+  quotaReservoirState.coldBootGateWasOpen = true;
+  quotaReservoirState.gateWasOpen = true;
   const nowSec = Math.floor(nowMs / 1000);
   const lastUpdatedSec = getEffectiveLastQuotaUpdatedAtSec(nowMs);
   let nextTargetSec = 0;
@@ -3937,6 +4018,8 @@ function recordQuotaReservoirObservation(cascadeId, totals, { nowMs = Date.now()
   if (!isQuotaSmartRefreshGateOpen()) {
     return { initialized: false, deltaWeight: 0, deltaCalls: 0 };
   }
+  quotaReservoirState.coldBootGateWasOpen = true;
+  quotaReservoirState.gateWasOpen = true;
 
   quotaReservoirState.accumulatedCalls += dCalls;
   quotaReservoirState.accumulatedWeight = Math.round((quotaReservoirState.accumulatedWeight + deltaWeight) * 10) / 10;
@@ -3981,7 +4064,12 @@ function scheduleQuotaReservoirSettleCheck(nowMs = Date.now()) {
 }
 
 function scheduleQuotaColdBootCheck(nowMs = Date.now()) {
-  if (!isQuotaSmartRefreshGateOpen()) return;
+  if (!isQuotaColdBootGateOpen()) return;
+  quotaReservoirState.coldBootGateWasOpen = true;
+  if (hasAnyAttachedHostPageTarget()) {
+    quotaReservoirState.hadActiveHostSession = true;
+    quotaReservoirState.emptyHostTargetsSinceMs = 0;
+  }
   if (quotaReservoirState.coldBootEvaluated || quotaReservoirState.autoHardBlockedCode) return;
   const nowSec = Math.floor(nowMs / 1000);
   const lastUpdatedSec = getEffectiveLastQuotaUpdatedAtSec(nowMs);
@@ -4003,7 +4091,8 @@ function scheduleQuotaColdBootCheck(nowMs = Date.now()) {
 }
 
 async function triggerSmartAutoOfficialQuotaRefresh(reason) {
-  if (!isQuotaSmartRefreshGateOpen()) return { ok: false, skipped: 'gate_closed' };
+  const requiredGateOpen = reason === 'cold_boot' ? isQuotaColdBootGateOpen() : isQuotaSmartRefreshGateOpen();
+  if (!requiredGateOpen) return { ok: false, skipped: 'gate_closed' };
   if (!hasAnyVisibleQuotaTarget()) return { ok: false, skipped: 'no_visible_target' };
   if (quotaReservoirState.autoRefreshInFlight || inFlightOfficialQuotaPromise) {
     if (inFlightOfficialQuotaPromise && !quotaReservoirState.autoRefreshInFlight) {
@@ -4029,11 +4118,13 @@ async function triggerSmartAutoOfficialQuotaRefresh(reason) {
       clearQuotaSmartRefreshTimers();
     } else {
       quotaReservoirState.lastAutoFailMs = Date.now();
-      if (quotaReservoirState.armed) {
-        scheduleQuotaReservoirSettleCheck();
-      }
-      if (findDueQuotaResetCrossoverSec() > 0) {
-        scheduleNextQuotaResetCrossoverTimer();
+      if (isQuotaSmartRefreshGateOpen()) {
+        if (quotaReservoirState.armed) {
+          scheduleQuotaReservoirSettleCheck();
+        }
+        if (findDueQuotaResetCrossoverSec() > 0) {
+          scheduleNextQuotaResetCrossoverTimer();
+        }
       }
     }
     return res || { ok: false, errorCode: code };
@@ -4043,9 +4134,17 @@ async function triggerSmartAutoOfficialQuotaRefresh(reason) {
 }
 
 async function evaluateQuotaSmartRefresh(reason = 'reservoir', nowMs = Date.now()) {
-  if (!isQuotaSmartRefreshGateOpen()) {
+  if (!isQuotaColdBootGateOpen()) {
     clearQuotaReservoirRuntimeState({ resetBaselines: false });
     return { triggered: false, reason: 'gate_closed' };
+  }
+  const smartOpen = isQuotaSmartRefreshGateOpen();
+  if (!smartOpen) {
+    clearQuotaSmartOnlyRuntimeState({ resetBaselines: false });
+    const hasPendingColdBoot = quotaReservoirState.pendingColdBoot && !quotaReservoirState.coldBootEvaluated;
+    if (reason !== 'cold_boot' && !hasPendingColdBoot) {
+      return { triggered: false, reason: 'gate_closed' };
+    }
   }
   if (quotaReservoirState.autoHardBlockedCode) {
     return { triggered: false, reason: 'hard_blocked' };
@@ -4054,8 +4153,10 @@ async function evaluateQuotaSmartRefresh(reason = 'reservoir', nowMs = Date.now(
     quotaReservoirState.lastAutoFailMs > 0 &&
     nowMs - quotaReservoirState.lastAutoFailMs < QUOTA_AUTO_FAIL_BACKOFF_MS
   ) {
-    if (quotaReservoirState.armed) scheduleQuotaReservoirSettleCheck(nowMs);
-    if (findDueQuotaResetCrossoverSec(nowMs) > 0) scheduleNextQuotaResetCrossoverTimer(nowMs);
+    if (smartOpen) {
+      if (quotaReservoirState.armed) scheduleQuotaReservoirSettleCheck(nowMs);
+      if (findDueQuotaResetCrossoverSec(nowMs) > 0) scheduleNextQuotaResetCrossoverTimer(nowMs);
+    }
     return { triggered: false, reason: 'fail_backoff' };
   }
   if (!hasAnyVisibleQuotaTarget()) {
@@ -4063,7 +4164,7 @@ async function evaluateQuotaSmartRefresh(reason = 'reservoir', nowMs = Date.now(
   }
 
   // Priority 1: Bucket reset window crossover (not subject to 180s reservoir cooldown, only 15s base cooldown)
-  const dueResetSec = findDueQuotaResetCrossoverSec(nowMs);
+  const dueResetSec = smartOpen ? findDueQuotaResetCrossoverSec(nowMs) : 0;
   if (dueResetSec > 0) {
     const lastSuccMs = getEffectiveLastQuotaSuccessMs(nowMs);
     if (lastSuccMs > 0 && nowMs - lastSuccMs < OFFICIAL_QUOTA_COOLDOWN_MS) {
@@ -4091,7 +4192,7 @@ async function evaluateQuotaSmartRefresh(reason = 'reservoir', nowMs = Date.now(
     return { triggered: Boolean(res?.ok), reason: 'reset_crossover' };
   }
 
-  // Priority 2: Cold-boot stale cache hydration (>= 30m stale or empty)
+  // Priority 2: Client session cold-boot hydration (>= 90s short cooldown or empty, decoupled from smartRefresh)
   if (quotaReservoirState.pendingColdBoot && !quotaReservoirState.coldBootEvaluated) {
     const nowSec = Math.floor(nowMs / 1000);
     const lastUpdatedSec = getEffectiveLastQuotaUpdatedAtSec(nowMs);
@@ -4104,7 +4205,7 @@ async function evaluateQuotaSmartRefresh(reason = 'reservoir', nowMs = Date.now(
   }
 
   // Priority 3: Token budget reservoir full + idle settle >= 8s + cooldown >= 180s
-  if (quotaReservoirState.armed) {
+  if (smartOpen && quotaReservoirState.armed) {
     if (hasAnyQuotaTargetDraining()) {
       scheduleQuotaReservoirSettleCheck(nowMs);
       return { triggered: false, reason: 'draining_hold' };
@@ -4136,6 +4237,10 @@ function handleQuotaVisibilityReport(targetId, rawPayload, nowMs = Date.now()) {
   }
   const visible = data?.visible === true;
   targetQuotaVisibility.set(targetId, { visible, updatedAtMs: nowMs });
+  if (hasAnyAttachedHostPageTarget()) {
+    quotaReservoirState.hadActiveHostSession = true;
+    quotaReservoirState.emptyHostTargetsSinceMs = 0;
+  }
 
   const nowSec = Math.floor(nowMs / 1000);
   const reportedCachedSec = Math.floor(Number(data?.cachedUpdatedAtSec) || 0);
@@ -4154,31 +4259,53 @@ function handleQuotaVisibilityReport(targetId, rawPayload, nowMs = Date.now()) {
     trimKnownQuotaResetSecs();
   }
 
-  if (!isQuotaSmartRefreshGateOpen()) return;
-  scheduleNextQuotaResetCrossoverTimer(nowMs);
+  if (!isQuotaColdBootGateOpen()) return;
+  quotaReservoirState.coldBootGateWasOpen = true;
+  const smartOpen = isQuotaSmartRefreshGateOpen();
+  if (smartOpen) {
+    quotaReservoirState.gateWasOpen = true;
+    scheduleNextQuotaResetCrossoverTimer(nowMs);
+  }
 
   if (visible) {
     if (!quotaReservoirState.coldBootEvaluated) {
       scheduleQuotaColdBootCheck(nowMs);
     }
-    if (findDueQuotaResetCrossoverSec(nowMs) > 0 || quotaReservoirState.armed) {
+    if (smartOpen && (findDueQuotaResetCrossoverSec(nowMs) > 0 || quotaReservoirState.armed)) {
       void evaluateQuotaSmartRefresh('visibility_resume', nowMs);
     }
   }
 }
 
 function syncQuotaSmartRefreshGateState(nowMs = Date.now()) {
-  const openNow = isQuotaSmartRefreshGateOpen();
-  const wasOpen = quotaReservoirState.gateWasOpen;
-  quotaReservoirState.gateWasOpen = openNow;
-  if (!openNow) {
+  const coldOpenNow = isQuotaColdBootGateOpen();
+  const wasColdOpen = quotaReservoirState.coldBootGateWasOpen;
+  quotaReservoirState.coldBootGateWasOpen = coldOpenNow;
+
+  const smartOpenNow = isQuotaSmartRefreshGateOpen();
+  const wasSmartOpen = quotaReservoirState.gateWasOpen;
+  quotaReservoirState.gateWasOpen = smartOpenNow;
+
+  if (!coldOpenNow) {
     clearQuotaReservoirRuntimeState({ resetBaselines: false });
     return;
   }
-  if (!wasOpen) {
-    const metricsContinuouslyTracked = Boolean(activeConfig?.modules?.metrics);
-    clearQuotaReservoirRuntimeState({ resetBaselines: !metricsContinuouslyTracked });
+  if (!wasColdOpen) {
+    resetQuotaColdBootSessionState({ clearAutoBlock: true });
     scheduleQuotaColdBootCheck(nowMs);
+  }
+  if (!smartOpenNow) {
+    clearQuotaSmartOnlyRuntimeState({ resetBaselines: false });
+    return;
+  }
+  if (!wasSmartOpen) {
+    const metricsContinuouslyTracked = Boolean(activeConfig?.modules?.metrics);
+    clearQuotaSmartOnlyRuntimeState({ resetBaselines: !metricsContinuouslyTracked });
+    quotaReservoirState.lastAutoFailMs = 0;
+    quotaReservoirState.autoHardBlockedCode = null;
+    if (!quotaReservoirState.coldBootEvaluated) {
+      scheduleQuotaColdBootCheck(nowMs);
+    }
     scheduleNextQuotaResetCrossoverTimer(nowMs);
   }
 }
@@ -9106,6 +9233,20 @@ async function ensureBrowserWatcher(endpoint, port, browserWsPath = '', isFallba
       if (browserWatchers.get(watcherKey) === watcherEntry) {
         browserWatchers.delete(watcherKey);
       }
+      if (
+        !watcherEntry.closing &&
+        isEventDiscoveryEnabled() &&
+        browserWatchers.size === 0 &&
+        attachingTargetIds.size === 0 &&
+        !hasAnyAttachedHostPageTarget()
+      ) {
+        observeQuotaClientSessionLifecycle({
+          reachableChannelCount: 0,
+          attachingCount: 0,
+          liveBrowserWatcherCount: 0,
+          eventDiscoveryEnabled: true
+        });
+      }
       if (!watcherEntry.closing && isEventDiscoveryEnabled()) {
         const until = Date.now() + 5000;
         watcherEntry.reconnectAfterMs = until;
@@ -10293,6 +10434,12 @@ function attachTarget(target, endpoint) {
               }
             }
             void ensurePreloadContextMenuHook();
+            if (activeConfig.modules?.quotaBar === true && !targetQuotaVisibility.has(target.id)) {
+              send('Runtime.evaluate', {
+                expression: 'window.__ag_report_quota_visibility_fn && window.__ag_report_quota_visibility_fn()',
+                returnByValue: false
+              }).catch(() => {});
+            }
           }
         } catch {}
       };
@@ -10921,6 +11068,20 @@ function attachTarget(target, endpoint) {
           targetLightPresets.delete(target.id);
         }
         finishAttach(false);
+        pruneStaleQuotaTargetMaps();
+        if (
+          isEventDiscoveryEnabled() &&
+          browserWatchers.size === 0 &&
+          attachingTargetIds.size === 0 &&
+          !hasAnyAttachedHostPageTarget()
+        ) {
+          observeQuotaClientSessionLifecycle({
+            reachableChannelCount: 0,
+            attachingCount: 0,
+            liveBrowserWatcherCount: 0,
+            eventDiscoveryEnabled: true
+          });
+        }
       };
       ws.addEventListener('close', closeHandler);
       ws.addEventListener('error', closeHandler);
@@ -12827,6 +12988,15 @@ async function sync() {
         }
       }
     }
+    observeQuotaClientSessionLifecycle(
+      {
+        reachableChannelCount: reachableChannels.size,
+        attachingCount: attachingTargetIds.size,
+        liveBrowserWatcherCount: browserWatchers.size,
+        eventDiscoveryEnabled: isEventDiscoveryEnabled()
+      },
+      Date.now()
+    );
   } finally {
     isSyncing = false;
   }

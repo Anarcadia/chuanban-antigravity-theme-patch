@@ -4,6 +4,18 @@
 
 ---
 
+## [v6.3.15] - 2026-12-11
+
+> **适用版本**：Antigravity **`2.39.0+` / Insiders** 及 `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 响应 Issue #91 将客户端冷启动初始配额水合从「按消耗自动刷新」中独立解耦，下调冷启动缓存门槛至 `90s` 短冷却，并补齐常驻守护进程跨客户端会话生命周期感知）
+
+### Improved & Fixed (Issue #91 Session-Scoped Decoupled Cold-Boot Quota Hydration & `90s` Short Cooldown)
+- **客户端启动首次配额拉取与「按消耗自动刷新」二级开关独立解耦（回应 Issue #91 by `@GuyunLuke` · `core/daemon.mjs` / `src/runtime/08b-sidebar-quota.js` / `src/runtime/00-bootstrap.js`）**：
+  - **分层双门控设计**：拆分为 `isQuotaColdBootGateOpen()` 与 `isQuotaSmartRefreshGateOpen()`——未开启「左下角配额卡片」（默认 `false`）或处于 `--safe-mode` / `--once` 时维持 100% 零调用；只要用户主动开启了「左下角配额卡片」（包括运行期首次在设置页打开卡片开关），即便保持二级开关「按消耗自动刷新」为关闭（默认 `OFF`），也会在客户端启动且窗口可见后延迟 `2.5s` 自动执行 `1` 次官方 `agy usage --json` 初始同步（单次尝试，若离线超时静默跳过、绝不在后台轮询重试，日常使用期仍严格仅在点击/悬停时查询）；
+  - **常驻守护进程客户端会话生命周期感知与 `90s` 短冷却**：将冷启动缓存过期门槛由 `30 分钟 (1800s)` 下调为 **`90s`**（兼顾双机切换/重开软件即时刷新与改配置连续重启防抖）；修复常驻 `daemon.mjs` 在客户端完全退出后未重置 `coldBootEvaluated` 的问题——当 BrowserWS 长连接与 CDP 通道全部断开（客户端完全退出）或 macOS 关闭全部窗口留驻 Dock 达 `5s` 时自动重置会话首拉状态，同时对单拍 `450ms` HTTP 心跳偶发超时（BrowserWS 仍存活）及同一次运行期内多开项目窗口 / `Reload Window` 保持免刷保护（`0` 次多余 CLI 派生）；
+  - **前端 `document_start` 可见性补报、免重注心跳自愈与三语文案对齐**：补齐 `document.body === null` 时的 `DOMContentLoaded` 挂载与 `__ag_report_quota_visibility_fn` 心跳自愈钩子，同步更新中/日/英三语的一级卡片与二级智能刷新说明文案，并将回归套件扩充至 `38/38` 场景全绿。
+
+---
+
 ## [v6.3.14] - 2026-12-11
 
 > **适用版本**：Antigravity **`2.39.0+` / Insiders** 及 `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 合入并加固 PR #85 根治 Issue #83 Windows 闪窗与 Clearcut 退出拖尾，并新增默认关闭的「按消耗自动刷新」蓄水池事件驱动机制以优雅回应 Issue #82）
