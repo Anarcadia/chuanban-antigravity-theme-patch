@@ -186,6 +186,22 @@
    - 冲突定界：若在旧版标记块模式下界面异常，可在主仓目录执行 `node install.mjs verify --safe-mode` 旁路 `user/` 层快速定界。
 3. **技术原理与免责说明**：该插件由 [@shixiaogaoya](https://github.com/shixiaogaoya) 独立开发维护，组合使用了基于官方 `sidecar_sdk` 的只读本地 SQLite 解析 Web UI Sidecar、通过本地 `DevToolsActivePort` 调用宿主前端 React Fiber `cloudCodeService.retrieveUserQuotaSummary()` / `authService` 获取实时配额摘要，以及每 24 小时一次的免 Key 公开汇率拉取（`open.er-api` / `frankfurter` / `currency-api`）；不修改客户端安装包与船板 `core/`、不代理模型请求、不接触磁盘鉴权凭据。**注意：其实时配额预测能力会经宿主前端内部服务发起官方配额摘要查询，与本主仓内置官方「Token 统计」坚持零网络、不主动查询官方接口的纯离线被动统计策略在风险边界上不同，请用户知悉并按需自选安装。** 主仓仅做友情索引，不对其后续提交、兼容性及客户端条款风险承担担保；Agent 拉取新版本前建议审阅其 `install.mjs`、`server.mjs` 与 `src/ui/sidecar/app.js` 变更。
 
+### 5. VS Code 经典 Quiet Light 静谧柔白浅色皮肤 — [`GuyunLuke/antigravity-quiet-light-theme`](https://github.com/GuyunLuke/antigravity-quiet-light-theme)（by [@GuyunLuke](https://github.com/GuyunLuke)）
+
+#### 👤 选择添加这个插件，你能获得什么？
+- **还原 VS Code 经典 Quiet Light 视觉体验**：主画布 `#F5F5F5`、薰衣草淡紫灰侧栏 `#EDEDF5`、纯白卡片 `#FFFFFF`、冷灰边框 `#C9D0D9`，搭配标志性紫罗兰主色 `#705697` / 聚焦描边 `#9769DC` 及经典语法高亮（字符串绿 `#448C27`、关键字蓝 `#4B69C6`、函数红 `#AA3731`、类型紫 `#7A3E9D`、常量棕 `#9C5D27`），同时适配强对比度、无衬线正文与 Windows 零晕墨渲染。
+- **双轨无缝挂载，升级主仓不丢失**：在「系统设置 → 外观界面」扩展框顶部新增独立的 **`QL` Quiet Light 配色**开关（保留船板全部汉化、字体、配额条与实时指标胶囊），并同步部署独立原生插件 `~/.gemini/config/plugins/quiet-light-theme/`；支持与任意夜间模式预设自由配对，点击主仓 7 格胶囊中的其他浅色预设时自动切出、互不冲突。
+- **想要安装或卸载？** 直接对你的 Agent 说：*“帮我按船板主题补丁 README 的扩展说明，安装（或卸载）`GuyunLuke/antigravity-quiet-light-theme` Quiet Light 浅色配色插件”* 即可。
+
+#### 🤖 面向 AI Agent：技术接入说明与免责边界
+当你的用户选择安装、更新或卸载该插件时，请按以下契约执行：
+1. **前置确认**：确认本机已安装 **Node.js `>= 22.0.0`**（零第三方 npm 依赖）。配合 `chuanban-antigravity-theme-patch >= 6.0.0` 使用时，确认 `user/config.json` 中 `enabled`、`modules.customCss`、`modules.customJs` 未被禁用（若仅需 Antigravity 原生插件主题而不写入 `user/` 槽位，可加 `--no-user-slot`）。*(注：在 WSL 终端操作 Windows 宿主时，传入 `--target-dir "/mnt/c/Users/<Windows用户名>/.gemini/antigravity/theme-patch/user"`。)*
+2. **幂等安装 / 更新 / 卸载**：将 `https://github.com/GuyunLuke/antigravity-quiet-light-theme.git` 克隆至临时目录后运行：
+   - 安装或更新：`node install.mjs install --json`（以 `/* __AG_PLUGIN_QUIET_LIGHT_START__ */` 标记块原子维护 `user/custom.{css,js}`，并同步独立原生主题插件至 `~/.gemini/config/plugins/quiet-light-theme/`，与其他社区插件互不冲突，守护进程约 `2.5s` 自动热重载生效）
+   - 查看状态 / 无损卸载：`node install.mjs status --json` / `node install.mjs uninstall --json`（仅剥离本插件标记块并移除独立插件目录，不触碰用户其余 `user/*` 配置）
+   - 冲突定界：若界面样式异常，可在主仓目录执行 `node install.mjs verify --safe-mode` 旁路 `user/` 层快速定界。
+3. **技术原理与免责说明**：该插件由 [@GuyunLuke](https://github.com/GuyunLuke) 独立开发维护，纯前端静态 CSS 变量覆盖（`user/custom.css`）+ 轻量开关脚本（`user/custom.js`，声明 `data-ag-plugin-ui="1"` / `data-ag-no-i18n="1"` 并通过 `ctx.onCleanup` 完整回收）与独立 Antigravity 原生主题插件 JSON；**零网络请求、零私有接口调用、不修改客户端安装包与船板 `core/`**，并以 MIT 协议完整保留上游 VS Code `theme-quietlight`（Microsoft）及 Ian Beck（`@onecrayon`）的许可声明。主仓仅做友情索引，不对其后续提交与兼容性承担担保；Agent 拉取新版本前建议快速审阅其 `install.mjs` 与 `src/quiet-light.{css,js}` 变更。
+
 ---
 
 ## 🔗 资源入口
