@@ -1680,7 +1680,6 @@
       }
 
       function onContextMenu(e) {
-        if (e.shiftKey) return;
         const target =
           e.target instanceof Element
             ? e.target
@@ -1694,7 +1693,20 @@
           return;
         }
 
-        if (target.closest(PASS_THROUGH_SEL)) return;
+        // Antigravity 2.40.0+ Electron desktop main window has no Chromium default `webContents`
+        // context-menu handler; both official Base UI menus and native OS IPC menus
+        // (`window.electronNative.showContextMenu`) are dispatched from React `#root`.
+        // Yield Shift+Right-Click cleanly WITHOUT `stopImmediatePropagation()` so Shift+Right-Click
+        // opens the official host / Monaco / xterm context menu instead of becoming a dead click.
+        if (e.shiftKey) {
+          if (menuEl) closeMenu();
+          return;
+        }
+
+        if (target.closest(PASS_THROUGH_SEL)) {
+          if (menuEl) closeMenu();
+          return;
+        }
 
         const t = contextStrings();
         const insidePureEditor = Boolean(target.closest('[data-lexical-editor="true"], textarea, input'));

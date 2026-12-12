@@ -1259,7 +1259,7 @@ await runScenario("O-24", "CN↔EN 漂移与发布完整性（切片 diff / mani
     if (!checks.quotaCliHeaderFixed) failures.push("quota_cli.mjs header comment still references execFile");
   }
 
-  // b) manifest.json 6.3.15 + sha256/bytes
+  // b) manifest.json 6.3.16 + sha256/bytes
   for (const [label, root] of HAS_EN_REPO
     ? [
         ["CN", CN_ROOT],
@@ -1268,7 +1268,7 @@ await runScenario("O-24", "CN↔EN 漂移与发布完整性（切片 diff / mani
     : [["CN", CN_ROOT]]) {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, "core", "manifest.json"), "utf8"));
     checks[`${label}_version`] = manifest.version;
-    if (manifest.version !== "6.3.15") failures.push(`${label} manifest version=${manifest.version}, expected 6.3.15`);
+    if (manifest.version !== "6.3.16") failures.push(`${label} manifest version=${manifest.version}, expected 6.3.16`);
     for (const rel of ["daemon.mjs", "runtime.js", "theme.css"]) {
       const entry = manifest.files?.[rel];
       const buf = fs.readFileSync(path.join(root, "core", rel));

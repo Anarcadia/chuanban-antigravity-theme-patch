@@ -314,7 +314,7 @@ function buildManifest(baseDir = __dirname) {
       bytes: stat.size
     };
   }
-  const targetVersion = '6.3.15';
+  const targetVersion = '6.3.16';
   const daemonSrc = fs.readFileSync(path.join(coreDir, 'daemon.mjs'), 'utf8');
   const escapedTargetVer = targetVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!new RegExp(`-v${escapedTargetVer}(?:-en)?['"]`).test(daemonSrc)) {
@@ -1985,6 +1985,7 @@ async function inspectLiveWindow(portFileOrEnv, fallbackPort = 9222) {
                   pageType: document.documentElement ? document.documentElement.getAttribute('data-ag-page-type') : null,
                   waxSeal: document.documentElement ? document.documentElement.getAttribute('data-ag-wax-seal') : null,
                   dictCount: window.__ag_i18n_dict ? Object.keys(window.__ag_i18n_dict).length : 0,
+                  i18nObserverActive: Boolean(window.__ag_i18n_observer),
                   protoSafe: window.__ag_i18n_dict ? Object.getPrototypeOf(window.__ag_i18n_dict) === null : false,
                   pillMounted: pills.length > 0,
                   pillCount: pills.length,
@@ -2868,6 +2869,86 @@ function inspectSourceSync(sourceDir, targetDir) {
   }
 }
 
+function buildDoctorI18nSection(targetDir, integrity, live, isCustomSandboxTarget = false) {
+  let installedDictCount = 0;
+  try {
+    const i18nPath = path.join(targetDir, 'core', 'i18n.json');
+    if (fs.existsSync(i18nPath)) {
+      const parsed = JSON.parse(fs.readFileSync(i18nPath, 'utf8'));
+      if (parsed && typeof parsed === 'object') {
+        installedDictCount = Object.keys(parsed).length;
+      }
+    }
+  } catch {}
+
+  let patchEnabled = true;
+  let i18nModuleEnabled = true;
+  let installedLocale = installedDictCount > 0 ? 'zh-CN' : 'none';
+  try {
+    const cfgPath = path.join(targetDir, 'user', 'config.json');
+    if (fs.existsSync(cfgPath)) {
+      const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8').replace(/^\uFEFF/, ''));
+      if (cfg && typeof cfg === 'object') {
+        if (cfg.enabled === false) patchEnabled = false;
+        if (cfg.modules && cfg.modules.i18n === false) i18nModuleEnabled = false;
+        if (typeof cfg.installedLocale === 'string' && cfg.installedLocale.trim()) {
+          installedLocale = cfg.installedLocale.trim();
+        }
+      }
+    }
+  } catch {}
+
+  const isEnglishEdition = installedDictCount === 0 || installedLocale === 'none';
+  const enabledInConfig = Boolean(patchEnabled && i18nModuleEnabled && !isEnglishEdition);
+  const windowReachable = Boolean(live && live.reachable);
+  const st = live && live.state ? live.state : null;
+  const liveDictCount = st && typeof st.dictCount === 'number' ? st.dictCount : 0;
+  const uiLang = st && typeof st.uiLang === 'string' ? st.uiLang : null;
+  const runtimeInjected = Boolean(st && st.version);
+  const observerActive = Boolean(st && st.i18nObserverActive);
+  const loadedInWindow = Boolean(windowReachable && runtimeInjected && liveDictCount > 0);
+
+  let status = 'unknown';
+  let warning = null;
+  let remediation = null;
+  const verifyCmd = `node ${formatCliPathArg(path.join(targetDir, 'install.mjs'))} verify`;
+
+  if (isEnglishEdition) {
+    status = 'english_edition';
+  } else if (!patchEnabled || !i18nModuleEnabled || (runtimeInjected && uiLang === 'en')) {
+    status = 'disabled_by_user';
+  } else if (isCustomSandboxTarget || !windowReachable) {
+    status = 'window_not_running';
+  } else if (!runtimeInjected) {
+    status = 'daemon_not_injected';
+    warning =
+      'i18n dictionary is installed and enabled, but the live Antigravity window has no active theme/i18n runtime injection (check background daemon).';
+    remediation = verifyCmd;
+  } else if (liveDictCount === 0 || !observerActive) {
+    status = 'dict_empty_or_observer_stopped';
+    warning =
+      'Theme runtime is attached, but live i18n dictionary is empty or translation observer is inactive.';
+    remediation = verifyCmd;
+  } else {
+    status = 'active';
+  }
+
+  return {
+    edition: isEnglishEdition ? 'en-lightweight' : 'zh-CN',
+    installed: Boolean(integrity && integrity.ok && installedDictCount > 0),
+    installedDictCount,
+    enabledInConfig,
+    windowReachable,
+    loadedInWindow,
+    observerActive,
+    liveDictCount,
+    uiLang,
+    status,
+    warning,
+    remediation
+  };
+}
+
 async function runDoctor() {
   const channel = getArg('--channel', 'auto');
   const defaultTarget = resolveGlobalInstallDir();
@@ -2925,6 +3006,7 @@ async function runDoctor() {
     },
     officialPlugins: inspectBundledOfficialPlugins(targetDir),
     contextUsageIndicator: inspectHostContextUsageIndicatorState(targetDir),
+    i18n: buildDoctorI18nSection(targetDir, integrity, live, isCustomSandboxTarget),
     keepAliveTask,
     launchAgent,
     update: buildDoctorUpdateSection(targetDir, env),

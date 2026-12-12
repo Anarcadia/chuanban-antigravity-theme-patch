@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "pluginName": "chuanban-antigravity-themes",
-  "pluginVersion": "6.3.15",
+  "pluginVersion": "6.3.16",
   "defaultLightPresetId": "chuanban-morandi-light",
   "defaultDarkPresetId": "chuanban-onyx-slate-dark",
   "warmNightPresetId": "chuanban-claude-warm-dark",

@@ -4,6 +4,24 @@
 
 ---
 
+## [v6.3.16] - 2026-12-12
+
+> **适用版本**：Antigravity **`2.40.0+` / Insiders** 及 `2.39.0+` / `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 完成 Antigravity `2.40.0` 全链路漂移适配，并打包闭环解决 Issue #89 与 Issue #94）
+
+### Added, Improved & Fixed (Antigravity `2.40.0` Drift Closure + Issue #89 & Issue #94 Comprehensive i18n & Diagnostic Upgrade)
+- **适配 Antigravity `2.40.0` 官方右键菜单体系，保持 `Shift + 右键` 与穿透区无损让位（`src/runtime/08-context-menu-and-amark.js`）**：
+  - 经 Electron 主进程与 `2.40.0` 渲染层核验，桌面端主窗口未挂载 `webContents` 默认原生菜单，宿主官方菜单（含 Base UI 菜单与 `window.electronNative.showContextMenu` 原生系统 IPC 菜单）以及 Monaco/xterm 编辑器菜单均由渲染层事件链触发；补丁在 `window` 捕获层检测到 `e.shiftKey` 或命中 `PASS_THROUGH_SEL`（侧栏对话行、标题栏、标签栏、Monaco/xterm）时，仅在自绘菜单已展开（`if (menuEl)`）时调用 `closeMenu()` 并直接 `return`（**不调用** `preventDefault()` 或 `stopImmediatePropagation()`），确保普通右键使用紧凑主题菜单、`Shift + 右键` 无损让位给 Antigravity `2.40.0` 官方菜单与编辑器自身菜单，避免桌面端死点击。
+- **彻底解决设置页左侧项目描述与请求授权弹框/内联权限卡漏汉化（解决 Issue #89 by `@Jonathan-Rao` · `src/runtime/07-i18n-engine.js` / `src/i18n/base-zh-CN.json`）**：
+  - **补齐全部 20 种项目/工作区设置页副标题描述（`DIc` / `EIc`）与左侧栏待批会话摘要（`kjb` / `m$c`）**：完整覆盖本地/云端项目资源、文件夹、Agent 设置与权限说明，以及 `Permission: <action>`、`Waiting for approval to <verb>: <target>`、`Managed by the <name> plugin|automation` 等动态状态行；
+  - **零 DOM 结构破坏兼容授权弹框三段式拆分按钮（`i3("__PERMISSION_TARGET_SLOT__")`）**：在 `[data-testid^="inline-permission-scope-"]` 作用域内精准翻译被 React 拆分为 `#text` + `<strong>目标</strong>` + `#text` 的全部 9 类权限范围选项（如 `是，并在当前对话中始终允许 'git status'`、`是，保存 'git *' 的全局允许规则`、`是，允许从 github.com 下载（仅本次运行）`），不增删移动任何 React 子节点且支持 `[ EN | 中文 ]` 无损双向往返；同步补齐动态请求提问（`Allow …?` / `Save rule to always allow …?` / `Requesting permission to …` / `Trust folders in …?` / `Always open <scheme> links without asking` 等）。
+- **精选合入 `2.39.0`–`2.40.0` 大规模漏译词库、修正遥测隐私提示并新增 `doctor` 汉化状态诊断（解决 Issue #94 by `@zhtak47` · `src/i18n/base-zh-CN.json` / `src/runtime/07-i18n-engine.js` / `install.mjs`）**：
+  - **严审并合入 1,950+ 条新词条（总词典由 `2,438` 扩充至 `4,391` 条，0 大小写碰撞）**：逐条交叉核验并修复候选词库中 12 条批次错位串行项（剔除品牌专名 `Google Chat` 与高风险残片，统一 `Agent` 术语规范），为 25 个通用单字动词/名词建立 `CONTROL_SCOPED_SHORT_WORDS` 控件/对话框作用域防误伤守卫；
+  - **修正遥测开关隐私说明译文**：将 `When toggled on, Antigravity collects usage data to help Google enhance performance and features.` 准确译为「开启后，Antigravity 将收集使用数据，帮助 Google 改进性能和功能。」（去除原文未承诺的“匿名”表述）；
+  - **补齐 `2.40.0` 新增 UI 词条、属性规则与防误翻白名单**：新增支线提问标题 `Side Question Conversation Log`、侧栏插件折叠 `Collapse/Expand Plugins`、动态 `More options for <name>` / `Open Subagent: <name>` 无障碍属性翻译、重抽与套餐错误提示，并将 `2.40.0` 新 `[data-testid="sidebar-agent-row-provisioning-status"]` 同步纳入三层 `excludeI18n` 与 `daemon.mjs` 配置迁移；
+  - **`node install.mjs doctor` 新增独立 `i18n` 加载状态诊断段**：显式输出 `installed` / `enabledInConfig` / `loadedInWindow` / `observerActive` / `liveDictCount` 与 `status`（精准区分 `active`、`disabled_by_user`、`english_edition`、`window_not_running`、`daemon_not_injected` 与 `dict_empty_or_observer_stopped`，在窗口已就绪但守护进程未注入时给出明确告警与修复命令）。
+
+---
+
 ## [v6.3.15] - 2026-12-11
 
 > **适用版本**：Antigravity **`2.39.0+` / Insiders** 及 `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 响应 Issue #91 将客户端冷启动初始配额水合从「按消耗自动刷新」中独立解耦，下调冷启动缓存门槛至 `90s` 短冷却，并补齐常驻守护进程跨客户端会话生命周期感知）

@@ -795,7 +795,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261211-v6.3.15';
+const BASE_VERSION = '20261212-v6.3.16';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -6165,6 +6165,13 @@ function rebuildBundleIfNeeded(opts = {}) {
   ) {
     normalizedSelectors.excludeI18n +=
       ', [data-testid="sidebar-agent-row-summary"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"]';
+  }
+  if (
+    typeof normalizedSelectors.excludeI18n === 'string' &&
+    normalizedSelectors.excludeI18n.trim() &&
+    !normalizedSelectors.excludeI18n.includes('sidebar-agent-row-provisioning-status')
+  ) {
+    normalizedSelectors.excludeI18n += ', [data-testid="sidebar-agent-row-provisioning-status"]';
   }
   if (
     typeof normalizedSelectors.excludeI18n === 'string' &&

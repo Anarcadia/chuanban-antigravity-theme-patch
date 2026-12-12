@@ -203,7 +203,7 @@
     }
 
     const CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR =
-      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
+      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
     const TEXT_IMMUTABLE_EXCLUDE_SELECTOR =
       'textarea, input, [contenteditable="true"], [data-testid="conversation-navigator-turn"], ' +
       CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR;
@@ -675,12 +675,40 @@
     }
 
     const MENU_SCOPED_SHORT_WORDS = new Set(['file', 'zoom']);
+    const CONTROL_SCOPED_SHORT_WORDS = new Set([
+      'accurate',
+      'always',
+      'computer',
+      'conflict',
+      'enterprise',
+      'europe',
+      'find',
+      'generations',
+      'issues',
+      'layout',
+      'manage',
+      'merge',
+      'never',
+      'notebook',
+      'recent',
+      'replace',
+      'repo',
+      'resources',
+      'reviews',
+      'shortcut',
+      'steps',
+      'trust',
+      'untrust',
+      'verify'
+    ]);
     function isMenuScopedShortWordAllowed(word, el) {
       const core = String(word || '')
         .replace(/(?:\.{1,3}|\u2026|[:\uFF1A])+$/, '')
         .trim()
         .toLowerCase();
-      if (!MENU_SCOPED_SHORT_WORDS.has(core)) return true;
+      const isMenuOnly = MENU_SCOPED_SHORT_WORDS.has(core);
+      const isControlScoped = !isMenuOnly && CONTROL_SCOPED_SHORT_WORDS.has(core);
+      if (!isMenuOnly && !isControlScoped) return true;
       if (Array.isArray(boot.i18nOverrideKeys)) {
         for (let i = 0; i < boot.i18nOverrideKeys.length; i++) {
           if (String(boot.i18nOverrideKeys[i] || '').trim().toLowerCase() === core) return true;
@@ -688,9 +716,16 @@
       }
       if (IS_SWARM_PLUGIN_FRAME) return true;
       if (!el || !el.closest) return false;
+      if (isMenuOnly) {
+        return Boolean(
+          el.closest(
+            'button, [role="button"], [role="menu"], [role="menuitem"], [role="menubar"], [role="toolbar"], [data-testid^="app-logo-menu"], [data-testid^="title-menu-bar"], .segmented, header, nav'
+          )
+        );
+      }
       return Boolean(
         el.closest(
-          'button, [role="button"], [role="menu"], [role="menuitem"], [role="menubar"], [role="toolbar"], [data-testid^="app-logo-menu"], [data-testid^="title-menu-bar"], .segmented, header, nav'
+          'button, a, [role="button"], [role="menu"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="menubar"], [role="toolbar"], [role="tab"], [role="tablist"], [role="listbox"], [role="option"], [role="dialog"], [role="alertdialog"], [role="tooltip"], [data-slot="toggle-group"], [data-testid*="settings"], [data-testid*="permission"], [data-testid*="trust"], [data-testid*="confirm"], [data-testid*="computer-"], .segmented, header, nav, aside'
         )
       );
     }
@@ -728,6 +763,90 @@
           const mBankExpOnly = trimmed.match(/^\u00b7\s*Expires\s+(.+?)\s*\((\d+)d\s+left\)$/i);
           if (mBankExpOnly) {
             return raw.replace(trimmed, () => '· ' + mBankExpOnly[1] + ' 到期（剩 ' + mBankExpOnly[2] + ' 天）');
+          }
+        }
+        // Issue #89: 请求授权卡片与弹窗（兼容 React i3("__PERMISSION_TARGET_SLOT__") 文本 + <strong>目标</strong> + 文本 三段式节点，零 DOM 结构改动）
+        const permScopeBtn = contextEl.closest('[data-testid^="inline-permission-scope-"]');
+        if (permScopeBtn) {
+          if (trimmed === 'Yes, allow downloads from') return '是，允许从 ';
+          if (trimmed === 'Yes, always allow downloads from') return '是，始终允许从以下来源下载：';
+          if (trimmed === "Yes, save rule for '") return "是，保存 '";
+          if (trimmed === "Yes, and always allow '") return "是，并始终允许 '";
+          if (trimmed === 'Yes, always allow' && raw.endsWith(' ')) return '是，始终允许 ';
+          if (trimmed === 'Yes, allow' && raw.endsWith(' ')) return '是，在当前对话中允许 ';
+          if (trimmed === 'for this run') return ' 下载（仅本次运行）';
+          if (trimmed === "' globally") return "' 的全局允许规则";
+          if (trimmed === 'in this conversation' || trimmed === "' in this conversation") {
+            let leadText = '';
+            for (let c = permScopeBtn.firstChild; c; c = c.nextSibling) {
+              if (c.nodeType === 3 && c !== textNode) {
+                const origLead = origTextMap.get(c)?.origRaw || c.nodeValue || '';
+                if (origLead.trim()) {
+                  leadText = origLead;
+                  break;
+                }
+              }
+            }
+            if (!leadText) leadText = permScopeBtn.textContent || '';
+            if (trimmed === 'in this conversation') {
+              return /downloads from|允许从/i.test(leadText) ? ' 下载（当前对话）' : '';
+            }
+            return /save rule for|保存 '/i.test(leadText) ? "' 的当前对话允许规则" : "'（当前对话）";
+          }
+        }
+        const permSurface =
+          permScopeBtn ||
+          contextEl.closest(
+            '[data-testid="inline-permission-card"], [data-testid="declared-permissions-modal"], [data-testid="workspace-trust-modal"], [data-testid="external-link-confirm-modal"], [data-testid="plugin-grant-card"], [data-testid="computer-permissions-card"], [data-testid="computer-confirmation-card"], [role="dialog"], [role="alertdialog"]'
+          );
+        if (permSurface && trimmed.length <= 240) {
+          const mTrustProj = trimmed.match(/^Trust folders in\s+(.+)\?$/i);
+          if (mTrustProj) return raw.replace(trimmed, () => '信任 ' + mTrustProj[1].trim() + ' 中的文件夹吗？');
+          const mRevPerm = trimmed.match(/^Review permissions for\s+(.+)$/i);
+          if (mRevPerm) return raw.replace(trimmed, () => '审核 ' + mRevPerm[1].trim() + ' 的权限');
+          const mSetUp = trimmed.match(/^Set up\s+(.+)$/i);
+          if (mSetUp) return raw.replace(trimmed, () => '配置 ' + mSetUp[1].trim());
+          const mAgentsBy = trimmed.match(/^Agents created by\s+(.+)$/i);
+          if (mAgentsBy) return raw.replace(trimmed, () => '由 ' + mAgentsBy[1].trim() + ' 创建的 Agent');
+          const mAlwaysOpen = trimmed.match(/^Always open\s+(\S+)\s+links without asking$/i);
+          if (mAlwaysOpen) return raw.replace(trimmed, () => '始终直接打开 ' + mAlwaysOpen[1] + ' 链接（不再询问）');
+          const mConflictAsk = trimmed.match(/^Conflicts with your configured Ask permission:\s*(.+)$/i);
+          if (mConflictAsk) return raw.replace(trimmed, () => '与您配置的“每次询问”权限规则冲突：' + mConflictAsk[1].trim());
+          const mReqManual = trimmed.match(/^Requires manual confirmation:\s*(.+)$/i);
+          if (mReqManual) return raw.replace(trimmed, () => '需要手动确认：' + mReqManual[1].trim());
+          const mWantsRun = trimmed.match(/^Wants to run:\s*(.+)$/i);
+          if (mWantsRun) return raw.replace(trimmed, () => '请求运行：' + mWantsRun[1].trim());
+          const mFromWf = trimmed.match(/^From workflow:\s*(.+)$/i);
+          if (mFromWf) return raw.replace(trimmed, () => '来自工作流：' + mFromWf[1].trim());
+          const mAlreadySaved = trimmed.match(/^Already saved in\s+(.+)$/i);
+          if (mAlreadySaved) {
+            const scRaw = mAlreadySaved[1].trim();
+            const scZh = dictLookup(scRaw) || scRaw;
+            return raw.replace(trimmed, () => '已保存在 ' + scZh);
+          }
+          const mSaveRuleDyn = trimmed.match(/^Save rule to always allow\s+(.+)\?$/i);
+          if (mSaveRuleDyn && !dictLookup(trimmed)) {
+            const actRaw = mSaveRuleDyn[1].trim();
+            const actCap = actRaw ? actRaw.charAt(0).toUpperCase() + actRaw.slice(1) : '';
+            const actZh = (
+              dictLookup(actRaw) ||
+              dictLookup(actRaw + '.') ||
+              (actCap && (dictLookup(actCap) || dictLookup(actCap + '.'))) ||
+              actRaw
+            ).replace(/[。.]+$/, '');
+            return raw.replace(trimmed, () => '保存规则以始终允许“' + actZh + '”吗？');
+          }
+          const mAllowDyn = trimmed.match(/^Allow\s+(?!the\s+.+\s+to\s+|this\s+plugin\s+to\s+)(.+)\?$/i);
+          if (mAllowDyn && !dictLookup(trimmed)) {
+            const actRaw = mAllowDyn[1].trim();
+            const actCap = actRaw ? actRaw.charAt(0).toUpperCase() + actRaw.slice(1) : '';
+            const actZh = (
+              dictLookup(actRaw) ||
+              dictLookup(actRaw + '.') ||
+              (actCap && (dictLookup(actCap) || dictLookup(actCap + '.'))) ||
+              actRaw
+            ).replace(/[。.]+$/, '');
+            return raw.replace(trimmed, () => '允许“' + actZh + '”吗？');
           }
         }
       }
@@ -976,7 +1095,52 @@
         if (RE_PERM_DELETE.test(trimmed)) {
           return raw.replace(RE_PERM_DELETE, (_, target, cnt) => '永久删除 ' + target + ' 及 ' + cnt + ' 个进行中的对话。');
         }
+        const mPermAction = trimmed.match(/^Permission:\s*([a-z0-9_.-]+)$/i);
+        if (mPermAction) {
+          const actMap = {
+            read_file: '读取文件',
+            write_file: '写入文件',
+            command: '运行命令',
+            unsandboxed: '沙盒外运行命令',
+            mcp: '调用 MCP 工具',
+            read_url: '读取网页',
+            execute_url: '操作网页',
+            download_url: '下载文件',
+            escalate_admin: '管理员提权',
+            custom: '自定义操作'
+          };
+          const actKey = mPermAction[1].toLowerCase();
+          return raw.replace(trimmed, () => '权限请求：' + (actMap[actKey] || mPermAction[1]));
+        }
       } else if (firstUpper === 'W' || firstUpper === 'M') {
+        if (firstUpper === 'M') {
+          const mManagedBy = trimmed.match(/^Managed by the\s+(.+?)\s+(plugin|automation)\.?$/i);
+          if (mManagedBy) {
+            const kindZh = mManagedBy[2].toLowerCase() === 'plugin' ? '插件' : '自动化任务';
+            const dot = trimmed.endsWith('.') ? '。' : '';
+            return raw.replace(trimmed, () => '由 ' + mManagedBy[1].trim() + ' ' + kindZh + '托管' + dot);
+          }
+        }
+        if (firstUpper === 'W') {
+          const mWaitApprove = trimmed.match(
+            /^Waiting for approval to\s+(read|write|run \(unsandboxed\)|run|use|download from|grant administrator access for|access)(?::\s*(.+))?$/i
+          );
+          if (mWaitApprove) {
+            const verbMap = {
+              read: '读取',
+              write: '写入',
+              run: '运行',
+              'run (unsandboxed)': '在沙盒外运行',
+              use: '使用',
+              'download from': '从以下来源下载',
+              'grant administrator access for': '授予管理员权限',
+              access: '访问'
+            };
+            const vZh = verbMap[mWaitApprove[1].toLowerCase()] || mWaitApprove[1];
+            const tail = mWaitApprove[2] ? '：' + mWaitApprove[2].trim() : '';
+            return raw.replace(trimmed, () => '等待批准' + vZh + tail);
+          }
+        }
         const mNamed = trimmed.match(RE_NAMED_LIMIT_RESETS);
         if (mNamed) {
           const pZh = NAMED_PERIOD_MAP[mNamed[1].toLowerCase()] || mNamed[1];
@@ -1036,6 +1200,25 @@
           }
         }
         if (firstUpper === 'R') {
+          const mReqPerm = trimmed.match(
+            /^Requesting permission to\s+(read|write|run \(unsandboxed\)|run|use|download from|grant administrator access for|access)(?:\s+(.+))?$/i
+          );
+          if (mReqPerm) {
+            const reqVerbMap = {
+              read: '读取',
+              write: '写入',
+              run: '运行',
+              'run (unsandboxed)': '在沙盒外运行',
+              use: '使用',
+              'download from': '从以下位置下载：',
+              'grant administrator access for': '授予管理员权限：',
+              access: '访问'
+            };
+            const vZh = reqVerbMap[mReqPerm[1].toLowerCase()] || mReqPerm[1];
+            const tgt = mReqPerm[2] ? mReqPerm[2].trim() : '';
+            const joiner = vZh.endsWith('：') || !tgt ? '' : ' ';
+            return raw.replace(trimmed, () => '正在请求权限以' + vZh + joiner + tgt);
+          }
           if (RE_RESUME_COMMENT_DRAFTS.test(trimmed)) {
             return raw.replace(RE_RESUME_COMMENT_DRAFTS, '恢复 $1 条评论草稿');
           }
@@ -1279,13 +1462,16 @@
               dictLookup(permRaw) ||
               dictLookup(permRaw + '.') ||
               (permCap && (dictLookup(permCap) || dictLookup(permCap + '.')));
+            const subjZh =
+              subjRaw === 'this plugin'
+                ? '此插件'
+                : subjRaw.replace(/^the\s+/i, '').replace(/\s+plugin$/i, '').trim() + ' 插件';
             if (permZh) {
-              const subjZh =
-                subjRaw === 'this plugin'
-                  ? '此插件'
-                  : subjRaw.replace(/^the\s+/i, '').replace(/\s+plugin$/i, '').trim() + ' 插件';
               const cleanPermZh = permZh.replace(/[。.]+$/, '');
               return raw.replace(trimmed, () => '允许' + (subjZh === '此插件' ? '' : ' ') + subjZh + ' 获取“' + cleanPermZh + '”权限吗？');
+            }
+            if (permRaw) {
+              return raw.replace(trimmed, () => '允许' + (subjZh === '此插件' ? '' : ' ') + subjZh + ' 执行“' + permRaw.replace(/[。.]+$/, '') + '”吗？');
             }
           }
         }
@@ -1492,6 +1678,20 @@
     function resolveAttrTranslation(atrim, el) {
       const directHit = isMenuScopedShortWordAllowed(atrim, el) ? dictLookup(atrim) : undefined;
       if (typeof directHit === 'string') return directHit;
+      if (atrim.length < 160 && /^More options for\s+/i.test(atrim)) {
+        const mMoreFor = atrim.match(/^More options for\s+(.+)$/i);
+        if (mMoreFor) {
+          const itemRaw = mMoreFor[1].trim();
+          const itemZh = dictLookup(itemRaw) || itemRaw;
+          return itemZh + ' 的更多选项';
+        }
+      }
+      if (atrim.length < 160 && /^Open Subagent:\s*/i.test(atrim)) {
+        const mOpenSubAttr = atrim.match(/^Open Subagent:\s*(.+)$/i);
+        if (mOpenSubAttr) {
+          return '打开子 Agent：' + translateSubagentLabel(mOpenSubAttr[1].trim());
+        }
+      }
       if (atrim.length < 160 && /\u2014\s*restore split view$/i.test(atrim)) {
         const mRestoreSplit = atrim.match(/^(.+?)\s*\u2014\s*restore split view$/i);
         if (mRestoreSplit) {
