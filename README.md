@@ -202,6 +202,21 @@
    - 冲突定界：若界面样式异常，可在主仓目录执行 `node install.mjs verify --safe-mode` 旁路 `user/` 层快速定界。
 3. **技术原理与免责说明**：该插件由 [@GuyunLuke](https://github.com/GuyunLuke) 独立开发维护，纯前端静态 CSS 变量覆盖（`user/custom.css`）+ 轻量开关脚本（`user/custom.js`，声明 `data-ag-plugin-ui="1"` / `data-ag-no-i18n="1"` 并通过 `ctx.onCleanup` 完整回收）与独立 Antigravity 原生主题插件 JSON；**零网络请求、零私有接口调用、不修改客户端安装包与船板 `core/`**，并以 MIT 协议完整保留上游 VS Code `theme-quietlight`（Microsoft）及 Ian Beck（`@onecrayon`）的许可声明。主仓仅做友情索引，不对其后续提交与兼容性承担担保；Agent 拉取新版本前建议快速审阅其 `install.mjs` 与 `src/quiet-light.{css,js}` 变更。
 
+### 6. 在 Antigravity 里调用 Codex / Claude Code / Pi 等 Agent 审查和开发，用一个看板跟进 — [agy-orch](https://github.com/linziyanleo/agy-orch)（by [@linziyanleo](https://github.com/linziyanleo)）
+
+#### 👤 选择添加这个插件，你能获得什么？
+
+- **聊完方案、改完界面，顺手让 Claude / ChatGPT 等再看一眼。** 不用切到另一个终端重新交代背景。在 Antigravity 里按需调用本机已配置的 Agent，复核方案、查 Bug，或做只读代码审查。需要动手时，也能把指定的改动交给独立 Git worktree，不和当前工作区抢文件。
+- **多个 Agent 跑到哪了，在一个看板里看。** 左侧全宽看板适合看全局，对话右侧分屏适合边聊边看。任务进度、审查意见和返回结果都在 Orch 控制台里，阻塞项可以逐条处理。面板跟随宿主和船板的日夜主题，没装船板也能用。
+- **下个版本计划支持 DSH（DeepSeek Harness）。** 当前版本尚未接入。
+- **想试一下？** 对你的 Agent 说：「按 [agy-orch 安装指南](https://github.com/linziyanleo/agy-orch/blob/main/INSTALL.md) 帮我安装，运行 `doctor` 告诉我检查结果，先不要重启 Antigravity。」
+
+#### 🤖 面向 AI Agent：技术接入说明与免责边界
+
+1. 确认系统、Shell、Git、Node.js ≥ 22.18.0，以及至少一个已配置的本机 CLI Agent。原生看板需要 Antigravity ≥ 2.34.0，推荐 2.37.0+（Insiders 构建号 ≥ 20261101000000）。
+2. 按 [INSTALL.md](https://github.com/linziyanleo/agy-orch/blob/main/INSTALL.md) 选择对应平台的安装步骤，运行 `doctor` 并汇报检查结果。Windows 使用真实目录，不用 Junction；安装、更新和卸载走 agy-orch 自己的安装器，不改船板补丁。
+3. agy-orch 独立开发维护，主仓仅提供社区索引。原生 Sidecar 通过本机回环通信，只读访问会话索引；安装、诊断和状态命令只探测已存在的本机调试端口是否可用，不用 CDP 操作对话或拦截请求，不读取宿主 OAuth 凭据。委派任务会启动用户已配置的 CLI Agent，写入须由用户授权。详见 [SECURITY.md](https://github.com/linziyanleo/agy-orch/blob/main/SECURITY.md)。
+
 ---
 
 ## 🔗 资源入口
