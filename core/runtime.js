@@ -125,6 +125,7 @@
       composerWaxSeal: true,
       perfShield: true,
       perfShieldContain: false,
+      cjkTildeFix: true,
       contextMenu: true,
       deadlockHealer: true,
       coldBootHealer: true,
@@ -380,7 +381,7 @@
   }
 
   const DEFAULT_EXCLUDE_I18N =
-    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
+    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], [data-testid="side-question-tab-header-name"], [data-testid="subagent-tab-header-title"], [data-testid="branch-pill-label"], [data-testid="branch-repo-label"], [data-testid="file-title-name"], [data-testid="builtin-browser-download-dir-value"], [data-testid="webview-download-filename"], [data-testid="background-task-command"], [data-testid="ssh-host-label"], [data-testid="ssh-config-file-name"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
 
   function cleanupTokenAnalyticsDom() {
     try {
@@ -1228,6 +1229,10 @@
     document.documentElement.removeAttribute('data-ag-page-type');
     document.documentElement.removeAttribute('data-ag-wax-seal');
     document.documentElement.removeAttribute('data-ag-perf-shield');
+    document.documentElement.removeAttribute('data-ag-tilde-fix');
+    try {
+      document.querySelectorAll('del[data-ag-tilde-restored]').forEach((el) => el.removeAttribute('data-ag-tilde-restored'));
+    } catch (e) {}
     document.documentElement.removeAttribute('data-ag-window-hidden');
     document.documentElement.removeAttribute('data-ag-pane-animating');
     window.__ag_is_pane_animating = false;
@@ -1635,7 +1640,7 @@
   // ============================================================================
   // 0.8 v6.2.0 Single-Source-of-Truth Theme Bridge (`bridge` ↔ `yield` Dual-Mode)
   // ============================================================================
-  const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.3.16","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
+  const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.3.17","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
   const CHUANBAN_WALLPAPER_DATA_URIS = {"assets/wallpapers/meadow-limestone-wallpaper.webp":"data:image/webp;base64,UklGRkQjAABXRUJQVlA4IDgjAABQyAOdASoACgAHPikUiUOhoSEQBAAYAoS0t3C7sI2UC//793egAT2Ae+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77VgAA/v/4sWf5gBdwMBkgAAAAAs8DAZIAAAAAAGKIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAKcQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAAAAWohYhYhYhYhYhYhYhYhYLCIWIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAsRCxCxCxCxCxCxCxCxCwIAAAAAFA3iYbxMN4mG8TDeJhvEw3iYbxMN4mG8BAAAAAAHyIWIWIWIWIWIWIWIWIWBAAAAAAP0QsQsQsQsQsQsQsQsQsCAAAAAAAAAAAAArG4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6BAAAAAAAAAAAABaiFiFiFiFiFiFiFiFiFgsIhYhYhYhYhYhYhYhYhYEAAAAAAAAAAAACxELELELELELELELELELAgAAAAAUDeJhvEw3iYbxMN4mG8TDeJhvEw3iYbwEAAAAAAfIhYhYhYhYhYhYhYhYhYEAAAAAA/RCxCxCxCxCxCxCxCxCwIAAAAAAAAAAAACsbj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfoEAAAAAAAAAAAAFqIWIWIWIWIWIWIWIWIWCwiFiFiFiFiFiFiFiFiFgQAAAAAAAAAAAALEQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAAAAWohYhYhYhYhYhYhYhYhYLCIWIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAsRCxCxCxCxCxCxCxCxCwIAAAAAFA3iYbxMN4mG8TDeJhvEw3iYbxMN4mG8BAAAAAAHyIWIWIWIWIWIWIWIWIWBAAAAAAP0QsQsQsQsQsQsQsQsQsCAAAAAAAAAAAAArG4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6BAAAAAAAAAAAABaiFiFiFiFiFiFiFiFiFgsIhYhYhYhYhYhYhYhYhYEAAAAAAAAAAAACxELELELELELELELELELAgAAAAAUDeJhvEw3iYbxMN4mG8TDeJhvEw3iYbwEAAAAAAfIhYhYhYhYhYhYhYhYhYEAAAAAA/RCxCxCxCxCxCxCxCxCwIAAAAAAAAAAAACsbj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfoEAAAAAAAAAAAAFqIWIWIWIWIWIWIWIWIWCwiFiFiFiFiFiFiFiFiFgQAAAAAAAAAAAALEQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAA"};
 
   const BRIDGE_VARS_STYLE_ID = 'ag-theme-bridge-vars';
@@ -2336,6 +2341,10 @@
 
   document.documentElement.setAttribute('data-ag-wax-seal', MODULES.composerWaxSeal === false ? 'off' : 'on');
   document.documentElement.setAttribute('data-ag-perf-shield', MODULES.perfShield === false ? 'off' : 'on');
+  document.documentElement.setAttribute(
+    'data-ag-tilde-fix',
+    MODULES.cjkTildeFix === false || MODULES.tildeStrikeGuard === false ? 'off' : 'on'
+  );
   if (document.hidden) {
     document.documentElement.setAttribute('data-ag-window-hidden', '1');
   } else {
@@ -2524,8 +2533,26 @@
     const CLOSED_SHELF_ATTR = 'data-ag-closed-shelf-wrap';
     const COMPOSER_TRAY_ATTR = 'data-ag-composer-tray';
     const observedComposerHosts = typeof WeakSet === 'function' ? new WeakSet() : null;
+    const observedTrayChildren = typeof WeakSet === 'function' ? new WeakSet() : null;
     const observedShelfEls = typeof WeakSet === 'function' ? new WeakSet() : null;
     const observedShelfParents = typeof WeakSet === 'function' ? new WeakSet() : null;
+
+    const observeComposerTrayChild = (el) => {
+      if (!shelfStateObs || !el || el.nodeType !== 1 || el.tagName !== 'DIV') return;
+      const cl = el.classList;
+      if (cl && (cl.contains('surface-composer-card') || cl.contains('voice-glow-ring'))) return;
+      if (observedTrayChildren && observedTrayChildren.has(el)) return;
+      if (observedTrayChildren) observedTrayChildren.add(el);
+      try {
+        shelfStateObs.observe(el, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: ['class', 'hidden', 'aria-hidden', 'data-open', 'data-testid']
+        });
+      } catch (e) {}
+    };
 
     const isNonEmptyElement = (el) => {
       if (!el) return false;
@@ -2584,6 +2611,7 @@
       for (let i = 0; i < ch.length; i++) {
         const d = ch[i];
         if (!d || d.nodeType !== 1 || d.tagName !== 'DIV') continue;
+        observeComposerTrayChild(d);
         syncClosedShelfWrapperOnly(d, true);
         if (isQualifyingComposerTrayDiv(d)) {
           const want = foundFirst ? 'extra' : '1';
@@ -2616,6 +2644,7 @@
               const el = t.nodeType === 3 ? t.parentElement : t;
               if (!el) continue;
               if (m.attributeName === CLOSED_SHELF_ATTR || m.attributeName === COMPOSER_TRAY_ATTR) continue;
+              if (el.closest && el.closest('.surface-composer-card')) continue;
               if (el.matches && el.matches(COMPOSER_HOST_SEL)) {
                 dirtyHosts.add(el);
                 continue;
@@ -2641,13 +2670,10 @@
       if (shelfStateObs && observedComposerHosts && !observedComposerHosts.has(hostEl)) {
         observedComposerHosts.add(hostEl);
         try {
-          shelfStateObs.observe(hostEl, {
-            childList: true,
-            subtree: true,
-            characterData: true,
-            attributes: true,
-            attributeFilter: ['class', 'hidden', 'aria-hidden', 'data-open', 'data-testid']
-          });
+          // Only watch direct childList on the composer host itself; non-card tray divs are observed
+          // individually via observeComposerTrayChild so keystrokes inside Lexical and streaming updates
+          // on .ag-live-metrics-pill inside .surface-composer-card incur 0 MutationObserver callbacks.
+          shelfStateObs.observe(hostEl, { childList: true });
         } catch (e) {}
       }
     };
@@ -3317,6 +3343,718 @@
     );
   }
 
+
+  // ============================================================================
+  // 2.2 CJK / 数字区间 / 路径约数单波浪号 ~ 误渲染为 <del> 删除线的零 VDOM 破坏保护（Issue #90）
+  //   - 严禁调用 replaceChild / removeChild 摘除 React 托管的 <del> 节点，避免流式输出期间
+  //     React Fiber Reconciler 抛出 NotFoundError: removeChild 导致会话气泡白屏崩溃。
+  //   - 仅通过 data-ag-tilde-restored="1" 属性配合 CSS ::before/::after 原位还原视觉 '~'，
+  //     并在原生 copy 事件与右键降级复制时在离屏克隆片段中按真实文本叶子边界精准补回 '~'（零真实 DOM 写入）。
+  //   - 启发式采用「左右双接缝独立成立（leftSeam && rightSeam）+ 单值更正豁免」，杜绝单侧邻接误杀合法 ~~删除线~~。
+  //   - 全局 tildeTreeObs 仅在 addedNodes 实际包含 <del> 时调度；局部 tildeParentObs 严格限制在叶子排版块并做局部重扫。
+  // ============================================================================
+  {
+    const TILDE_RESTORED_ATTR = 'data-ag-tilde-restored';
+    const tildeFixOn = ENABLED && MODULES.cjkTildeFix !== false && MODULES.tildeStrikeGuard !== false;
+
+    const clearAllRestoredTildeAttrs = () => {
+      try {
+        const list = document.querySelectorAll('del[' + TILDE_RESTORED_ATTR + ']');
+        for (let i = 0; i < list.length; i++) {
+          list[i].removeAttribute(TILDE_RESTORED_ATTR);
+        }
+      } catch (e) {}
+    };
+
+    window.__ag_serialize_selection_range = null;
+
+    if (!tildeFixOn) {
+      clearAllRestoredTildeAttrs();
+    } else if (typeof document.getElementsByTagName === 'function') {
+      const MD_CONTAINER_SEL =
+        '[data-markdown-root], .prose, .markdown, [data-testid="user-message-content"], .agy-user-bubble, .msg-body';
+      const EXCLUDE_DEL_ANCESTOR_SEL =
+        'code, pre, kbd, samp, textarea, input, [contenteditable="true"], .monaco-editor, .monaco-diff-editor, .xterm, .diff-viewer, [data-testid*="diff"]';
+      // 仅匹配真正的行内排版叶子块（不含宽泛的 div/section/article/main，防止局部观察器扩大到整个会话列表）
+      const LEAF_BLOCK_SEL = 'p, li, td, th, dt, dd, h1, h2, h3, h4, h5, h6, blockquote, pre';
+      const IGNORE_MUTATION_ANCESTOR_SEL =
+        '.surface-composer-card, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, .monaco-editor, .monaco-diff-editor, .xterm';
+      const BLOCK_TAG_IN_COPY_SEL =
+        'p, div, li, ul, ol, pre, blockquote, table, tr, br, h1, h2, h3, h4, h5, h6, hr, section, article';
+      const SEMANTIC_COPY_CONTEXT_SEL = 'li, pre, blockquote, h1, h2, h3, h4, h5, h6';
+
+      // 双侧接缝（Seam）正则定义：被 singleTilde 误吞的 <del> 必然吃掉了左右各一个原本用作区间/约数/路径/语气的单 '~'
+      const RE_NUM_END =
+        /(?:\d(?:[%％‰℃℉°]|[kKmMgGtTbBpP][bB]?|ms|px|em|rem|vh|vw|pt|[smhdwySMHDWY]|[万亿千百十]|[秒分时天日周月年岁代期步层轮次条项个位名组套篇章节页行字元角块折倍成度级版号点])?|[A-Za-z]\d+|:\d{2})$/;
+      const RE_NUM_START = /^(?:[¥￥$€£+\-±vVqQhHpP第]?\d)/;
+
+      // 中文数词/星期序列：排除 "统一/唯一/万一/逐一/之一" 等以 "一" 结尾的非数词固定词
+      const RE_CJK_END =
+        /(?:(?:周|星期)[一二三四五六日天末]|[一二三四五六七八九十零〇两百千万]+|第[一二三四五六七八九十零〇两百千万]+[章节层级周期步条项]?)$/;
+      const RE_CJK_FIXED_NON_NUM_END = /(?:统一|唯一|万一|逐一|之一|不一|专一|如一|单一|划一)$/;
+      const RE_CJK_START =
+        /^(?:(?:周|星期)[一二三四五六日天末]|[一二三四五六七八九十零〇两百千万]+(?:$|[^\u4e00-\u9fff]|[层级章节周期步条项个组号点成倍折楼栋室])|第[一二三四五六七八九十零〇两百千万])/;
+
+      const RE_ALPHA_END = /(?:^|[^A-Za-z0-9_])[A-Za-z]$/;
+      const RE_ALPHA_START = /^[A-Za-z](?:[^A-Za-z0-9_]|$)/;
+
+      const RE_APPROX_END = /(?:[约近超逾]|大概|大约|将近|至少|至多)$/;
+      const RE_TOKEN_GAP_LEFT = /(?:^|[\s(（\[【:：,，;；])$/;
+      const RE_TOKEN_GAP_RIGHT = /[\s(（\[【:：,，;；]$/;
+      const RE_TOKEN_HEAD = /^(?:\d|\/|\.\/)/;
+      const RE_MODAL_END = /[呀啦呢哦喔嘛哇噢哈嘿嗯呗哒滴捏吖]$/;
+
+      // 单一短值更正豁免（如 "从 1~~2~~3"、"原价1~~¥199~~¥99" 中 <del> 仅含单个数字/价格/版本号/星期，不含区间分隔词；保留 "1~2/3~4" 等双区间）
+      const RE_SINGLE_SHORT_VALUE_TOKEN =
+        /^(?:[¥￥$€£+\-±vVqQhHpP]?\d+(?:\.\d+)*(?:[%％‰℃℉°]|[A-Za-z]{1,4}|[元角块万亿千百十个件条项次倍折层版号])?|(?:周|星期)[一二三四五六日天末])$/;
+
+      const liveDelTags = document.getElementsByTagName('del');
+      const evalCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+      const observedParents = typeof WeakSet === 'function' ? new WeakSet() : null;
+      const dirtyScopes = new Set();
+      let pendingFullScan = false;
+      let isSerializingCopy = false;
+      let scanTimer = 0;
+      let tailTimer = 0;
+      let tildeTreeObs = null;
+      let tildeParentObs = null;
+
+      const resolveInlineBoundaryRoot = (del) => {
+        const leafBlock = del.closest && del.closest(LEAF_BLOCK_SEL);
+        if (leafBlock) {
+          const mdRoot = del.closest(MD_CONTAINER_SEL);
+          if (!mdRoot || mdRoot.contains(leafBlock)) {
+            return leafBlock;
+          }
+        }
+        return del.parentElement;
+      };
+
+      const collectInlineEdgeText = (node, fromStart, limit) => {
+        if (!node || limit <= 0) return '';
+        if (node.nodeType === 3) {
+          const val = node.nodeValue || '';
+          if (!val) return '';
+          return fromStart ? val.slice(0, limit) : val.slice(-limit);
+        }
+        if (node.nodeType !== 1) return '';
+        const tag = node.tagName;
+        if (tag === 'BR' || tag === 'HR' || tag === 'IMG' || tag === 'SCRIPT' || tag === 'STYLE') {
+          return '\n';
+        }
+        if (tag === 'DIV' || (node.matches && node.matches(LEAF_BLOCK_SEL))) {
+          return '\n';
+        }
+        let acc = '';
+        if (fromStart) {
+          for (let c = node.firstChild; c && acc.length < limit; c = c.nextSibling) {
+            const part = collectInlineEdgeText(c, true, limit - acc.length);
+            const nlIdx = part.indexOf('\n');
+            if (nlIdx >= 0) {
+              acc += part.slice(0, nlIdx);
+              break;
+            }
+            acc += part;
+          }
+        } else {
+          for (let c = node.lastChild; c && acc.length < limit; c = c.previousSibling) {
+            const part = collectInlineEdgeText(c, false, limit - acc.length);
+            const nlIdx = part.lastIndexOf('\n');
+            if (nlIdx >= 0) {
+              acc = part.slice(nlIdx + 1) + acc;
+              break;
+            }
+            acc = part + acc;
+          }
+        }
+        return acc;
+      };
+
+      const getAdjacentInlineSlice = (del, dir, maxChars) => {
+        const blockRoot = resolveInlineBoundaryRoot(del);
+        if (!blockRoot) return '';
+        const isPrev = dir === 'prev';
+        let acc = '';
+        let cur = del;
+        while (cur && cur !== blockRoot && acc.length < maxChars) {
+          let sib = isPrev ? cur.previousSibling : cur.nextSibling;
+          while (sib && acc.length < maxChars) {
+            if (sib.nodeType === 1) {
+              const tag = sib.tagName;
+              if (tag === 'BR' || tag === 'HR' || tag === 'DIV' || (sib.matches && sib.matches(LEAF_BLOCK_SEL))) {
+                return acc;
+              }
+            }
+            const needed = maxChars - acc.length;
+            const part = collectInlineEdgeText(sib, !isPrev, needed);
+            if (isPrev) {
+              const nlIdx = part.lastIndexOf('\n');
+              if (nlIdx >= 0) {
+                return part.slice(nlIdx + 1) + acc;
+              }
+              acc = part + acc;
+            } else {
+              const nlIdx = part.indexOf('\n');
+              if (nlIdx >= 0) {
+                return acc + part.slice(0, nlIdx);
+              }
+              acc += part;
+            }
+            sib = isPrev ? sib.previousSibling : sib.nextSibling;
+          }
+          cur = cur.parentElement;
+        }
+        return acc;
+      };
+
+      const extractLongestTextLeafSample = (root) => {
+        let best = '';
+        const walk = (n) => {
+          if (!n) return;
+          if (n.nodeType === 3) {
+            const t = (n.nodeValue || '').trim();
+            if (t.length > best.length) best = t;
+            return;
+          }
+          if (n.nodeType === 1) {
+            for (let c = n.firstChild; c; c = c.nextSibling) walk(c);
+          }
+        };
+        walk(root);
+        return best.slice(0, 24);
+      };
+
+      const stripMarkdownCodeSpans = (md) =>
+        md.replace(/```[\s\S]*?```/g, '').replace(/~~~[\s\S]*?~~~/g, '').replace(/`[^`\n]+`/g, '');
+
+      const inspectHastNodeDelimiter = (hastNode) => {
+        if (!hastNode || typeof hastNode !== 'object') return null;
+        if (hastNode.tagName !== 'del' && hastNode.type !== 'delete') return null;
+        const sOff = hastNode.position && hastNode.position.start && hastNode.position.start.offset;
+        const eOff = hastNode.position && hastNode.position.end && hastNode.position.end.offset;
+        if (typeof sOff !== 'number' || typeof eOff !== 'number' || eOff <= sOff) return null;
+        const kids = hastNode.children;
+        if (Array.isArray(kids) && kids.length > 0) {
+          const c0Start = kids[0] && kids[0].position && kids[0].position.start && kids[0].position.start.offset;
+          if (typeof c0Start === 'number' && c0Start > sOff) {
+            const openWidth = c0Start - sOff;
+            if (openWidth === 1) return true;
+            if (openWidth >= 2) return false;
+          }
+        }
+        return null;
+      };
+
+      const checkReactFiberSingleTilde = (del, text) => {
+        try {
+          const ownKeys = Object.keys(del);
+          let fiber = null;
+          for (let i = 0; i < ownKeys.length; i++) {
+            const k = ownKeys[i];
+            if (k.startsWith('__reactProps$')) {
+              const p = del[k];
+              if (p && p.node) {
+                const verdict = inspectHastNodeDelimiter(p.node);
+                if (verdict !== null) return verdict;
+              }
+            } else if (k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$')) {
+              fiber = del[k];
+            }
+          }
+          if (!fiber) return null;
+
+          const anchorSample = extractLongestTextLeafSample(del) || text.trim().slice(0, 16);
+          if (!anchorSample) return null;
+
+          let cur = fiber;
+          for (let depth = 0; cur && depth < 14; depth++, cur = cur.return) {
+            const mp = cur.memoizedProps;
+            if (!mp || typeof mp !== 'object') continue;
+            if (depth <= 4 && mp.node) {
+              const verdict = inspectHastNodeDelimiter(mp.node);
+              if (verdict !== null) return verdict;
+            }
+            const rawCandidates = [mp.children, mp.content, mp.markdown, mp.source, mp.text, mp.value];
+            for (let j = 0; j < rawCandidates.length; j++) {
+              const cand = rawCandidates[j];
+              if (typeof cand !== 'string' || cand.length < text.length + 2 || cand.length > 250000) continue;
+              // 强制验证该候选源码确实归属当前包含此 <del> 的消息，防止误读外层无关标题/摘要属性
+              if (!cand.includes(anchorSample)) continue;
+
+              const proseOnly = stripMarkdownCodeSpans(cand);
+              if (!proseOnly.includes('~')) continue;
+              if (/<\s*del\b/i.test(proseOnly)) return null;
+
+              if (!proseOnly.includes('~~')) {
+                return true;
+              }
+              const strippedDouble = proseOnly.replace(/~{2,}/g, '');
+              const firstTilde = strippedDouble.indexOf('~');
+              if (firstTilde < 0 || strippedDouble.indexOf('~', firstTilde + 1) < 0) {
+                return false;
+              }
+              const hasDoubleExact = proseOnly.includes('~~' + text + '~~');
+              const withoutDoubleSpans = proseOnly.replace(/~~[\s\S]*?~~/g, '');
+              const hasSingleExact = withoutDoubleSpans.includes('~' + text + '~');
+              if (hasSingleExact && !hasDoubleExact) return true;
+              if (hasDoubleExact && !hasSingleExact) return false;
+              return null;
+            }
+          }
+        } catch (e) {}
+        return null;
+      };
+
+      const classifyLeftSeam = (prev, text) => {
+        if (RE_NUM_END.test(prev) && RE_NUM_START.test(text)) return 'num';
+        if (RE_CJK_END.test(prev) && !RE_CJK_FIXED_NON_NUM_END.test(prev) && RE_CJK_START.test(text)) return 'cjk';
+        if (RE_ALPHA_END.test(prev) && RE_ALPHA_START.test(text)) return 'alpha';
+        if (RE_APPROX_END.test(prev) && /^\d/.test(text)) return 'approx';
+        if (RE_TOKEN_GAP_LEFT.test(prev) && RE_TOKEN_HEAD.test(text)) return 'tokenhead';
+        if (RE_MODAL_END.test(prev)) return 'modal';
+        return null;
+      };
+
+      const classifyRightSeam = (text, next) => {
+        if (RE_NUM_END.test(text) && RE_NUM_START.test(next)) return 'num';
+        if (RE_CJK_END.test(text) && !RE_CJK_FIXED_NON_NUM_END.test(text) && RE_CJK_START.test(next)) return 'cjk';
+        if (RE_ALPHA_END.test(text) && RE_ALPHA_START.test(next)) return 'alpha';
+        if (RE_APPROX_END.test(text) && /^\d/.test(next)) return 'approx';
+        if (RE_TOKEN_GAP_RIGHT.test(text) && RE_TOKEN_HEAD.test(next)) return 'tokenhead';
+        if (RE_MODAL_END.test(text) && (next === '' || /^[\s，、；。！？：,;.!?）)\]】”’"']/.test(next))) {
+          return 'modal';
+        }
+        return null;
+      };
+
+      const shouldRestoreSingleTilde = (del, prevSlice, text, nextSlice) => {
+        const fiberVerdict = checkReactFiberSingleTilde(del, text);
+        if (fiberVerdict !== null) return fiberVerdict;
+
+        const leftKind = classifyLeftSeam(prevSlice, text);
+        if (!leftKind) return false;
+        const rightKind = classifyRightSeam(text, nextSlice);
+        if (!rightKind) return false;
+
+        // 豁免单一短值更正（如 "共1~~3~~5个"、"改为周一~~周二~~周三"），此类 <del> 内无跨区间分隔文本
+        if (RE_SINGLE_SHORT_VALUE_TOKEN.test(text.trim())) {
+          return false;
+        }
+
+        return true;
+      };
+
+      const observeParentBlockForStreaming = (del) => {
+        if (!tildeParentObs || !observedParents) return;
+        const hostBlock = resolveInlineBoundaryRoot(del);
+        if (!hostBlock || observedParents.has(hostBlock)) return;
+        observedParents.add(hostBlock);
+        try {
+          tildeParentObs.observe(hostBlock, {
+            childList: true,
+            characterData: true,
+            subtree: true
+          });
+        } catch (e) {}
+      };
+
+      const evaluateSingleDelElement = (del) => {
+        if (!del || del.nodeType !== 1) return;
+        if (
+          isPdfSubtree(del) ||
+          !del.closest ||
+          !del.closest(MD_CONTAINER_SEL) ||
+          del.closest(EXCLUDE_DEL_ANCESTOR_SEL)
+        ) {
+          if (del.hasAttribute(TILDE_RESTORED_ATTR)) {
+            del.removeAttribute(TILDE_RESTORED_ATTR);
+          }
+          return;
+        }
+
+        observeParentBlockForStreaming(del);
+
+        const text = del.textContent || '';
+        if (!text) {
+          if (del.hasAttribute(TILDE_RESTORED_ATTR)) {
+            del.removeAttribute(TILDE_RESTORED_ATTR);
+          }
+          return;
+        }
+
+        const prevSlice = getAdjacentInlineSlice(del, 'prev', 10);
+        const nextSlice = getAdjacentInlineSlice(del, 'next', 10);
+        const sig =
+          prevSlice +
+          '\u0000' +
+          text.length +
+          ':' +
+          text.slice(0, 12) +
+          ':' +
+          text.slice(-12) +
+          '\u0000' +
+          nextSlice;
+
+        let restore = false;
+        const cached = evalCache ? evalCache.get(del) : null;
+        if (cached && cached.sig === sig) {
+          restore = cached.restore;
+        } else {
+          restore = shouldRestoreSingleTilde(del, prevSlice, text, nextSlice);
+          if (evalCache) {
+            evalCache.set(del, { sig, restore });
+          }
+        }
+
+        if (restore) {
+          if (del.getAttribute(TILDE_RESTORED_ATTR) !== '1') {
+            del.setAttribute(TILDE_RESTORED_ATTR, '1');
+          }
+        } else if (del.hasAttribute(TILDE_RESTORED_ATTR)) {
+          del.removeAttribute(TILDE_RESTORED_ATTR);
+        }
+      };
+
+      const scanAllCandidateDels = () => {
+        if (isSerializingCopy || !tildeFixOn) return;
+        const count = liveDelTags.length;
+        for (let i = 0; i < count; i++) {
+          evaluateSingleDelElement(liveDelTags[i]);
+        }
+      };
+
+      const flushScheduledScans = () => {
+        if (isSerializingCopy || !tildeFixOn) {
+          dirtyScopes.clear();
+          pendingFullScan = false;
+          return;
+        }
+        if (pendingFullScan || dirtyScopes.size > 16) {
+          dirtyScopes.clear();
+          pendingFullScan = false;
+          scanAllCandidateDels();
+          return;
+        }
+        const scopes = Array.from(dirtyScopes);
+        dirtyScopes.clear();
+        for (let i = 0; i < scopes.length; i++) {
+          const sc = scopes[i];
+          if (!sc || sc.nodeType !== 1) continue;
+          if (sc.tagName === 'DEL') {
+            evaluateSingleDelElement(sc);
+            continue;
+          }
+          const localDels = sc.getElementsByTagName ? sc.getElementsByTagName('del') : [];
+          for (let j = 0; j < localDels.length; j++) {
+            evaluateSingleDelElement(localDels[j]);
+          }
+        }
+      };
+
+      const scheduleTildeScan = (scopeEl, withTailSettle) => {
+        if (isSerializingCopy || !tildeFixOn) return;
+        if (scopeEl && scopeEl.nodeType === 1) {
+          dirtyScopes.add(scopeEl);
+        } else {
+          pendingFullScan = true;
+        }
+        if (!scanTimer) {
+          scanTimer = setTimeout(() => {
+            scanTimer = 0;
+            flushScheduledScans();
+          }, 60);
+        }
+        if (withTailSettle) {
+          if (tailTimer) clearTimeout(tailTimer);
+          tailTimer = setTimeout(() => {
+            tailTimer = 0;
+            scanAllCandidateDels();
+          }, 320);
+        }
+      };
+
+      // 查找 <del> 内部首个与末个文本叶子边界，兼容 Chromium 鼠标拖选整行时 Range 端点落在 (#text, 0) / (#text, len) 的行为
+      const findFirstTextLeaf = (root) => {
+        for (let c = root.firstChild; c; c = c.nextSibling) {
+          if (c.nodeType === 3 && (c.nodeValue || '').length > 0) return c;
+          if (c.nodeType === 1) {
+            const hit = findFirstTextLeaf(c);
+            if (hit) return hit;
+          }
+        }
+        return null;
+      };
+
+      const findLastTextLeaf = (root) => {
+        for (let c = root.lastChild; c; c = c.previousSibling) {
+          if (c.nodeType === 3 && (c.nodeValue || '').length > 0) return c;
+          if (c.nodeType === 1) {
+            const hit = findLastTextLeaf(c);
+            if (hit) return hit;
+          }
+        }
+        return null;
+      };
+
+      const sanitizeCopiedFragmentHtml = (container, commonAncestor) => {
+        const cleanClone = container.cloneNode(true);
+        const els = cleanClone.querySelectorAll ? cleanClone.querySelectorAll('*') : [];
+        for (let i = 0; i < els.length; i++) {
+          const el = els[i];
+          el.removeAttribute('class');
+          el.removeAttribute('style');
+          if (el.attributes) {
+            const toRemove = [];
+            for (let j = 0; j < el.attributes.length; j++) {
+              const an = el.attributes[j].name;
+              if (an.startsWith('data-')) toRemove.push(an);
+            }
+            for (let j = 0; j < toRemove.length; j++) el.removeAttribute(toRemove[j]);
+          }
+        }
+        let html = cleanClone.innerHTML;
+        const ancEl =
+          commonAncestor && commonAncestor.nodeType === 1
+            ? commonAncestor
+            : commonAncestor
+              ? commonAncestor.parentElement
+              : null;
+        const ctxBlock = ancEl && ancEl.closest ? ancEl.closest(SEMANTIC_COPY_CONTEXT_SEL) : null;
+        if (ctxBlock) {
+          const tag = ctxBlock.tagName.toLowerCase();
+          if (tag === 'li') {
+            const listParent = ctxBlock.parentElement;
+            const listTag = listParent && listParent.tagName === 'OL' ? 'ol' : 'ul';
+            html = `<${listTag}><li>${html}</li></${listTag}>`;
+          } else if (tag === 'pre') {
+            html = `<pre><code>${html}</code></pre>`;
+          } else {
+            html = `<${tag}>${html}</${tag}>`;
+          }
+        }
+        return html;
+      };
+
+      // 选区与剪贴板无损补回 '~'（按文档序一一映射，0 真实 DOM 属性写入）
+      const buildRestoredSelectionPayload = (range) => {
+        if (!range || range.collapsed || !tildeFixOn) return null;
+        const restoredDels = document.querySelectorAll('del[' + TILDE_RESTORED_ATTR + '="1"]');
+        if (!restoredDels || restoredDels.length === 0) return null;
+
+        const touchedModes = [];
+        for (let i = 0; i < restoredDels.length; i++) {
+          const d = restoredDels[i];
+          try {
+            if (typeof range.intersectsNode === 'function' && !range.intersectsNode(d)) continue;
+            const firstLeaf = findFirstTextLeaf(d);
+            const lastLeaf = findLastTextLeaf(d);
+            const innerRange = document.createRange();
+            if (firstLeaf && lastLeaf) {
+              innerRange.setStart(firstLeaf, 0);
+              innerRange.setEnd(lastLeaf, (lastLeaf.nodeValue || '').length);
+            } else {
+              innerRange.selectNodeContents(d);
+            }
+            // W3C Range: END_TO_START 比较 this.start vs src.end；START_TO_END 比较 this.end vs src.start
+            // 严格排除仅在边界点零宽度相贴但未选入任何内部字符的相邻选区
+            if (
+              range.compareBoundaryPoints(Range.END_TO_START, innerRange) >= 0 ||
+              range.compareBoundaryPoints(Range.START_TO_END, innerRange) <= 0
+            ) {
+              continue;
+            }
+            const hasLeft = range.compareBoundaryPoints(Range.START_TO_START, innerRange) <= 0;
+            const hasRight = range.compareBoundaryPoints(Range.END_TO_END, innerRange) >= 0;
+            touchedModes.push(hasLeft && hasRight ? 'both' : hasLeft ? 'left' : hasRight ? 'right' : 'none');
+          } catch (e) {}
+        }
+        if (touchedModes.length === 0) return null;
+
+        isSerializingCopy = true;
+        let offscreenHost = null;
+        try {
+          const frag = range.cloneContents();
+          const wrap = document.createElement('div');
+          wrap.appendChild(frag);
+          const clonedDels = wrap.querySelectorAll('del[' + TILDE_RESTORED_ATTR + '="1"]');
+          if (!clonedDels || clonedDels.length === 0) {
+            return null;
+          }
+
+          for (let i = 0; i < clonedDels.length; i++) {
+            const cd = clonedDels[i];
+            const parent = cd.parentNode;
+            if (!parent) continue;
+            const sides = i < touchedModes.length ? touchedModes[i] : 'both';
+            const rep = document.createDocumentFragment();
+            if (sides === 'both' || sides === 'left') {
+              rep.appendChild(document.createTextNode('~'));
+            }
+            while (cd.firstChild) {
+              rep.appendChild(cd.firstChild);
+            }
+            if (sides === 'both' || sides === 'right') {
+              rep.appendChild(document.createTextNode('~'));
+            }
+            parent.replaceChild(rep, cd);
+          }
+
+          const html = sanitizeCopiedFragmentHtml(wrap, range.commonAncestorContainer);
+          let plain = '';
+          if (!wrap.querySelector(BLOCK_TAG_IN_COPY_SEL)) {
+            plain = wrap.textContent || '';
+          } else if (document.body) {
+            offscreenHost = document.createElement('div');
+            offscreenHost.setAttribute('aria-hidden', 'true');
+            offscreenHost.setAttribute('data-ag-no-i18n', '1');
+            offscreenHost.style.cssText =
+              'position:fixed !important;left:-99999px !important;top:0 !important;opacity:0 !important;pointer-events:none !important;white-space:normal !important;';
+            offscreenHost.appendChild(wrap);
+            document.body.appendChild(offscreenHost);
+            plain = typeof offscreenHost.innerText === 'string' ? offscreenHost.innerText : offscreenHost.textContent || '';
+          } else {
+            plain = wrap.textContent || '';
+          }
+          return { plain, html };
+        } catch (e) {
+          return null;
+        } finally {
+          if (offscreenHost && offscreenHost.parentNode) {
+            try {
+              offscreenHost.parentNode.removeChild(offscreenHost);
+            } catch (err) {}
+          }
+          isSerializingCopy = false;
+        }
+      };
+
+      window.__ag_serialize_selection_range = (range, fallbackText) => {
+        const res = buildRestoredSelectionPayload(range);
+        return res && typeof res.plain === 'string' ? res.plain : fallbackText;
+      };
+
+      const onDocumentCopy = (e) => {
+        try {
+          if (isSerializingCopy || !tildeFixOn || !e || !e.clipboardData) return;
+          const t = e.target;
+          if (
+            t &&
+            t.nodeType === 1 &&
+            (t.tagName === 'INPUT' ||
+              t.tagName === 'TEXTAREA' ||
+              (t.closest && t.closest('[contenteditable="true"], .monaco-editor, .xterm')))
+          ) {
+            return;
+          }
+          const sel = window.getSelection ? window.getSelection() : null;
+          if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+          const payload = buildRestoredSelectionPayload(sel.getRangeAt(0));
+          if (!payload) return;
+          e.clipboardData.setData('text/plain', payload.plain);
+          if (payload.html) {
+            e.clipboardData.setData('text/html', payload.html);
+          }
+          e.preventDefault();
+          if (typeof e.stopImmediatePropagation === 'function') {
+            e.stopImmediatePropagation();
+          }
+        } catch (err) {}
+      };
+
+      document.addEventListener('copy', onDocumentCopy, true);
+
+      if (typeof MutationObserver === 'function') {
+        tildeParentObs = new MutationObserver((mutations) => {
+          if (isSerializingCopy) return;
+          for (let i = 0; i < mutations.length; i++) {
+            const mt = mutations[i].target;
+            const el = mt && mt.nodeType === 1 ? mt : mt ? mt.parentElement : null;
+            const scope = (el && el.closest && el.closest(LEAF_BLOCK_SEL)) || el;
+            if (scope) {
+              scheduleTildeScan(scope, false);
+            }
+          }
+        });
+
+        tildeTreeObs = new MutationObserver((mutations) => {
+          if (isSerializingCopy) return;
+          for (let i = 0; i < mutations.length; i++) {
+            const m = mutations[i];
+            const added = m.addedNodes;
+            if (!added || added.length === 0) continue;
+            const mt = m.target;
+            if (mt && mt.nodeType === 1) {
+              if (
+                mt.id === 'ag-live-metrics-pill' ||
+                isPdfSubtree(mt) ||
+                (mt.closest && mt.closest(IGNORE_MUTATION_ANCESTOR_SEL))
+              ) {
+                continue;
+              }
+            }
+            for (let j = 0; j < added.length; j++) {
+              const n = added[j];
+              if (!n || n.nodeType !== 1) continue;
+              if (n.tagName === 'DEL') {
+                scheduleTildeScan(resolveInlineBoundaryRoot(n) || n, true);
+              } else if (typeof n.getElementsByTagName === 'function' && n.getElementsByTagName('del').length > 0) {
+                scheduleTildeScan(n, true);
+              }
+            }
+          }
+        });
+
+        const startObserving = () => {
+          const root = document.body || document.documentElement;
+          if (!root || !tildeTreeObs) return;
+          try {
+            tildeTreeObs.observe(root, { childList: true, subtree: true });
+          } catch (e) {}
+          if (liveDelTags.length > 0) {
+            scanAllCandidateDels();
+          }
+        };
+
+        if (document.body) {
+          startObserving();
+        } else {
+          window.addEventListener('DOMContentLoaded', startObserving, { once: true });
+        }
+      } else if (liveDelTags.length > 0) {
+        scanAllCandidateDels();
+      }
+
+      window.__ag_scan_cjk_tildes_fn = scanAllCandidateDels;
+
+      window.__ag_cleanup_fns.push(() => {
+        if (scanTimer) {
+          clearTimeout(scanTimer);
+          scanTimer = 0;
+        }
+        if (tailTimer) {
+          clearTimeout(tailTimer);
+          tailTimer = 0;
+        }
+        dirtyScopes.clear();
+        pendingFullScan = false;
+        if (tildeTreeObs) {
+          try {
+            tildeTreeObs.disconnect();
+          } catch (e) {}
+          tildeTreeObs = null;
+        }
+        if (tildeParentObs) {
+          try {
+            tildeParentObs.disconnect();
+          } catch (e) {}
+          tildeParentObs = null;
+        }
+        document.removeEventListener('copy', onDocumentCopy, true);
+        window.__ag_serialize_selection_range = null;
+        window.__ag_scan_cjk_tildes_fn = null;
+      });
+    }
+  }
 
   // ============================================================================
   // 3. 专属色彩预设状态联动（v6.2.0 驱动 `01-theme-bridge.js` SSoT 动态令牌注入）
@@ -7735,12 +8473,31 @@
 
   window.__ag_ensure_metrics_pill_fn = ensureMetricsPill;
 
+  const MAX_RENDERER_METRICS_CACHE = 32;
+  function putMetricsById(cid, payload) {
+    if (cid in metricsById) delete metricsById[cid];
+    metricsById[cid] = payload;
+    const keys = Object.keys(metricsById);
+    if (keys.length > MAX_RENDERER_METRICS_CACHE) {
+      const watchedSet = new Set(
+        Array.isArray(window.__ag_watched_cascade_ids) ? window.__ag_watched_cascade_ids : []
+      );
+      let excess = keys.length - MAX_RENDERER_METRICS_CACHE;
+      for (let i = 0; i < keys.length && excess > 0; i++) {
+        const k = keys[i];
+        if (k === cid || watchedSet.has(k)) continue;
+        delete metricsById[k];
+        excess -= 1;
+      }
+    }
+  }
+
   window.__ag_render_metrics = function (payload) {
     try {
       if (IS_SWARM_PLUGIN_FRAME || !MODULES.metrics || !payload || typeof payload !== 'object') return;
       const cid = String(payload.cascadeId || '').trim().toLowerCase();
       if (!CASCADE_UUID_RE.test(cid)) return;
-      metricsById[cid] = payload;
+      putMetricsById(cid, payload);
       const primaryCid = window.__ag_watched_cascade_id || extractFocusedOrPrimaryCascadeId();
       if (!primaryCid || cid === primaryCid) {
         window.__ag_last_metrics = payload;
@@ -8443,7 +9200,7 @@
     }
 
     const CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR =
-      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
+      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], [data-testid="side-question-tab-header-name"], [data-testid="subagent-tab-header-title"], [data-testid="branch-pill-label"], [data-testid="branch-repo-label"], [data-testid="file-title-name"], [data-testid="builtin-browser-download-dir-value"], [data-testid="webview-download-filename"], [data-testid="background-task-command"], [data-testid="ssh-host-label"], [data-testid="ssh-config-file-name"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
     const TEXT_IMMUTABLE_EXCLUDE_SELECTOR =
       'textarea, input, [contenteditable="true"], [data-testid="conversation-navigator-turn"], ' +
       CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR;
@@ -9360,6 +10117,17 @@
             const dot = trimmed.endsWith('.') ? '。' : '';
             return raw.replace(trimmed, () => '由 ' + mManagedBy[1].trim() + ' ' + kindZh + '托管' + dot);
           }
+          if (
+            trimmed.startsWith('Message ') &&
+            contextEl &&
+            contextEl.closest &&
+            contextEl.closest('[data-testid="subagent-tab-conversation"], [data-side-panel-composer]')
+          ) {
+            const mMsgSub = trimmed.match(/^Message\s+(.+)$/);
+            if (mMsgSub) {
+              return raw.replace(trimmed, () => '向 ' + translateSubagentLabel(mMsgSub[1].trim()) + ' 发送消息');
+            }
+          }
         }
         if (firstUpper === 'W') {
           const mWaitApprove = trimmed.match(
@@ -9420,6 +10188,17 @@
           return raw.replace(RE_MARKED_READ, '已将 $1 个对话标为已读');
         }
       } else if (firstUpper === 'T') {
+        if (
+          trimmed.startsWith('Topic:') &&
+          contextEl &&
+          contextEl.closest &&
+          contextEl.closest('[data-testid="side-question-tab-composer"]')
+        ) {
+          const mTopic = trimmed.match(/^Topic:\s+(.+)$/);
+          if (mTopic) {
+            return raw.replace(trimmed, () => '主题：' + mTopic[1]);
+          }
+        }
         const mTodayTime = trimmed.match(RE_TODAY_YESTERDAY_TIME);
         if (mTodayTime) {
           return raw.replace(trimmed, () => '今天 ' + mTodayTime[2]);
@@ -9930,6 +10709,18 @@
         const mOpenSubAttr = atrim.match(/^Open Subagent:\s*(.+)$/i);
         if (mOpenSubAttr) {
           return '打开子 Agent：' + translateSubagentLabel(mOpenSubAttr[1].trim());
+        }
+      }
+      if (
+        atrim.length < 160 &&
+        atrim.startsWith('Message ') &&
+        el &&
+        el.closest &&
+        el.closest('[data-testid="subagent-tab-conversation"], [data-side-panel-composer]')
+      ) {
+        const mMsgAttr = atrim.match(/^Message\s+(.+)$/);
+        if (mMsgAttr) {
+          return '向 ' + translateSubagentLabel(mMsgAttr[1].trim()) + ' 发送消息';
         }
       }
       if (atrim.length < 160 && /\u2014\s*restore split view$/i.test(atrim)) {
@@ -11466,10 +12257,12 @@
         '.monaco-editor',
         '.monaco-diff-editor',
         '.xterm',
+        '.file-viewer-root',
         '[data-testid="conversation-list-sidebar"]',
         '[data-testid="conversation-row-sidebar"]',
         '[data-testid="conversation-row-history"]',
         '[data-testid^="sidebar-agent-row-"]',
+        '[data-testid="plugin-nav-items"]',
         '.agy-titlebar',
         'header',
         'nav',
@@ -12342,7 +13135,11 @@
             return true;
           }
         } catch (e) {}
-        return copyText(selectedText);
+        const fallbackText =
+          selectedRange && typeof window.__ag_serialize_selection_range === 'function'
+            ? window.__ag_serialize_selection_range(selectedRange, selectedText)
+            : selectedText;
+        return copyText(fallbackText);
       }
 
       async function performPaste(snap) {
@@ -12937,6 +13734,13 @@
         const linkEl = linkRaw && /^(https?:|mailto:)/i.test(linkRaw.href || '') ? linkRaw : null;
         const imgTarget = resolveChatImageTarget(target);
         const { text: selectedText, range: selectedRange } = getSelectionInside(null);
+
+        // Non-local URL/bookmark artifact cards mount Antigravity's native Base UI context menu
+        // (local-file artifact cards are already handled by resolveFileTarget above).
+        if (!selectedText && target.closest('[data-testid="artifact-card"], .artifact-card')) {
+          if (menuEl) closeMenu();
+          return;
+        }
 
         if (!linkEl && !imgTarget && !selectedText && target.closest('video, audio, canvas, button, [role="button"], summary, select')) {
           return;

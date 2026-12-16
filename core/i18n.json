@@ -4389,5 +4389,8 @@
   "Automation backlog": "自动化积压任务",
   "Cannot reroll a turn that was cleared to save space": "无法重新生成已为节省空间而清理的轮次",
   "No user input step found to reroll": "未找到可重新生成的用户输入步骤",
-  "We couldn't load your available plans. Please try again.": "无法加载可用套餐，请重试。"
+  "We couldn't load your available plans. Please try again.": "无法加载可用套餐，请重试。",
+  "Side question message": "支线提问消息",
+  "Ask a side question": "发起支线提问",
+  "Message subagent": "向子 Agent 发送消息"
 }

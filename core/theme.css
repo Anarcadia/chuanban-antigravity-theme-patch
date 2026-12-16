@@ -1574,6 +1574,19 @@ html[data-ag-suppress-native-tt="1"] [role="tooltip"]:not(#ag-theme-btn-tooltip)
   pointer-events: none !important;
 }
 
+/* Issue #90: Zero-VDOM-mutation restoration for single-tilde (~) CJK/numeric range <del> collisions */
+html[data-ag-tilde-fix="on"] del[data-ag-tilde-restored="1"] {
+  text-decoration: none !important;
+  background-color: transparent !important;
+  color: inherit !important;
+  opacity: 1 !important;
+}
+
+html[data-ag-tilde-fix="on"] del[data-ag-tilde-restored="1"]::before,
+html[data-ag-tilde-fix="on"] del[data-ag-tilde-restored="1"]::after {
+  content: "~";
+}
+
 #ag-theme-btn-tooltip {
   position: fixed;
   z-index: 2147483647;
@@ -1657,6 +1670,7 @@ html[data-ag-metrics-active="1"] :is(#antigravity\.agentSidePanelInputBox, [id="
   position: relative !important;
   display: flex !important;
   align-items: center !important;
+  justify-content: flex-end !important;
   flex: 1 1 auto !important;
   min-width: 0 !important;
   margin-left: 0 !important;

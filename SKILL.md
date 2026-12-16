@@ -1,9 +1,9 @@
 ---
 name: chuanban-antigravity-theme-patch
-description: 船板的 Antigravity 2.0 主题、字体与汉化补丁（v6.3.16 · 全面对齐 Antigravity 2.40.0+ / 2.39.0+ / 2.38.0+ / 2.37.0+ / 2.36.0+ / 2.35.x / 2.34.0+ 新架构：8 套皮肤同源 SSoT 18 槽官方令牌与双态 bridge/yield 零静态色表注入 + 主界面与右侧栏「以影代线」内凹阴影质感（原生主题与强对比度自动隔离） + 「官方原生配额查询圆环」外观一键总开关 + 零 CDP 官方原生双入口 Token 统计 UI Plugin (对话右栏 AUX_PANE + 主界面全宽/左栏 SIDEBAR，支持免修饰键多日并集筛选与按需手动调用官方 agy usage CLI 双池额度卡片及「卡片褪色」开关) + 强对比度与三层 WCV 浏览器孔洞透明自适应 + 零 CSS `:has()` / 零 `:nth-child(of)` / 零 `:empty` 全面重构与真 O(1) 分层哨兵 PDF 预览子树隔离 + macOS / Windows / Linux 单图标 M1+M2 启动接力与 Insiders 时间戳构建兼容 + Blink 哈希分桶 CSS 编译与六样式表冷热分片 + 双镜像一键事务性原地热升级 + 一键自动直链字体下载与 Windows UTF-16 注册表写入 + 外观面板七段式主题秒切 `[ A 原版配色 | ✳️ Absolutely！ | MO 莫兰迪色 | 🌱 草墨石砚 | 🌲 幽林深色 | 📖 暖纸深色 | 🌙 深色 ]` 与「跟随系统」开关 + `[ EN | 中文 ]` 零重刷语言切换 + 4,391 条零冲突词典 + 分屏/支线提问(/btw)/子Agent侧栏独立实时指标胶囊）。采用「core/ 只读内核 + plugins/ 官方原生双插件 + user/ 永不覆盖改装层 + install.mjs CLI」，支持 Agent 一键部署与 2.5 秒热重载定制。当用户提到“安装船板 Antigravity 主题”、“升级/修复 Antigravity 汉化与字体”、“定制 Antigravity 界面样式或汉化词条”时触发。
+description: 船板的 Antigravity 2.0 主题、字体与汉化补丁（v6.3.17 · 全面对齐 Antigravity 2.40.1+ / 2.40.0+ / 2.39.0+ / 2.38.0+ / 2.37.0+ / 2.36.0+ / 2.35.x / 2.34.0+ 新架构：8 套皮肤同源 SSoT 18 槽官方令牌与双态 bridge/yield 零静态色表注入 + 主界面与右侧栏「以影代线」内凹阴影质感（原生主题与强对比度自动隔离） + 「官方原生配额查询圆环」外观一键总开关 + 零 CDP 官方原生双入口 Token 统计 UI Plugin (对话右栏 AUX_PANE + 主界面全宽/左栏 SIDEBAR，支持免修饰键多日并集筛选与按需手动调用官方 agy usage CLI 双池额度卡片及「卡片褪色」开关) + 强对比度与三层 WCV 浏览器孔洞透明自适应 + 零 CSS `:has()` / 零 `:nth-child(of)` / 零 `:empty` 全面重构与真 O(1) 分层哨兵 PDF 预览子树隔离 + CJK/数字区间/路径约数单波浪号 `~` 误渲染删除线的零 VDOM 破坏还原与剪贴板无损补回 + macOS / Windows / Linux 单图标 M1+M2 启动接力与 Insiders 时间戳构建兼容 + Blink 哈希分桶 CSS 编译与六样式表冷热分片 + 双镜像一键事务性原地热升级 + 一键自动直链字体下载与 Windows UTF-16 注册表写入 + 外观面板七段式主题秒切 `[ A 原版配色 | ✳️ Absolutely！ | MO 莫兰迪色 | 🌱 草墨石砚 | 🌲 幽林深色 | 📖 暖纸深色 | 🌙 深色 ]` 与「跟随系统」开关 + `[ EN | 中文 ]` 零重刷语言切换 + 4,394 条零冲突词典 + 分屏/支线提问(/btw)/子Agent侧栏独立实时指标胶囊）。采用「core/ 只读内核 + plugins/ 官方原生双插件 + user/ 永不覆盖改装层 + install.mjs CLI」，支持 Agent 一键部署与 2.5 秒热重载定制。当用户提到“安装船板 Antigravity 主题”、“升级/修复 Antigravity 汉化与字体”、“定制 Antigravity 界面样式或汉化词条”时触发。
 ---
 
-# 船板的 Antigravity 主题、字体与汉化补丁（v6.3.16 · AI Agent 部署与改装契约）
+# 船板的 Antigravity 主题、字体与汉化补丁（v6.3.17 · AI Agent 部署与改装契约）
 
 > **核心摘要（致执行端 AI Agent）**：
 > - **功能边界**：纯运行时本地回环 CDP 轻量注入 + 官方原生插件协同（不改 `.asar`、不破系统签名、零第三方 npm 依赖），适配 Google Antigravity **`2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`**：
@@ -72,7 +72,7 @@ chuanban-antigravity-theme-patch/
 │   ├── chuanban-antigravity-themes/ # Layer 1：8 套合规 PluginThemeItem 官方主题插件（18 seeds + 18 syntax + wallpapers）
 │   └── chuanban-token-analytics/    # Layer 2：零 CDP 原生右侧栏 Token Analytics UI Plugin (Sidecar)
 ├── core/                       # 【只读内核】随版本升级原子替换，Agent 严禁直接修改
-│   ├── manifest.json           # 版本号（6.3.16）、bundledPlugins 与 core/* 四件套 SHA-256 校验清单
+│   ├── manifest.json           # 版本号（6.3.17）、bundledPlugins 与 core/* 四件套 SHA-256 校验清单
 │   ├── daemon.mjs              # Node CDP 守护进程（宿主独占指纹门禁、2.33.0+~2.36.0+ M2 冷启动自动接力重启与 OS 分层启动参数/Windows 系统代理保留、双镜像低频只读更新检测与一键热升级桥接、Windows .lnk 限深更新自愈、NTFS 原子写盘退避防锁、SingletonLock/lockfile 全平台零子进程空闲短路、SQLite O(1) 增量胶囊与全量 Token 统计归因、WSL2 双轨只读读取、Swarm 子帧同步与载荷裁剪、2.5s 热重载感知）
 │   ├── runtime.js              # 浏览器端注入引擎（七段式外观主题 +「跟随系统」日夜配对开关 + `[ EN | 中文 ]` 二元语言零重刷切换 + 补丁版本行与一键热升级、#ag-font-faces 常驻字库防缺字、Windows TitleBarOverlay 零过渡污染同步、Swarm 子帧 1.5s 轮询零闪烁护盾与原版底色还原、O(1) 观察器短路、指标胶囊 260ms 悬浮意图与 rAF 合批）
 │   ├── theme.css               # 样式表（莫兰迪古典矿物默认视觉、草墨石砚无损细磨石纹无衬线浅色皮肤与幽林深色草木夜间皮肤、烟岚石青/火漆/森草绿单层合并输入框与 2.36.0 悬浮胶囊同心圆角适配、`Absolutely！` 与暖纸/深海深色预设、2.35.0+ 自绘窗口控制键高对比适配、指标胶囊与 Token 统计 `@container` 自适应面板）
@@ -200,6 +200,7 @@ node install.mjs verify
     "metrics": true,
     "tokenAnalytics": true,
     "composerWaxSeal": true,
+    "cjkTildeFix": true,
     "contextMenu": true,
     "deadlockHealer": true,
     "coldBootHealer": true,
@@ -218,7 +219,7 @@ node install.mjs verify
 - **`darkPreset`（黑夜配色预设）**：默认 `"onyx"`（深海石青碳黑）；设为 `"forest-night"`（**幽林深色**：暖松炭黑 × 翠草绿现代扁平无衬线夜间，外观面板 **🌲 松树按钮**）或 `"claude-warm"`（**暖纸深色**：书卷暖炭夜间，外观面板 **📖 书卷按钮**）并自动持久化。
 - **`modules.i18n`（界面汉化开关）**：默认 `true`（也可直接在外观界面点击 **`[ EN | 中文 ]`** 一键切换并自动落盘，无需重新编译注入包）。
 - **`contextLimit` / `contextLimitOverride`**：默认从会话元数据动态识别真实模型上下文窗口（`256k` / `512k` / `840k` / `1M+`），缺失时回退 `contextLimit`；如需全局强制锁定固定上限，可设正整数 `"contextLimitOverride": 1000000`。
-- **`modules`**：支持独立开关各模块（如设 `"tokenAnalytics": false` 关闭设置弹窗「Token 统计」Tab 并动态剥离 ~100 KB CSS/JS 注入载荷，设 `"contextMenu": false` 关闭主题化右键菜单并还原原生系统菜单，设 `"updateCheck": false` 关闭每 24 小时一次的后台只读更新检测、外观面板版本行与一键「立即热升级」入口，设 `"cdpAutoRelaunch": false` 关闭冷启动自动补参重拉，或将顶层 `"enabled": false` 保存以在 `2.5s` 内无损卸载全部样式并还原英文界面）。
+- **`modules`**：支持独立开关各模块（如设 `"cjkTildeFix": false` 或别名 `"tildeStrikeGuard": false` 关闭对话 Markdown 中单波浪号 `~` 区间/路径/约数误渲染为 `<del>` 删除线的零 VDOM 破坏还原保护——该保护在 `"native"` 原版配色下默认同样生效，设 `"tokenAnalytics": false` 关闭设置弹窗「Token 统计」Tab 并动态剥离 ~100 KB CSS/JS 注入载荷，设 `"contextMenu": false` 关闭主题化右键菜单并还原原生系统菜单，设 `"updateCheck": false` 关闭每 24 小时一次的后台只读更新检测、外观面板版本行与一键「立即热升级」入口，设 `"cdpAutoRelaunch": false` 关闭冷启动自动补参重拉，或将顶层 `"enabled": false` 保存以在 `2.5s` 内无损卸载全部样式并还原英文界面）。
 - **`themeVars` / `darkThemeVars`**：自动注入 `<style id="ag-user-theme-vars">`；普通色彩变量（如 `--sidebar`）仅作用于白天模式，如需微调黑夜模式核心色彩变量请写入可选对象 `"darkThemeVars": { "--background": "#1B1A18" }`。
 
 ### 2. 追加自定义 CSS（`user/custom.css`）

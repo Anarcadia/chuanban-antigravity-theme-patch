@@ -795,7 +795,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261212-v6.3.16';
+const BASE_VERSION = '20261216-v6.3.17';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -2300,6 +2300,7 @@ let activeConfig = {
     composerWaxSeal: true,
     perfShield: true,
     perfShieldContain: false,
+    cjkTildeFix: true,
     contextMenu: true,
     updateCheck: true,
     deadlockHealer: true,
@@ -6040,6 +6041,9 @@ function rebuildBundleIfNeeded(opts = {}) {
   if (typeof rawModules.metricsCapsule === 'boolean' && typeof rawModules.metrics !== 'boolean') {
     rawModules.metrics = rawModules.metricsCapsule;
   }
+  if (typeof rawModules.tildeStrikeGuard === 'boolean' && typeof rawModules.cjkTildeFix !== 'boolean') {
+    rawModules.cjkTildeFix = rawModules.tildeStrikeGuard;
+  }
   const modules = Object.assign(
     {
       i18n: true,
@@ -6050,6 +6054,7 @@ function rebuildBundleIfNeeded(opts = {}) {
       composerWaxSeal: true,
       perfShield: true,
       perfShieldContain: false,
+      cjkTildeFix: true,
       contextMenu: true,
       updateCheck: true,
       deadlockHealer: true,
@@ -6064,8 +6069,19 @@ function rebuildBundleIfNeeded(opts = {}) {
     rawModules
   );
   modules.metricsOfficialBtn = normalizeMetricsOfficialBtnEnabledValue(modules.metricsOfficialBtn);
-  if (SAFE_MODE && activeConfig?.modules && typeof activeConfig.modules.i18n === 'boolean') {
-    modules.i18n = activeConfig.modules.i18n;
+  if (SAFE_MODE) {
+    if (activeConfig?.modules && typeof activeConfig.modules.i18n === 'boolean') {
+      modules.i18n = activeConfig.modules.i18n;
+    }
+    const safeDiskCfg = readJsonSafe(path.join(USER_DIR, 'config.json'), {});
+    const safeDiskMods = Object.assign({}, safeDiskCfg.features || {}, safeDiskCfg.modules || {});
+    if (
+      activeConfig?.modules?.cjkTildeFix === false ||
+      safeDiskMods.cjkTildeFix === false ||
+      safeDiskMods.tildeStrikeGuard === false
+    ) {
+      modules.cjkTildeFix = false;
+    }
   }
   if (!DatabaseSync) {
     modules.metrics = false;
@@ -6172,6 +6188,30 @@ function rebuildBundleIfNeeded(opts = {}) {
     !normalizedSelectors.excludeI18n.includes('sidebar-agent-row-provisioning-status')
   ) {
     normalizedSelectors.excludeI18n += ', [data-testid="sidebar-agent-row-provisioning-status"]';
+  }
+  if (
+    typeof normalizedSelectors.excludeI18n === 'string' &&
+    normalizedSelectors.excludeI18n.trim() &&
+    !normalizedSelectors.excludeI18n.includes('side-question-tab-header-name')
+  ) {
+    let extra2401 = '';
+    for (const tok of [
+      '[data-testid="side-question-tab-header-name"]',
+      '[data-testid="subagent-tab-header-title"]',
+      '[data-testid="branch-pill-label"]',
+      '[data-testid="branch-repo-label"]',
+      '[data-testid="file-title-name"]',
+      '[data-testid="builtin-browser-download-dir-value"]',
+      '[data-testid="webview-download-filename"]',
+      '[data-testid="background-task-command"]',
+      '[data-testid="ssh-host-label"]',
+      '[data-testid="ssh-config-file-name"]'
+    ]) {
+      if (!normalizedSelectors.excludeI18n.includes(tok)) {
+        extra2401 += `, ${tok}`;
+      }
+    }
+    normalizedSelectors.excludeI18n += extra2401;
   }
   if (
     typeof normalizedSelectors.excludeI18n === 'string' &&
@@ -7834,6 +7874,10 @@ function getCompositeChildSnapshot(cascadeId, conversationsDir, parentSig = '') 
     }
   }
 
+  const childSigSummary =
+    childSigParts.length > 0
+      ? `${childSigParts.length}:${crypto.createHash('sha1').update(childSigParts.join(',')).digest('hex').slice(0, 16)}`
+      : '';
   const uncBackoffActive = Boolean(unc && Date.now() < wslUncBackoffUntil);
   return {
     conversationsDir,
@@ -7842,7 +7886,7 @@ function getCompositeChildSnapshot(cascadeId, conversationsDir, parentSig = '') 
     isDraining: Boolean(isDraining),
     partialStale,
     uncBackoffActive,
-    sig: `${parentSig}|children:${childSigParts.join(',')}${isDraining ? '|draining' : ''}${partialStale ? '|stale' : ''}`
+    sig: `${parentSig}|children:${childSigSummary}${isDraining ? '|draining' : ''}${partialStale ? '|stale' : ''}`
   };
 }
 

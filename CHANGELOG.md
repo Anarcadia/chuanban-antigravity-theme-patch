@@ -4,6 +4,25 @@
 
 ---
 
+## [v6.3.17] - 2026-12-16
+
+> **适用版本**：Antigravity **`2.40.1+` / `2.40.0+` / Insiders** 及 `2.39.0+` / `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 打包闭环解决 Issue #90 与 Issue #97，并完成 Antigravity `2.40.1` 流式性能、右键菜单让位、汉化与多子 Agent 内存收敛加固）
+
+### Added, Improved & Fixed (Issue #90 Zero-VDOM-Mutation Single-Tilde Guard + Issue #97 Bottom-Row Alignment + Antigravity `2.40.1` Hardening)
+- **新增 CJK / 数字区间 / 路径约数单波浪号 `~` 误渲染为 `<del>` 删除线的零 VDOM 破坏还原与剪贴板无损补回（解决 Issue #90 by `@Lxxyx` · `src/runtime/03b-cjk-tilde-guard.js` / `src/styles/04-metrics-and-ctxmenu.css`）**：
+  - **100% 零 React VDOM 破坏**：针对宿主 Markdown 解析器 `singleTilde: true` 将同段两处单波浪号（如 `准备 2~3 个方案，对比 2~3 组结果`、`~/Documents 和 ~/Downloads`、`~5ms vs ~10ms`、`好的呀~下午见啦~`）吞掉并包入 `<del>` 渲染为删除线的问题，摒弃直接 `replaceChild` 拆毁 DOM 节点的危险做法（避免流式输出期 React Fiber Reconciler 抛 `NotFoundError: removeChild` 导致气泡崩溃），仅向命中 `<del>` 写入 `data-ag-tilde-restored="1"` 并通过常驻 CSS `::before / ::after { content: "~" }` 原位还原视觉与字色；
+  - **React Fiber 真值快路径 + 左右双接缝（Two-Sided Seam）高精度判定**：优先校验 HAST 偏移宽度或归属当前消息且剥离代码段后的原始 Markdown 字符串；无 Fiber 时要求左接缝 `classifyLeftSeam` 与右接缝 `classifyRightSeam` 同时独立命中合法区间/约数/路径/语气模式并豁免单值更正（如 `价格~~¥199~~¥99`、`我们统一~~一次性提交~~`、长句 `~~删除线~~` 均 100% 保留不误杀）；
+  - **真实 Chromium 首尾叶子选区对齐与剪贴板净复制**：在原生 `copy` 事件与右键菜单降级复制分支中按 `<del>` 内部首尾文本叶子精确比对选区四态边界（兼容鼠标拖选行首/行尾 `<del>` 时 Range 落在 `(#text, 0)` / `(#text, len)` 的 Blink 行为），在离屏克隆上解包补回 `~`、剥离宿主 `class`/`data-*` 并保留 `<ul><li>` / `<pre>` 语义上下文（零真实 DOM 属性写入，右键打开菜单零序列化开销）；支持 `user/config.json` 中 `modules.cjkTildeFix: false`（别名 `tildeStrikeGuard`，含 `--safe-mode` 排障保留）一键关闭。
+- **修复无权限选择器按钮时输入框底栏遥测胶囊与语音/发送按钮整体偏左的问题（解决 Issue #97 by `@cwh-forge` · `src/styles/04-metrics-and-ctxmenu.css`）**：
+  - 为 `div[data-ag-row-mode] > div:last-child` 补齐 `justify-content: flex-end !important`：有 `[data-testid="permissions-selector-trigger"]` 时其 `margin-right: auto !important` 继续占满中间弹性空间（权限按钮贴左、胶囊与操作按钮贴右不变）；无工作区或未渲染权限选择器按钮时，同时根治 `middle` 宽栏与 `bottom` 窄栏模式下胶囊及语音/发送按钮靠左贴合、右侧留空的问题。
+- **Antigravity `2.40.1` 流式观察器零回调优化、右键原生让位、新词条补齐与多子 Agent 内存收敛（`src/runtime/02-stylesheets.js` / `06-metrics-pill.js` / `07-i18n-engine.js` / `08-context-menu-and-amark.js` / `core/daemon.mjs`）**：
+  - **打字与流式刷新 `0` 托盘观察器回调**：`shelfStateObs` 对输入框宿主仅监听 `{ childList: true }` 并单独观察非 `.surface-composer-card` 的托盘子节点，彻底消除 Lexical 编辑器打字与胶囊流式跳动期间的冗余观察器回调；
+  - **右键菜单扩展原生让位**：`PASS_THROUGH_SEL` 新增 `.file-viewer-root` 与 `[data-testid="plugin-nav-items"]`，并对无文本选区的非本地 URL/书签型 `[data-testid="artifact-card"]` 无损让位给宿主原生 Base UI 菜单；
+  - **`2.40.1` 防误翻白名单与支线/子 Agent 动态词条**：同步 `side-question-tab-header-name`、`subagent-tab-header-title`、`branch-pill-label` 等 10 个新增用户数据 `excludeI18n` 选择器（含 `daemon.mjs` 迁移），新增支线提问 `Topic: <title>` 与子 Agent 侧栏 `Message <name>` 作用域动态双语往返翻译（词典扩充至 `4,394` 条）；
+  - **多子 Agent 血缘签名压缩与前端缓存封顶**：守护进程子会话复合签名改为紧凑 SHA-1 摘要（200 子 Agent 签名 `< 120B`），前端 `metricsById` 增加 `32` 条 LRU 上限（自动保护活跃监控分屏永不驱逐）。
+
+---
+
 ## [v6.3.16] - 2026-12-12
 
 > **适用版本**：Antigravity **`2.40.0+` / Insiders** 及 `2.39.0+` / `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 完成 Antigravity `2.40.0` 全链路漂移适配，并打包闭环解决 Issue #89 与 Issue #94）

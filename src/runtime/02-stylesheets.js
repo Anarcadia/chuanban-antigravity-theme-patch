@@ -250,6 +250,10 @@
 
   document.documentElement.setAttribute('data-ag-wax-seal', MODULES.composerWaxSeal === false ? 'off' : 'on');
   document.documentElement.setAttribute('data-ag-perf-shield', MODULES.perfShield === false ? 'off' : 'on');
+  document.documentElement.setAttribute(
+    'data-ag-tilde-fix',
+    MODULES.cjkTildeFix === false || MODULES.tildeStrikeGuard === false ? 'off' : 'on'
+  );
   if (document.hidden) {
     document.documentElement.setAttribute('data-ag-window-hidden', '1');
   } else {
@@ -438,8 +442,26 @@
     const CLOSED_SHELF_ATTR = 'data-ag-closed-shelf-wrap';
     const COMPOSER_TRAY_ATTR = 'data-ag-composer-tray';
     const observedComposerHosts = typeof WeakSet === 'function' ? new WeakSet() : null;
+    const observedTrayChildren = typeof WeakSet === 'function' ? new WeakSet() : null;
     const observedShelfEls = typeof WeakSet === 'function' ? new WeakSet() : null;
     const observedShelfParents = typeof WeakSet === 'function' ? new WeakSet() : null;
+
+    const observeComposerTrayChild = (el) => {
+      if (!shelfStateObs || !el || el.nodeType !== 1 || el.tagName !== 'DIV') return;
+      const cl = el.classList;
+      if (cl && (cl.contains('surface-composer-card') || cl.contains('voice-glow-ring'))) return;
+      if (observedTrayChildren && observedTrayChildren.has(el)) return;
+      if (observedTrayChildren) observedTrayChildren.add(el);
+      try {
+        shelfStateObs.observe(el, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: ['class', 'hidden', 'aria-hidden', 'data-open', 'data-testid']
+        });
+      } catch (e) {}
+    };
 
     const isNonEmptyElement = (el) => {
       if (!el) return false;
@@ -498,6 +520,7 @@
       for (let i = 0; i < ch.length; i++) {
         const d = ch[i];
         if (!d || d.nodeType !== 1 || d.tagName !== 'DIV') continue;
+        observeComposerTrayChild(d);
         syncClosedShelfWrapperOnly(d, true);
         if (isQualifyingComposerTrayDiv(d)) {
           const want = foundFirst ? 'extra' : '1';
@@ -530,6 +553,7 @@
               const el = t.nodeType === 3 ? t.parentElement : t;
               if (!el) continue;
               if (m.attributeName === CLOSED_SHELF_ATTR || m.attributeName === COMPOSER_TRAY_ATTR) continue;
+              if (el.closest && el.closest('.surface-composer-card')) continue;
               if (el.matches && el.matches(COMPOSER_HOST_SEL)) {
                 dirtyHosts.add(el);
                 continue;
@@ -555,13 +579,10 @@
       if (shelfStateObs && observedComposerHosts && !observedComposerHosts.has(hostEl)) {
         observedComposerHosts.add(hostEl);
         try {
-          shelfStateObs.observe(hostEl, {
-            childList: true,
-            subtree: true,
-            characterData: true,
-            attributes: true,
-            attributeFilter: ['class', 'hidden', 'aria-hidden', 'data-open', 'data-testid']
-          });
+          // Only watch direct childList on the composer host itself; non-card tray divs are observed
+          // individually via observeComposerTrayChild so keystrokes inside Lexical and streaming updates
+          // on .ag-live-metrics-pill inside .surface-composer-card incur 0 MutationObserver callbacks.
+          shelfStateObs.observe(hostEl, { childList: true });
         } catch (e) {}
       }
     };

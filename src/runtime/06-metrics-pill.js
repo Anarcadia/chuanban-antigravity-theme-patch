@@ -1313,12 +1313,31 @@
 
   window.__ag_ensure_metrics_pill_fn = ensureMetricsPill;
 
+  const MAX_RENDERER_METRICS_CACHE = 32;
+  function putMetricsById(cid, payload) {
+    if (cid in metricsById) delete metricsById[cid];
+    metricsById[cid] = payload;
+    const keys = Object.keys(metricsById);
+    if (keys.length > MAX_RENDERER_METRICS_CACHE) {
+      const watchedSet = new Set(
+        Array.isArray(window.__ag_watched_cascade_ids) ? window.__ag_watched_cascade_ids : []
+      );
+      let excess = keys.length - MAX_RENDERER_METRICS_CACHE;
+      for (let i = 0; i < keys.length && excess > 0; i++) {
+        const k = keys[i];
+        if (k === cid || watchedSet.has(k)) continue;
+        delete metricsById[k];
+        excess -= 1;
+      }
+    }
+  }
+
   window.__ag_render_metrics = function (payload) {
     try {
       if (IS_SWARM_PLUGIN_FRAME || !MODULES.metrics || !payload || typeof payload !== 'object') return;
       const cid = String(payload.cascadeId || '').trim().toLowerCase();
       if (!CASCADE_UUID_RE.test(cid)) return;
-      metricsById[cid] = payload;
+      putMetricsById(cid, payload);
       const primaryCid = window.__ag_watched_cascade_id || extractFocusedOrPrimaryCascadeId();
       if (!primaryCid || cid === primaryCid) {
         window.__ag_last_metrics = payload;
