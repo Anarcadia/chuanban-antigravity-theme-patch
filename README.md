@@ -208,7 +208,6 @@
 
 - **聊完方案、改完界面，顺手让 Claude / ChatGPT 等再看一眼。** 不用切到另一个终端重新交代背景。在 Antigravity 里按需调用本机已配置的 Agent，复核方案、查 Bug，或做只读代码审查。需要动手时，也能把指定的改动交给独立 Git worktree，不和当前工作区抢文件。
 - **多个 Agent 跑到哪了，在一个看板里看。** 左侧全宽看板适合看全局，对话右侧分屏适合边聊边看。任务进度、审查意见和返回结果都在 Orch 控制台里，阻塞项可以逐条处理。面板跟随宿主和船板的日夜主题，没装船板也能用。
-- **下个版本计划支持 DSH（DeepSeek Harness）。** 当前版本尚未接入。
 - **想试一下？** 对你的 Agent 说：「按 [agy-orch 安装指南](https://github.com/linziyanleo/agy-orch/blob/main/INSTALL.md) 帮我安装，运行 `doctor` 告诉我检查结果，先不要重启 Antigravity。」
 
 #### 🤖 面向 AI Agent：技术接入说明与免责边界
