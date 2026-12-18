@@ -217,21 +217,27 @@ function scanWin32PathForHostExe(channel, env = process.env) {
   if (!rawPath) return '';
   const sep = rawPath.includes(';') ? ';' : path.delimiter;
   const seen = new Set();
+  let legacyFallback = '';
   for (const rawDir of rawPath.split(sep)) {
     const dir = String(rawDir || '').trim().replace(/^"(.*)"$/, '$1');
     if (!dir) continue;
     const key = dir.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    const direct = path.join(dir, exeName);
-    if (validateWin32HostExe(direct, ch)) return direct;
+    const candidates = [path.join(dir, exeName)];
     const base = path.win32.basename(dir).toLowerCase();
     if (base === 'bin') {
-      const parentExe = path.join(path.dirname(dir), exeName);
-      if (validateWin32HostExe(parentExe, ch)) return parentExe;
+      candidates.push(path.join(path.dirname(dir), exeName));
+    }
+    for (const cand of candidates) {
+      if (!validateWin32HostExe(cand, ch)) continue;
+      if (fs.existsSync(path.join(path.dirname(cand), 'resources', 'app.asar'))) {
+        return cand;
+      }
+      if (!legacyFallback) legacyFallback = cand;
     }
   }
-  return '';
+  return legacyFallback;
 }
 
 function extractWin32ExePathsFromLnkBuffer(buf, channel) {
@@ -815,7 +821,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261216-v6.3.17';
+const BASE_VERSION = '20261218-v6.3.18';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -6265,6 +6271,26 @@ function rebuildBundleIfNeeded(opts = {}) {
       }
     }
     normalizedSelectors.excludeI18n += extra2401;
+  }
+  if (
+    typeof normalizedSelectors.excludeI18n === 'string' &&
+    normalizedSelectors.excludeI18n.trim() &&
+    !normalizedSelectors.excludeI18n.includes('custom-view-pane-title')
+  ) {
+    let extra2413 = '';
+    for (const tok of [
+      '[data-testid="custom-view-pane-title"]',
+      '[data-testid="plugin-view-title-bar-title"]',
+      '[data-testid="voice-picker-name"]',
+      '[data-testid="voice-settings-name"]',
+      '[data-testid="bottom-terminal-panel-title"]',
+      '[data-testid="url-security-host"]'
+    ]) {
+      if (!normalizedSelectors.excludeI18n.includes(tok)) {
+        extra2413 += `, ${tok}`;
+      }
+    }
+    normalizedSelectors.excludeI18n += extra2413;
   }
   if (
     typeof normalizedSelectors.excludeI18n === 'string' &&

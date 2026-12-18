@@ -4,6 +4,25 @@
 
 ---
 
+## [v6.3.18] - 2026-12-18
+
+> **适用版本**：Antigravity **`2.41.3+` / `2.40.x` / Insiders** 及 `2.39.0+` / `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 合入 PR #99 根治 Windows 低置信度缓存锁死旧版版本号并闭环 Issue #103，新增 `ctx.injectStyle` 与 `ctx.onAppearanceBoxReady` 修复 Issue #100 并收敛 Issue #102 观察器开销，同步完成 Antigravity `2.41.3` 漂移核验与词典补全）
+
+### Fixed & Added (PR #99 + Issue #103 Win32 Version Detection Self-Healing, Issue #100/#102 Plugin Hooks & Antigravity `2.41.3` Drift Closure)
+- **合入 PR #99（by `@Kanade-Tachibana2525`）并补强 PATH 扫描优选，彻底解决 Windows 多版本共存下毒化缓存永久锁死旧版客户端版本号的问题（Fixes #103 by `@guyishuo` · `core/daemon.mjs` / `install.mjs` / `scripts/verify-win32-host-exe.mjs`）**：
+  - **低置信度缓存不再遮蔽规范默认安装目录**：区分高置信度来源（`running-process` / `default-dir` / `ps-registry`）与低置信度启发式来源（`path-scan` / `lnk-heuristic` / `ps-lnk`）；一旦规范 `default-dir` 存在，自动命中并洗掉毒化缓存，同时保留无默认安装目录时对纯便携版的回退兼容；
+  - **运行中进程优先与即时自愈**：`daemon.mjs` `resolveHostAppVersionsAsync()` 与 `install.mjs` `readHostVersionAndProcesses()` 优先采用存活宿主主进程的 `ExecutablePath` 与 `ProductVersion`，覆写旧缓存版本号并回写 `running-process`；
+  - **Antigravity 2.x `resources/app.asar` 优选加固**：`scanWin32PathForHostExe()` 在 PATH 同时存在旧版 1.x（仅 `resources/app`）与新版 2.x（含 `resources/app.asar`）时优先命中 `app.asar`，无 `app.asar` 候选时平滑回退至 `legacyFallback`（Tests 1–5 全通过）。
+- **新增 `ctx.injectStyle` 与 `ctx.onAppearanceBoxReady`，修复 `native` 原版配色下社区插件 UI 样式丢失并消除插件全子树观察器开销（Fixes #100 & 收敛 #102 讨论点 2 by `@GuyunLuke` · `src/runtime/00-bootstrap.js` / `02-stylesheets.js` / `05-settings-switcher.js` / `09-user-hooks.js`）**：
+  - **`ctx.injectStyle(id, css, { persistInNative = true, autoCleanup = true })`**：为社区插件提供独立受管的 `<style id="ag-plugin-style-<id>" data-ag-plugin-style="...">` 注入接口，默认在 `A 原版配色`（`native`）模式下保持启用（不随 `antigravity-user-custom-style` 皮肤层一刀切禁用），自动接入 `ctx.onCleanup` 回收且不触发 `ensureStylesAtEndOfHead()` 重复搬移；
+  - **`ctx.onAppearanceBoxReady(fn)`**：复用主仓既有设置页挂载时机，在 `[data-ag-plugin-settings-box="1"]` 就绪或重新创建时通过 `WeakSet` 去重微任务通知社区插件（热重载已打开设置页时立即触发一次，返回 `unsubscribe` 并自动回收），零新增 `MutationObserver`。
+- **Antigravity `2.41.3` 静态漂移审计与增量适配（`src/runtime/00-bootstrap.js` / `07-i18n-engine.js` / `core/daemon.mjs` / `src/i18n/base-zh-CN.json`）**：
+  - 验证全部 `22` 个宿主核心类名在 `2.41.3` 中 `0` 丢失；
+  - 同步新增 `6` 个动态用户/资源名称 `excludeI18n` 白名单（`custom-view-pane-title`、`plugin-view-title-bar-title`、`voice-picker-name`、`voice-settings-name`、`bottom-terminal-panel-title`、`url-security-host`，含 `daemon.mjs` 自动迁移）；
+  - 从 `2.41.3` 官方 `/i18n/en.json` 精选补齐 `92` 条高频无歧义多词 UI 词条（覆盖插件市场、Skills & MCP、实施计划审批、浏览器/电脑操作状态、搜索占位符与思考强度/储备重置库，词典扩充至 `4,486` 条，0 大小写冲突）。
+
+---
+
 ## [v6.3.17] - 2026-12-16
 
 > **适用版本**：Antigravity **`2.40.1+` / `2.40.0+` / Insiders** 及 `2.39.0+` / `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 打包闭环解决 Issue #90 与 Issue #97，并完成 Antigravity `2.40.1` 流式性能、右键菜单让位、汉化与多子 Agent 内存收敛加固）

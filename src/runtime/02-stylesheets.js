@@ -677,6 +677,14 @@
     for (const id of [BRIDGE_VARS_STYLE_ID, 'ag-custom-fonts', 'ag-user-theme-vars', 'antigravity-user-custom-style']) {
       setStyleSheetDisabledState(document.getElementById(id), off);
     }
+    try {
+      const pluginStyles = document.querySelectorAll('style[data-ag-plugin-style]');
+      for (let i = 0; i < pluginStyles.length; i++) {
+        const ps = pluginStyles[i];
+        const persistInNative = ps.getAttribute('data-ag-persist-native') !== '0';
+        setStyleSheetDisabledState(ps, persistInNative ? false : off);
+      }
+    } catch (e) {}
     const gsfFallback = document.getElementById('ag-google-sans-flex-fonts');
     if (gsfFallback && gsfFallback.disabled) {
       gsfFallback.disabled = false;
@@ -712,7 +720,8 @@
     let needsMove = base.parentNode !== h;
     if (!needsMove) {
       for (let sib = base.nextElementSibling; sib; sib = sib.nextElementSibling) {
-        if (!MANAGED_STYLE_ID_SET.has(sib.id) && (sib.tagName === 'LINK' || sib.tagName === 'STYLE')) {
+        const isManagedPluginStyle = !!(sib.hasAttribute && sib.hasAttribute('data-ag-plugin-style'));
+        if (!MANAGED_STYLE_ID_SET.has(sib.id) && !isManagedPluginStyle && (sib.tagName === 'LINK' || sib.tagName === 'STYLE')) {
           needsMove = true;
           break;
         }
@@ -725,6 +734,12 @@
         const el = document.getElementById(id);
         if (el) h.appendChild(el);
       }
+      try {
+        const pluginStyles = h.querySelectorAll('style[data-ag-plugin-style]');
+        for (let i = 0; i < pluginStyles.length; i++) {
+          h.appendChild(pluginStyles[i]);
+        }
+      } catch (e) {}
       syncThemeStyleSheetEnabled(document.documentElement.getAttribute('data-ag-preset') === 'native');
       setStyleSheetDisabledState(document.getElementById('ag-ui-widgets-settings'), settingsWasDisabled);
       setStyleSheetDisabledState(document.getElementById('ag-ui-widgets-ctxmenu'), ctxWasDisabled);

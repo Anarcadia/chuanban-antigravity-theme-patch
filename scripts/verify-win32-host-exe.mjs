@@ -294,4 +294,63 @@ assert.ok(
 );
 console.log("✓ Win32 Exe Test 4 passed: daemon & installer live-process version override invariants verified.");
 
+// ============================================================================
+// Test 5: Issue #103 path-scan prefers Antigravity 2.x (resources/app.asar) over legacy 1.x (resources/app)
+// ============================================================================
+const tmpRoot5 = fs.mkdtempSync(path.join(os.tmpdir(), "ag-win32-exe-test5-"));
+try {
+  const targetDir5 = path.join(tmpRoot5, "patch-dir");
+  fs.mkdirSync(targetDir5, { recursive: true });
+  const emptyEnv5 = {
+    LOCALAPPDATA: path.join(tmpRoot5, "empty-local"),
+    ProgramFiles: path.join(tmpRoot5, "empty-pf"),
+    "ProgramFiles(x86)": path.join(tmpRoot5, "empty-pf86"),
+    APPDATA: path.join(tmpRoot5, "empty-roaming"),
+    USERPROFILE: path.join(tmpRoot5, "empty-home"),
+    PATH: ""
+  };
+  const makeFakeInstall5 = (dir, exeName, markerKind) => {
+    fs.mkdirSync(path.join(dir, "resources"), { recursive: true });
+    if (markerKind === "asar") fs.writeFileSync(path.join(dir, "resources", "app.asar"), "fake", "utf8");
+    else fs.mkdirSync(path.join(dir, "resources", "app"), { recursive: true });
+    const exePath = path.join(dir, exeName);
+    fs.writeFileSync(exePath, "MZ-fake-pe", "utf8");
+    return exePath;
+  };
+  const legacyDir = path.join(tmpRoot5, "E_Legacy1x", "Antigravity");
+  const legacyBin = path.join(legacyDir, "bin");
+  fs.mkdirSync(legacyBin, { recursive: true });
+  const legacyExe = makeFakeInstall5(legacyDir, "Antigravity.exe", "app");
+
+  const modernDir = path.join(tmpRoot5, "D_Modern2x", "Antigravity");
+  const modernBin = path.join(modernDir, "bin");
+  fs.mkdirSync(modernBin, { recursive: true });
+  const modernExe = makeFakeInstall5(modernDir, "Antigravity.exe", "asar");
+
+  // Even when legacy 1.x precedes modern 2.x in PATH, path-scan MUST pick resources/app.asar (2.x)
+  const rPreferAsar = helpers.resolveWin32HostExeFast({
+    channel: "stable",
+    targetDir: targetDir5,
+    env: { ...emptyEnv5, PATH: `${legacyBin};${modernBin}` },
+    homeDir: emptyEnv5.USERPROFILE,
+    writeCache: false
+  });
+  assert.equal(rPreferAsar.exePath, modernExe, "path-scan must prefer resources/app.asar (2.x) over earlier legacy resources/app (1.x)");
+  assert.equal(rPreferAsar.source, "path-scan");
+
+  // When only legacy resources/app exists, fallback still resolves cleanly
+  const rLegacyOnly = helpers.resolveWin32HostExeFast({
+    channel: "stable",
+    targetDir: targetDir5,
+    env: { ...emptyEnv5, PATH: legacyBin },
+    homeDir: emptyEnv5.USERPROFILE,
+    writeCache: false
+  });
+  assert.equal(rLegacyOnly.exePath, legacyExe, "path-scan should still fall back to legacy resources/app when no app.asar candidate exists");
+  assert.equal(rLegacyOnly.source, "path-scan");
+  console.log("✓ Win32 Exe Test 5 passed: Issue #103 path-scan prefers 2.x app.asar over earlier 1.x resources/app while preserving legacy fallback.");
+} finally {
+  fs.rmSync(tmpRoot5, { recursive: true, force: true });
+}
+
 console.log("=== All Win32 Host Exe Regression Checks PASSED ===");

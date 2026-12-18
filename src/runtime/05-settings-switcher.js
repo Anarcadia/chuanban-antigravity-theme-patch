@@ -1471,6 +1471,31 @@
       return true;
     }
 
+    if (!(window.__ag_appearance_box_listeners instanceof Set)) {
+      window.__ag_appearance_box_listeners = new Set();
+    }
+    function notifyAppearanceBoxListeners(box, card) {
+      if (!box || !(window.__ag_appearance_box_listeners instanceof Set) || window.__ag_appearance_box_listeners.size === 0) {
+        return;
+      }
+      const snapshot = Array.from(window.__ag_appearance_box_listeners);
+      for (let i = 0; i < snapshot.length; i++) {
+        const entry = snapshot[i];
+        if (!entry || typeof entry.fn !== 'function' || !entry.seen || entry.seen.has(box)) continue;
+        entry.seen.add(box);
+        const schedule = typeof queueMicrotask === 'function' ? queueMicrotask : (cb) => Promise.resolve().then(cb);
+        schedule(() => {
+          if (!box || !box.isConnected) return;
+          if (!(window.__ag_appearance_box_listeners instanceof Set) || !window.__ag_appearance_box_listeners.has(entry)) return;
+          try {
+            entry.fn(box, card || box.parentElement || null);
+          } catch (err) {
+            console.error('[Antigravity Patch] Error in onAppearanceBoxReady:', err);
+          }
+        });
+      }
+    }
+
     function ensurePluginSettingsBox(card, themeRow) {
       if (!card) return null;
       if (card.getAttribute('data-ag-appearance-card') !== '1') {
@@ -1504,6 +1529,7 @@
           box.appendChild(stray);
         }
       }
+      notifyAppearanceBoxListeners(box, card);
       return box;
     }
     window.__ag_ensure_plugin_settings_box = ensurePluginSettingsBox;
