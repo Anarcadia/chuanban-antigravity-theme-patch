@@ -72,7 +72,8 @@ html:not([data-ag-preset="native"]) body.dark {
     inset 0 -1px 2.5px -1px rgba(0, 0, 0, 0.09);
 }
 
-html:not([data-ag-preset="native"]) body[data-agy-contrast="strong"][data-agy-contrast="strong"] {
+html:not([data-ag-preset="native"]) body[data-agy-contrast="strong"][data-agy-contrast="strong"],
+html:not([data-ag-preset="native"])[data-ag-contrast="strong"][data-ag-contrast="strong"] body {
   --ag-well-hl: none;
   --ag-well-inner: inset 0 0 0 1px var(--card-border);
 }

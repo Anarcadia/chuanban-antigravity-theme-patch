@@ -465,13 +465,18 @@
       }
     };
 
-    // Windows / Linux 无 NSMenu 加速器竞态，且 macOS 原生菜单未绑定小键盘与 '_'：零延迟即时执行，确保长按连发 (e.repeat) 丝滑不吞键
-    if (!isMac || String(e.code || '').startsWith('Numpad') || k === '_') {
+    // macOS 原生菜单未绑定小键盘与 '_'，Windows/Linux 的长按连发 (e.repeat)、CJK IME 按键、小键盘与 '_' 零延迟即时执行；
+    // 标准单次 Ctrl+= / Ctrl+- / Ctrl+0 与 macOS NSMenu 一致进入 60ms 观察窗，防止 2.41.3 Windows 菜单加速器 CmdOrCtrl+= 触发双重缩放
+    if (
+      String(e.code || '').startsWith('Numpad') ||
+      k === '_' ||
+      (!isMac && (e.repeat || isCjkImeKey))
+    ) {
       runZoomAction();
       return;
     }
 
-    // macOS 保留 60ms NSMenu 防双倍缩放观察窗口
+    // 保留 60ms 原生菜单加速器防双倍缩放观察窗口
     if (window.__ag_zoom_timer) {
       clearTimeout(window.__ag_zoom_timer);
       window.__ag_zoom_timer = null;

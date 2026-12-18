@@ -52,7 +52,20 @@ const SLUG_LABELS = {
   "gemini-4-neon-low": "Gemini 4 Neon (Low)",
   "gemini-4-neon-medium": "Gemini 4 Neon (Medium)",
   "gemini-4-neon-high": "Gemini 4 Neon (High)",
+  "gemini-4-neon-control": "Gemini 4 Neon (High)",
   "gemini-4-neon-xhigh": "Gemini 4 Neon (XHigh)",
+  "gemini-4-helium": "Gemini Helium",
+  "gemini-4-helium-low": "Gemini Helium (Low)",
+  "gemini-4-helium-medium": "Gemini Helium (Medium)",
+  "gemini-4-helium-high": "Gemini Helium (High)",
+  "gemini-4-helium-xhigh": "Gemini Helium (Extra High)",
+  "gemini-helium": "Gemini Helium",
+  "gemini-helium-low": "Gemini Helium (Low)",
+  "gemini-helium-medium": "Gemini Helium (Medium)",
+  "gemini-helium-high": "Gemini Helium (High)",
+  "gemini-helium-xhigh": "Gemini Helium (Extra High)",
+  "gemini-helium-tiered-high": "Gemini Helium (High)",
+  "gemini-helium-tiered-xhigh": "Gemini Helium (Extra High)",
   "gemini-3.8-flash": "Gemini 3.8 Flash",
   "gemini-3.8-flash-n": "Gemini 3.8 Flash",
   "gemini-3.8-flash-low": "Gemini 3.8 Flash (Low)",
@@ -88,11 +101,13 @@ const ENUM_ID_INFO = {
   1322: { slug: "gemini-3.8-flash-tiered", label: "Gemini 3.8 Flash" },
   1401: { slug: "claude-opus-5-5-medium", label: "Claude Opus 5.5 (Medium)" },
   1402: { slug: "claude-opus-5-5-high", label: "Claude Opus 5.5 (High)" },
+  1403: { slug: "claude-sonnet-5-5-low", label: "Claude Sonnet 5.5 (Low)" },
   1404: { slug: "claude-sonnet-5-5-medium", label: "Claude Sonnet 5.5 (Medium)" },
   1405: { slug: "claude-sonnet-5-5-high", label: "Claude Sonnet 5.5 (High)" },
   1417: { slug: "gemini-4-argon", label: "Gemini 4 Argon (High)" },
   1418: { slug: "gemini-4-argon", label: "Gemini 4 Argon (Medium)" },
   1419: { slug: "gemini-4-argon", label: "Gemini 4 Argon (Low)" },
+  1427: { slug: "gemini-4-carbon", label: "Gemini 4 Carbon (High)" },
   1437: { slug: "gemini-4-carbon", label: "Gemini 4 Carbon (Medium)" },
   1438: { slug: "gemini-4-carbon", label: "Gemini 4 Carbon (Low)" },
   1525: { slug: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen (High)" },
@@ -103,6 +118,9 @@ const ENUM_ID_INFO = {
   1532: { slug: "gemini-4-neon", label: "Gemini 4 Neon (High)" },
   1533: { slug: "gemini-4-neon", label: "Gemini 4 Neon (Medium)" },
   1535: { slug: "gemini-4-neon", label: "Gemini 4 Neon (XHigh)" },
+  1537: { slug: "gemini-pro-orchestrator-neon", label: "Orchestrator (Neon)" },
+  1556: { slug: "gemini-4-helium", label: "Gemini Helium (High)" },
+  1557: { slug: "gemini-4-helium", label: "Gemini Helium (Medium)" },
   1667: { slug: "gemini-pro-orchestrator", label: "Orchestrator (Carbon)" },
   1669: { slug: "gemini-flash-worker-agy", label: "Gemini 4 Hydrogen (Orchestrator)" },
 };
@@ -197,11 +215,15 @@ const getAllFields = (fields, n) => fields.filter((x) => x.f === n);
 const fieldToStr = (fld) => (fld?.buf ? textDecoder.decode(fld.buf) : "");
 
 // --- Offline API Pricing (aligned with v6.1.7, supports user/config.json tokenPricing override) ---
+function canonicalizeGemini4ElementName(str) {
+  return String(str || "").replace(/\bGemini\s+(Carbon|Neon|Hydrogen|Argon)\b/gi, (_, elem) => `Gemini 4 ${elem}`);
+}
+
 export function parseCustomPricingRules(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
   const out = [];
   for (const [k, v] of Object.entries(raw)) {
-    const keyNorm = String(k || "").trim().toLowerCase();
+    const keyNorm = canonicalizeGemini4ElementName(String(k || "").trim()).toLowerCase();
     if (!keyNorm || !v) continue;
     const inR = Number(Array.isArray(v) ? v[0] : v.in ?? v.input);
     const cacheR = Number(Array.isArray(v) ? v[1] : v.cache ?? v.cacheRead);
@@ -271,7 +293,7 @@ export function readHostPatchConfig(customConfigPath = "") {
 }
 
 export function resolveModelPricing(modelName, poolName, customRules = []) {
-  const s = String(modelName || "").trim().toLowerCase();
+  const s = canonicalizeGemini4ElementName(String(modelName || "").trim()).toLowerCase();
   const p = String(poolName || "").trim();
   if (Array.isArray(customRules) && customRules.length > 0) {
     for (const entry of customRules) {
@@ -290,7 +312,7 @@ export function resolveModelPricing(modelName, poolName, customRules = []) {
   if (s.includes("gpt-oss 20b") || s.includes("gpt-oss-20b") || s.includes("gpt-oss")) return { in: 0.075, cache: 0.02, out: 0.3, approx: false, custom: false };
   // Gemini 4 published standard rates (USD per 1M tokens, effective 2026-12-01).
   const orchestrated = s.includes("orchestrator");
-  if (s.includes("hydrogen")) return { in: 1.5, cache: 0.075, out: 7.5, approx: orchestrated, custom: false };
+  if (s.includes("hydrogen") || s.includes("helium")) return { in: 1.5, cache: 0.075, out: 7.5, approx: orchestrated, custom: false };
   if (s.includes("carbon") || s.includes("argon")) return { in: 4.0, cache: 0.2, out: 20.0, approx: orchestrated, custom: false };
   if (s.includes("neon")) return { in: 3.0, cache: 0.15, out: 15.0, approx: orchestrated, custom: false };
   if (s.includes("3.8 flash") || s.includes("3.8-flash")) return { in: 0.75, cache: 0.075, out: 3.75, approx: false, custom: false };
@@ -321,9 +343,9 @@ function classifyPool({ label = "", slug = "", modelEnum = "", usedClaude = "", 
   return "Gemini";
 }
 
-function normalizeModelLabel({ label = "", slug = "", modelEnum = "", enumId = 0 }) {
+export function normalizeModelLabel({ label = "", slug = "", modelEnum = "", enumId = 0 }) {
   const tl = String(label || "").trim();
-  if (tl) return tl;
+  if (tl) return canonicalizeGemini4ElementName(tl);
   const ts = String(slug || "").trim();
   if (ts && SLUG_LABELS[ts]) return SLUG_LABELS[ts];
   if (ts) return ts;
@@ -338,7 +360,7 @@ function normalizeModelLabel({ label = "", slug = "", modelEnum = "", enumId = 0
 function formatOrchestratorLabel(label) {
   const tl = String(label || "").trim();
   if (!tl || /orchestrator/i.test(tl)) return tl;
-  let core = tl.replace(/^Gemini\s+4\s+/i, "");
+  let core = tl.replace(/^Gemini\s+(?:4\s+|(?=(?:Carbon|Neon|Hydrogen|Argon|Helium)\b))/i, "");
   const m = core.match(/^(.+?)\s*\(([^()]+)\)$/);
   if (m) core = `${m[1].trim()} · ${m[2].trim()}`;
   return `Orchestrator (${core})`;
@@ -459,7 +481,7 @@ function openRoDb(dbPath) {
 }
 
 // --- Incremental Caches (Memory + Compact Disk Index) ---
-const SIDECAR_TA_CACHE_REV = 2;
+const SIDECAR_TA_CACHE_REV = 3;
 const SCENARIO_CODES = ["chat", "tools", "planning", "memory", "internal"];
 const POOL_CODES = ["Gemini", "Claude", "Argon"];
 const dbCache = new Map();        // dbPath -> { sig, parsed }

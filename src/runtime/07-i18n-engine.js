@@ -203,7 +203,7 @@
     }
 
     const CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR =
-      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], [data-testid="side-question-tab-header-name"], [data-testid="subagent-tab-header-title"], [data-testid="branch-pill-label"], [data-testid="branch-repo-label"], [data-testid="file-title-name"], [data-testid="builtin-browser-download-dir-value"], [data-testid="webview-download-filename"], [data-testid="background-task-command"], [data-testid="ssh-host-label"], [data-testid="ssh-config-file-name"], [data-testid="custom-view-pane-title"], [data-testid="plugin-view-title-bar-title"], [data-testid="voice-picker-name"], [data-testid="voice-settings-name"], [data-testid="bottom-terminal-panel-title"], [data-testid="url-security-host"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
+      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="sidebar-agent-row-trailing"], [data-testid="sidebar-wsl-label"], [data-testid="sidebar-agent-hover-card-title"], [data-testid="credential-scope-display"], [data-testid="computer-app-policy-path"], [data-testid="computer-app-policy-signer"], [data-testid="configure-branches-folder-label"], [data-testid="custom-mcp-server-name"], [data-testid="custom-mcp-server-url"], [data-testid="custom-mcp-server-url-readonly"], [data-testid="custom-mcp-server-client-id"], [data-testid="custom-mcp-server-client-secret"], [data-testid="permission-upload-file-label"], [data-testid="permission-upload-file-path"], [data-testid="permission-upload-file-stem"], [data-testid="permission-upload-file-tail"], [data-testid="rc-pairing-code"], [data-testid^="rc-device-row-"], [data-testid="chat-composer-context-folder"], [data-testid="chat-composer-zipping-folder"], [data-testid="declared-permissions-arg-folder"], [data-testid="external-link-confirm-uri"], [data-testid="coordinator-settings-name"], [data-testid="mobile-plugin-view-title"], [data-testid="new-sidecar-name"], [data-testid="new-sidecar-project"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], [data-testid="side-question-tab-header-name"], [data-testid="subagent-tab-header-title"], [data-testid="branch-pill-label"], [data-testid="branch-repo-label"], [data-testid="file-title-name"], [data-testid="builtin-browser-download-dir-value"], [data-testid="webview-download-filename"], [data-testid="background-task-command"], [data-testid="ssh-host-label"], [data-testid="ssh-config-file-name"], [data-testid="custom-view-pane-title"], [data-testid="plugin-view-title-bar-title"], [data-testid="voice-picker-name"], [data-testid="voice-settings-name"], [data-testid="bottom-terminal-panel-title"], [data-testid="url-security-host"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
     const TEXT_IMMUTABLE_EXCLUDE_SELECTOR =
       'textarea, input, [contenteditable="true"], [data-testid="conversation-navigator-turn"], ' +
       CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR;
@@ -585,10 +585,106 @@
       'CANVAS'
     ]);
 
+    const BUILTIN_SETTINGS_NAV_TESTIDS = new Set([
+      'settings-nav-item-Account',
+      'settings-nav-item-Permissions',
+      'settings-nav-item-DoNotUseOneMoment',
+      'settings-nav-item-General',
+      'settings-nav-item-Appearance',
+      'settings-nav-item-Browser',
+      'settings-nav-item-Notifications',
+      'settings-nav-item-Provide Feedback',
+      'settings-nav-item-Customizations',
+      'settings-nav-item-Models',
+      'settings-nav-item-models',
+      'settings-nav-item-App',
+      'settings-nav-item-Project General',
+      'settings-nav-item-Project Folders',
+      'settings-nav-item-Project Agent',
+      'settings-nav-item-Workspace General',
+      'settings-nav-item-Workspace Folders',
+      'settings-nav-item-Workspace Agent',
+      'settings-nav-item-Shortcuts',
+      'settings-nav-item-Jetski Chat',
+      'settings-nav-item-Developer',
+      'settings-nav-item-Projects',
+      'settings-nav-item-Agents',
+      'settings-nav-item-Environments',
+      'settings-nav-item-Running',
+      'settings-nav-item-Credentials',
+      'settings-nav-item-AgentAccess',
+      'settings-nav-item-Voice',
+      'settings-nav-item-Import',
+      'settings-nav-item-Conversations',
+      'settings-nav-item-CLI Project'
+    ]);
+
+    const USER_WORKSPACE_SECTION_HEADINGS = new Set([
+      'Workspaces',
+      '工作区',
+      'Projects',
+      '项目管理'
+    ]);
+
+    const BUILTIN_SETTINGS_SECTION_HEADINGS = new Set([
+      'Preferences',
+      '偏好设置',
+      'Agent',
+      '智能体',
+      'System',
+      '系统',
+      'Not in Project',
+      '未关联项目',
+      'Settings',
+      '系统设置'
+    ]);
+
+    function isUserSettingsWorkspaceNav(el) {
+      if (!el || typeof el.closest !== 'function') return false;
+      const navBtn = el.closest('[data-testid^="settings-nav-item-"]');
+      if (!navBtn) return false;
+      // 1. 优先按 2.42.0 真实 DOM 分组标题判定（宽侧栏 uBd: div.group -> div.flex-col -> prevElementSibling h2；窄抽屉 Dzd: 同级前方 Bzd 分组头）
+      // 既能在用户项目真名为 "Browser"/"Voice"/"Models" 时 100% 防误翻，又不会把未来 2.43+ 新增的官方内置设置页误判为工作区而拦截汉化。
+      const itemWrap = navBtn.parentElement;
+      const groupList =
+        itemWrap && itemWrap !== navBtn && !itemWrap.hasAttribute('data-testid') ? itemWrap.parentElement : itemWrap;
+      if (groupList && groupList.previousElementSibling) {
+        const h2 =
+          groupList.previousElementSibling.tagName === 'H2'
+            ? groupList.previousElementSibling
+            : typeof groupList.previousElementSibling.querySelector === 'function'
+              ? groupList.previousElementSibling.querySelector('h2')
+              : null;
+        if (h2) {
+          const secText = String(h2.textContent || '').trim();
+          if (USER_WORKSPACE_SECTION_HEADINGS.has(secText)) return true;
+          if (BUILTIN_SETTINGS_SECTION_HEADINGS.has(secText)) return false;
+        }
+      }
+      // 窄窗抽屉 Dzd 同级扁平列表：向前查找最近一个非 nav-item 分组头
+      let prev = navBtn.previousElementSibling;
+      let hop = 0;
+      while (prev && hop < 24) {
+        hop++;
+        const prevTid = prev.getAttribute && prev.getAttribute('data-testid');
+        if (!prevTid || !prevTid.startsWith('settings-nav-item-')) {
+          const hdrText = String(prev.textContent || '').trim();
+          if (USER_WORKSPACE_SECTION_HEADINGS.has(hdrText)) return true;
+          if (BUILTIN_SETTINGS_SECTION_HEADINGS.has(hdrText)) return false;
+          break;
+        }
+        prev = prev.previousElementSibling;
+      }
+      // 2. 无分组头（如底部独立项或单元测试合成孤立节点）时回退内置 testid 集合
+      const tid = navBtn.getAttribute('data-testid');
+      return Boolean(tid && !BUILTIN_SETTINGS_NAV_TESTIDS.has(tid));
+    }
+
     function isExcludedElement(el, batchSafeSet) {
       if (!el || el.nodeType !== 1) return true;
       if (FAST_EXCL_TAGS.has(el.tagName)) return true;
       if (isPdfSubtree(el)) return true;
+      if (isUserSettingsWorkspaceNav(el)) return true;
       if (immutableTextExclCache.get(el) === true) return true;
       if (batchSafeSet && batchSafeSet.has(el)) return false;
       if (el.closest(TEXT_IMMUTABLE_EXCLUDE_SELECTOR)) {
@@ -619,6 +715,7 @@
     function canTranslateElementAttrs(el, batchSafeSet) {
       if (!el || el.nodeType !== 1) return false;
       if (isPdfSubtree(el)) return false;
+      if (isUserSettingsWorkspaceNav(el)) return false;
       if (isMarkdownChromeAttrTarget(el)) return true;
       if (isFormAttrTarget(el)) {
         if (immutableContainerExclCache.get(el) === true) return false;
@@ -848,6 +945,21 @@
             ).replace(/[。.]+$/, '');
             return raw.replace(trimmed, () => '允许“' + actZh + '”吗？');
           }
+        }
+      }
+
+      if (contextEl && typeof contextEl.closest === 'function') {
+        if (contextEl.tagName === 'H2' && contextEl.closest('[data-testid="settings-sidebar"]')) {
+          if (trimmed === 'System') return raw.replace(trimmed, '系统');
+          if (trimmed === 'Preferences') return raw.replace(trimmed, '偏好设置');
+          if (trimmed === 'Agent') return raw;
+        }
+        if (
+          trimmed === 'Voice' &&
+          (contextEl.closest('[data-testid="settings-nav-item-Voice"], [data-testid="settings-search-results"]') ||
+            (contextEl.tagName === 'H1' && contextEl.closest('[role="dialog"], .settings-modal-container')))
+        ) {
+          return raw.replace(trimmed, '语音设置');
         }
       }
 
@@ -1988,6 +2100,14 @@
       acceptNode(node) {
         if (node.nodeType === 1) {
           if (isPdfSubtree(node)) return NodeFilter.FILTER_REJECT;
+          if (
+            node.tagName === 'BUTTON' &&
+            node.hasAttribute &&
+            node.hasAttribute('data-testid') &&
+            isUserSettingsWorkspaceNav(node)
+          ) {
+            return NodeFilter.FILTER_REJECT;
+          }
           if (node.matches && node.matches(EXCLUDE_SELECTOR)) {
             if (node.isConnected && node.matches(TEXT_IMMUTABLE_EXCLUDE_SELECTOR)) {
               immutableTextExclCache.set(node, true);

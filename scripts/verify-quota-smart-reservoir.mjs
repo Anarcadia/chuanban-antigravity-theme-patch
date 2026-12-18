@@ -1268,7 +1268,7 @@ await runScenario("O-24", "CN↔EN 漂移与发布完整性（切片 diff / mani
     : [["CN", CN_ROOT]]) {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, "core", "manifest.json"), "utf8"));
     checks[`${label}_version`] = manifest.version;
-    if (manifest.version !== "6.3.18") failures.push(`${label} manifest version=${manifest.version}, expected 6.3.18`);
+    if (manifest.version !== "6.3.19") failures.push(`${label} manifest version=${manifest.version}, expected 6.3.19`);
     for (const rel of ["daemon.mjs", "runtime.js", "theme.css"]) {
       const entry = manifest.files?.[rel];
       const buf = fs.readFileSync(path.join(root, "core", rel));

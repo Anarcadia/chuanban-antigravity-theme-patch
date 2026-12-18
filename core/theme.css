@@ -656,6 +656,44 @@ html[data-ag-font-mode="native"] .ProseMirror :is(p, span) {
   font-family: var(--font-sans) !important;
 }
 
+/* Antigravity 2.41.x+ Semantic Highlight / Raised Card / Editor Selection Tokens (prevents native cold-white/cold-blue bleed) */
+html:not([data-ag-preset="native"]):not([data-ag-theme-mode="dark"]),
+html:not([data-ag-preset="native"]):not([data-ag-theme-mode="dark"]) body {
+  --glass-highlight: color-mix(in srgb, var(--card, #FAF8F3) 82%, transparent) !important;
+  --editor-selection-background: color-mix(in srgb, var(--link, #3F6E7A) 22%, transparent) !important;
+  --editor-comment-selection-background: color-mix(in srgb, var(--link, #3F6E7A) 13%, transparent) !important;
+}
+html:not([data-ag-preset="native"]):not([data-ag-theme-mode="dark"]) body[data-agy-theme] .agy-sidebar-raised {
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 1px var(--card-border, rgb(54 49 43 / 0.14)),
+    0 1px 2px rgb(36 34 31 / 0.06) !important;
+}
+html:not([data-ag-preset="native"]):not([data-ag-theme-mode="dark"]) body[data-agy-theme] .agy-sidebar-raised:hover {
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 1px var(--border, rgb(54 49 43 / 0.22)),
+    0 1px 3px rgb(36 34 31 / 0.1) !important;
+}
+html:not([data-ag-preset="native"])[data-ag-theme-mode="dark"],
+html:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body {
+  --glass-highlight: color-mix(in srgb, var(--foreground, #F3F0E4) 7.5%, transparent) !important;
+  --editor-selection-background: color-mix(in srgb, var(--primary, #C86D51) 26%, transparent) !important;
+  --editor-comment-selection-background: color-mix(in srgb, var(--primary, #C86D51) 16%, transparent) !important;
+}
+html:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body[data-agy-theme] .agy-sidebar-raised {
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 1px var(--card-border, rgb(255 255 255 / 0.08)),
+    0 1px 2px rgb(0 0 0 / 0.24) !important;
+}
+html:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body[data-agy-theme] .agy-sidebar-raised:hover {
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 1px var(--border, rgb(255 255 255 / 0.14)),
+    0 1px 3px rgb(0 0 0 / 0.34) !important;
+}
+
 /* ============================================================================
  * Chuanban v6.2.0 — 02-composer-and-perf.css
  * Single-layer wax-seal composer geometry, 2.36.0+/2.37.0 floating maximized
@@ -730,7 +768,8 @@ html:not([data-ag-preset="native"]) body.dark {
     inset 0 -1px 2.5px -1px rgba(0, 0, 0, 0.09);
 }
 
-html:not([data-ag-preset="native"]) body[data-agy-contrast="strong"][data-agy-contrast="strong"] {
+html:not([data-ag-preset="native"]) body[data-agy-contrast="strong"][data-agy-contrast="strong"],
+html:not([data-ag-preset="native"])[data-ag-contrast="strong"][data-ag-contrast="strong"] body {
   --ag-well-hl: none;
   --ag-well-inner: inset 0 0 0 1px var(--card-border);
 }

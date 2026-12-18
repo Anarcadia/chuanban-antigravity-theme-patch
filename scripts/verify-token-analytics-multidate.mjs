@@ -132,14 +132,22 @@ function fmtMd(ymd) {
 
 // 1b. Unit test: Gemini 4 published API pricing (2026-12-01) & custom tokenPricing override
 {
-  const { resolveModelPricing, parseCustomPricingRules } = await import(
+  const { resolveModelPricing, parseCustomPricingRules, normalizeModelLabel } = await import(
     pathToFileURL(path.join(SIDECAR_DIR, "sqlite_reader.mjs")).href
   );
+  assert.equal(normalizeModelLabel({ label: "Gemini Carbon (Medium)", slug: "gemini-4-carbon", enumId: 1437 }), "Gemini 4 Carbon (Medium)");
+  assert.equal(normalizeModelLabel({ label: "Gemini Neon (High)", slug: "gemini-4-neon-control", enumId: 1532 }), "Gemini 4 Neon (High)");
+  assert.equal(normalizeModelLabel({ enumId: 1556 }), "Gemini Helium (High)");
+  assert.equal(normalizeModelLabel({ enumId: 1557 }), "Gemini Helium (Medium)");
   for (const [model, input, cache, output] of [
     ["Gemini 4 Carbon (High)", 4.0, 0.2, 20.0],
+    ["Gemini Carbon (Medium)", 4.0, 0.2, 20.0],
     ["gemini-4-argon", 4.0, 0.2, 20.0],
     ["Gemini 4 Neon (Medium)", 3.0, 0.15, 15.0],
     ["gemini-4-hydrogen-high", 1.5, 0.075, 7.5],
+    ["Gemini Helium (Medium)", 1.5, 0.075, 7.5],
+    ["Gemini Helium (High)", 1.5, 0.075, 7.5],
+    ["gemini-4-helium", 1.5, 0.075, 7.5],
   ]) {
     assert.deepEqual(resolveModelPricing(model, "Gemini"), {
       in: input,
@@ -156,12 +164,34 @@ function fmtMd(ymd) {
     approx: true,
     custom: false,
   });
+  assert.deepEqual(resolveModelPricing("Orchestrator (Helium)", "Gemini"), {
+    in: 1.5,
+    cache: 0.075,
+    out: 7.5,
+    approx: true,
+    custom: false,
+  });
   assert.equal(resolveModelPricing("Orchestrator", "Gemini").approx, true);
   const customRules = parseCustomPricingRules({ "Gemini 4 Carbon": [9, 0.7, 30] });
   assert.deepEqual(resolveModelPricing("Gemini 4 Carbon (Medium)", "Gemini", customRules), {
     in: 9,
     cache: 0.7,
     out: 30,
+    approx: false,
+    custom: true,
+  });
+  assert.deepEqual(resolveModelPricing("Gemini Carbon (Medium)", "Gemini", customRules), {
+    in: 9,
+    cache: 0.7,
+    out: 30,
+    approx: false,
+    custom: true,
+  });
+  const customRulesNo4 = parseCustomPricingRules({ "Gemini Carbon": [8, 0.5, 25] });
+  assert.deepEqual(resolveModelPricing("Gemini 4 Carbon (High)", "Gemini", customRulesNo4), {
+    in: 8,
+    cache: 0.5,
+    out: 25,
     approx: false,
     custom: true,
   });
