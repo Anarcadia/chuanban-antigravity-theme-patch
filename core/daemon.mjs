@@ -9776,7 +9776,8 @@ function launchSafeFileInDetectedEditor(rawPayload, endpoint = null) {
   if (process.platform === 'darwin' && editor.isMacApp) {
     execFile('/usr/bin/open', ['-a', editor.execPath, '--args', ...editorArgs], { env: cleanEnv }, () => {});
   } else {
-    execFile(editor.execPath, editorArgs, { windowsHide: true, env: cleanEnv }, () => {});
+    const isWinCmd = process.platform === 'win32' && /\.(?:cmd|bat)$/i.test(editor.execPath);
+    execFile(editor.execPath, editorArgs, { windowsHide: isWinCmd, env: cleanEnv }, () => {});
   }
   return { ok: true, editorId, realPath, line };
 }
