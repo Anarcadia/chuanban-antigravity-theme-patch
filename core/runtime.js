@@ -976,7 +976,13 @@
       document.querySelectorAll('[data-ag-closed-shelf-wrap]').forEach((el) => el.removeAttribute('data-ag-closed-shelf-wrap'));
       document.querySelectorAll('[data-ag-composer-tray]').forEach((el) => el.removeAttribute('data-ag-composer-tray'));
       document.querySelectorAll('[data-ag-ctx-open]').forEach((el) => el.removeAttribute('data-ag-ctx-open'));
+      document.querySelectorAll('[data-ag-slash-wrap]').forEach((el) => el.removeAttribute('data-ag-slash-wrap'));
       document.querySelectorAll('[data-ag-slash-wrap-row]').forEach((el) => el.removeAttribute('data-ag-slash-wrap-row'));
+      document.querySelectorAll('[data-ag-slash-title]').forEach((el) => {
+        el.removeAttribute('title');
+        el.removeAttribute('data-ag-slash-title');
+      });
+      document.querySelectorAll('[data-ag-xterm-font]').forEach((el) => el.removeAttribute('data-ag-xterm-font'));
       window.__ag_is_pdf_subtree = null;
       document.querySelectorAll('[data-ag-orig-tabindex]').forEach((el) => {
         const orig = el.getAttribute('data-ag-orig-tabindex');
@@ -1645,7 +1651,7 @@
   // ============================================================================
   // 0.8 v6.2.0 Single-Source-of-Truth Theme Bridge (`bridge` ↔ `yield` Dual-Mode)
   // ============================================================================
-  const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.3.19","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
+  const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.3.20","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
   const CHUANBAN_WALLPAPER_DATA_URIS = {"assets/wallpapers/meadow-limestone-wallpaper.webp":"data:image/webp;base64,UklGRkQjAABXRUJQVlA4IDgjAABQyAOdASoACgAHPikUiUOhoSEQBAAYAoS0t3C7sI2UC//793egAT2Ae+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77VgAA/v/4sWf5gBdwMBkgAAAAAs8DAZIAAAAAAGKIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAKcQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAAAAWohYhYhYhYhYhYhYhYhYLCIWIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAsRCxCxCxCxCxCxCxCxCwIAAAAAFA3iYbxMN4mG8TDeJhvEw3iYbxMN4mG8BAAAAAAHyIWIWIWIWIWIWIWIWIWBAAAAAAP0QsQsQsQsQsQsQsQsQsCAAAAAAAAAAAAArG4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6BAAAAAAAAAAAABaiFiFiFiFiFiFiFiFiFgsIhYhYhYhYhYhYhYhYhYEAAAAAAAAAAAACxELELELELELELELELELAgAAAAAUDeJhvEw3iYbxMN4mG8TDeJhvEw3iYbwEAAAAAAfIhYhYhYhYhYhYhYhYhYEAAAAAA/RCxCxCxCxCxCxCxCxCwIAAAAAAAAAAAACsbj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfoEAAAAAAAAAAAAFqIWIWIWIWIWIWIWIWIWCwiFiFiFiFiFiFiFiFiFgQAAAAAAAAAAAALEQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAAAAWohYhYhYhYhYhYhYhYhYLCIWIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAsRCxCxCxCxCxCxCxCxCwIAAAAAFA3iYbxMN4mG8TDeJhvEw3iYbxMN4mG8BAAAAAAHyIWIWIWIWIWIWIWIWIWBAAAAAAP0QsQsQsQsQsQsQsQsQsCAAAAAAAAAAAAArG4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6BAAAAAAAAAAAABaiFiFiFiFiFiFiFiFiFgsIhYhYhYhYhYhYhYhYhYEAAAAAAAAAAAACxELELELELELELELELELAgAAAAAUDeJhvEw3iYbxMN4mG8TDeJhvEw3iYbwEAAAAAAfIhYhYhYhYhYhYhYhYhYEAAAAAA/RCxCxCxCxCxCxCxCxCwIAAAAAAAAAAAACsbj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfoEAAAAAAAAAAAAFqIWIWIWIWIWIWIWIWIWCwiFiFiFiFiFiFiFiFiFgQAAAAAAAAAAAALEQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAA"};
 
   const BRIDGE_VARS_STYLE_ID = 'ag-theme-bridge-vars';
@@ -2569,110 +2575,285 @@
 
   // Slash commands and @ mentions share the same menu markup and can open together (PR #74 hardened, zero-:has() row tagging for Issue #84).
   if (!IS_SWARM_PLUGIN_FRAME) {
-    const menuSelector = '[data-mention-menu][role="listbox"]';
-    const wrapAttr = 'data-ag-slash-wrap';
-    const wrapRowAttr = 'data-ag-slash-wrap-row';
-    let activeComposer = null;
-    let menuFrame = 0;
-
-    const syncSlashMenuRows = (menu, isSlashMenu) => {
-      if (!menu || !menu.querySelectorAll) return;
-      if (!isSlashMenu) {
-        menu.querySelectorAll(`[${wrapRowAttr}]`).forEach((row) => row.removeAttribute(wrapRowAttr));
-        return;
-      }
-      const rows = menu.querySelectorAll('[role="option"] > div');
-      for (let i = 0; i < rows.length; i++) {
-        const row = rows[i];
-        let hasDesc = false;
-        let hasTrailing = false;
-        const ch = row.children;
-        for (let c = 0; c < ch.length; c++) {
-          const tid = ch[c].getAttribute && ch[c].getAttribute('data-testid');
-          if (tid === 'menu-option-description') hasDesc = true;
-          else if (tid === 'menu-option-trailing-label') hasTrailing = true;
-        }
-        const shouldWrapRow = hasDesc && !hasTrailing;
-        if (row.hasAttribute(wrapRowAttr) !== shouldWrapRow) {
-          row.toggleAttribute(wrapRowAttr, shouldWrapRow);
-        }
-      }
-    };
-
-    const syncSlashMenus = () => {
-      menuFrame = 0;
-      if (!activeComposer || !activeComposer.isConnected) return;
+    // Issue #108: keep native single-line slash menu geometry so 2.42.0+ mouse clicks never miss on long Skill descriptions.
+    // Provide zero-layout-impact hover tooltips via delegated mouseover (no MutationObserver or React Fiber traversal).
+    const SLASH_TITLE_ATTR = 'data-ag-slash-title';
+    const clearManagedSlashTitles = () => {
       try {
-        const menus = activeComposer.querySelectorAll(menuSelector);
-        if (!menus.length) return;
-        for (const menu of menus) {
-          const option = menu.querySelector('[role="option"]');
-          const fiberKey = option && Object.keys(option).find((key) => key.startsWith('__reactFiber$'));
-          let isSlashMenu = false;
-          // Read the native typeahead trigger, since the DOM has no slash-specific marker.
-          for (let fiber = fiberKey ? option[fiberKey] : null; fiber; fiber = fiber.return) {
-            const trigger = fiber.memoizedProps?.resolution?.match?.replaceableString;
-            if (typeof trigger !== 'string') continue;
-            isSlashMenu = trigger.startsWith('/');
-            break;
-          }
-          if (menu.hasAttribute(wrapAttr) !== isSlashMenu) {
-            menu.toggleAttribute(wrapAttr, isSlashMenu);
-          }
-          syncSlashMenuRows(menu, isSlashMenu);
-        }
-      } catch {}
+        document.querySelectorAll(`[${SLASH_TITLE_ATTR}]`).forEach((el) => {
+          el.removeAttribute('title');
+          el.removeAttribute(SLASH_TITLE_ATTR);
+        });
+      } catch (e) {}
     };
 
-    const hasRelevantMenuMutation = (mutations) => {
-      if (!activeComposer) return false;
-      if (activeComposer.querySelector(menuSelector)) return true;
-      for (let i = 0; i < mutations.length; i++) {
-        const m = mutations[i];
-        if (m.addedNodes) {
-          for (let j = 0; j < m.addedNodes.length; j++) {
-            const n = m.addedNodes[j];
-            if (n && n.nodeType === 1) return true;
-          }
-        }
-      }
-      return false;
-    };
+    try {
+      document.querySelectorAll('[data-ag-slash-wrap]').forEach((el) => el.removeAttribute('data-ag-slash-wrap'));
+      document.querySelectorAll('[data-ag-slash-wrap-row]').forEach((el) => el.removeAttribute('data-ag-slash-wrap-row'));
+    } catch (e) {}
 
-    const menuObserver = new MutationObserver((mutations) => {
-      if (menuFrame || !hasRelevantMenuMutation(mutations)) return;
-      menuFrame = requestAnimationFrame(syncSlashMenus);
-    });
-    const stopWatchingComposer = () => {
-      menuObserver.disconnect();
-      if (menuFrame) cancelAnimationFrame(menuFrame);
-      menuFrame = 0;
-      activeComposer?.querySelectorAll(`[${wrapAttr}]`).forEach((menu) => menu.removeAttribute(wrapAttr));
-      activeComposer?.querySelectorAll(`[${wrapRowAttr}]`).forEach((row) => row.removeAttribute(wrapRowAttr));
-      activeComposer = null;
-    };
-    const watchFocusedComposer = () => {
-      const ae = document.activeElement;
-      if (ae && isPdfSubtree(ae)) {
-        stopWatchingComposer();
+    const onSlashDescMouseOver = (ev) => {
+      if (document.documentElement && document.documentElement.getAttribute('data-ag-preset') === 'native') return;
+      const t = ev && ev.target;
+      if (!t || t.nodeType !== 1 || typeof t.closest !== 'function') return;
+      const desc = t.closest('[data-testid="menu-option-description"]');
+      if (!desc || !desc.closest('[data-mention-menu][role="listbox"]')) return;
+      // Skip options that already own a native hover card to avoid overlapping popups.
+      if (desc.closest('[data-hover-option-key]')) {
+        if (desc.hasAttribute(SLASH_TITLE_ATTR)) {
+          desc.removeAttribute('title');
+          desc.removeAttribute(SLASH_TITLE_ATTR);
+        }
         return;
       }
-      if (ae && typeof ae.closest === 'function' && ae.closest(menuSelector)) return;
-      const composer = ae && typeof ae.closest === 'function' ? ae.closest('[data-testid="agent-input-box"]') : null;
-      if (composer === activeComposer) return;
-      stopWatchingComposer();
-      if (!composer) return;
-      activeComposer = composer;
-      menuObserver.observe(composer, { childList: true, subtree: true });
-      syncSlashMenus();
+      const isOverflowing = desc.scrollWidth > desc.clientWidth + 1;
+      if (isOverflowing) {
+        const text = (desc.textContent || '').trim();
+        if (text) {
+          if (desc.getAttribute('title') !== text) desc.setAttribute('title', text);
+          if (!desc.hasAttribute(SLASH_TITLE_ATTR)) desc.setAttribute(SLASH_TITLE_ATTR, '1');
+        }
+      } else if (desc.hasAttribute(SLASH_TITLE_ATTR)) {
+        desc.removeAttribute('title');
+        desc.removeAttribute(SLASH_TITLE_ATTR);
+      }
+    };
+    document.addEventListener('mouseover', onSlashDescMouseOver, true);
+    window.__ag_clear_slash_titles_fn = clearManagedSlashTitles;
+    window.__ag_cleanup_fns.push(() => {
+      document.removeEventListener('mouseover', onSlashDescMouseOver, true);
+      clearManagedSlashTitles();
+      window.__ag_clear_slash_titles_fn = null;
+    });
+
+    // Issue #104: zero-MutationObserver xterm.js options.fontFamily sync via @keyframes ag-xterm-probe.
+    // Note: host creates xterm DOM-renderer instances without fontFamily (defaulting to courier-new -> SimSun for CJK on Win32)
+    // and resizes/syncs PTY via a ResizeObserver on xtermEl.parentElement. Keep zero strong Set refs to avoid leaking disposed Terminals;
+    // if a future host update sets a user-chosen fontFamily after initial capture, toggling native restores the initially captured value.
+    const XTERM_FONT_ATTR = 'data-ag-xterm-font';
+    const xtermCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+    const xtermOrigFontMap = typeof WeakMap === 'function' ? new WeakMap() : null;
+    const pendingRoNudges = typeof Map === 'function' ? new Map() : null;
+
+    const getFallbackMonoFont = () => {
+      const osTag = document.documentElement ? document.documentElement.getAttribute('data-ag-os') : '';
+      if (osTag === 'win32') {
+        return "'Anthropic Mono', 'Anthropic Mono Web', 'anthropic-mono', 'Sarasa Mono Slab SC', 'Cascadia Mono', Consolas, 'Microsoft YaHei UI', 'Microsoft YaHei', ui-monospace, monospace";
+      }
+      return "'Anthropic Mono', 'Anthropic Mono Web', 'anthropic-mono', 'Sarasa Mono Slab SC', '等距更纱黑体 Slab SC', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, monospace";
     };
 
-    document.addEventListener('focusin', watchFocusedComposer, true);
+    const resolveTargetXtermFont = () => {
+      try {
+        if (typeof getComputedStyle === 'function' && document.documentElement) {
+          const cs = getComputedStyle(document.documentElement);
+          for (const prop of ['--terminal-font-family', '--font-mono', '--editor-font-family']) {
+            const val = (cs.getPropertyValue(prop) || '').trim();
+            if (val && !/^var\(/i.test(val)) return val;
+          }
+        }
+      } catch (e) {}
+      return getFallbackMonoFont();
+    };
+
+    const isXtermTerminalInstance = (obj) =>
+      Boolean(
+        obj &&
+          typeof obj === 'object' &&
+          obj.options &&
+          typeof obj.options === 'object' &&
+          typeof obj.options.fontFamily === 'string' &&
+          typeof obj.refresh === 'function' &&
+          typeof obj.resize === 'function'
+      );
+
+    const isXtermFitAddon = (obj) =>
+      Boolean(obj && typeof obj === 'object' && typeof obj.fit === 'function' && typeof obj.proposeDimensions === 'function');
+
+    const findXtermHandlesFromElement = (xtermEl) => {
+      if (!xtermEl) return null;
+      if (xtermCache && xtermCache.has(xtermEl)) {
+        const cached = xtermCache.get(xtermEl);
+        if (cached && cached.term) return cached;
+      }
+      let term = null;
+      let fitAddon = null;
+      const inspectCandidate = (val) => {
+        if (!val || typeof val !== 'object') return;
+        if (!term && isXtermTerminalInstance(val)) term = val;
+        if (!fitAddon && isXtermFitAddon(val)) fitAddon = val;
+        if (val.current && typeof val.current === 'object') {
+          if (!term && isXtermTerminalInstance(val.current)) term = val.current;
+          if (!fitAddon && isXtermFitAddon(val.current)) fitAddon = val.current;
+        }
+      };
+      const inspectObjectFields = (obj) => {
+        if (!obj || typeof obj !== 'object') return;
+        inspectCandidate(obj);
+        try {
+          const keys = Object.keys(obj);
+          for (let k = 0; k < keys.length && k < 24; k++) {
+            inspectCandidate(obj[keys[k]]);
+            if (term && fitAddon) break;
+          }
+        } catch (e) {}
+      };
+      try {
+        let domNode = xtermEl;
+        for (let depth = 0; domNode && depth < 6 && !term; depth++, domNode = domNode.parentElement || domNode.parentNode) {
+          const keys = Object.keys(domNode);
+          const fiberKey = keys.find((k) => k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$'));
+          if (!fiberKey) continue;
+          let fiber = domNode[fiberKey];
+          for (let fDepth = 0; fiber && fDepth < 14 && (!term || !fitAddon); fDepth++, fiber = fiber.return) {
+            inspectObjectFields(fiber.stateNode);
+            inspectObjectFields(fiber.memoizedProps);
+            let hook = fiber.memoizedState;
+            for (let hDepth = 0; hook && typeof hook === 'object' && hDepth < 18 && (!term || !fitAddon); hDepth++, hook = hook.next) {
+              inspectCandidate(hook.memoizedState);
+            }
+          }
+        }
+      } catch (e) {}
+      if (!term) return null;
+      const handles = { term, fitAddon };
+      if (xtermCache) xtermCache.set(xtermEl, handles);
+      return handles;
+    };
+
+    const restoreRoNudge = (host, rec) => {
+      if (!host || !rec) return;
+      try {
+        if (rec.isRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rec.timerId);
+        else if (!rec.isRaf) clearTimeout(rec.timerId);
+      } catch (e) {}
+      try {
+        if (rec.origVal) host.style.setProperty('height', rec.origVal, rec.origPrio || '');
+        else host.style.removeProperty('height');
+      } catch (e) {}
+      if (pendingRoNudges) pendingRoNudges.delete(host);
+    };
+
+    // Nudge the host's ResizeObserver on xtermEl.parentElement so both xterm cols/rows and the PTY recalculate after font metrics change.
+    // Must use 1px (avoids 100%-DPI 0.5px rounding) + double-rAF: per HTML §8.1.7.3 "Update the rendering", rAF runs at step 13 BEFORE
+    // ResizeObserver delivery at step 14, so a single-rAF restore reverts height before Blink ever samples the changed box size.
+    const RO_NUDGE_SENTINEL = 'calc(100% - 1px)';
+    const nudgeXtermResizeObserver = (xtermEl) => {
+      const host = xtermEl && (xtermEl.parentElement || xtermEl.parentNode);
+      if (!host || !host.style || typeof host.style.setProperty !== 'function') return;
+      if (pendingRoNudges && pendingRoNudges.has(host)) return;
+      let origVal = '';
+      let origPrio = '';
+      try {
+        origVal = typeof host.style.getPropertyValue === 'function' ? host.style.getPropertyValue('height') : (host.style.height || '');
+        if (origVal === RO_NUDGE_SENTINEL || origVal === 'calc(100% - 0.5px)') return;
+        origPrio = typeof host.style.getPropertyPriority === 'function' ? host.style.getPropertyPriority('height') : '';
+        host.style.setProperty('height', RO_NUDGE_SENTINEL);
+      } catch (e) {
+        return;
+      }
+      const rec = { origVal, origPrio, timerId: 0, isRaf: false };
+      if (pendingRoNudges) pendingRoNudges.set(host, rec);
+      const finish = () => {
+        if (!pendingRoNudges || pendingRoNudges.get(host) !== rec) return;
+        pendingRoNudges.delete(host);
+        try {
+          if (origVal) host.style.setProperty('height', origVal, origPrio || '');
+          else host.style.removeProperty('height');
+        } catch (e) {}
+      };
+      if (typeof requestAnimationFrame === 'function') {
+        rec.isRaf = true;
+        rec.timerId = requestAnimationFrame(() => {
+          if (!pendingRoNudges || pendingRoNudges.get(host) !== rec) return;
+          rec.timerId = requestAnimationFrame(finish);
+        });
+      } else {
+        rec.timerId = setTimeout(finish, 32);
+      }
+    };
+
+    const syncXtermElementFont = (xtermEl, isNative, precomputedFont) => {
+      if (!xtermEl || !xtermEl.isConnected) return false;
+      const handles = findXtermHandlesFromElement(xtermEl);
+      if (!handles || !handles.term) {
+        if (xtermEl.hasAttribute && xtermEl.hasAttribute(XTERM_FONT_ATTR)) {
+          xtermEl.removeAttribute(XTERM_FONT_ATTR);
+        }
+        return false;
+      }
+      const { term, fitAddon } = handles;
+      if (xtermOrigFontMap && !xtermOrigFontMap.has(term)) {
+        xtermOrigFontMap.set(term, term.options.fontFamily);
+      }
+      const nextFont = isNative
+        ? (xtermOrigFontMap ? xtermOrigFontMap.get(term) : term.options.fontFamily)
+        : (precomputedFont || resolveTargetXtermFont());
+      if (isNative) {
+        if (xtermEl.hasAttribute && xtermEl.hasAttribute(XTERM_FONT_ATTR)) {
+          xtermEl.removeAttribute(XTERM_FONT_ATTR);
+        }
+      } else if (nextFont) {
+        if (!xtermEl.hasAttribute || xtermEl.getAttribute(XTERM_FONT_ATTR) !== '1') {
+          xtermEl.setAttribute(XTERM_FONT_ATTR, '1');
+        }
+      }
+      if (!nextFont || term.options.fontFamily === nextFont) return false;
+      try {
+        term.options.fontFamily = nextFont;
+        const lastRow = Math.max(0, (Number(term.rows) || 1) - 1);
+        term.refresh(0, lastRow);
+        if (fitAddon) {
+          fitAddon.fit();
+        } else {
+          nudgeXtermResizeObserver(xtermEl);
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    };
+
+    const syncAllXtermTerminalFonts = (isNative) => {
+      const off = !!isNative;
+      try {
+        const nodes = document.querySelectorAll('.xterm');
+        if (!nodes || !nodes.length) return;
+        const targetFont = off ? '' : resolveTargetXtermFont();
+        for (let i = 0; i < nodes.length; i++) {
+          syncXtermElementFont(nodes[i], off, targetFont);
+        }
+      } catch (e) {}
+    };
+
+    window.__ag_sync_xterm_fonts_fn = syncAllXtermTerminalFonts;
+
+    const onXtermProbeAnim = (ev) => {
+      if (!ev || ev.animationName !== 'ag-xterm-probe') return;
+      const t = ev.target;
+      const xtermEl = t && typeof t.closest === 'function' ? t.closest('.xterm') : null;
+      if (!xtermEl) return;
+      const isNativeNow = document.documentElement && document.documentElement.getAttribute('data-ag-preset') === 'native';
+      syncXtermElementFont(xtermEl, isNativeNow);
+    };
+    document.addEventListener('animationstart', onXtermProbeAnim, true);
+
+    const initNative = document.documentElement && document.documentElement.getAttribute('data-ag-preset') === 'native';
+    syncAllXtermTerminalFonts(initNative);
+
     window.__ag_cleanup_fns.push(() => {
-      document.removeEventListener('focusin', watchFocusedComposer, true);
-      stopWatchingComposer();
+      document.removeEventListener('animationstart', onXtermProbeAnim, true);
+      if (pendingRoNudges && pendingRoNudges.size > 0) {
+        for (const [host, rec] of [...pendingRoNudges.entries()]) {
+          restoreRoNudge(host, rec);
+        }
+      }
+      syncAllXtermTerminalFonts(true);
+      try {
+        document.querySelectorAll(`[${XTERM_FONT_ATTR}]`).forEach((el) => el.removeAttribute(XTERM_FONT_ATTR));
+      } catch (e) {}
+      window.__ag_sync_xterm_fonts_fn = null;
     });
-    watchFocusedComposer();
 
     // Zero-:has() & zero-:nth-child(of)/:not(:empty) scoped composer top-tray & closed floating shelf tagging
     // (`data-ag-closed-shelf-wrap="1"` for Issue #84 + `data-ag-composer-tray="1"|"extra"` for Issue #86).
@@ -2932,11 +3113,21 @@
     if (off) {
       document.documentElement.setAttribute('data-ag-wax-seal', 'off');
       document.documentElement.removeAttribute('data-ag-custom-font-size');
+      if (typeof window.__ag_clear_slash_titles_fn === 'function') {
+        try {
+          window.__ag_clear_slash_titles_fn();
+        } catch (e) {}
+      }
     } else {
       document.documentElement.setAttribute('data-ag-wax-seal', MODULES.composerWaxSeal === false ? 'off' : 'on');
       if (THEME_VARS && THEME_VARS['--ag-chat-font-size']) {
         document.documentElement.setAttribute('data-ag-custom-font-size', 'true');
       }
+    }
+    if (typeof window.__ag_sync_xterm_fonts_fn === 'function') {
+      try {
+        window.__ag_sync_xterm_fonts_fn(off);
+      } catch (e) {}
     }
   }
 

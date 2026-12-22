@@ -111,6 +111,8 @@ body[data-agy-font] :where(.font-sans) {
   --vscode-font-family: var(--font-sans) !important;
   --editor-font-family: 'Anthropic Mono', 'Anthropic Mono Web', 'anthropic-mono', 'Sarasa Mono Slab SC', '等距更纱黑体 Slab SC', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, monospace !important;
   --font-mono: var(--editor-font-family) !important;
+  --vscode-editor-font-family: var(--font-mono) !important;
+  --terminal-font-family: var(--font-mono) !important;
   --default-font-family: var(--font-sans) !important;
   --default-mono-font-family: var(--font-mono) !important;
   --font-family: var(--font-sans) !important;
@@ -194,6 +196,8 @@ html[data-ag-os="win32"] body[data-agy-font] :where(.font-sans) {
   --vscode-font-family: var(--font-sans) !important;
   --editor-font-family: 'Anthropic Mono', 'Anthropic Mono Web', 'anthropic-mono', 'Sarasa Mono Slab SC', 'Cascadia Mono', Consolas, 'Microsoft YaHei UI', 'Microsoft YaHei', ui-monospace, monospace !important;
   --font-mono: var(--editor-font-family) !important;
+  --vscode-editor-font-family: var(--font-mono) !important;
+  --terminal-font-family: var(--font-mono) !important;
   --default-font-family: var(--font-sans) !important;
   --default-mono-font-family: var(--font-mono) !important;
   --font-family: var(--font-sans) !important;
@@ -452,6 +456,26 @@ code, pre, kbd, samp, .font-mono, code[class*="language-"], pre[class*="language
   font-variation-settings: normal !important;
 }
 
+/* Issue #104: zero-cost mount sentinel to sync xterm.js options.fontFamily without MutationObserver.
+ * Only override .xterm-rows AFTER JS updates term.options.fontFamily (`data-ag-xterm-font="1"`) so xterm's
+ * DOM-renderer WidthCache/cursor geometry stays 100% aligned with rendered glyphs (never misaligns if Fiber misses). */
+@keyframes ag-xterm-probe {
+  from {
+    opacity: 0.9999;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.xterm {
+  animation: ag-xterm-probe 1ms linear 1;
+}
+
+.xterm[data-ag-xterm-font="1"] .xterm-rows {
+  font-family: var(--font-mono) !important;
+}
+
 /* Non-file inline reference pills stay on UI Sans */
 .inline-pill:not([data-uri^="file:"]):not([data-uri^="vscode-"]):not([href^="file:"]):not([href^="vscode-"]),
 .inline-pill:not([data-uri^="file:"]):not([data-uri^="vscode-"]):not([href^="file:"]):not([href^="vscode-"]) .select-text {
@@ -490,7 +514,7 @@ html[data-ag-os="win32"] #antigravity\.agentSidePanelInputBox .surface-composer-
 html[data-ag-os="win32"] [data-composer],
 html[data-ag-os="win32"] .ProseMirror,
 html[data-ag-os="win32"] .ProseMirror :is(p, span) {
-  font-family: 'Sarasa Mono Slab SC', 'Anthropic Mono', 'Anthropic Mono Web', ui-monospace, 'Microsoft YaHei UI', 'Microsoft YaHei', monospace !important;
+  font-family: 'Sarasa Mono Slab SC', 'Anthropic Mono', 'Anthropic Mono Web', 'Cascadia Mono', Consolas, 'Microsoft YaHei UI', 'Microsoft YaHei', ui-monospace, monospace !important;
 }
 
 :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) [data-lexical-editor="true"],
@@ -726,21 +750,7 @@ html[data-ag-flat-surface="true"] :is([role="menu"], [data-select-popup], [data-
   --sash-line: var(--card-border, rgba(0, 0, 0, 0.25)) !important;
 }
 
-/* Let slash command descriptions move below the label when space runs out (PR #74, zero-:has() data-attr sync via 02-stylesheets.js for Issue #84). */
-[data-ag-slash-wrap] [role="option"] > div[data-ag-slash-wrap-row] {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-
-[data-ag-slash-wrap] [role="option"] > div[data-ag-slash-wrap-row] > [data-testid="menu-option-description"] {
-  display: -webkit-box;
-  flex: 1 1 max-content;
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-  white-space: normal;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
+/* Issue #108: keep native single-line slash menu rows so Antigravity 2.42.0+ mouse clicks never miss on long Skill descriptions (overflow descriptions use delegated title tooltips in 02-stylesheets.js). */
 
 /* Recessed Well Bevel: near-transparent 0.5px hairline + tight recessed inner shadow (optical inverse of raised New Chat button)
  * Variable-gated so native preset stays untouched, strong contrast falls back to crisp 1px --card-border,

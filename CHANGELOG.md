@@ -4,6 +4,24 @@
 
 ---
 
+## [v6.3.20] - 2026-12-22
+
+> **适用版本**：Antigravity **`2.42.0+` / `2.41.3+` / `2.40.x` / Insiders** 及 `2.39.0+` / `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 根治 Windows 外部编辑器隐藏窗口常驻后台 [#106 / PR #107]、修复 `2.42.0` 斜杠菜单长描述 Skill 鼠标单点失效并摘除常驻观察器 [#108]、补齐 Windows 右侧内置 xterm 终端字体美化与双层 `rAF` PTY 行列同步 [#104]，以及修正 Windows 输入框等宽字体回退错序 [#105]）
+
+### Fixed & Hardened (Windows External Editor Detached Launch, `2.42.0` Slash Menu Click Reliability & Built-in Terminal Typography)
+- **修复 Windows 外部编辑器桥接冷启动隐藏窗口常驻后台并升级为 `spawn` 脱离进程启动（Fixes [#106](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/issues/106) by `@WangziQAQ`, Integrates & Hardens [PR #107](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/pull/107) by `@BalderSKY` · `core/daemon.mjs`）**：
+  - 将 `launchSafeFileInDetectedEditor()` 由 `execFile(..., { windowsHide: true })` 升级为 `spawn(..., { env: cleanEnv, detached: true, stdio: 'ignore', windowsHide: false })` + `child.once('error', ...)` + `child.unref()`（Win32 入口显式门禁 `.exe` 规避 Node 22+ `CVE-2024-27980` 同步 `EINVAL`），彻底解决 VS Code 等单实例 Electron 编辑器首次冷启动被 `SW_HIDE` 隐藏、后续双击 `.md` 关联文件“无反应”的缺陷，同时消除 `execFile` 1 MB `maxBuffer` 误杀长驻 IDE 及守护进程重启连带杀进程隐患。
+- **修复 Antigravity `2.42.0` 开启非原版皮肤后斜杠菜单长描述 Skill 项鼠标单点失效，并摘除聚焦输入框观察器与 Fiber 遍历（Fixes [#108](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/issues/108) by `@minhao4068-art` · `src/styles/02-composer-and-perf.css` / `src/runtime/02-stylesheets.js` / `00-bootstrap.js`）**：
+  - 移除 `02-composer-and-perf.css` 中改变 `[role="option"]` 行高的多行折行样式，恢复宿主原生单行几何高度，确保长描述 Skill 鼠标单点 100% 一次落框；
+  - 摘除 `02-stylesheets.js` 中常驻聚焦输入框的 `menuObserver` 与 `__reactFiber$` 遍历，改用零布局侵入的 `mouseover` 事件委托为无原生 hoverCard（跳过 `[data-hover-option-key]`）的超宽截断描述按需动态设置/刷新原生 `title` 提示，并在切换 `A 原版配色 (native)` 或卸载时自动清零。
+- **补齐内置 xterm 终端字体美化与双层 `rAF` PTY 行列同步，根治 Windows 右侧终端回退中易宋体（Fixes [#104](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/issues/104) by `@necan` · `src/styles/01-typography-and-surfaces.css` / `src/runtime/02-stylesheets.js`）**：
+  - 针对宿主创建 xterm DOM 渲染器实例时未传 `fontFamily`（默认 `courier-new` 在 Windows 上中文回落宋体）的机制，补充 `--terminal-font-family` / `--vscode-editor-font-family`、受 `[data-ag-xterm-font="1"]` 门控的 `.xterm-rows` 样式（未命中实例时绝不强盖避免光标错位）及零开销 `@keyframes ag-xterm-probe` 挂载哨兵；
+  - 运行时通过 `WeakMap` 零泄漏同步 `term.options.fontFamily`，并以 `calc(100% - 1px)` + 双层 `requestAnimationFrame`（跨过 HTML §8.1.7.3 同帧 step 14 `ResizeObserver` 采样点）驱动宿主 `useAutoResize` 即时重算 `cols × rows` 与 PTY 窗口尺寸，切换 `native` 或卸载时精确还原。
+- **修复 Windows 输入框与占位提示字体栈回退错序（Addresses [#105](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/issues/105) by `@necan` · `src/styles/01-typography-and-surfaces.css`）**：
+  - 在保留输入框等宽排版基线的前提下，将 Windows 输入框字体栈修正为 `'Sarasa Mono Slab SC', 'Anthropic Mono', 'Anthropic Mono Web', 'Cascadia Mono', Consolas, 'Microsoft YaHei UI', 'Microsoft YaHei', ui-monospace, monospace !important`，防止未安装更纱黑体时中文被 `ui-monospace` 截胡回落至中易宋体。
+
+---
+
 ## [v6.3.19] - 2026-12-19
 
 > **适用版本**：Antigravity **`2.42.0+` / `2.41.3+` / `2.40.x` / Insiders** 及 `2.39.0+` / `2.38.0+` / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux · 完成 Antigravity `2.42.0` 与 `2.41.3` 双端漂移合流：适配 Electron `nativeStorage` 高对比度与主题礼让镜像、重构设置侧栏分组防误翻守卫与 `4,583` 条术语合规词库、收录 `Gemini Helium` `1556`/`1557` 并统一归并 `2.42.0` 模型显示名、补齐深浅双态 `.agy-sidebar-raised`/`--glass-highlight` 表面令牌及 Windows 零 WMI PEB 进程命令行回退）

@@ -18,6 +18,8 @@ body[data-agy-font] :where(.font-sans) {
   --vscode-font-family: var(--font-sans) !important;
   --editor-font-family: 'Anthropic Mono', 'Anthropic Mono Web', 'anthropic-mono', 'Sarasa Mono Slab SC', '等距更纱黑体 Slab SC', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, monospace !important;
   --font-mono: var(--editor-font-family) !important;
+  --vscode-editor-font-family: var(--font-mono) !important;
+  --terminal-font-family: var(--font-mono) !important;
   --default-font-family: var(--font-sans) !important;
   --default-mono-font-family: var(--font-mono) !important;
   --font-family: var(--font-sans) !important;
@@ -101,6 +103,8 @@ html[data-ag-os="win32"] body[data-agy-font] :where(.font-sans) {
   --vscode-font-family: var(--font-sans) !important;
   --editor-font-family: 'Anthropic Mono', 'Anthropic Mono Web', 'anthropic-mono', 'Sarasa Mono Slab SC', 'Cascadia Mono', Consolas, 'Microsoft YaHei UI', 'Microsoft YaHei', ui-monospace, monospace !important;
   --font-mono: var(--editor-font-family) !important;
+  --vscode-editor-font-family: var(--font-mono) !important;
+  --terminal-font-family: var(--font-mono) !important;
   --default-font-family: var(--font-sans) !important;
   --default-mono-font-family: var(--font-mono) !important;
   --font-family: var(--font-sans) !important;
@@ -359,6 +363,26 @@ code, pre, kbd, samp, .font-mono, code[class*="language-"], pre[class*="language
   font-variation-settings: normal !important;
 }
 
+/* Issue #104: zero-cost mount sentinel to sync xterm.js options.fontFamily without MutationObserver.
+ * Only override .xterm-rows AFTER JS updates term.options.fontFamily (`data-ag-xterm-font="1"`) so xterm's
+ * DOM-renderer WidthCache/cursor geometry stays 100% aligned with rendered glyphs (never misaligns if Fiber misses). */
+@keyframes ag-xterm-probe {
+  from {
+    opacity: 0.9999;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.xterm {
+  animation: ag-xterm-probe 1ms linear 1;
+}
+
+.xterm[data-ag-xterm-font="1"] .xterm-rows {
+  font-family: var(--font-mono) !important;
+}
+
 /* Non-file inline reference pills stay on UI Sans */
 .inline-pill:not([data-uri^="file:"]):not([data-uri^="vscode-"]):not([href^="file:"]):not([href^="vscode-"]),
 .inline-pill:not([data-uri^="file:"]):not([data-uri^="vscode-"]):not([href^="file:"]):not([href^="vscode-"]) .select-text {
@@ -397,7 +421,7 @@ html[data-ag-os="win32"] #antigravity\.agentSidePanelInputBox .surface-composer-
 html[data-ag-os="win32"] [data-composer],
 html[data-ag-os="win32"] .ProseMirror,
 html[data-ag-os="win32"] .ProseMirror :is(p, span) {
-  font-family: 'Sarasa Mono Slab SC', 'Anthropic Mono', 'Anthropic Mono Web', ui-monospace, 'Microsoft YaHei UI', 'Microsoft YaHei', monospace !important;
+  font-family: 'Sarasa Mono Slab SC', 'Anthropic Mono', 'Anthropic Mono Web', 'Cascadia Mono', Consolas, 'Microsoft YaHei UI', 'Microsoft YaHei', ui-monospace, monospace !important;
 }
 
 :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) [data-lexical-editor="true"],

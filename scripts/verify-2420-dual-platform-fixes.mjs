@@ -346,7 +346,7 @@ function extractFn(src, marker) {
       BUNDLED_OFFICIAL_PLUGINS: ['chuanban-antigravity-themes', 'chuanban-token-analytics'],
       path,
       resolveHostPluginsDir: () => '/mock/.gemini/config/plugins',
-      readPluginJsonSafe: (p) => (!hostInstalled && p.startsWith('/mock/') ? null : { name: path.basename(p), version: '6.3.19' }),
+      readPluginJsonSafe: (p) => (!hostInstalled && /^[/\\]mock[/\\]\.gemini[/\\]/.test(String(p)) ? null : { name: path.basename(p), version: '6.3.20' }),
       inspectTokenAnalyticsSidecarHealth: () => ({ healthy: true }),
       liveArg: live
     };
@@ -457,8 +457,8 @@ if (fs.existsSync(EN_DIR)) {
   );
   assert.equal(cnReader, enReader, 'CN and EN sqlite_reader.mjs must be byte-identical');
   const enManifest = JSON.parse(fs.readFileSync(path.join(EN_DIR, 'core', 'manifest.json'), 'utf8'));
-  assert.equal(enManifest.version, '6.3.19', 'EN manifest version must be 6.3.19');
-  console.log('✓ Section 8 (EN Parity) passed: CN/EN theme.css, sqlite_reader.mjs & v6.3.19 manifest verified.');
+  assert.equal(enManifest.version, '6.3.20', 'EN manifest version must be 6.3.20');
+  console.log('✓ Section 8 (EN Parity) passed: CN/EN theme.css, sqlite_reader.mjs & v6.3.20 manifest verified.');
 }
 
 console.log('=== ALL v6.3.19 DUAL-PLATFORM 2.41.3 / 2.42.0 DRIFT CHECKS PASSED ===');

@@ -25,17 +25,20 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CN_ROOT = path.resolve(__dirname, "..");
 const EN_ROOT = path.resolve(CN_ROOT, "..", "chuanban-antigravity-theme");
+const HAS_EN_REPO = fs.existsSync(path.join(EN_ROOT, "core", "theme.css"));
 
 function stripCssComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
 // ============================================================================
-// 1. Static CSS & Source Parity Checks (CN + EN)
+// 1. Static CSS & Source Parity Checks (CN + EN when sibling repo exists)
 // ============================================================================
 const cnCss = fs.readFileSync(path.join(CN_ROOT, "core", "theme.css"), "utf8");
-const enCss = fs.readFileSync(path.join(EN_ROOT, "core", "theme.css"), "utf8");
-assert.equal(cnCss, enCss, "CN and EN core/theme.css must remain byte-identical");
+if (HAS_EN_REPO) {
+  const enCss = fs.readFileSync(path.join(EN_ROOT, "core", "theme.css"), "utf8");
+  assert.equal(cnCss, enCss, "CN and EN core/theme.css must remain byte-identical");
+}
 
 const cleanCss = stripCssComments(cnCss);
 assert.equal(/:has\s*\(/i.test(cleanCss), false, "Compiled core/theme.css must contain ZERO active :has() selectors");
@@ -47,7 +50,6 @@ assert.equal(
 );
 
 for (const token of [
-  "[data-ag-slash-wrap-row]",
   '[data-ag-closed-shelf-wrap="1"]',
   '[data-ag-composer-tray="1"]',
   "[data-ag-composer-tray]",
@@ -58,6 +60,7 @@ for (const token of [
   "@keyframes ag-composer-host-probe",
   "@keyframes ag-composer-shelf-probe",
   "@keyframes ag-mono-icon-probe",
+  "@keyframes ag-xterm-probe",
 ]) {
   assert.ok(cleanCss.includes(token), `Compiled core/theme.css missing zero-:has() / Issue #86 replacement token: ${token}`);
 }
@@ -103,9 +106,13 @@ const SYNC_FILES = [
   ["src/runtime/06-metrics-pill.js", path.join(CN_ROOT, "src", "runtime", "06-metrics-pill.js")],
   ["src/runtime/07-i18n-engine.js", path.join(CN_ROOT, "src", "runtime", "07-i18n-engine.js")],
   ["CN core/runtime.js", path.join(CN_ROOT, "core", "runtime.js")],
-  ["EN core/runtime.js", path.join(EN_ROOT, "core", "runtime.js")],
   ["CN core/daemon.mjs", path.join(CN_ROOT, "core", "daemon.mjs")],
-  ["EN core/daemon.mjs", path.join(EN_ROOT, "core", "daemon.mjs")],
+  ...(HAS_EN_REPO
+    ? [
+        ["EN core/runtime.js", path.join(EN_ROOT, "core", "runtime.js")],
+        ["EN core/daemon.mjs", path.join(EN_ROOT, "core", "daemon.mjs")],
+      ]
+    : []),
 ];
 
 for (const [label, fp] of SYNC_FILES) {
@@ -780,7 +787,7 @@ function bootRuntime(env, runtimeSrc, bootOverride = {}) {
 // ============================================================================
 // 3. Run Full Behavioral Suite on Both CN & EN Compiled Runtimes
 // ============================================================================
-for (const edition of ["zh", "en"]) {
+for (const edition of HAS_EN_REPO ? ["zh", "en"] : ["zh"]) {
   const runtimePath = path.join(edition === "zh" ? CN_ROOT : EN_ROOT, "core", "runtime.js");
   const runtimeSrc = fs.readFileSync(runtimePath, "utf8");
   const env = createRichMockDom({ platform: "win32" });
@@ -1105,38 +1112,36 @@ for (const edition of ["zh", "en"]) {
   env.flushObservers();
   assert.equal(composerBox.hasAttribute("data-ag-ctx-open"), false, `[${edition}] Collapsing ctx button must clear data-ag-ctx-open`);
 
-  // F4: Slash command menu row wrapping attribute
+  // F4: Issue #108 — Slash command menu must stay native single-line (no wrap attrs, zero MutationObserver)
+  // and provide lazy title tooltips on overflow hover.
   const slashMenu = new MockElement("div");
   slashMenu.setAttribute("data-mention-menu", "true");
   slashMenu.setAttribute("role", "listbox");
+  slashMenu.setAttribute("data-ag-slash-wrap", "");
   const opt1 = new MockElement("div");
   opt1.setAttribute("role", "option");
-  opt1["__reactFiber$test"] = { memoizedProps: { resolution: { match: { replaceableString: "/plan" } } }, return: null };
   const row1 = new MockElement("div");
+  row1.setAttribute("data-ag-slash-wrap-row", "");
   const desc1 = new MockElement("span");
   desc1.setAttribute("data-testid", "menu-option-description");
+  desc1.textContent = "Long custom skill description that overflows single line";
+  desc1.scrollWidth = 420;
+  desc1.clientWidth = 180;
   row1.appendChild(desc1);
   opt1.appendChild(row1);
-  const opt2 = new MockElement("div");
-  opt2.setAttribute("role", "option");
-  const row2 = new MockElement("div");
-  const desc2 = new MockElement("span");
-  desc2.setAttribute("data-testid", "menu-option-description");
-  const trail2 = new MockElement("span");
-  trail2.setAttribute("data-testid", "menu-option-trailing-label");
-  row2.appendChild(desc2);
-  row2.appendChild(trail2);
-  opt2.appendChild(row2);
   slashMenu.appendChild(opt1);
-  slashMenu.appendChild(opt2);
   composerBox.appendChild(slashMenu);
   document.activeElement = composerCard;
   document.dispatchEvent("focusin", { target: composerCard });
   env.flushObservers();
   env.flushRafs();
-  assert.equal(slashMenu.hasAttribute("data-ag-slash-wrap"), true, `[${edition}] Slash menu must set data-ag-slash-wrap`);
-  assert.equal(row1.hasAttribute("data-ag-slash-wrap-row"), true, `[${edition}] Slash row with description & no trailing label must set data-ag-slash-wrap-row`);
-  assert.equal(row2.hasAttribute("data-ag-slash-wrap-row"), false, `[${edition}] Slash row WITH trailing label must NOT set data-ag-slash-wrap-row`);
+  assert.equal(desc1.getAttribute("title"), null, `[${edition}] Title must stay lazy before hover`);
+  document.dispatchEvent("mouseover", { target: desc1 });
+  assert.equal(
+    desc1.getAttribute("title"),
+    "Long custom skill description that overflows single line",
+    `[${edition}] Overflowing slash description must gain lazy title tooltip on mouseover`
+  );
 
   // F5: Metrics tooltip copy button data-has-copy-btn="1"
   const fakePillForTt = new MockElement("div");

@@ -30,21 +30,7 @@ html[data-ag-flat-surface="true"] :is([role="menu"], [data-select-popup], [data-
   --sash-line: var(--card-border, rgba(0, 0, 0, 0.25)) !important;
 }
 
-/* Let slash command descriptions move below the label when space runs out (PR #74, zero-:has() data-attr sync via 02-stylesheets.js for Issue #84). */
-[data-ag-slash-wrap] [role="option"] > div[data-ag-slash-wrap-row] {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-
-[data-ag-slash-wrap] [role="option"] > div[data-ag-slash-wrap-row] > [data-testid="menu-option-description"] {
-  display: -webkit-box;
-  flex: 1 1 max-content;
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-  white-space: normal;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
+/* Issue #108: keep native single-line slash menu rows so Antigravity 2.42.0+ mouse clicks never miss on long Skill descriptions (overflow descriptions use delegated title tooltips in 02-stylesheets.js). */
 
 /* Recessed Well Bevel: near-transparent 0.5px hairline + tight recessed inner shadow (optical inverse of raised New Chat button)
  * Variable-gated so native preset stays untouched, strong contrast falls back to crisp 1px --card-border,

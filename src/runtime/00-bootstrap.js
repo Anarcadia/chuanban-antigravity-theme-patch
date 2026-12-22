@@ -976,7 +976,13 @@
       document.querySelectorAll('[data-ag-closed-shelf-wrap]').forEach((el) => el.removeAttribute('data-ag-closed-shelf-wrap'));
       document.querySelectorAll('[data-ag-composer-tray]').forEach((el) => el.removeAttribute('data-ag-composer-tray'));
       document.querySelectorAll('[data-ag-ctx-open]').forEach((el) => el.removeAttribute('data-ag-ctx-open'));
+      document.querySelectorAll('[data-ag-slash-wrap]').forEach((el) => el.removeAttribute('data-ag-slash-wrap'));
       document.querySelectorAll('[data-ag-slash-wrap-row]').forEach((el) => el.removeAttribute('data-ag-slash-wrap-row'));
+      document.querySelectorAll('[data-ag-slash-title]').forEach((el) => {
+        el.removeAttribute('title');
+        el.removeAttribute('data-ag-slash-title');
+      });
+      document.querySelectorAll('[data-ag-xterm-font]').forEach((el) => el.removeAttribute('data-ag-xterm-font'));
       window.__ag_is_pdf_subtree = null;
       document.querySelectorAll('[data-ag-orig-tabindex]').forEach((el) => {
         const orig = el.getAttribute('data-ag-orig-tabindex');

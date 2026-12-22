@@ -868,7 +868,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261219-v6.3.19';
+const BASE_VERSION = '20261222-v6.3.20';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -9774,9 +9774,35 @@ function launchSafeFileInDetectedEditor(rawPayload, endpoint = null) {
   delete cleanEnv.ELECTRON_RUN_AS_NODE;
 
   if (process.platform === 'darwin' && editor.isMacApp) {
-    execFile('/usr/bin/open', ['-a', editor.execPath, '--args', ...editorArgs], { env: cleanEnv }, () => {});
+    const child = spawn('/usr/bin/open', ['-a', editor.execPath, '--args', ...editorArgs], {
+      env: cleanEnv,
+      detached: true,
+      stdio: 'ignore'
+    });
+    child.once('error', (err) => {
+      try {
+        console.warn('[Daemon] External editor launch failed:', err?.message || err);
+      } catch {}
+    });
+    child.unref();
   } else {
-    execFile(editor.execPath, editorArgs, { windowsHide: true, env: cleanEnv }, () => {});
+    // Win32 execPaths are validated as .exe by isValidEditorEntryOnDisk() / extractExeFromWinCmdWrapper().
+    // Rejecting .cmd/.bat here also prevents Node 20.12+/22+ synchronous spawn EINVAL (CVE-2024-27980).
+    if (process.platform === 'win32' && !/\.exe$/i.test(editor.execPath)) {
+      return { ok: false, reason: 'invalid_win32_editor_exe' };
+    }
+    const child = spawn(editor.execPath, editorArgs, {
+      env: cleanEnv,
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: false
+    });
+    child.once('error', (err) => {
+      try {
+        console.warn('[Daemon] External editor launch failed:', err?.message || err);
+      } catch {}
+    });
+    child.unref();
   }
   return { ok: true, editorId, realPath, line };
 }

@@ -329,110 +329,285 @@
 
   // Slash commands and @ mentions share the same menu markup and can open together (PR #74 hardened, zero-:has() row tagging for Issue #84).
   if (!IS_SWARM_PLUGIN_FRAME) {
-    const menuSelector = '[data-mention-menu][role="listbox"]';
-    const wrapAttr = 'data-ag-slash-wrap';
-    const wrapRowAttr = 'data-ag-slash-wrap-row';
-    let activeComposer = null;
-    let menuFrame = 0;
-
-    const syncSlashMenuRows = (menu, isSlashMenu) => {
-      if (!menu || !menu.querySelectorAll) return;
-      if (!isSlashMenu) {
-        menu.querySelectorAll(`[${wrapRowAttr}]`).forEach((row) => row.removeAttribute(wrapRowAttr));
-        return;
-      }
-      const rows = menu.querySelectorAll('[role="option"] > div');
-      for (let i = 0; i < rows.length; i++) {
-        const row = rows[i];
-        let hasDesc = false;
-        let hasTrailing = false;
-        const ch = row.children;
-        for (let c = 0; c < ch.length; c++) {
-          const tid = ch[c].getAttribute && ch[c].getAttribute('data-testid');
-          if (tid === 'menu-option-description') hasDesc = true;
-          else if (tid === 'menu-option-trailing-label') hasTrailing = true;
-        }
-        const shouldWrapRow = hasDesc && !hasTrailing;
-        if (row.hasAttribute(wrapRowAttr) !== shouldWrapRow) {
-          row.toggleAttribute(wrapRowAttr, shouldWrapRow);
-        }
-      }
-    };
-
-    const syncSlashMenus = () => {
-      menuFrame = 0;
-      if (!activeComposer || !activeComposer.isConnected) return;
+    // Issue #108: keep native single-line slash menu geometry so 2.42.0+ mouse clicks never miss on long Skill descriptions.
+    // Provide zero-layout-impact hover tooltips via delegated mouseover (no MutationObserver or React Fiber traversal).
+    const SLASH_TITLE_ATTR = 'data-ag-slash-title';
+    const clearManagedSlashTitles = () => {
       try {
-        const menus = activeComposer.querySelectorAll(menuSelector);
-        if (!menus.length) return;
-        for (const menu of menus) {
-          const option = menu.querySelector('[role="option"]');
-          const fiberKey = option && Object.keys(option).find((key) => key.startsWith('__reactFiber$'));
-          let isSlashMenu = false;
-          // Read the native typeahead trigger, since the DOM has no slash-specific marker.
-          for (let fiber = fiberKey ? option[fiberKey] : null; fiber; fiber = fiber.return) {
-            const trigger = fiber.memoizedProps?.resolution?.match?.replaceableString;
-            if (typeof trigger !== 'string') continue;
-            isSlashMenu = trigger.startsWith('/');
-            break;
-          }
-          if (menu.hasAttribute(wrapAttr) !== isSlashMenu) {
-            menu.toggleAttribute(wrapAttr, isSlashMenu);
-          }
-          syncSlashMenuRows(menu, isSlashMenu);
-        }
-      } catch {}
+        document.querySelectorAll(`[${SLASH_TITLE_ATTR}]`).forEach((el) => {
+          el.removeAttribute('title');
+          el.removeAttribute(SLASH_TITLE_ATTR);
+        });
+      } catch (e) {}
     };
 
-    const hasRelevantMenuMutation = (mutations) => {
-      if (!activeComposer) return false;
-      if (activeComposer.querySelector(menuSelector)) return true;
-      for (let i = 0; i < mutations.length; i++) {
-        const m = mutations[i];
-        if (m.addedNodes) {
-          for (let j = 0; j < m.addedNodes.length; j++) {
-            const n = m.addedNodes[j];
-            if (n && n.nodeType === 1) return true;
-          }
-        }
-      }
-      return false;
-    };
+    try {
+      document.querySelectorAll('[data-ag-slash-wrap]').forEach((el) => el.removeAttribute('data-ag-slash-wrap'));
+      document.querySelectorAll('[data-ag-slash-wrap-row]').forEach((el) => el.removeAttribute('data-ag-slash-wrap-row'));
+    } catch (e) {}
 
-    const menuObserver = new MutationObserver((mutations) => {
-      if (menuFrame || !hasRelevantMenuMutation(mutations)) return;
-      menuFrame = requestAnimationFrame(syncSlashMenus);
-    });
-    const stopWatchingComposer = () => {
-      menuObserver.disconnect();
-      if (menuFrame) cancelAnimationFrame(menuFrame);
-      menuFrame = 0;
-      activeComposer?.querySelectorAll(`[${wrapAttr}]`).forEach((menu) => menu.removeAttribute(wrapAttr));
-      activeComposer?.querySelectorAll(`[${wrapRowAttr}]`).forEach((row) => row.removeAttribute(wrapRowAttr));
-      activeComposer = null;
-    };
-    const watchFocusedComposer = () => {
-      const ae = document.activeElement;
-      if (ae && isPdfSubtree(ae)) {
-        stopWatchingComposer();
+    const onSlashDescMouseOver = (ev) => {
+      if (document.documentElement && document.documentElement.getAttribute('data-ag-preset') === 'native') return;
+      const t = ev && ev.target;
+      if (!t || t.nodeType !== 1 || typeof t.closest !== 'function') return;
+      const desc = t.closest('[data-testid="menu-option-description"]');
+      if (!desc || !desc.closest('[data-mention-menu][role="listbox"]')) return;
+      // Skip options that already own a native hover card to avoid overlapping popups.
+      if (desc.closest('[data-hover-option-key]')) {
+        if (desc.hasAttribute(SLASH_TITLE_ATTR)) {
+          desc.removeAttribute('title');
+          desc.removeAttribute(SLASH_TITLE_ATTR);
+        }
         return;
       }
-      if (ae && typeof ae.closest === 'function' && ae.closest(menuSelector)) return;
-      const composer = ae && typeof ae.closest === 'function' ? ae.closest('[data-testid="agent-input-box"]') : null;
-      if (composer === activeComposer) return;
-      stopWatchingComposer();
-      if (!composer) return;
-      activeComposer = composer;
-      menuObserver.observe(composer, { childList: true, subtree: true });
-      syncSlashMenus();
+      const isOverflowing = desc.scrollWidth > desc.clientWidth + 1;
+      if (isOverflowing) {
+        const text = (desc.textContent || '').trim();
+        if (text) {
+          if (desc.getAttribute('title') !== text) desc.setAttribute('title', text);
+          if (!desc.hasAttribute(SLASH_TITLE_ATTR)) desc.setAttribute(SLASH_TITLE_ATTR, '1');
+        }
+      } else if (desc.hasAttribute(SLASH_TITLE_ATTR)) {
+        desc.removeAttribute('title');
+        desc.removeAttribute(SLASH_TITLE_ATTR);
+      }
+    };
+    document.addEventListener('mouseover', onSlashDescMouseOver, true);
+    window.__ag_clear_slash_titles_fn = clearManagedSlashTitles;
+    window.__ag_cleanup_fns.push(() => {
+      document.removeEventListener('mouseover', onSlashDescMouseOver, true);
+      clearManagedSlashTitles();
+      window.__ag_clear_slash_titles_fn = null;
+    });
+
+    // Issue #104: zero-MutationObserver xterm.js options.fontFamily sync via @keyframes ag-xterm-probe.
+    // Note: host creates xterm DOM-renderer instances without fontFamily (defaulting to courier-new -> SimSun for CJK on Win32)
+    // and resizes/syncs PTY via a ResizeObserver on xtermEl.parentElement. Keep zero strong Set refs to avoid leaking disposed Terminals;
+    // if a future host update sets a user-chosen fontFamily after initial capture, toggling native restores the initially captured value.
+    const XTERM_FONT_ATTR = 'data-ag-xterm-font';
+    const xtermCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+    const xtermOrigFontMap = typeof WeakMap === 'function' ? new WeakMap() : null;
+    const pendingRoNudges = typeof Map === 'function' ? new Map() : null;
+
+    const getFallbackMonoFont = () => {
+      const osTag = document.documentElement ? document.documentElement.getAttribute('data-ag-os') : '';
+      if (osTag === 'win32') {
+        return "'Anthropic Mono', 'Anthropic Mono Web', 'anthropic-mono', 'Sarasa Mono Slab SC', 'Cascadia Mono', Consolas, 'Microsoft YaHei UI', 'Microsoft YaHei', ui-monospace, monospace";
+      }
+      return "'Anthropic Mono', 'Anthropic Mono Web', 'anthropic-mono', 'Sarasa Mono Slab SC', '等距更纱黑体 Slab SC', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, monospace";
     };
 
-    document.addEventListener('focusin', watchFocusedComposer, true);
+    const resolveTargetXtermFont = () => {
+      try {
+        if (typeof getComputedStyle === 'function' && document.documentElement) {
+          const cs = getComputedStyle(document.documentElement);
+          for (const prop of ['--terminal-font-family', '--font-mono', '--editor-font-family']) {
+            const val = (cs.getPropertyValue(prop) || '').trim();
+            if (val && !/^var\(/i.test(val)) return val;
+          }
+        }
+      } catch (e) {}
+      return getFallbackMonoFont();
+    };
+
+    const isXtermTerminalInstance = (obj) =>
+      Boolean(
+        obj &&
+          typeof obj === 'object' &&
+          obj.options &&
+          typeof obj.options === 'object' &&
+          typeof obj.options.fontFamily === 'string' &&
+          typeof obj.refresh === 'function' &&
+          typeof obj.resize === 'function'
+      );
+
+    const isXtermFitAddon = (obj) =>
+      Boolean(obj && typeof obj === 'object' && typeof obj.fit === 'function' && typeof obj.proposeDimensions === 'function');
+
+    const findXtermHandlesFromElement = (xtermEl) => {
+      if (!xtermEl) return null;
+      if (xtermCache && xtermCache.has(xtermEl)) {
+        const cached = xtermCache.get(xtermEl);
+        if (cached && cached.term) return cached;
+      }
+      let term = null;
+      let fitAddon = null;
+      const inspectCandidate = (val) => {
+        if (!val || typeof val !== 'object') return;
+        if (!term && isXtermTerminalInstance(val)) term = val;
+        if (!fitAddon && isXtermFitAddon(val)) fitAddon = val;
+        if (val.current && typeof val.current === 'object') {
+          if (!term && isXtermTerminalInstance(val.current)) term = val.current;
+          if (!fitAddon && isXtermFitAddon(val.current)) fitAddon = val.current;
+        }
+      };
+      const inspectObjectFields = (obj) => {
+        if (!obj || typeof obj !== 'object') return;
+        inspectCandidate(obj);
+        try {
+          const keys = Object.keys(obj);
+          for (let k = 0; k < keys.length && k < 24; k++) {
+            inspectCandidate(obj[keys[k]]);
+            if (term && fitAddon) break;
+          }
+        } catch (e) {}
+      };
+      try {
+        let domNode = xtermEl;
+        for (let depth = 0; domNode && depth < 6 && !term; depth++, domNode = domNode.parentElement || domNode.parentNode) {
+          const keys = Object.keys(domNode);
+          const fiberKey = keys.find((k) => k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$'));
+          if (!fiberKey) continue;
+          let fiber = domNode[fiberKey];
+          for (let fDepth = 0; fiber && fDepth < 14 && (!term || !fitAddon); fDepth++, fiber = fiber.return) {
+            inspectObjectFields(fiber.stateNode);
+            inspectObjectFields(fiber.memoizedProps);
+            let hook = fiber.memoizedState;
+            for (let hDepth = 0; hook && typeof hook === 'object' && hDepth < 18 && (!term || !fitAddon); hDepth++, hook = hook.next) {
+              inspectCandidate(hook.memoizedState);
+            }
+          }
+        }
+      } catch (e) {}
+      if (!term) return null;
+      const handles = { term, fitAddon };
+      if (xtermCache) xtermCache.set(xtermEl, handles);
+      return handles;
+    };
+
+    const restoreRoNudge = (host, rec) => {
+      if (!host || !rec) return;
+      try {
+        if (rec.isRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rec.timerId);
+        else if (!rec.isRaf) clearTimeout(rec.timerId);
+      } catch (e) {}
+      try {
+        if (rec.origVal) host.style.setProperty('height', rec.origVal, rec.origPrio || '');
+        else host.style.removeProperty('height');
+      } catch (e) {}
+      if (pendingRoNudges) pendingRoNudges.delete(host);
+    };
+
+    // Nudge the host's ResizeObserver on xtermEl.parentElement so both xterm cols/rows and the PTY recalculate after font metrics change.
+    // Must use 1px (avoids 100%-DPI 0.5px rounding) + double-rAF: per HTML §8.1.7.3 "Update the rendering", rAF runs at step 13 BEFORE
+    // ResizeObserver delivery at step 14, so a single-rAF restore reverts height before Blink ever samples the changed box size.
+    const RO_NUDGE_SENTINEL = 'calc(100% - 1px)';
+    const nudgeXtermResizeObserver = (xtermEl) => {
+      const host = xtermEl && (xtermEl.parentElement || xtermEl.parentNode);
+      if (!host || !host.style || typeof host.style.setProperty !== 'function') return;
+      if (pendingRoNudges && pendingRoNudges.has(host)) return;
+      let origVal = '';
+      let origPrio = '';
+      try {
+        origVal = typeof host.style.getPropertyValue === 'function' ? host.style.getPropertyValue('height') : (host.style.height || '');
+        if (origVal === RO_NUDGE_SENTINEL || origVal === 'calc(100% - 0.5px)') return;
+        origPrio = typeof host.style.getPropertyPriority === 'function' ? host.style.getPropertyPriority('height') : '';
+        host.style.setProperty('height', RO_NUDGE_SENTINEL);
+      } catch (e) {
+        return;
+      }
+      const rec = { origVal, origPrio, timerId: 0, isRaf: false };
+      if (pendingRoNudges) pendingRoNudges.set(host, rec);
+      const finish = () => {
+        if (!pendingRoNudges || pendingRoNudges.get(host) !== rec) return;
+        pendingRoNudges.delete(host);
+        try {
+          if (origVal) host.style.setProperty('height', origVal, origPrio || '');
+          else host.style.removeProperty('height');
+        } catch (e) {}
+      };
+      if (typeof requestAnimationFrame === 'function') {
+        rec.isRaf = true;
+        rec.timerId = requestAnimationFrame(() => {
+          if (!pendingRoNudges || pendingRoNudges.get(host) !== rec) return;
+          rec.timerId = requestAnimationFrame(finish);
+        });
+      } else {
+        rec.timerId = setTimeout(finish, 32);
+      }
+    };
+
+    const syncXtermElementFont = (xtermEl, isNative, precomputedFont) => {
+      if (!xtermEl || !xtermEl.isConnected) return false;
+      const handles = findXtermHandlesFromElement(xtermEl);
+      if (!handles || !handles.term) {
+        if (xtermEl.hasAttribute && xtermEl.hasAttribute(XTERM_FONT_ATTR)) {
+          xtermEl.removeAttribute(XTERM_FONT_ATTR);
+        }
+        return false;
+      }
+      const { term, fitAddon } = handles;
+      if (xtermOrigFontMap && !xtermOrigFontMap.has(term)) {
+        xtermOrigFontMap.set(term, term.options.fontFamily);
+      }
+      const nextFont = isNative
+        ? (xtermOrigFontMap ? xtermOrigFontMap.get(term) : term.options.fontFamily)
+        : (precomputedFont || resolveTargetXtermFont());
+      if (isNative) {
+        if (xtermEl.hasAttribute && xtermEl.hasAttribute(XTERM_FONT_ATTR)) {
+          xtermEl.removeAttribute(XTERM_FONT_ATTR);
+        }
+      } else if (nextFont) {
+        if (!xtermEl.hasAttribute || xtermEl.getAttribute(XTERM_FONT_ATTR) !== '1') {
+          xtermEl.setAttribute(XTERM_FONT_ATTR, '1');
+        }
+      }
+      if (!nextFont || term.options.fontFamily === nextFont) return false;
+      try {
+        term.options.fontFamily = nextFont;
+        const lastRow = Math.max(0, (Number(term.rows) || 1) - 1);
+        term.refresh(0, lastRow);
+        if (fitAddon) {
+          fitAddon.fit();
+        } else {
+          nudgeXtermResizeObserver(xtermEl);
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    };
+
+    const syncAllXtermTerminalFonts = (isNative) => {
+      const off = !!isNative;
+      try {
+        const nodes = document.querySelectorAll('.xterm');
+        if (!nodes || !nodes.length) return;
+        const targetFont = off ? '' : resolveTargetXtermFont();
+        for (let i = 0; i < nodes.length; i++) {
+          syncXtermElementFont(nodes[i], off, targetFont);
+        }
+      } catch (e) {}
+    };
+
+    window.__ag_sync_xterm_fonts_fn = syncAllXtermTerminalFonts;
+
+    const onXtermProbeAnim = (ev) => {
+      if (!ev || ev.animationName !== 'ag-xterm-probe') return;
+      const t = ev.target;
+      const xtermEl = t && typeof t.closest === 'function' ? t.closest('.xterm') : null;
+      if (!xtermEl) return;
+      const isNativeNow = document.documentElement && document.documentElement.getAttribute('data-ag-preset') === 'native';
+      syncXtermElementFont(xtermEl, isNativeNow);
+    };
+    document.addEventListener('animationstart', onXtermProbeAnim, true);
+
+    const initNative = document.documentElement && document.documentElement.getAttribute('data-ag-preset') === 'native';
+    syncAllXtermTerminalFonts(initNative);
+
     window.__ag_cleanup_fns.push(() => {
-      document.removeEventListener('focusin', watchFocusedComposer, true);
-      stopWatchingComposer();
+      document.removeEventListener('animationstart', onXtermProbeAnim, true);
+      if (pendingRoNudges && pendingRoNudges.size > 0) {
+        for (const [host, rec] of [...pendingRoNudges.entries()]) {
+          restoreRoNudge(host, rec);
+        }
+      }
+      syncAllXtermTerminalFonts(true);
+      try {
+        document.querySelectorAll(`[${XTERM_FONT_ATTR}]`).forEach((el) => el.removeAttribute(XTERM_FONT_ATTR));
+      } catch (e) {}
+      window.__ag_sync_xterm_fonts_fn = null;
     });
-    watchFocusedComposer();
 
     // Zero-:has() & zero-:nth-child(of)/:not(:empty) scoped composer top-tray & closed floating shelf tagging
     // (`data-ag-closed-shelf-wrap="1"` for Issue #84 + `data-ag-composer-tray="1"|"extra"` for Issue #86).
@@ -692,11 +867,21 @@
     if (off) {
       document.documentElement.setAttribute('data-ag-wax-seal', 'off');
       document.documentElement.removeAttribute('data-ag-custom-font-size');
+      if (typeof window.__ag_clear_slash_titles_fn === 'function') {
+        try {
+          window.__ag_clear_slash_titles_fn();
+        } catch (e) {}
+      }
     } else {
       document.documentElement.setAttribute('data-ag-wax-seal', MODULES.composerWaxSeal === false ? 'off' : 'on');
       if (THEME_VARS && THEME_VARS['--ag-chat-font-size']) {
         document.documentElement.setAttribute('data-ag-custom-font-size', 'true');
       }
+    }
+    if (typeof window.__ag_sync_xterm_fonts_fn === 'function') {
+      try {
+        window.__ag_sync_xterm_fonts_fn(off);
+      } catch (e) {}
     }
   }
 
