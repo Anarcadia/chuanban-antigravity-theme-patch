@@ -141,8 +141,9 @@ function verifyContextMenuBehavioralVm(src, label) {
   vm.runInContext(vmCode, ctx);
 
   const passList = ctx.__PASS_THROUGH_LIST;
-  assert.equal(passList.length, 15, `${label}: expected 15 PASS_THROUGH_SEL selectors, got ${passList.length}`);
+  assert.equal(passList.length, 16, `${label}: expected 16 PASS_THROUGH_SEL selectors, got ${passList.length}`);
   assert.ok(passList.includes(".file-viewer-root"), `${label}: PASS_THROUGH_SEL must include .file-viewer-root`);
+  assert.ok(passList.includes('[data-testid="csv-file-viewer"]'), `${label}: PASS_THROUGH_SEL must include [data-testid="csv-file-viewer"]`);
   assert.ok(passList.includes('[data-testid="plugin-nav-items"]'), `${label}: PASS_THROUGH_SEL must include [data-testid="plugin-nav-items"]`);
 
   function makeMockTarget(matchedSelectors) {
@@ -229,7 +230,7 @@ if (fs.existsSync(EN_ROOT)) {
 } else if (!process.argv.includes("--allow-no-en")) {
   throw new Error(`Sibling EN repo missing at ${EN_ROOT} (pass --allow-no-en to skip EN parity check)`);
 }
-console.log("✓ 2. Antigravity 2.40.0/2.40.1 Shift+Right-Click & 15×PASS_THROUGH_SEL behavioral VM matrix verified across CN & EN");
+console.log("✓ 2. Antigravity 2.40.0/2.43.0 Shift+Right-Click & 16×PASS_THROUGH_SEL behavioral VM matrix verified across CN & EN");
 
 // 3. Issue #94 + #89 + 2.40.0 dictionary quality, collision & misalignment audit
 const keys = Object.keys(i18nJson);

@@ -312,6 +312,7 @@
         '.monaco-diff-editor',
         '.xterm',
         '.file-viewer-root',
+        '[data-testid="csv-file-viewer"]',
         '[data-testid="conversation-list-sidebar"]',
         '[data-testid="conversation-row-sidebar"]',
         '[data-testid="conversation-row-history"]',

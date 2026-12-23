@@ -404,7 +404,7 @@ function createMockDomEnv({ platform = "darwin", customWindowControls = false } 
   console.log("✓ Test 3 passed: Meadow 2560×1792 wallpaper, Strong Contrast veil, Win32 customWindowControls & WCV hole guard verified.");
 }
 
-// 4. Verify automatic `bridge` -> `yield` handoff & `native` / `enabled: false` teardown
+// 4. Verify v6.3.21+ Two-Tier Decoupled Theme `bridge` isolation (ignores stale pluginThemePresetCache) & `native` / `enabled: false` teardown
 {
   const env = createMockDomEnv({ platform: "darwin" });
   env.localStorage.setItem(
@@ -414,13 +414,13 @@ function createMockDomEnv({ platform = "darwin", customWindowControls = false } 
   env.execBoot({ preset: "morandi", hostThemeMode: "light" });
 
   const bridgeState = env.windowObj.__AG_PATCH_CTX__.bridgeState;
-  assert.equal(bridgeState.mode, "yield", "Should auto-yield when official plugin theme cache matches");
+  assert.equal(bridgeState.mode, "bridge", "Two-tier decoupled architecture must drive Advanced Theme directly in bridge mode even if stale plugin cache exists");
   const sheet = env.elementsById.get("ag-theme-bridge-vars");
-  assert.ok(!sheet.textContent.includes("--background:"), "Yield mode must not override official --background");
-  assert.ok(!sheet.textContent.includes("--syntax-keyword:"), "Yield mode must not override official --syntax-*");
-  assert.ok(sheet.textContent.includes("--ag-seal-chat-border: #A3B5BA !important;"), "Yield mode must retain wax-seal tokens");
+  assert.ok(sheet.textContent.includes("--background:"), "Bridge mode must drive full --background tokens");
+  assert.ok(sheet.textContent.includes("--syntax-keyword:"), "Bridge mode must drive full --syntax-* tokens");
+  assert.ok(sheet.textContent.includes("--ag-seal-chat-border: #A3B5BA !important;"), "Bridge mode must drive wax-seal tokens");
 
-  // Switch to `native` stock theme -> zero bridge sheet
+  // Switch to `native` (Antigravity 基础主题) -> zero bridge sheet
   env.execBoot({ preset: "native", hostThemeMode: "light" });
   assert.equal(env.windowObj.__AG_PATCH_CTX__.bridgeState.mode, "native");
   assert.equal(env.elementsById.get("ag-theme-bridge-vars"), undefined);
@@ -431,7 +431,7 @@ function createMockDomEnv({ platform = "darwin", customWindowControls = false } 
   for (const id of ["ag-font-faces", "ag-theme-bridge-vars", "ag-custom-fonts", "ag-ui-widgets", "ag-ui-widgets-settings", "ag-ui-widgets-ctxmenu"]) {
     assert.equal(env.elementsById.get(id), undefined, `Style tag #${id} must be removed on enabled=false`);
   }
-  console.log("✓ Test 4 passed: auto `bridge` -> `yield` open-day handoff, `native` passthrough & `enabled=false` teardown verified.");
+  console.log("✓ Test 4 passed: Two-tier `bridge` isolation, `native` (Antigravity 基础主题) passthrough & `enabled=false` teardown verified.");
 }
 
 console.log(`=== All Step 2 runtime & stylesheet checks PASSED (${bundle.themes.length} SSoT themes) ===`);

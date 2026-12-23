@@ -338,12 +338,16 @@ function syncExternalPluginsForEdition({ checkOnly = false, edition = "zh" } = {
   if (!fs.existsSync(srcPluginsDir)) return;
 
   fs.mkdirSync(targetPluginsDir, { recursive: true });
-  for (const name of ["chuanban-antigravity-themes", "chuanban-token-analytics"]) {
+  for (const name of ["chuanban-token-analytics"]) {
     const src = path.join(srcPluginsDir, name);
     const dst = path.join(targetPluginsDir, name);
     if (!fs.existsSync(src)) continue;
     fs.rmSync(dst, { recursive: true, force: true });
     fs.cpSync(src, dst, { recursive: true });
+  }
+  const retiredExternalThemesDir = path.join(targetPluginsDir, "chuanban-antigravity-themes");
+  if (fs.existsSync(retiredExternalThemesDir)) {
+    fs.rmSync(retiredExternalThemesDir, { recursive: true, force: true });
   }
 
   if (edition === "en") {

@@ -337,32 +337,38 @@ function extractFn(src, marker) {
 }
 
 // ---------------------------------------------------------------------------
-// 6. D3 — Read-only doctor themeDelivery 4-state diagnostic
+// 6. D3 — Read-only doctor themeDelivery two-tier decoupled diagnostic (v6.3.21+)
 // ---------------------------------------------------------------------------
 {
   const inspectFnSrc = extractFn(installSrc, 'function inspectBundledOfficialPlugins(');
-  const runDeliveryCase = (hostInstalled, live) => {
+  const runDeliveryCase = (legacyCleaned, live) => {
     const ctx = {
-      BUNDLED_OFFICIAL_PLUGINS: ['chuanban-antigravity-themes', 'chuanban-token-analytics'],
+      BUNDLED_OFFICIAL_PLUGINS: ['chuanban-token-analytics'],
       path,
       resolveHostPluginsDir: () => '/mock/.gemini/config/plugins',
-      readPluginJsonSafe: (p) => (!hostInstalled && /^[/\\]mock[/\\]\.gemini[/\\]/.test(String(p)) ? null : { name: path.basename(p), version: '6.3.20' }),
+      readPluginJsonSafe: (p) =>
+        String(p).endsWith('chuanban-antigravity-themes')
+          ? legacyCleaned
+            ? null
+            : { name: 'chuanban-antigravity-themes', version: '6.3.20' }
+          : { name: path.basename(p), version: '6.3.21' },
       inspectTokenAnalyticsSidecarHealth: () => ({ healthy: true }),
       liveArg: live
     };
     return vm.runInNewContext(`(${inspectFnSrc})('/mock/target', liveArg).themeDelivery`, ctx);
   };
-  assert.equal(runDeliveryCase(false, null).status, 'not_installed');
-  assert.equal(runDeliveryCase(true, { reachable: false }).status, 'staged_window_offline');
+  assert.equal(runDeliveryCase(true, null).architecture, 'two-tier-decoupled');
+  assert.equal(runDeliveryCase(false, null).legacyThemePluginCleaned, false);
+  assert.equal(runDeliveryCase(true, { reachable: false }).status, 'ready_window_offline');
   assert.equal(
-    runDeliveryCase(true, { reachable: true, state: { preset: 'meadow', bridgeMode: 'bridge', hostPluginThemeCachePresent: false } }).activeChannel,
-    'cdp-bridge'
+    runDeliveryCase(true, { reachable: true, state: { preset: 'meadow', bridgeMode: 'bridge' } }).activeChannel,
+    'cdp-advanced-engine'
   );
   assert.equal(
-    runDeliveryCase(true, { reachable: true, state: { preset: 'morandi', bridgeMode: 'yield', hostPluginThemeCachePresent: true } }).status,
-    'official_plugin_active'
+    runDeliveryCase(true, { reachable: true, state: { preset: 'native', bridgeMode: 'native' } }).status,
+    'official_base_theme_active'
   );
-  console.log('✓ Section 6 (D3) passed: doctor themeDelivery 4-state diagnostic verified.');
+  console.log('✓ Section 6 (D3) passed: doctor themeDelivery two-tier decoupled diagnostic verified.');
 }
 
 // ---------------------------------------------------------------------------
@@ -457,8 +463,8 @@ if (fs.existsSync(EN_DIR)) {
   );
   assert.equal(cnReader, enReader, 'CN and EN sqlite_reader.mjs must be byte-identical');
   const enManifest = JSON.parse(fs.readFileSync(path.join(EN_DIR, 'core', 'manifest.json'), 'utf8'));
-  assert.equal(enManifest.version, '6.3.20', 'EN manifest version must be 6.3.20');
-  console.log('✓ Section 8 (EN Parity) passed: CN/EN theme.css, sqlite_reader.mjs & v6.3.20 manifest verified.');
+  assert.equal(enManifest.version, '6.3.21', 'EN manifest version must be 6.3.21');
+  console.log('✓ Section 8 (EN Parity) passed: CN/EN theme.css, sqlite_reader.mjs & v6.3.21 manifest verified.');
 }
 
 console.log('=== ALL v6.3.19 DUAL-PLATFORM 2.41.3 / 2.42.0 DRIFT CHECKS PASSED ===');

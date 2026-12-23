@@ -154,12 +154,13 @@ try {
   assert.equal(upgJson.toVersion, targetVer);
   console.log(`✓ Step 4.2 passed: v6.1.7 \`upgrade\` completed transactional Bootstrap Handoff to v${targetVer}.`);
 
-  // 3. Verify upgraded sandbox state & newly bundled plugins
+  // 3. Verify upgraded sandbox state & newly bundled plugins (two-tier decoupled: token-analytics only)
   const afterManifest = JSON.parse(fs.readFileSync(path.join(sandboxTarget, "core", "manifest.json"), "utf8"));
   assert.equal(afterManifest.version, targetVer);
-  assert.ok(
-    fs.existsSync(path.join(sandboxTarget, "plugins", "chuanban-antigravity-themes", "themes", "meadow-light.json")),
-    "Upgraded target missing chuanban-antigravity-themes"
+  assert.equal(
+    fs.existsSync(path.join(sandboxTarget, "plugins", "chuanban-antigravity-themes")),
+    false,
+    "Upgraded target must not bundle retired chuanban-antigravity-themes"
   );
   assert.ok(
     fs.existsSync(path.join(sandboxTarget, "plugins", "chuanban-token-analytics", "sidecars", "token_analytics", "sidecar.json")),
@@ -180,7 +181,7 @@ try {
   );
   const docJson = JSON.parse(doc.stdout);
   assert.equal(docJson.coreIntegrity.clean, true);
-  assert.equal(docJson.officialPlugins.plugins["chuanban-antigravity-themes"].bundledPresent, true);
+  assert.equal(docJson.officialPlugins.themeDelivery?.architecture, "two-tier-decoupled");
   assert.equal(docJson.officialPlugins.plugins["chuanban-token-analytics"].bundledPresent, true);
   console.log("✓ Step 4.3 passed: Post-upgrade v6.2.0 core SHA-256 clean, plugins/* deployed, user/config.json preserved.");
 } finally {

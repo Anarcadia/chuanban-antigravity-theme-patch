@@ -81,7 +81,8 @@
     'theme-preset-light',
     'theme-preset-dark',
     'theme-mode',
-    'jetski.typeface'
+    'jetski.typeface',
+    'agy.locale'
   ]);
 
   function getBridgeNativeStorageMirror() {
@@ -116,20 +117,10 @@
     return 1;
   }
 
-  function detectOfficialPluginThemeActive(theme) {
-    if (!theme || IS_SWARM_PLUGIN_FRAME) return false;
-    try {
-      const cacheRaw = readBridgeStorageItem('jetski.pluginThemePresetCache.v1');
-      if (cacheRaw) {
-        const parsed = JSON.parse(cacheRaw);
-        const slot = parsed?.[theme.mode];
-        if (slot && slot.name === theme.label) return true;
-      }
-      if (document.querySelector) {
-        const nativeWp = document.querySelector('[data-plugin-theme-wallpaper]:not([' + BRIDGE_WALLPAPER_ATTR + '])');
-        if (nativeWp) return true;
-      }
-    } catch (e) {}
+  // v6.3.21 Two-Tier Decoupled Architecture:
+  // Chuanban Advanced Themes NEVER yield to or mix with official `Preset` dropdown entries.
+  // Official `Preset` / `/theme` custom wallpapers run exclusively when the user switches to `[A]` (`native` Base Mode).
+  function detectOfficialPluginThemeActive() {
     return false;
   }
 
@@ -506,7 +497,71 @@
       if (ns && typeof ns.getItems === 'function') {
         let bridgeStorageDisposed = false;
         let bridgeSyncQueued = null;
+        let bridgeInitialSnapshotLoaded = false;
+        let internalStorageSanitizing = false;
         const mirror = getBridgeNativeStorageMirror();
+
+        const sanitizeRetiredChuanbanOfficialPresets = (items) => {
+          if (!items || typeof items !== 'object' || typeof ns.updateItems !== 'function') return;
+          const cleanupPatch = {};
+          let needsCleanup = false;
+          if (typeof items['theme-preset-light'] === 'string' && /^Chuanban\s*·/i.test(items['theme-preset-light'].trim())) {
+            cleanupPatch['theme-preset-light'] = 'Default Light';
+            needsCleanup = true;
+          }
+          if (typeof items['theme-preset-dark'] === 'string' && /^Chuanban\s*·/i.test(items['theme-preset-dark'].trim())) {
+            cleanupPatch['theme-preset-dark'] = 'Default Dark';
+            needsCleanup = true;
+          }
+          if (typeof items['jetski.pluginThemePresetCache.v1'] === 'string' && items['jetski.pluginThemePresetCache.v1'].includes('Chuanban ·')) {
+            try {
+              const parsed = JSON.parse(items['jetski.pluginThemePresetCache.v1']);
+              let dirtyCache = false;
+              if (parsed && typeof parsed === 'object') {
+                if (parsed.light && typeof parsed.light.name === 'string' && /^Chuanban\s*·/i.test(parsed.light.name.trim())) {
+                  delete parsed.light;
+                  dirtyCache = true;
+                }
+                if (parsed.dark && typeof parsed.dark.name === 'string' && /^Chuanban\s*·/i.test(parsed.dark.name.trim())) {
+                  delete parsed.dark;
+                  dirtyCache = true;
+                }
+                if (dirtyCache) {
+                  cleanupPatch['jetski.pluginThemePresetCache.v1'] =
+                    parsed.light || parsed.dark ? JSON.stringify(parsed) : null;
+                  needsCleanup = true;
+                }
+              }
+            } catch (e) {}
+          }
+          if (needsCleanup) {
+            internalStorageSanitizing = true;
+            Promise.resolve(ns.updateItems(cleanupPatch))
+              .catch(() => {})
+              .finally(() => {
+                setTimeout(() => {
+                  internalStorageSanitizing = false;
+                }, 120);
+              });
+          }
+        };
+
+        const didUserChangeOfficialBasePreset = (changes, prevSnapshot) => {
+          if (!bridgeInitialSnapshotLoaded || internalStorageSanitizing || !changes || typeof changes !== 'object') {
+            return false;
+          }
+          const presetKeys = ['theme-preset-light', 'theme-preset-dark', 'jetski.pluginThemePresetCache.v1'];
+          for (let i = 0; i < presetKeys.length; i++) {
+            const k = presetKeys[i];
+            if (!Object.prototype.hasOwnProperty.call(changes, k)) continue;
+            const nextRaw = changes[k] == null ? '' : String(changes[k]);
+            const prevRaw = prevSnapshot[k] == null ? '' : String(prevSnapshot[k]);
+            if (nextRaw === prevRaw) continue;
+            if (/^Chuanban\s*·/i.test(nextRaw.trim())) continue;
+            return true;
+          }
+          return false;
+        };
 
         const triggerBridgeStorageSync = () => {
           if (bridgeStorageDisposed || bridgeSyncQueued) return;
@@ -559,17 +614,35 @@
         Promise.resolve(ns.getItems())
           .then((items) => {
             if (bridgeStorageDisposed) return;
-            if (applyNativeStorageBatch(items)) {
+            const changed = applyNativeStorageBatch(items);
+            bridgeInitialSnapshotLoaded = true;
+            sanitizeRetiredChuanbanOfficialPresets(items);
+            if (changed) {
               triggerBridgeStorageSync();
             }
           })
-          .catch(() => {});
+          .catch(() => {
+            bridgeInitialSnapshotLoaded = true;
+          });
 
         let unsubNativeStorage = null;
         if (typeof ns.onChanged === 'function') {
           unsubNativeStorage = ns.onChanged((changes) => {
             if (bridgeStorageDisposed) return;
-            if (applyNativeStorageBatch(changes)) {
+            const prevSnapshot = Object.assign(Object.create(null), mirror);
+            const userPickedOfficialBase = didUserChangeOfficialBasePreset(changes, prevSnapshot);
+            const changed = applyNativeStorageBatch(changes);
+            if (userPickedOfficialBase) {
+              const curPreset = document.documentElement?.getAttribute('data-ag-preset');
+              const settingsDialogOpen = Boolean(
+                document.querySelector && document.querySelector('[role="dialog"]:not([data-closed]):not([hidden])')
+              );
+              if (settingsDialogOpen && curPreset && curPreset !== 'native' && typeof window.__ag_auto_yield_to_base_theme === 'function') {
+                window.__ag_auto_yield_to_base_theme();
+                return;
+              }
+            }
+            if (changed) {
               triggerBridgeStorageSync();
             }
           });

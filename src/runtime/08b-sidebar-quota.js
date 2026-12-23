@@ -1407,15 +1407,25 @@
     };
     const findModelsNavItem = (modal) => {
       if (!modal) return null;
-      const exact =
+      // Antigravity 2.43.0+ split `Models & Usage` into `Models` and `Usage`, moving plan, credits & quota into `Usage`
+      const usageExact =
+        modal.querySelector('[data-testid="settings-nav-item-Usage"]') ||
+        modal.querySelector('[data-testid="settings-nav-item-usage"]');
+      if (usageExact) return usageExact;
+      const modelsExact =
         modal.querySelector('[data-testid="settings-nav-item-Models"]') ||
         modal.querySelector('[data-testid="settings-nav-item-models"]');
-      if (exact) return exact;
+      if (modelsExact) return modelsExact;
       const items = modal.querySelectorAll('[data-testid^="settings-nav-item-"]');
       for (let i = 0; i < items.length; i++) {
         const el = items[i];
         const text = `${el.getAttribute('data-testid') || ''} ${el.textContent || ''}`;
-        if (/models|usage|模型|用量/i.test(text)) return el;
+        if (/\busage\b|用量/i.test(text)) return el;
+      }
+      for (let i = 0; i < items.length; i++) {
+        const el = items[i];
+        const text = `${el.getAttribute('data-testid') || ''} ${el.textContent || ''}`;
+        if (/models|模型/i.test(text)) return el;
       }
       return null;
     };
@@ -2429,15 +2439,8 @@
     const isZh = isZhLang();
     const nowMs = Date.now();
 
-    const head = document.createElement('div');
-    head.className = 'ag-qb-tt-head';
-
     const titleWrap = document.createElement('div');
     titleWrap.className = 'ag-qb-tt-title-wrap';
-    const titleEl = document.createElement('span');
-    titleEl.className = 'ag-qb-tt-title';
-    titleEl.textContent = isZh ? '模型配额' : 'Model Quotas';
-    titleWrap.appendChild(titleEl);
 
     if (quotaState.account?.tierLabel) {
       const badge = document.createElement('span');
@@ -2463,8 +2466,12 @@
       void fetchQuota(true, { manual: true });
     });
 
-    head.appendChild(titleWrap);
-    tt.appendChild(head);
+    if (titleWrap.childNodes.length > 0) {
+      const head = document.createElement('div');
+      head.className = 'ag-qb-tt-head';
+      head.appendChild(titleWrap);
+      tt.appendChild(head);
+    }
 
     if (quotaState.groups.length === 0) {
       const empty = document.createElement('div');
@@ -2684,10 +2691,26 @@
     const actions = document.createElement('div');
     actions.className = 'ag-qb-tt-actions';
 
+    const isSplitUsageHost = (() => {
+      try {
+        const ver = String(window.__APP_CONFIG__?.appVersion || '').trim();
+        const m = ver.match(/^(\d+)\.(\d+)/);
+        if (m && (Number(m[1]) > 2 || (Number(m[1]) === 2 && Number(m[2]) >= 43))) return true;
+      } catch (e) {}
+      return Boolean(
+        document.querySelector('[data-testid="settings-nav-item-Usage"], [data-testid="model-selector-view-usage"]')
+      );
+    })();
     const modelsBtn = document.createElement('button');
     modelsBtn.type = 'button';
     modelsBtn.className = 'ag-qb-link-btn';
-    modelsBtn.textContent = isZh ? '模型与用量' : 'Models & Usage';
+    modelsBtn.textContent = isSplitUsageHost
+      ? isZh
+        ? '用量与配额'
+        : 'Usage'
+      : isZh
+        ? '模型与用量'
+        : 'Models & Usage';
     modelsBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       closeTooltip();
@@ -2696,7 +2719,9 @@
     actions.appendChild(modelsBtn);
 
     let hasTokenTabBtn = false;
-    if (ctx?.modules?.tokenAnalytics !== false && typeof window.__ag_open_token_analytics_tab === 'function') {
+    const openTokenStatsFn =
+      window.__ag_open_token_analytics_sidecar || window.__ag_open_token_analytics_tab || null;
+    if (ctx?.modules?.tokenAnalytics !== false && typeof openTokenStatsFn === 'function') {
       const taBtn = document.createElement('button');
       taBtn.type = 'button';
       taBtn.className = 'ag-qb-link-btn';
@@ -2706,7 +2731,8 @@
         ev.stopPropagation();
         closeTooltip();
         try {
-          window.__ag_open_token_analytics_tab();
+          const fn = window.__ag_open_token_analytics_sidecar || window.__ag_open_token_analytics_tab;
+          fn?.();
         } catch (e) {}
       });
       actions.appendChild(taBtn);

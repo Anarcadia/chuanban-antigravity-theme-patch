@@ -40,11 +40,11 @@ function collectConversations(payload) {
   return rows;
 }
 
-// 1. Verify core/manifest.json v6.2.x integrity
+// 1. Verify core/manifest.json v6.2.x+ integrity
 {
   const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "core", "manifest.json"), "utf8"));
   assert.match(manifest.version, /^6\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
-  assert.deepEqual(manifest.bundledPlugins, ["chuanban-antigravity-themes", "chuanban-token-analytics"]);
+  assert.deepEqual(manifest.bundledPlugins, ["chuanban-token-analytics"]);
   for (const [name, meta] of Object.entries(manifest.files)) {
     const abs = path.join(REPO_ROOT, "core", name);
     assert.equal(sha256File(abs), meta.sha256, `SHA-256 mismatch for core/${name}`);
@@ -338,9 +338,10 @@ function collectConversations(payload) {
       { encoding: "utf8" }
     );
     assert.equal(inst.status, 0, `Sandbox install failed:\n${inst.stderr}\n${inst.stdout}`);
-    assert.ok(
-      fs.existsSync(path.join(tmpSandbox, "plugins", "chuanban-antigravity-themes", "plugin.json")),
-      "Sandbox target missing chuanban-antigravity-themes"
+    assert.equal(
+      fs.existsSync(path.join(tmpSandbox, "plugins", "chuanban-antigravity-themes")),
+      false,
+      "Sandbox target must not deploy retired chuanban-antigravity-themes"
     );
     assert.ok(
       fs.existsSync(path.join(tmpSandbox, "plugins", "chuanban-token-analytics", "sidecars", "token_analytics", "sidecar.json")),
@@ -355,7 +356,7 @@ function collectConversations(payload) {
     assert.equal(doc.status, 0, `Sandbox doctor failed:\n${doc.stderr}`);
     const report = JSON.parse(doc.stdout);
     assert.equal(report.coreIntegrity.clean, true);
-    assert.equal(report.officialPlugins.plugins["chuanban-antigravity-themes"].bundledPresent, true);
+    assert.equal(report.officialPlugins.themeDelivery?.architecture, "two-tier-decoupled");
     assert.equal(report.officialPlugins.plugins["chuanban-token-analytics"].bundledPresent, true);
     console.log("✓ Test 4 passed: Sandbox `install` & `doctor` verified `plugins/*` staging and zero global side-effects.");
   } finally {

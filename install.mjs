@@ -297,7 +297,8 @@ function resolveDefaultTargetDir() {
 // ============================================================================
 // 1. 生成与校验 core/manifest.json 及 dist/ 发行包
 // ============================================================================
-const BUNDLED_OFFICIAL_PLUGINS = ['chuanban-antigravity-themes', 'chuanban-token-analytics'];
+const BUNDLED_OFFICIAL_PLUGINS = ['chuanban-token-analytics'];
+const RETIRED_OFFICIAL_PLUGINS = ['chuanban-antigravity-themes'];
 
 function buildManifest(baseDir = __dirname) {
   const coreDir = path.join(baseDir, 'core');
@@ -314,7 +315,7 @@ function buildManifest(baseDir = __dirname) {
       bytes: stat.size
     };
   }
-  const targetVersion = '6.3.20';
+  const targetVersion = '6.3.21';
   const daemonSrc = fs.readFileSync(path.join(coreDir, 'daemon.mjs'), 'utf8');
   const escapedTargetVer = targetVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!new RegExp(`-v${escapedTargetVer}(?:-en)?['"]`).test(daemonSrc)) {
@@ -2108,6 +2109,13 @@ async function inspectLiveWindow(portFileOrEnv, fallbackPort = 9222) {
                   pillCount: pills.length,
                   pillText: primaryPill ? (primaryPill.textContent || null) : null,
                   bridgeMode: window.__ag_v620_bridge_state ? (window.__ag_v620_bridge_state.mode || null) : null,
+                  hostNativeLocale: (document.documentElement && document.documentElement.lang) || null,
+                  domI18nSuspendedForNative: Boolean(
+                    window.__ag_i18n_dom_scanning_active === false &&
+                      document.documentElement &&
+                      document.documentElement.lang &&
+                      !/^en(?:-|$)/i.test(document.documentElement.lang)
+                  ),
                   hostPluginThemeCachePresent: Boolean(
                     (window.__ag_native_storage_mirror && window.__ag_native_storage_mirror['jetski.pluginThemePresetCache.v1']) ||
                     (typeof localStorage !== 'undefined' && typeof Storage !== 'undefined' && Storage.prototype.getItem.call(localStorage, 'jetski.pluginThemePresetCache.v1')) ||
@@ -3087,6 +3095,12 @@ function buildDoctorI18nSection(targetDir, integrity, live, isCustomSandboxTarge
     observerActive,
     liveDictCount,
     uiLang,
+    hostNativeLocale: (st && st.hostNativeLocale) || 'en',
+    engineMode: isEnglishEdition
+      ? 'none'
+      : st && st.domI18nSuspendedForNative
+        ? 'official-native-bridged'
+        : 'patch-dom-observer',
     status,
     warning,
     remediation
@@ -3600,8 +3614,37 @@ function syncBundledOfficialPlugins(
       }
     }
   }
+  for (const retiredName of RETIRED_OFFICIAL_PLUGINS) {
+    const retiredTargetDir = path.join(targetPluginsRoot, retiredName);
+    try {
+      if (fs.existsSync(retiredTargetDir)) {
+        const meta = readPluginJsonSafe(retiredTargetDir);
+        if (!meta || meta.name === retiredName) {
+          removeDirSafe(retiredTargetDir);
+        }
+      }
+    } catch {}
+  }
 
   const effectiveSourceRoot = fs.existsSync(targetPluginsRoot) ? targetPluginsRoot : srcPluginsRoot;
+  if (deployToHostConfig) {
+    for (const retiredName of RETIRED_OFFICIAL_PLUGINS) {
+      const retiredHostDest = path.join(hostPluginsRoot, retiredName);
+      try {
+        const st = fs.lstatSync(retiredHostDest);
+        if (st.isSymbolicLink()) {
+          fs.unlinkSync(retiredHostDest);
+          removed.push(retiredName);
+        } else if (st.isDirectory()) {
+          const meta = readPluginJsonSafe(retiredHostDest);
+          if (!meta || meta.name === retiredName) {
+            removeDirSafe(retiredHostDest);
+            removed.push(retiredName);
+          }
+        }
+      } catch {}
+    }
+  }
   if (deployToHostConfig && fs.existsSync(effectiveSourceRoot)) {
     fs.mkdirSync(hostPluginsRoot, { recursive: true });
     for (const pluginName of BUNDLED_OFFICIAL_PLUGINS) {
@@ -3646,7 +3689,7 @@ function syncBundledOfficialPlugins(
 function removeBundledOfficialPlugins() {
   const hostPluginsRoot = resolveHostPluginsDir();
   const removed = [];
-  for (const pluginName of BUNDLED_OFFICIAL_PLUGINS) {
+  for (const pluginName of [...BUNDLED_OFFICIAL_PLUGINS, ...RETIRED_OFFICIAL_PLUGINS]) {
     const hostDest = path.join(hostPluginsRoot, pluginName);
     try {
       const st = fs.lstatSync(hostDest);
@@ -3839,36 +3882,34 @@ function inspectBundledOfficialPlugins(targetInstallDir, live = null) {
       hostPath: hostMeta ? hostDir : null
     };
   }
-  const themesPlugin = items['chuanban-antigravity-themes'];
+  const legacyThemeHostDir = path.join(hostPluginsRoot, 'chuanban-antigravity-themes');
+  const legacyThemePluginCleaned = !readPluginJsonSafe(legacyThemeHostDir);
   let themeDelivery;
-  if (!themesPlugin || !themesPlugin.hostInstalled) {
+  if (!live || !live.reachable || !live.state) {
     themeDelivery = {
-      status: 'not_installed',
-      hostFeatureGateOpen: null,
+      architecture: 'two-tier-decoupled',
+      legacyThemePluginCleaned,
+      status: 'ready_window_offline',
       activeChannel: null,
-      note: '官方主题插件尚未部署到宿主插件目录，请运行 node install.mjs install。'
+      note: legacyThemePluginCleaned
+        ? '双层主题架构已就绪（船板高级主题走顶栏独立全栈引擎；官方 Preset 下拉菜单仅保留官方基础主题与 /theme 自定义壁纸）。当前未连接活动窗口。'
+        : '检测到旧版 chuanban-antigravity-themes 插件目录残留，请运行 node install.mjs install 自动清理以保持官方 Preset 菜单纯净。'
     };
-  } else if (!live || !live.reachable || !live.state) {
+  } else if (live.state.preset === 'native' || live.state.bridgeMode === 'native') {
     themeDelivery = {
-      status: 'staged_window_offline',
-      hostFeatureGateOpen: null,
-      activeChannel: null,
-      note: '8 套官方主题插件文件已就绪；当前未连接活动窗口，暂未检测宿主 enable-plugin-themes 灰度状态。'
-    };
-  } else if (live.state.bridgeMode === 'yield' || live.state.hostPluginThemeCachePresent === true) {
-    themeDelivery = {
-      status: 'official_plugin_active',
-      hostFeatureGateOpen: true,
-      activeChannel: 'official-plugin-yield',
-      note: '宿主 enable-plugin-themes 灰度开关已开放，官方原生主题插件生效中（CDP Bridge 已自动礼让）。'
+      architecture: 'two-tier-decoupled',
+      legacyThemePluginCleaned,
+      status: 'official_base_theme_active',
+      activeChannel: 'official-base-passthrough',
+      note: '当前处于「Antigravity 基础主题」模式，全局配色与壁纸由官方内置 Preset 及 /theme 自定义主题原生接管（船板右键菜单、IDE 跳转与配额遥测继续运行）。'
     };
   } else {
     themeDelivery = {
-      status: 'staged_gated_by_host_using_cdp_bridge',
-      hostFeatureGateOpen: false,
-      activeChannel:
-        live.state.preset === 'native' || live.state.bridgeMode === 'native' ? 'native-passthrough' : 'cdp-bridge',
-      note: '8 套官方主题插件文件已正常部署就绪；当前宿主 enable-plugin-themes 云端灰度开关尚未开放（官方原生下拉框暂不显示船板主题属正常现象），主题已由船板 CDP Bridge 通道完整接管生效。'
+      architecture: 'two-tier-decoupled',
+      legacyThemePluginCleaned,
+      status: 'advanced_theme_active',
+      activeChannel: 'cdp-advanced-engine',
+      note: '当前由「船板高级主题」全栈引擎独立接管（排版字体、6 级凹陷空间层次、火漆输入框与宣纸色板）；官方 Preset 下拉菜单已解耦专供官方基础主题与 /theme 自定义壁纸。'
     };
   }
   return {

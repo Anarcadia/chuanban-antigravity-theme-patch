@@ -177,15 +177,36 @@
     window.__ag_refresh_self_ui_lang = refreshSelfOwnedUiLang;
 
     function setRuntimeUiLang(nextUiLang, persist = true) {
-      const normalized = !HAS_LOCALE_PACK || String(nextUiLang || '').trim().toLowerCase() === 'en' ? 'en' : 'target';
+      const wantEn = (!HAS_LOCALE_PACK && !hasHostOfficialI18nEngine()) || String(nextUiLang || '').trim().toLowerCase() === 'en';
+      const normalized = wantEn ? 'en' : 'target';
       const prev = isUiEnglish() ? 'en' : 'target';
       window.__ag_runtime_ui_lang = normalized;
       window.__ag_host_ui_lang = normalized;
+
+      // Decision 1 (Option A): Bridge directly to Antigravity 2.43.0+ native `chrome.i18n` (`agy.locale`) when available
+      if (persist && hasHostOfficialI18nEngine() && window.nativeStorage && typeof window.nativeStorage.updateItems === 'function') {
+        const targetHostLocale = normalized === 'en' ? 'en' : INSTALLED_LOCALE !== 'none' ? INSTALLED_LOCALE : 'zh-CN';
+        try {
+          const mirror = getBridgeNativeStorageMirror();
+          mirror['agy.locale'] = targetHostLocale;
+          window.__ag_bridging_host_locale_until = Date.now() + 800;
+          Promise.resolve(
+            window.nativeStorage.updateItems({
+              'agy.locale': targetHostLocale,
+              'agy.i18n.autoLocaleBannerDismissed': 'true'
+            })
+          ).catch(() => {});
+        } catch (e) {}
+      }
+
       if (document.documentElement) {
-        document.documentElement.setAttribute('data-ag-lang', isUiEnglish() ? 'en' : INSTALLED_LOCALE);
+        document.documentElement.setAttribute(
+          'data-ag-lang',
+          normalized === 'en' ? 'en' : INSTALLED_LOCALE !== 'none' ? INSTALLED_LOCALE : 'zh-CN'
+        );
       }
       hideThemeBtnTooltip(false);
-      if (prev !== normalized && typeof window.__ag_apply_i18n_dom_state === 'function') {
+      if ((prev !== normalized || isHostNativeNonEnLocale()) && typeof window.__ag_apply_i18n_dom_state === 'function') {
         window.__ag_apply_i18n_dom_state();
       }
       refreshSelfOwnedUiLang();
@@ -194,6 +215,45 @@
       }
     }
     window.__ag_set_ui_lang_fn = setRuntimeUiLang;
+
+    // Watch `<html lang>` mutations driven by Antigravity 2.43.0+ native `Settings > Appearance > Language`
+    // so Chuanban's DOM i18n observer auto-suspends on native `zh-CN` and self-owned widgets stay 100% in sync.
+    if (typeof MutationObserver !== 'undefined' && document.documentElement) {
+      let lastObservedDocLang = getHostNativeLocale();
+      const docLangObs = new MutationObserver(() => {
+        const curDocLang = getHostNativeLocale();
+        if (curDocLang === lastObservedDocLang) return;
+        lastObservedDocLang = curDocLang;
+        const low = curDocLang.toLowerCase();
+        const isSelfBridging = Number(window.__ag_bridging_host_locale_until || 0) > Date.now();
+        if (low === 'zh' || low.startsWith('zh-')) {
+          window.__ag_runtime_ui_lang = 'target';
+          window.__ag_host_ui_lang = 'target';
+          document.documentElement.setAttribute('data-ag-lang', INSTALLED_LOCALE !== 'none' ? INSTALLED_LOCALE : 'zh-CN');
+          if (!isSelfBridging) schedulePresetPersist('uiLang', 'target');
+        } else if (low === 'en' || low.startsWith('en-')) {
+          const persistedAgyLocale = readBridgeStorageItem('agy.locale');
+          if (!isSelfBridging && persistedAgyLocale && persistedAgyLocale.toLowerCase().startsWith('en')) {
+            window.__ag_runtime_ui_lang = 'en';
+            window.__ag_host_ui_lang = 'en';
+            document.documentElement.setAttribute('data-ag-lang', 'en');
+            schedulePresetPersist('uiLang', 'en');
+          }
+        }
+        if (typeof window.__ag_apply_i18n_dom_state === 'function') {
+          window.__ag_apply_i18n_dom_state();
+        }
+        refreshSelfOwnedUiLang();
+      });
+      docLangObs.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+      if (Array.isArray(window.__ag_cleanup_fns)) {
+        window.__ag_cleanup_fns.push(() => {
+          try {
+            docLangObs.disconnect();
+          } catch (e) {}
+        });
+      }
+    }
 
     function setRuntimeDarkPreset(nextPreset, persist = true) {
       const normalized = resolveNormalizedDarkPreset(nextPreset);
@@ -269,7 +329,10 @@
           aria === '跟随系统' ||
           aria === '原版配色' ||
           aria === 'original theme' ||
-          aria === '純正テーマ'
+          aria === '純正テーマ' ||
+          aria.startsWith('antigravity 基础主题') ||
+          aria.startsWith('antigravity base theme') ||
+          aria.startsWith('antigravity ベーステーマ')
         ) {
           return 'system';
         }
@@ -484,12 +547,29 @@
 
       const activeLangSlot = isUiEnglish() ? 'en' : 'target';
       const wantRowLabel = uiStr.rowLabel;
+      const officialI18nActiveOnPage = isHostNativeNonEnLocale() || Boolean(document.getElementById('appearance-language'));
       const langRows = document.querySelectorAll('[data-ag-lang-row="1"]');
       for (let i = 0; i < langRows.length; i++) {
         const row = langRows[i];
         const lbl = row.querySelector('[data-ag-lang-row-label="1"]');
         if (lbl && lbl.textContent !== wantRowLabel) {
           lbl.textContent = wantRowLabel;
+        }
+        let bridgeNote = row.querySelector('[data-ag-lang-bridge-note="1"]');
+        if (officialI18nActiveOnPage && uiStr.langOfficialBridgeNote) {
+          if (!bridgeNote) {
+            const leftCol = lbl ? lbl.closest('.flex-col') || row.firstElementChild : row.firstElementChild;
+            if (leftCol) {
+              bridgeNote = document.createElement('span');
+              bridgeNote.setAttribute('data-ag-lang-bridge-note', '1');
+              leftCol.appendChild(bridgeNote);
+            }
+          }
+          if (bridgeNote && bridgeNote.textContent !== uiStr.langOfficialBridgeNote) {
+            bridgeNote.textContent = uiStr.langOfficialBridgeNote;
+          }
+        } else if (bridgeNote) {
+          bridgeNote.remove();
         }
         const lGroup = row.querySelector('[data-ag-lang-toggle-group="1"]');
         if (lGroup) {
@@ -620,7 +700,23 @@
       if (typeof syncAllAppearanceUpdateUi === 'function') {
         syncAllAppearanceUpdateUi();
       }
+      if (typeof syncAdvancedAndBaseThemeHierarchyUi === 'function') {
+        syncAdvancedAndBaseThemeHierarchyUi();
+      }
+      if (typeof syncUsagePageTokenAnalyticsCard === 'function') {
+        syncUsagePageTokenAnalyticsCard();
+      }
     }
+
+    window.__ag_auto_yield_to_base_theme = () => {
+      if (document.documentElement?.getAttribute('data-ag-preset') === PRESETS.NATIVE) return;
+      setRuntimeLightPreset(PRESETS.NATIVE, true);
+      requestAnimationFrame(() => {
+        if (typeof window.__ag_sync_warm_night_btn_fn === 'function') {
+          window.__ag_sync_warm_night_btn_fn();
+        }
+      });
+    };
 
     window.__ag_handle_native_theme_btn_hover = (btn, slot, entering) => {
       if (!entering) {
@@ -2247,6 +2343,233 @@
       }
     }
 
+    function syncAdvancedAndBaseThemeHierarchyUi() {
+      if (IS_SWARM_PLUGIN_FRAME || !document.body) return;
+      const uiStr = getSelfUiStrings();
+      const currentPreset = document.documentElement?.getAttribute('data-ag-preset') || PRESETS.MORANDI;
+      const isBaseActive = currentPreset === PRESETS.NATIVE;
+
+      // 1. Top `themeRow`: mount/refresh `高级主题` / `Advanced` badge & tiered architecture sub-description
+      // Note on 2.43.0 `c6e` -> `XJc` -> `xW` DOM hierarchy:
+      //   themeRow = `<div ref={b} data-ag-appearance-theme-row="1">`
+      //     └─ flexRow = `<div class="py-2 px-3 w-full ... flex justify-between gap-4 items-center">` (xW root)
+      //          ├─ leftCol = `<div class="min-w-0 flex-1 flex flex-col gap-0.5">`
+      //          │    └─ titleLine = `<div class="flex min-w-0 items-center gap-1.5"><span>Theme</span></div>`
+      //          └─ rightCol = `[data-slot="toggle-group"]` (or tooltip wrapper around it)
+      const themeRows = document.querySelectorAll('[data-ag-appearance-theme-row="1"]');
+      for (let i = 0; i < themeRows.length; i++) {
+        const themeRow = themeRows[i];
+        const toggleGroup = themeRow.querySelector('[data-slot="toggle-group"][data-ag-theme-toggle-group="1"]');
+        let flexRow = null;
+        if (toggleGroup) {
+          let cur = toggleGroup;
+          while (cur && cur.parentElement && cur.parentElement !== themeRow) {
+            cur = cur.parentElement;
+          }
+          if (cur && cur.parentElement === themeRow && cur.children.length >= 2 && cur.contains(toggleGroup)) {
+            flexRow = cur;
+          } else if (toggleGroup.parentElement === themeRow && themeRow.children.length >= 2) {
+            flexRow = themeRow;
+          }
+        }
+        if (!flexRow) {
+          const fc = themeRow.firstElementChild;
+          if (fc && !fc.hasAttribute('data-slot') && fc.children.length >= 2) {
+            flexRow = fc;
+          }
+        }
+        if (!flexRow) continue;
+
+        const leftCol = flexRow.firstElementChild;
+        if (!leftCol || leftCol === toggleGroup || (toggleGroup && leftCol.contains(toggleGroup))) continue;
+        const titleLine =
+          leftCol.firstElementChild &&
+          leftCol.firstElementChild.tagName === 'DIV' &&
+          !leftCol.firstElementChild.hasAttribute('data-ag-adv-theme-desc')
+            ? leftCol.firstElementChild
+            : leftCol;
+
+        let advBadge = themeRow.querySelector('[data-ag-adv-theme-badge="1"]');
+        if (!advBadge) {
+          advBadge = document.createElement('span');
+          advBadge.setAttribute('data-ag-adv-theme-badge', '1');
+          titleLine.appendChild(advBadge);
+        } else if (advBadge.parentElement !== titleLine) {
+          titleLine.appendChild(advBadge);
+        }
+        const wantBadgeText = isBaseActive
+          ? (uiStr.advThemeBaseActiveBadge || uiStr.baseThemeBadge || 'Antigravity Base Theme')
+          : uiStr.advThemeBadge;
+        const wantTierMode = isBaseActive ? 'base' : 'advanced';
+        if (advBadge) {
+          if (advBadge.getAttribute('data-ag-tier-mode') !== wantTierMode) {
+            advBadge.setAttribute('data-ag-tier-mode', wantTierMode);
+          }
+          if (wantBadgeText && advBadge.textContent !== wantBadgeText) {
+            advBadge.textContent = wantBadgeText;
+          }
+        }
+
+        let advDesc = themeRow.querySelector('[data-ag-adv-theme-desc="1"]');
+        if (!advDesc) {
+          advDesc = document.createElement('span');
+          advDesc.setAttribute('data-ag-adv-theme-desc', '1');
+          leftCol.appendChild(advDesc);
+        } else if (advDesc.parentElement !== leftCol) {
+          leftCol.appendChild(advDesc);
+        }
+        const wantDescText = isBaseActive
+          ? (uiStr.advThemeBaseActiveSubDesc || uiStr.advThemeSubDesc)
+          : uiStr.advThemeSubDesc;
+        if (advDesc && wantDescText && advDesc.textContent !== wantDescText) {
+          advDesc.textContent = wantDescText;
+        }
+      }
+
+      // 2. Lower Official `Light Theme` / `Dark Theme` cards: mount guidance banner & auto-yield listeners on color edits
+      const seedAnchors = document.querySelectorAll('#theme-light-background, #theme-dark-background');
+      let firstBaseCardContainer = null;
+      for (let i = 0; i < seedAnchors.length; i++) {
+        const anchor = seedAnchors[i];
+        const baseCard = anchor.closest ? anchor.closest('.agy-card') || anchor.parentElement : anchor.parentElement;
+        if (!baseCard) continue;
+        if (!firstBaseCardContainer) {
+          firstBaseCardContainer = baseCard;
+        }
+        if (!baseCard.__ag_base_seed_yield_bound) {
+          baseCard.__ag_base_seed_yield_bound = true;
+          const onUserBaseColorEdit = (ev) => {
+            if (!ev || !ev.isTrusted) return;
+            const tgt = ev.target;
+            if (!tgt || (tgt.tagName !== 'INPUT' && tgt.tagName !== 'SELECT')) return;
+            if (document.documentElement?.getAttribute('data-ag-preset') !== PRESETS.NATIVE) {
+              window.__ag_auto_yield_to_base_theme?.();
+            }
+          };
+          baseCard.addEventListener('change', onUserBaseColorEdit, true);
+        }
+      }
+
+      if (firstBaseCardContainer && firstBaseCardContainer.parentElement) {
+        const hostSection = firstBaseCardContainer.parentElement;
+        let banner = hostSection.querySelector(':scope > [data-ag-base-theme-banner="1"]');
+        if (!banner) {
+          banner = document.createElement('div');
+          banner.setAttribute('data-ag-base-theme-banner', '1');
+          hostSection.insertBefore(banner, firstBaseCardContainer);
+        }
+        const sig = `${isUiEnglish() ? 'en' : 'zh'}|${isBaseActive ? '1' : '0'}|${uiStr.baseThemeSwitchBtn || ''}`;
+        if (banner.getAttribute('data-ag-banner-sig') !== sig) {
+          banner.setAttribute('data-ag-banner-sig', sig);
+          banner.setAttribute('data-ag-base-active', isBaseActive ? '1' : '0');
+          banner.textContent = '';
+
+          const leftCol = document.createElement('div');
+          leftCol.className = 'ag-base-theme-banner-left';
+
+          const head = document.createElement('div');
+          head.className = 'ag-base-theme-banner-head';
+
+          const tierBadge = document.createElement('span');
+          tierBadge.className = isBaseActive ? 'ag-tier-badge ag-tier-badge--active' : 'ag-tier-badge ag-tier-badge--muted';
+          tierBadge.textContent = uiStr.baseThemeBadge || 'Official Base Theme';
+          head.appendChild(tierBadge);
+
+          if (isBaseActive && uiStr.baseThemeActiveBadge) {
+            const activeTag = document.createElement('span');
+            activeTag.className = 'ag-tier-badge ag-tier-badge--active';
+            activeTag.textContent = `● ${uiStr.baseThemeActiveBadge}`;
+            head.appendChild(activeTag);
+          }
+          leftCol.appendChild(head);
+
+          const desc = document.createElement('div');
+          desc.textContent = isBaseActive ? uiStr.baseThemeActiveDesc : uiStr.baseThemeYieldedDesc;
+          leftCol.appendChild(desc);
+          banner.appendChild(leftCol);
+
+          if (!isBaseActive) {
+            const switchBtn = document.createElement('button');
+            switchBtn.type = 'button';
+            switchBtn.className = 'ag-patch-update-btn';
+            switchBtn.textContent = uiStr.baseThemeSwitchBtn || 'Switch to Antigravity Base Theme';
+            switchBtn.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              window.__ag_auto_yield_to_base_theme?.();
+            });
+            banner.appendChild(switchBtn);
+          }
+        }
+      }
+    }
+
+    // Decision 3: Mount `Local Token Analytics Dashboard ↗` shortcut card at the bottom of `Settings > Agent > Usage`
+    function syncUsagePageTokenAnalyticsCard() {
+      if (IS_SWARM_PLUGIN_FRAME || !document.body) return;
+      const canOpenSidecar =
+        MODULES.tokenAnalytics !== false &&
+        boot.tokenSidecarInstalled !== false &&
+        typeof window.__ag_open_token_analytics_sidecar === 'function';
+      const modal = document.querySelector(SETTINGS_OPEN_MODAL_SEL);
+      if (!modal) return;
+      const quotaSection = modal.querySelector('[data-testid="models-quota-section"]');
+      if (!quotaSection || !quotaSection.parentElement) return;
+      const hostWrap = quotaSection.parentElement;
+      let card = hostWrap.querySelector(':scope > [data-ag-usage-token-card="1"]');
+      if (!canOpenSidecar) {
+        if (card) card.remove();
+        return;
+      }
+      const uiStr = getSelfUiStrings();
+      const sig = isUiEnglish() ? 'en' : 'zh';
+      if (!card) {
+        card = document.createElement('div');
+        card.setAttribute('data-ag-usage-token-card', '1');
+        hostWrap.appendChild(card);
+      }
+      if (card.getAttribute('data-ag-lang-sig') === sig) return;
+      card.setAttribute('data-ag-lang-sig', sig);
+      card.textContent = '';
+
+      const left = document.createElement('div');
+      left.className = 'ag-usage-token-card-left';
+
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'ag-usage-token-card-icon';
+      iconWrap.setAttribute('aria-hidden', 'true');
+      iconWrap.innerHTML =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>';
+      left.appendChild(iconWrap);
+
+      const textWrap = document.createElement('div');
+      textWrap.style.minWidth = '0';
+      const titleEl = document.createElement('div');
+      titleEl.className = 'ag-usage-token-card-title';
+      titleEl.textContent = uiStr.usageTokenCardTitle || 'Local Token Analytics Dashboard';
+      const descEl = document.createElement('div');
+      descEl.className = 'ag-usage-token-card-desc';
+      descEl.textContent = uiStr.usageTokenCardDesc || '';
+      textWrap.appendChild(titleEl);
+      textWrap.appendChild(descEl);
+      left.appendChild(textWrap);
+
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'ag-patch-update-btn';
+      openBtn.textContent = uiStr.usageTokenCardBtn || 'Open Token Analytics ↗';
+      openBtn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        try {
+          window.__ag_open_token_analytics_sidecar?.();
+        } catch (e) {}
+      });
+
+      card.appendChild(left);
+      card.appendChild(openBtn);
+    }
+
     function ensureAppearanceWarmNightToggle(root, forceRemount = false) {
       if (!document.body) return;
       const scope = root && root.nodeType === 1 ? root : document;
@@ -2270,6 +2593,8 @@
         syncAppearanceWarmNightToggle();
       } else {
         syncSettingsAppearanceUpdateDot();
+        syncAdvancedAndBaseThemeHierarchyUi();
+        syncUsagePageTokenAnalyticsCard();
       }
     }
 
@@ -2305,7 +2630,7 @@
         } catch (e) {}
       }
       const APPEARANCE_SKIP_SELECTOR =
-        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
+        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
       const scheduleAppearanceGroupScan = () => {
         if (document.hidden || typeof requestAnimationFrame !== 'function') {
           if (!window.__ag_appearance_scan_timer) {

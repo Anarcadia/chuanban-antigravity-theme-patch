@@ -624,3 +624,14 @@ html:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body[data-agy-the
     inset 0 0 0 1px var(--border, rgb(255 255 255 / 0.14)),
     0 1px 3px rgb(0 0 0 / 0.34) !important;
 }
+
+/* Antigravity 2.43.0+ Two-Tier Theme Isolation & Title Menu Bar Token Alignment:
+ * Hide any non-Chuanban official/custom base theme wallpaper while a Chuanban Advanced Theme is active
+ * so warm-paper contrast stays 100% pure; switching to `[A]` (`data-ag-preset="native"`) reveals it immediately. */
+html:not([data-ag-preset="native"]) [data-plugin-theme-wallpaper]:not([data-chuanban-bridge-wallpaper]) {
+  display: none !important;
+}
+html:not([data-ag-preset="native"]),
+html:not([data-ag-preset="native"]) body {
+  --menu-border: var(--border) !important;
+}
