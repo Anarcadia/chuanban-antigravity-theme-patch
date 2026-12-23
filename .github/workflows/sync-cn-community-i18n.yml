@@ -1,0 +1,51 @@
+name: Sync cn-community i18n dictionary
+
+on:
+  schedule:
+    # 每周一 02:17 UTC（北京时间 10:17）自动检查上游词典更新
+    - cron: "17 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-cn-community-i18n
+  cancel-in-progress: false
+
+jobs:
+  sync-i18n:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 准备 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: 同步 cn-community 增量词库
+        run: node scripts/sync-cn-community-i18n.mjs
+
+      - name: 重新构建 i18n 与 core/manifest.json
+        run: |
+          node scripts/build.mjs --target i18n
+          node install.mjs build-manifest
+
+      - name: 校验构建产物
+        run: |
+          node scripts/build.mjs --check --target i18n
+          node scripts/verify-cn-community-i18n.mjs
+
+      - name: 自动提交词库更新
+        run: |
+          if [ -z "$(git status --porcelain -- src/i18n/cn-community-delta.json core/i18n.json core/manifest.json)" ]; then
+            echo "词库无变化，无需提交"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/i18n/cn-community-delta.json core/i18n.json core/manifest.json
+          git commit -m "chore(i18n): 自动同步 cn-community 汉化词库" -m "由 GitHub Actions 定时从 antigravity-cn-community/Antigravity-Chinese-Localization 同步增量词条；仅补充船板未覆盖文案，不覆盖既有译文。"
+          git push

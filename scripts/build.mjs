@@ -7,7 +7,7 @@
  *
  * Targets:
  *   - tokens:  `tokens/` -> `plugins/chuanban-antigravity-themes/` + `src/generated/chuanban-themes-bundle.json`
- *   - i18n:    `src/i18n/base-zh-CN.json` + `insiders-237-delta.json` -> `core/i18n.json` (or `{}` for `--edition en`)
+ *   - i18n:    `src/i18n/cn-community-delta.json`（最低优先级补缺）+ `src/i18n/base-zh-CN.json` + `insiders-237-delta.json` -> `core/i18n.json` (or `{}` for `--edition en`)
  *   - styles:  `src/styles/*.css` -> `core/theme.css` (zero static palettes, validated sentinels & balanced braces)
  *   - runtime: `src/runtime/*.js` + generated bundle & wallpaper Data URIs -> `core/runtime.js` (`vm.Script` verified)
  */
@@ -184,6 +184,7 @@ function buildStyles({ checkOnly = false } = {}) {
 function buildI18n({ checkOnly = false, edition = "zh" } = {}) {
   const basePath = path.join(REPO_ROOT, "src", "i18n", "base-zh-CN.json");
   const deltaPath = path.join(REPO_ROOT, "src", "i18n", "insiders-237-delta.json");
+  const cnDeltaPath = path.join(REPO_ROOT, "src", "i18n", "cn-community-delta.json");
 
   let merged = {};
   if (edition === "zh") {
@@ -196,6 +197,20 @@ function buildI18n({ checkOnly = false, edition = "zh" } = {}) {
     }
     // Preserve calibrated production translations in `base` while backfilling missing 2.37.0 keys from `deltaClean`
     merged = { ...deltaClean, ...base };
+
+    // cn-community 增量词库仅作最低优先级补缺，且按大小写不敏感去重，确保船板既有译文始终优先
+    if (fs.existsSync(cnDeltaPath)) {
+      const cnDeltaRaw = JSON.parse(fs.readFileSync(cnDeltaPath, "utf8"));
+      const seenLower = new Set(Object.keys(merged).map((k) => k.toLowerCase()));
+      for (const [k, v] of Object.entries(cnDeltaRaw)) {
+        if (typeof k !== "string" || !k || k.startsWith("_")) continue;
+        if (typeof v !== "string" || !v) continue;
+        const lk = k.toLowerCase();
+        if (seenLower.has(lk)) continue;
+        merged[k] = v;
+        seenLower.add(lk);
+      }
+    }
 
     // Guard against case-insensitive key collisions (Windows PowerShell 5.1 ConvertFrom-Json throws DuplicateKeysInJsonString)
     const seenLower = new Map();
