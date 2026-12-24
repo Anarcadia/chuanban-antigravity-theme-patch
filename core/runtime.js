@@ -239,7 +239,17 @@
       updateChangelogBtn: '更新内容',
       updateHideChangelogBtn: '收起内容',
       updateReleaseBtn: '发布页',
-      updateDismissBtn: '忽略此版本'
+      updateDismissBtn: '忽略此版本',
+      pluginUpdateTitle: '社区扩展更新',
+      pluginUpdateCountBadge: '{n} 项可更新',
+      pluginUpdateReadOnlyNote: '只读版本比对（绝不自动下载或执行外部代码）；上方指令由已登记扩展自声明，复制后请核对再执行',
+      pluginUpdateCopyCmdBtn: '复制更新指令',
+      pluginUpdateReleaseBtn: '发布页 ↗',
+      pluginUpdateDismissBtn: '忽略',
+      pluginUpdateAllLatestSuffix: ' · 已登记 {n} 个社区扩展（均已是最新）',
+      pluginUpdateUncheckedSuffix: ' · 已登记 {n} 个社区扩展（待检查）',
+      pluginUpdateIgnoredSuffix: ' · {n} 个扩展更新已忽略',
+      pluginUpdateRestoreBtn: '恢复扩展提醒'
     },
     ja: {
       btnLabel: '日本語',
@@ -315,7 +325,17 @@
       updateChangelogBtn: '変更内容',
       updateHideChangelogBtn: '閉じる',
       updateReleaseBtn: 'リリース',
-      updateDismissBtn: 'この版をスキップ'
+      updateDismissBtn: 'この版をスキップ',
+      pluginUpdateTitle: 'コミュニティ拡張の更新',
+      pluginUpdateCountBadge: '{n} 件の更新',
+      pluginUpdateReadOnlyNote: '読み取り専用の版数確認（外部コードの自動取得・実行はしません）。上記コマンドは拡張自身の宣言値のため確認後に実行してください',
+      pluginUpdateCopyCmdBtn: '更新コマンドをコピー',
+      pluginUpdateReleaseBtn: 'リリース ↗',
+      pluginUpdateDismissBtn: 'スキップ',
+      pluginUpdateAllLatestSuffix: ' · 拡張 {n} 件登録済み（すべて最新）',
+      pluginUpdateUncheckedSuffix: ' · 拡張 {n} 件登録済み（未確認）',
+      pluginUpdateIgnoredSuffix: ' · 拡張更新 {n} 件を非表示中',
+      pluginUpdateRestoreBtn: '拡張通知を再表示'
     }
   };
   const EN_UI_STRINGS = {
@@ -390,7 +410,17 @@
     updateChangelogBtn: 'Changelog',
     updateHideChangelogBtn: 'Hide Details',
     updateReleaseBtn: 'Release Page',
-    updateDismissBtn: 'Ignore Version'
+    updateDismissBtn: 'Ignore Version',
+    pluginUpdateTitle: 'Community Plugin Updates',
+    pluginUpdateCountBadge: '{n} available',
+    pluginUpdateReadOnlyNote: 'Read-only version check (never auto-fetches or executes remote code); command above is self-declared by the registered plugin—review before running',
+    pluginUpdateCopyCmdBtn: 'Copy Update Cmd',
+    pluginUpdateReleaseBtn: 'Release ↗',
+    pluginUpdateDismissBtn: 'Ignore',
+    pluginUpdateAllLatestSuffix: ' · {n} community plugin(s) up to date',
+    pluginUpdateUncheckedSuffix: ' · {n} community plugin(s) registered',
+    pluginUpdateIgnoredSuffix: ' · {n} plugin update(s) ignored',
+    pluginUpdateRestoreBtn: 'Show Ignored Plugins'
   };
 
   function getHostNativeLocale() {
@@ -459,7 +489,7 @@
   }
 
   const DEFAULT_EXCLUDE_I18N =
-    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="sidebar-agent-row-trailing"], [data-testid="sidebar-wsl-label"], [data-testid="credential-scope-display"], [data-testid="computer-app-policy-path"], [data-testid="computer-app-policy-signer"], [data-testid="configure-branches-folder-label"], [data-testid="custom-mcp-server-name"], [data-testid="custom-mcp-server-url"], [data-testid="custom-mcp-server-url-readonly"], [data-testid="custom-mcp-server-client-id"], [data-testid="custom-mcp-server-client-secret"], [data-testid="permission-upload-file-label"], [data-testid="permission-upload-file-path"], [data-testid="permission-upload-file-stem"], [data-testid="permission-upload-file-tail"], [data-testid="rc-pairing-code"], [data-testid^="rc-device-row-"], [data-testid="chat-composer-context-folder"], [data-testid="chat-composer-zipping-folder"], [data-testid="declared-permissions-arg-folder"], [data-testid="external-link-confirm-uri"], [data-testid="coordinator-settings-name"], [data-testid="mobile-plugin-view-title"], [data-testid="new-sidecar-name"], [data-testid="new-sidecar-project"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], [data-testid="side-question-tab-header-name"], [data-testid="subagent-tab-header-title"], [data-testid="branch-pill-label"], [data-testid="branch-repo-label"], [data-testid="file-title-name"], [data-testid="builtin-browser-download-dir-value"], [data-testid="webview-download-filename"], [data-testid="background-task-command"], [data-testid="ssh-host-label"], [data-testid="ssh-config-file-name"], [data-testid="custom-view-pane-title"], [data-testid="plugin-view-title-bar-title"], [data-testid="voice-picker-name"], [data-testid="voice-settings-name"], [data-testid="bottom-terminal-panel-title"], [data-testid="url-security-host"], [data-testid="csv-scroll-viewport"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
+    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="sidebar-agent-row-trailing"], [data-testid="sidebar-wsl-label"], [data-testid="credential-scope-display"], [data-testid="computer-app-policy-path"], [data-testid="computer-app-policy-signer"], [data-testid="configure-branches-folder-label"], [data-testid="custom-mcp-server-name"], [data-testid="custom-mcp-server-url"], [data-testid="custom-mcp-server-url-readonly"], [data-testid="custom-mcp-server-client-id"], [data-testid="custom-mcp-server-client-secret"], [data-testid="permission-upload-file-label"], [data-testid="permission-upload-file-path"], [data-testid="permission-upload-file-stem"], [data-testid="permission-upload-file-tail"], [data-testid="rc-pairing-code"], [data-testid^="rc-device-row-"], [data-testid="chat-composer-context-folder"], [data-testid="chat-composer-zipping-folder"], [data-testid="declared-permissions-arg-folder"], [data-testid="external-link-confirm-uri"], [data-testid="coordinator-settings-name"], [data-testid="mobile-plugin-view-title"], [data-testid="new-sidecar-name"], [data-testid="new-sidecar-project"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], [data-testid="side-question-tab-header-name"], [data-testid="subagent-tab-header-title"], [data-testid="branch-pill-label"], [data-testid="branch-repo-label"], [data-testid="file-title-name"], [data-testid="builtin-browser-download-dir-value"], [data-testid="webview-download-filename"], [data-testid="background-task-command"], [data-testid="ssh-host-label"], [data-testid="ssh-config-file-name"], [data-testid="custom-view-pane-title"], [data-testid="plugin-view-title-bar-title"], [data-testid="voice-picker-name"], [data-testid="voice-settings-name"], [data-testid="bottom-terminal-panel-title"], [data-testid="url-security-host"], [data-testid="csv-scroll-viewport"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
 
   function cleanupTokenAnalyticsDom() {
     try {
@@ -532,6 +562,13 @@
   }
   window.__ag_cleanup_fns = [];
   window.__ag_appearance_box_listeners = new Set();
+  window.__ag_plugin_update_listeners = new Set();
+  if (window.__ag_plugin_copy_timer) {
+    try {
+      clearTimeout(window.__ag_plugin_copy_timer);
+    } catch (e) {}
+    window.__ag_plugin_copy_timer = null;
+  }
   if (window.__ag_metrics_ro) {
     try {
       window.__ag_metrics_ro.disconnect();
@@ -1072,13 +1109,14 @@
       window.__ag_sync_official_ctx_btn_state = null;
       window.__ag_reset_metrics_official_btn_ui = null;
       document.querySelectorAll('[data-ag-lang-row="1"]').forEach((el) => el.remove());
-      document.querySelectorAll('[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"]').forEach((el) => el.remove());
+      document.querySelectorAll('[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"]').forEach((el) => el.remove());
       document.querySelectorAll('[data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"]').forEach((el) => el.remove());
       document.querySelectorAll('[data-ag-plugin-settings-box="1"]').forEach((el) => el.remove());
       document.querySelectorAll('[data-ag-appearance-card="1"]').forEach((el) => el.removeAttribute('data-ag-appearance-card'));
       document.querySelectorAll('[data-ag-appearance-theme-row="1"]').forEach((el) => el.removeAttribute('data-ag-appearance-theme-row'));
       window.__ag_on_update_status = null;
       window.__ag_cached_update_status = null;
+      window.__ag_clone_plugin_updates_snapshot = null;
       try {
         delete window.__ag_navigate_to_conversation;
         delete window.__ag_amark_create_conversation;
@@ -1730,7 +1768,7 @@
   // ============================================================================
   // 0.8 v6.2.0 Single-Source-of-Truth Theme Bridge (`bridge` ↔ `yield` Dual-Mode)
   // ============================================================================
-  const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.3.21","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
+  const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.4.0","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
   const CHUANBAN_WALLPAPER_DATA_URIS = {"assets/wallpapers/meadow-limestone-wallpaper.webp":"data:image/webp;base64,UklGRkQjAABXRUJQVlA4IDgjAABQyAOdASoACgAHPikUiUOhoSEQBAAYAoS0t3C7sI2UC//793egAT2Ae+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77VgAA/v/4sWf5gBdwMBkgAAAAAs8DAZIAAAAAAGKIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAKcQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAAAAWohYhYhYhYhYhYhYhYhYLCIWIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAsRCxCxCxCxCxCxCxCxCwIAAAAAFA3iYbxMN4mG8TDeJhvEw3iYbxMN4mG8BAAAAAAHyIWIWIWIWIWIWIWIWIWBAAAAAAP0QsQsQsQsQsQsQsQsQsCAAAAAAAAAAAAArG4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6BAAAAAAAAAAAABaiFiFiFiFiFiFiFiFiFgsIhYhYhYhYhYhYhYhYhYEAAAAAAAAAAAACxELELELELELELELELELAgAAAAAUDeJhvEw3iYbxMN4mG8TDeJhvEw3iYbwEAAAAAAfIhYhYhYhYhYhYhYhYhYEAAAAAA/RCxCxCxCxCxCxCxCxCwIAAAAAAAAAAAACsbj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfoEAAAAAAAAAAAAFqIWIWIWIWIWIWIWIWIWCwiFiFiFiFiFiFiFiFiFgQAAAAAAAAAAAALEQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAAAAWohYhYhYhYhYhYhYhYhYLCIWIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAsRCxCxCxCxCxCxCxCxCwIAAAAAFA3iYbxMN4mG8TDeJhvEw3iYbxMN4mG8BAAAAAAHyIWIWIWIWIWIWIWIWIWBAAAAAAP0QsQsQsQsQsQsQsQsQsCAAAAAAAAAAAAArG4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6BAAAAAAAAAAAABaiFiFiFiFiFiFiFiFiFgsIhYhYhYhYhYhYhYhYhYEAAAAAAAAAAAACxELELELELELELELELELAgAAAAAUDeJhvEw3iYbxMN4mG8TDeJhvEw3iYbwEAAAAAAfIhYhYhYhYhYhYhYhYhYEAAAAAA/RCxCxCxCxCxCxCxCxCwIAAAAAAAAAAAACsbj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfoEAAAAAAAAAAAAFqIWIWIWIWIWIWIWIWIWCwiFiFiFiFiFiFiFiFiFgQAAAAAAAAAAAALEQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAA"};
 
   const BRIDGE_VARS_STYLE_ID = 'ag-theme-bridge-vars';
@@ -5194,6 +5232,43 @@
       }
     }
   };
+  function clonePluginUpdatesSnapshot(raw) {
+    const src = raw && typeof raw === 'object' ? raw : null;
+    const itemsOut = {};
+    if (src && src.items && typeof src.items === 'object') {
+      const keys = Object.keys(src.items);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const it = src.items[k];
+        if (!it || typeof it !== 'object') continue;
+        itemsOut[k] = Object.freeze({
+          id: String(it.id || k),
+          name: String(it.name || k),
+          repo: String(it.repo || ''),
+          currentVersion: String(it.currentVersion || ''),
+          latestVersion: it.latestVersion ? String(it.latestVersion) : null,
+          updateAvailable: Boolean(it.updateAvailable),
+          dismissed: Boolean(it.dismissed),
+          dismissedVersion: it.dismissedVersion ? String(it.dismissedVersion) : null,
+          checkedAt: it.checkedAt ? String(it.checkedAt) : null,
+          releaseUrl: it.releaseUrl ? String(it.releaseUrl) : null,
+          updateHint: it.updateHint ? String(it.updateHint) : null
+        });
+      }
+    }
+    return Object.freeze({
+      enabled: src ? src.enabled !== false : MODULES.updateCheck !== false && MODULES.pluginUpdateCheck !== false,
+      checking: Boolean(src && src.checking),
+      checkedAt: src && src.checkedAt ? String(src.checkedAt) : null,
+      count: Number.isFinite(Number(src && src.count)) ? Number(src.count) : Object.keys(itemsOut).length,
+      availableCount: Number.isFinite(Number(src && src.availableCount)) ? Number(src.availableCount) : 0,
+      dismissedCount: Number.isFinite(Number(src && src.dismissedCount)) ? Number(src.dismissedCount) : 0,
+      items: Object.freeze(itemsOut)
+    });
+  }
+  window.__ag_clone_plugin_updates_snapshot = clonePluginUpdatesSnapshot;
+  let lastNotifiedPluginUpdatesSig = JSON.stringify((currentUpdateStatus && currentUpdateStatus.pluginUpdates) || null);
+
   window.__ag_on_update_status = (nextStatus) => {
     if (IS_SWARM_PLUGIN_FRAME || !nextStatus || typeof nextStatus !== 'object') return;
     currentUpdateStatus = nextStatus;
@@ -5206,6 +5281,29 @@
         document.querySelectorAll('.ag-live-metrics-pill').forEach((p) => {
           p.__ag_cached_needed_w = 0;
         });
+      }
+      const nextPluginSig = JSON.stringify(nextStatus.pluginUpdates || null);
+      if (nextPluginSig !== lastNotifiedPluginUpdatesSig) {
+        lastNotifiedPluginUpdatesSig = nextPluginSig;
+        if (window.__ag_plugin_update_listeners instanceof Set && window.__ag_plugin_update_listeners.size > 0) {
+          const snapshot = clonePluginUpdatesSnapshot(nextStatus.pluginUpdates);
+          const listeners = Array.from(window.__ag_plugin_update_listeners);
+          const schedule = typeof queueMicrotask === 'function' ? queueMicrotask : (cb) => Promise.resolve().then(cb);
+          schedule(() => {
+            for (let i = 0; i < listeners.length; i++) {
+              const fn = listeners[i];
+              if (typeof fn !== 'function') continue;
+              if (!(window.__ag_plugin_update_listeners instanceof Set) || !window.__ag_plugin_update_listeners.has(fn)) {
+                continue;
+              }
+              try {
+                fn(snapshot);
+              } catch (err) {
+                console.error('[Antigravity Patch] Error in onPluginUpdatesChange:', err);
+              }
+            }
+          });
+        }
       }
     } catch (e) {}
   };
@@ -6608,7 +6706,7 @@
         sysFollowRow.appendChild(leftCol);
         sysFollowRow.appendChild(rightCol);
         const sysFollowAnchor = pluginBox.querySelector(
-          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"], [data-ag-quota-smart-row="1"]'
+          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"], [data-ag-quota-smart-row="1"]'
         );
         if (sysFollowAnchor && sysFollowAnchor.parentElement === pluginBox) {
           pluginBox.insertBefore(sysFollowRow, sysFollowAnchor);
@@ -6678,7 +6776,7 @@
           langRow.appendChild(leftCol);
           langRow.appendChild(rightCol);
           const langAnchor = pluginBox.querySelector(
-            '[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"]'
+            '[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"]'
           );
           if (langAnchor && langAnchor.parentElement === pluginBox) {
             pluginBox.insertBefore(langRow, langAnchor);
@@ -6934,6 +7032,7 @@
         ':scope > [data-ag-lang-row="1"]',
         ':scope > [data-ag-patch-update-row="1"]',
         ':scope > [data-ag-patch-update-drawer="1"]',
+        ':scope > [data-ag-plugin-update-row="1"]',
         ':scope > [data-ag-token-icon-row="1"]',
         ':scope > [data-ag-metrics-official-btn-row="1"]',
         ':scope > [data-ag-quota-enable-row="1"]',
@@ -7268,16 +7367,22 @@
       return s;
     }
 
+    let copiedPluginId = '';
+
     function syncSettingsAppearanceUpdateDot() {
       if (IS_SWARM_PLUGIN_FRAME) return;
       const modal = document.querySelector(SETTINGS_OPEN_MODAL_SEL);
       if (!modal) return;
+      const pUpd = currentUpdateStatus && currentUpdateStatus.pluginUpdates;
+      const hasPatchUpdate = Boolean(currentUpdateStatus && currentUpdateStatus.updateAvailable && !currentUpdateStatus.dismissed);
+      const hasPluginUpdate = Boolean(
+        MODULES.pluginUpdateCheck !== false && pUpd && pUpd.enabled !== false && Number(pUpd.availableCount) > 0
+      );
       const showDot = Boolean(
         MODULES.updateCheck !== false &&
           currentUpdateStatus &&
           currentUpdateStatus.enabled !== false &&
-          currentUpdateStatus.updateAvailable &&
-          !currentUpdateStatus.dismissed
+          (hasPatchUpdate || hasPluginUpdate)
       );
       const sig = showDot ? '1' : '0';
       if (modal.__ag_last_upd_dot_sig === sig && (!showDot || modal.querySelector('[data-ag-update-nav-dot="1"]'))) {
@@ -7317,13 +7422,36 @@
       );
       let row = card.querySelector('[data-ag-patch-update-row="1"]');
       let drawer = card.querySelector('[data-ag-patch-update-drawer="1"]');
+      let pluginRow = card.querySelector('[data-ag-plugin-update-row="1"]');
       if (!shouldShow) {
         if (row) row.remove();
         if (drawer) drawer.remove();
+        if (pluginRow) pluginRow.remove();
         return;
       }
 
       const st = currentUpdateStatus;
+      const pSt =
+        MODULES.pluginUpdateCheck !== false && st.pluginUpdates && typeof st.pluginUpdates === 'object' && st.pluginUpdates.enabled !== false
+          ? st.pluginUpdates
+          : null;
+      const pCount = pSt && Number.isFinite(Number(pSt.count)) ? Number(pSt.count) : 0;
+      const pDismissedCount = pSt && Number.isFinite(Number(pSt.dismissedCount)) ? Number(pSt.dismissedCount) : 0;
+      const pItemsMap = pSt && pSt.items && typeof pSt.items === 'object' ? pSt.items : {};
+      const pAvailItems = [];
+      let pHasAnyChecked = Boolean(pSt && pSt.checkedAt);
+      if (pCount > 0) {
+        const pKeys = Object.keys(pItemsMap);
+        for (let i = 0; i < pKeys.length; i++) {
+          const item = pItemsMap[pKeys[i]];
+          if (!item || typeof item !== 'object') continue;
+          if (item.checkedAt) pHasAnyChecked = true;
+          if (item.updateAvailable && !item.dismissed && item.latestVersion) {
+            pAvailItems.push(item);
+          }
+        }
+      }
+      const anyChecking = Boolean(st.checking || (pSt && pSt.checking));
       const uiStr = getSelfUiStrings();
       const baseRowClass =
         baseThemeRow?.className || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
@@ -7340,14 +7468,18 @@
         minNode: st.minNodeVersion || '',
         hostVer: st.hostAppVersion || '',
         dis: Boolean(st.dismissed),
-        chk: Boolean(st.checking),
+        chk: anyChecking,
         upg: Boolean(st.upgrading),
         err: st.upgradeError || '',
         cat: st.checkedAt || '',
         bytes: st.bundleBytes || 0,
         clLen: Array.isArray(st.changelog) ? st.changelog.length : 0,
         open: Boolean(updateChangelogOpen),
-        copied: Boolean(updateCopyDone)
+        copied: Boolean(updateCopyDone),
+        pCnt: pCount,
+        pAvLen: pAvailItems.length,
+        pDisCnt: pDismissedCount,
+        pChkDone: pHasAnyChecked
       });
 
       const pluginBox = ensurePluginSettingsBox(card, baseThemeRow);
@@ -7380,6 +7512,152 @@
       } else if (drawer.parentElement !== container || row.nextSibling !== drawer) {
         container.insertBefore(drawer, row.nextSibling);
       }
+
+      const syncCommunityPluginUpdateRow = () => {
+        if (pAvailItems.length === 0) {
+          if (pluginRow) pluginRow.remove();
+          return;
+        }
+        const pluginSig = JSON.stringify({
+          lang: isUiEnglish() ? 'en' : 'zh',
+          chk: anyChecking,
+          copiedId: copiedPluginId,
+          items: pAvailItems.map((it) => ({
+            id: it.id,
+            n: it.name,
+            c: it.currentVersion,
+            l: it.latestVersion,
+            u: it.releaseUrl || '',
+            h: it.updateHint || ''
+          }))
+        });
+        if (!pluginRow) {
+          pluginRow = document.createElement('div');
+          pluginRow.setAttribute('data-ag-plugin-update-row', '1');
+          container.insertBefore(pluginRow, drawer.nextSibling);
+        } else if (pluginRow.parentElement !== container || drawer.nextSibling !== pluginRow) {
+          container.insertBefore(pluginRow, drawer.nextSibling);
+        }
+        if (pluginRow.getAttribute('data-ag-plugin-upd-sig') === pluginSig) return;
+        pluginRow.setAttribute('data-ag-plugin-upd-sig', pluginSig);
+        pluginRow.className = `${baseRowClass} ag-patch-update-row--stacked`;
+        pluginRow.innerHTML = '';
+
+        const pHead = document.createElement('div');
+        pHead.className = 'ag-patch-update-head';
+        const pTitleWrap = document.createElement('div');
+        pTitleWrap.className = 'ag-patch-update-title-wrap';
+        const pLbl = document.createElement('span');
+        pLbl.className = 'ag-patch-update-label';
+        pLbl.textContent = uiStr.pluginUpdateTitle || 'Community Plugin Updates';
+        const pBadge = document.createElement('span');
+        pBadge.className = 'ag-patch-ver-badge is-available';
+        pBadge.textContent = (uiStr.pluginUpdateCountBadge || '{n} available').replace('{n}', String(pAvailItems.length));
+        pTitleWrap.appendChild(pLbl);
+        pTitleWrap.appendChild(pBadge);
+        pHead.appendChild(pTitleWrap);
+        pluginRow.appendChild(pHead);
+
+        const listWrap = document.createElement('div');
+        listWrap.className = 'ag-plugin-update-list';
+        for (let i = 0; i < pAvailItems.length; i++) {
+          const item = pAvailItems[i];
+          const itemRow = document.createElement('div');
+          itemRow.className = 'ag-plugin-update-item';
+          itemRow.setAttribute('data-ag-plugin-update-id', String(item.id || ''));
+
+          const topLine = document.createElement('div');
+          topLine.className = 'ag-plugin-update-item-top';
+
+          const metaWrap = document.createElement('div');
+          metaWrap.className = 'ag-plugin-update-meta';
+          const nameEl = document.createElement('span');
+          nameEl.className = 'ag-plugin-update-name';
+          nameEl.textContent = String(item.name || item.id || '');
+          const verBadge = document.createElement('span');
+          verBadge.className = 'ag-patch-ver-badge is-available';
+          const curClean = String(item.currentVersion || '').replace(/^v/i, '');
+          const latClean = String(item.latestVersion || '').replace(/^v/i, '');
+          verBadge.textContent = `v${curClean} → v${latClean}`;
+          metaWrap.appendChild(nameEl);
+          metaWrap.appendChild(verBadge);
+          topLine.appendChild(metaWrap);
+
+          const actWrap = document.createElement('div');
+          actWrap.className = 'ag-patch-update-actions';
+          if (item.updateHint) {
+            const pCopyBtn = document.createElement('button');
+            pCopyBtn.type = 'button';
+            pCopyBtn.className = 'ag-patch-update-btn';
+            pCopyBtn.title = String(item.updateHint);
+            pCopyBtn.textContent =
+              copiedPluginId === item.id ? uiStr.updateCopiedBtn : uiStr.pluginUpdateCopyCmdBtn || uiStr.updateCopyCmdBtn;
+            pCopyBtn.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              copyTextToClipboardSafe(item.updateHint);
+              copiedPluginId = String(item.id || '');
+              pluginRow.removeAttribute('data-ag-plugin-upd-sig');
+              syncAppearanceUpdateRowOnCard(card, baseThemeRow);
+              if (window.__ag_plugin_copy_timer) clearTimeout(window.__ag_plugin_copy_timer);
+              window.__ag_plugin_copy_timer = setTimeout(() => {
+                copiedPluginId = '';
+                window.__ag_plugin_copy_timer = null;
+                if (pluginRow && pluginRow.isConnected) {
+                  pluginRow.removeAttribute('data-ag-plugin-upd-sig');
+                  syncAppearanceUpdateRowOnCard(card, baseThemeRow);
+                }
+              }, 1800);
+            });
+            actWrap.appendChild(pCopyBtn);
+          }
+
+          if (item.releaseUrl) {
+            const pRelBtn = document.createElement('button');
+            pRelBtn.type = 'button';
+            pRelBtn.className = 'ag-patch-update-btn';
+            pRelBtn.textContent = uiStr.pluginUpdateReleaseBtn || uiStr.updateReleaseBtn;
+            pRelBtn.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              sendUpdateAction('openPluginRelease', { id: item.id, url: item.releaseUrl });
+            });
+            actWrap.appendChild(pRelBtn);
+          }
+
+          const pDismissBtn = document.createElement('button');
+          pDismissBtn.type = 'button';
+          pDismissBtn.className = 'ag-patch-update-btn ag-patch-update-btn--ghost';
+          pDismissBtn.disabled = Boolean(pSt && pSt.checking);
+          pDismissBtn.textContent = uiStr.pluginUpdateDismissBtn || uiStr.updateDismissBtn;
+          pDismissBtn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            sendUpdateAction('dismissPlugin', { id: item.id, version: latClean });
+          });
+          actWrap.appendChild(pDismissBtn);
+
+          topLine.appendChild(actWrap);
+          itemRow.appendChild(topLine);
+
+          if (item.updateHint) {
+            const hintBox = document.createElement('div');
+            hintBox.className = 'ag-patch-update-cmd-box ag-plugin-update-cmd-box';
+            hintBox.setAttribute('data-ag-plugin-update-cmd', '1');
+            hintBox.textContent = String(item.updateHint);
+            itemRow.appendChild(hintBox);
+          }
+          listWrap.appendChild(itemRow);
+        }
+        pluginRow.appendChild(listWrap);
+
+        const pNote = document.createElement('div');
+        pNote.className = 'ag-patch-update-desc';
+        pNote.textContent = uiStr.pluginUpdateReadOnlyNote || '';
+        pluginRow.appendChild(pNote);
+      };
+
+      syncCommunityPluginUpdateRow();
       if (row.getAttribute('data-ag-update-sig') === sig) return;
       row.setAttribute('data-ag-update-sig', sig);
 
@@ -7510,8 +7788,8 @@
         const recheckBtn = document.createElement('button');
         recheckBtn.type = 'button';
         recheckBtn.className = 'ag-patch-update-btn ag-patch-update-btn--ghost';
-        recheckBtn.disabled = Boolean(st.checking || st.upgrading);
-        recheckBtn.textContent = st.checking ? uiStr.updateCheckingBtn : uiStr.updateCheckBtn;
+        recheckBtn.disabled = Boolean(anyChecking || st.upgrading);
+        recheckBtn.textContent = anyChecking ? uiStr.updateCheckingBtn : uiStr.updateCheckBtn;
         recheckBtn.addEventListener('click', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
@@ -7595,7 +7873,17 @@
               .replace('{min}', st.minNodeVersion || '22.0.0');
           }
         } else {
-          desc.textContent = checkedTime ? `${uiStr.updateCheckedPrefix}${checkedTime}` : uiStr.updateNotChecked;
+          let baseDesc = checkedTime ? `${uiStr.updateCheckedPrefix}${checkedTime}` : uiStr.updateNotChecked;
+          if (pCount > 0 && pAvailItems.length === 0) {
+            if (pDismissedCount > 0) {
+              baseDesc += (uiStr.pluginUpdateIgnoredSuffix || '').replace('{n}', String(pDismissedCount));
+            } else if (pHasAnyChecked) {
+              baseDesc += (uiStr.pluginUpdateAllLatestSuffix || '').replace('{n}', String(pCount));
+            } else {
+              baseDesc += (uiStr.pluginUpdateUncheckedSuffix || '').replace('{n}', String(pCount));
+            }
+          }
+          desc.textContent = baseDesc;
         }
         leftCol.appendChild(desc);
 
@@ -7633,11 +7921,24 @@
           rightCol.appendChild(showBtn);
         }
 
+        if (pCount > 0 && pAvailItems.length === 0 && pDismissedCount > 0) {
+          const restorePluginsBtn = document.createElement('button');
+          restorePluginsBtn.type = 'button';
+          restorePluginsBtn.className = 'ag-patch-update-btn';
+          restorePluginsBtn.textContent = uiStr.pluginUpdateRestoreBtn || uiStr.updateShowNewBtn;
+          restorePluginsBtn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            sendUpdateAction('clearPluginDismiss');
+          });
+          rightCol.appendChild(restorePluginsBtn);
+        }
+
         const checkBtn = document.createElement('button');
         checkBtn.type = 'button';
         checkBtn.className = 'ag-patch-update-btn';
-        checkBtn.disabled = Boolean(st.checking);
-        checkBtn.textContent = st.checking ? uiStr.updateCheckingBtn : uiStr.updateCheckBtn;
+        checkBtn.disabled = anyChecking;
+        checkBtn.textContent = anyChecking ? uiStr.updateCheckingBtn : uiStr.updateCheckBtn;
         checkBtn.addEventListener('click', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
@@ -7660,6 +7961,8 @@
         if (card) {
           const existingRow = card.querySelector('[data-ag-patch-update-row="1"]');
           if (existingRow) existingRow.removeAttribute('data-ag-update-sig');
+          const existingPluginRow = card.querySelector('[data-ag-plugin-update-row="1"]');
+          if (existingPluginRow) existingPluginRow.removeAttribute('data-ag-plugin-upd-sig');
           syncAppearanceUpdateRowOnCard(card, themeRow);
         }
       }
@@ -7952,7 +8255,7 @@
         } catch (e) {}
       }
       const APPEARANCE_SKIP_SELECTOR =
-        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
+        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
       const scheduleAppearanceGroupScan = () => {
         if (document.hidden || typeof requestAnimationFrame !== 'function') {
           if (!window.__ag_appearance_scan_timer) {
@@ -10063,7 +10366,7 @@
     }
 
     const CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR =
-      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="sidebar-agent-row-trailing"], [data-testid="sidebar-wsl-label"], [data-testid="sidebar-agent-hover-card-title"], [data-testid="credential-scope-display"], [data-testid="computer-app-policy-path"], [data-testid="computer-app-policy-signer"], [data-testid="configure-branches-folder-label"], [data-testid="custom-mcp-server-name"], [data-testid="custom-mcp-server-url"], [data-testid="custom-mcp-server-url-readonly"], [data-testid="custom-mcp-server-client-id"], [data-testid="custom-mcp-server-client-secret"], [data-testid="permission-upload-file-label"], [data-testid="permission-upload-file-path"], [data-testid="permission-upload-file-stem"], [data-testid="permission-upload-file-tail"], [data-testid="rc-pairing-code"], [data-testid^="rc-device-row-"], [data-testid="chat-composer-context-folder"], [data-testid="chat-composer-zipping-folder"], [data-testid="declared-permissions-arg-folder"], [data-testid="external-link-confirm-uri"], [data-testid="coordinator-settings-name"], [data-testid="mobile-plugin-view-title"], [data-testid="new-sidecar-name"], [data-testid="new-sidecar-project"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], [data-testid="side-question-tab-header-name"], [data-testid="subagent-tab-header-title"], [data-testid="branch-pill-label"], [data-testid="branch-repo-label"], [data-testid="file-title-name"], [data-testid="builtin-browser-download-dir-value"], [data-testid="webview-download-filename"], [data-testid="background-task-command"], [data-testid="ssh-host-label"], [data-testid="ssh-config-file-name"], [data-testid="custom-view-pane-title"], [data-testid="plugin-view-title-bar-title"], [data-testid="voice-picker-name"], [data-testid="voice-settings-name"], [data-testid="bottom-terminal-panel-title"], [data-testid="url-security-host"], [data-testid="csv-scroll-viewport"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
+      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="sidebar-agent-row-trailing"], [data-testid="sidebar-wsl-label"], [data-testid="sidebar-agent-hover-card-title"], [data-testid="credential-scope-display"], [data-testid="computer-app-policy-path"], [data-testid="computer-app-policy-signer"], [data-testid="configure-branches-folder-label"], [data-testid="custom-mcp-server-name"], [data-testid="custom-mcp-server-url"], [data-testid="custom-mcp-server-url-readonly"], [data-testid="custom-mcp-server-client-id"], [data-testid="custom-mcp-server-client-secret"], [data-testid="permission-upload-file-label"], [data-testid="permission-upload-file-path"], [data-testid="permission-upload-file-stem"], [data-testid="permission-upload-file-tail"], [data-testid="rc-pairing-code"], [data-testid^="rc-device-row-"], [data-testid="chat-composer-context-folder"], [data-testid="chat-composer-zipping-folder"], [data-testid="declared-permissions-arg-folder"], [data-testid="external-link-confirm-uri"], [data-testid="coordinator-settings-name"], [data-testid="mobile-plugin-view-title"], [data-testid="new-sidecar-name"], [data-testid="new-sidecar-project"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], [data-testid="side-question-tab-header-name"], [data-testid="subagent-tab-header-title"], [data-testid="branch-pill-label"], [data-testid="branch-repo-label"], [data-testid="file-title-name"], [data-testid="builtin-browser-download-dir-value"], [data-testid="webview-download-filename"], [data-testid="background-task-command"], [data-testid="ssh-host-label"], [data-testid="ssh-config-file-name"], [data-testid="custom-view-pane-title"], [data-testid="plugin-view-title-bar-title"], [data-testid="voice-picker-name"], [data-testid="voice-settings-name"], [data-testid="bottom-terminal-panel-title"], [data-testid="url-security-host"], [data-testid="csv-scroll-viewport"], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title';
     const TEXT_IMMUTABLE_EXCLUDE_SELECTOR =
       'textarea, input, [contenteditable="true"], [data-testid="conversation-navigator-turn"], ' +
       CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR;
@@ -18836,6 +19139,38 @@
     },
     get bridgeState() {
       return window.__ag_v620_bridge_state || null;
+    },
+    get pluginUpdates() {
+      if (typeof window.__ag_clone_plugin_updates_snapshot === 'function') {
+        return window.__ag_clone_plugin_updates_snapshot(
+          currentUpdateStatus && currentUpdateStatus.pluginUpdates ? currentUpdateStatus.pluginUpdates : null
+        );
+      }
+      return Object.freeze({
+        enabled: false,
+        checking: false,
+        checkedAt: null,
+        count: 0,
+        availableCount: 0,
+        dismissedCount: 0,
+        items: Object.freeze({})
+      });
+    },
+    onPluginUpdatesChange(fn) {
+      if (typeof fn !== 'function') {
+        return () => {};
+      }
+      if (!(window.__ag_plugin_update_listeners instanceof Set)) {
+        window.__ag_plugin_update_listeners = new Set();
+      }
+      window.__ag_plugin_update_listeners.add(fn);
+      const unsubscribe = () => {
+        try {
+          window.__ag_plugin_update_listeners?.delete(fn);
+        } catch (e) {}
+      };
+      window.__ag_cleanup_fns.push(unsubscribe);
+      return unsubscribe;
     },
     syncPreset: syncChuanbanPreset,
     ensureMetricsPill,

@@ -1,7 +1,7 @@
-# 船板的 Antigravity 主题、字体与汉化补丁 (v6.3.21)
+# 船板的 Antigravity 主题、字体与汉化补丁 (v6.4.0)
 
-[![Version](https://img.shields.io/badge/version-6.3.21-3D6470.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
-[![Antigravity](https://img.shields.io/badge/Antigravity-2.42.0%2B-3F6E7A.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
+[![Version](https://img.shields.io/badge/version-6.4.0-3D6470.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
+[![Antigravity](https://img.shields.io/badge/Antigravity-2.43.0%2B-3F6E7A.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0%20(22.13%2B%20Full)-339933.svg)](https://nodejs.org/)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -104,7 +104,7 @@
 -   **🎨 切换风格、语言、官方圆环或微调字号**：日常切换主题与中英文可直接在「系统设置 → 外观界面」点击对应按钮；安装时若宿主未配置官方右下角上下文/额度圆环，将自动安全开启（卸载时若由本补丁开启会自动还原；若希望禁止自动开启，可在 `user/config.json` 的 `modules` 中设置 `"autoEnableContextUsageIndicator": false`）；如需修改扩展预设或字号，可让 Agent 按 `SKILL.md` 修改 `user/config.json`（如调大 `"--ag-chat-font-size"`）。
 -   **🇨🇳 自定义词条覆盖**：在 `~/.gemini/antigravity/theme-patch/user/i18n.override.json` 中写入 `"英文原词": "自定义中文"`，保存后自动热生效。
 -   **🔤 字体缺失或事后重新修复安装**：若首次安装跳过了字体、更换新电脑或 Windows 提示字体未注册，可在浏览器打开 [**飞书国内免代理字体下载页**](https://www.feishu.cn/wiki/V2lbwB8ykiLLXrkzY41cXjQ1nXc) 将全部字体文件下载到同一目录（无需解压），再让 Agent 运行 `node ~/.gemini/antigravity/theme-patch/install.mjs install-fonts --from "<下载目录>"` 一键补装注册。
--   **🔍 故障定界、一键更新、回滚与卸载**：可在「系统设置 → 外观界面」底部版本行直接点击 **「立即热升级」**（或让 Agent 运行 `node install.mjs upgrade --check` / `upgrade`）事务性原地升级，亦可随时关闭 `modules.updateCheck`；运行 `node install.mjs doctor` 与 `node install.mjs verify --safe-mode` 排查配置冲突；退回上一版本运行 `node install.mjs rollback`，彻底卸载还原运行 `node install.mjs uninstall`。
+-   **🔍 故障定界、一键更新、社区插件只读版本提醒、回滚与卸载**：可在「系统设置 → 外观界面」底部版本行直接点击 **「立即热升级」**（或让 Agent 运行 `node install.mjs upgrade --check` / `upgrade`）事务性原地升级，亦可随时关闭 `modules.updateCheck`；社区插件可通过 `node install.mjs register-plugin`（或 `user/plugins.json`）登记轻量元数据以接入守护进程受控的 GitHub Release 只读新版本提醒（绝不自动下载或执行外部代码）；运行 `node install.mjs doctor` 与 `node install.mjs verify --safe-mode` 排查配置冲突；退回上一版本运行 `node install.mjs rollback`，彻底卸载还原运行 `node install.mjs uninstall`。
 -   **🪟 Windows 中文用户名打开「Token 统计」提示 `sidecar process failed: exit status 1` 兜底**：若在 Windows + Antigravity `2.38.0` 且系统用户目录含中文字符时遇到 Sidecar 启动失败（`sidecar.log` 报 `'TRON_RUN_AS_NODE'` 等命令截断），这属于 Antigravity 宿主启动器已知回归（连官方内置 `swarm_board` 亦会触发），并非补丁安装异常；运行 `node install.mjs doctor` 可一键确认，并直接运行 `node ~/.gemini/antigravity/theme-patch/install.mjs token-analytics` 在系统浏览器中打开完整的本地「Token 统计」面板。
 
 ---

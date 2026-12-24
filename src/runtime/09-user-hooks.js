@@ -20,6 +20,38 @@
     get bridgeState() {
       return window.__ag_v620_bridge_state || null;
     },
+    get pluginUpdates() {
+      if (typeof window.__ag_clone_plugin_updates_snapshot === 'function') {
+        return window.__ag_clone_plugin_updates_snapshot(
+          currentUpdateStatus && currentUpdateStatus.pluginUpdates ? currentUpdateStatus.pluginUpdates : null
+        );
+      }
+      return Object.freeze({
+        enabled: false,
+        checking: false,
+        checkedAt: null,
+        count: 0,
+        availableCount: 0,
+        dismissedCount: 0,
+        items: Object.freeze({})
+      });
+    },
+    onPluginUpdatesChange(fn) {
+      if (typeof fn !== 'function') {
+        return () => {};
+      }
+      if (!(window.__ag_plugin_update_listeners instanceof Set)) {
+        window.__ag_plugin_update_listeners = new Set();
+      }
+      window.__ag_plugin_update_listeners.add(fn);
+      const unsubscribe = () => {
+        try {
+          window.__ag_plugin_update_listeners?.delete(fn);
+        } catch (e) {}
+      };
+      window.__ag_cleanup_fns.push(unsubscribe);
+      return unsubscribe;
+    },
     syncPreset: syncChuanbanPreset,
     ensureMetricsPill,
     injectStyle(id, cssText, options = {}) {

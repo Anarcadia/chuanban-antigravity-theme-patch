@@ -315,7 +315,7 @@ function buildManifest(baseDir = __dirname) {
       bytes: stat.size
     };
   }
-  const targetVersion = '6.3.21';
+  const targetVersion = '6.4.0';
   const daemonSrc = fs.readFileSync(path.join(coreDir, 'daemon.mjs'), 'utf8');
   const escapedTargetVer = targetVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!new RegExp(`-v${escapedTargetVer}(?:-en)?['"]`).test(daemonSrc)) {
@@ -6104,6 +6104,468 @@ function isUpdateAvailableVersion(currentVer, candidateVer) {
   return compareFullSemver(candidateVer, currentVer) > 0;
 }
 
+const CLI_PLUGIN_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
+const CLI_GH_PLUGIN_REPO_RE = /^([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})$/;
+const CLI_STRICT_PLUGIN_SEMVER_RE =
+  /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z.-]+))?$/;
+const CLI_UNSAFE_HINT_CHARS_RE = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\u2028\u2029\u115F\u1160\u3164\uFFA0]/u;
+const CLI_UNSAFE_NAME_CHARS_GLOBAL_RE = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\u2028\u2029\u115F\u1160\u3164\uFFA0]/gu;
+const CLI_SELF_REPO_SLUGS = new Set([
+  'anarcadia/chuanban-antigravity-theme-patch',
+  'anarcadia/chuanban-antigravity-theme'
+]);
+
+function parseStrictCliPluginSemver(verStr) {
+  if (typeof verStr !== 'string') return null;
+  const m = verStr.trim().match(CLI_STRICT_PLUGIN_SEMVER_RE);
+  if (!m) return null;
+  return {
+    major: Number(m[1]),
+    minor: Number(m[2]),
+    patch: Number(m[3]),
+    prerelease: m[4] ? m[4].split('.') : [],
+    clean: `${m[1]}.${m[2]}.${m[3]}${m[4] ? `-${m[4]}` : ''}`
+  };
+}
+
+function isStrictCliPluginNewer(currentVer, candidateVer) {
+  const a = parseStrictCliPluginSemver(candidateVer);
+  const b = parseStrictCliPluginSemver(currentVer);
+  if (!a || !b) return false;
+  if (a.major !== b.major) return a.major > b.major;
+  if (a.minor !== b.minor) return a.minor > b.minor;
+  if (a.patch !== b.patch) return a.patch > b.patch;
+  const preA = a.prerelease;
+  const preB = b.prerelease;
+  if (preA.length === 0 && preB.length === 0) return false;
+  if (preA.length === 0) return true;
+  if (preB.length === 0) return false;
+  const len = Math.min(preA.length, preB.length);
+  for (let i = 0; i < len; i++) {
+    const sa = preA[i];
+    const sb = preB[i];
+    if (sa === sb) continue;
+    const numA = /^\d+$/.test(sa);
+    const numB = /^\d+$/.test(sb);
+    if (numA && numB) return Number(sa) > Number(sb);
+    if (numA !== numB) return !numA;
+    return sa > sb;
+  }
+  return preA.length > preB.length;
+}
+
+function parseCliPluginRepoSpec(rawRepo) {
+  if (typeof rawRepo !== 'string') return null;
+  let cleaned = rawRepo.trim();
+  if (!cleaned || /[\u0000-\u0020\u007F]/.test(cleaned)) return null;
+  if (/^https:\/\/github\.com\//i.test(cleaned)) {
+    try {
+      const u = new URL(cleaned);
+      if (u.protocol !== 'https:' || u.hostname !== 'github.com' || u.port || u.username || u.password) return null;
+      cleaned = u.pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
+    } catch {
+      return null;
+    }
+  } else {
+    cleaned = cleaned.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
+  }
+  const m = cleaned.match(CLI_GH_PLUGIN_REPO_RE);
+  if (!m) return null;
+  const owner = m[1];
+  const repo = m[2];
+  if (repo === '.' || repo === '..' || repo.includes('..')) return null;
+  const slug = `${owner}/${repo}`;
+  if (CLI_SELF_REPO_SLUGS.has(slug.toLowerCase())) return null;
+  return { owner, repo, slug };
+}
+
+function normalizeCliUpdateHint(rawHint) {
+  if (typeof rawHint !== 'string') return null;
+  if (CLI_UNSAFE_HINT_CHARS_RE.test(rawHint)) return null;
+  const trimmed = rawHint.trim();
+  if (!trimmed || trimmed.length > 300) return null;
+  return trimmed;
+}
+
+function writeFileAtomicCli(targetPath, content) {
+  const dir = path.dirname(targetPath);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmpPath = `${targetPath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  fs.writeFileSync(tmpPath, content, 'utf8');
+  atomicRenameWithWinRetrySync(tmpPath, targetPath);
+}
+
+function loadPluginRegistryPreservingShape(registryPath) {
+  if (!fs.existsSync(registryPath)) {
+    return { exists: false, shape: 'map', rootMeta: Object.create(null), entries: [] };
+  }
+  const st = fs.statSync(registryPath);
+  if (!st.isFile()) {
+    throw new Error('user/plugins.json is not a regular file');
+  }
+  if (st.size > 65536) {
+    throw new Error('user/plugins.json exceeds 64KB size limit');
+  }
+  const rawText = fs.readFileSync(registryPath, 'utf8').replace(/^\uFEFF/, '');
+  if (!rawText.trim()) {
+    return { exists: true, shape: 'map', rootMeta: Object.create(null), entries: [] };
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch (err) {
+    throw new Error(`Refusing to overwrite malformed user/plugins.json (${err?.message || String(err)})`);
+  }
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('user/plugins.json root must be a JSON object or array');
+  }
+
+  const isForbiddenKey = (k) => k === '__proto__' || k === 'constructor' || k === 'prototype';
+  const rootMeta = Object.create(null);
+
+  if (Array.isArray(parsed)) {
+    const entries = [];
+    for (let i = 0; i < parsed.length; i++) {
+      const it = parsed[i];
+      if (!it || typeof it !== 'object' || Array.isArray(it) || typeof it.id !== 'string' || !it.id.trim()) {
+        throw new Error(`Invalid array item at index ${i} in user/plugins.json (missing string "id")`);
+      }
+      const id = it.id.trim();
+      if (isForbiddenKey(id)) continue;
+      entries.push([id, it]);
+    }
+    return { exists: true, shape: 'array', rootMeta, entries };
+  }
+
+  if (Object.prototype.hasOwnProperty.call(parsed, 'plugins')) {
+    const sub = parsed.plugins;
+    for (const [k, v] of Object.entries(parsed)) {
+      if (k === 'plugins' || isForbiddenKey(k)) continue;
+      rootMeta[k] = v;
+    }
+    if (Array.isArray(sub)) {
+      const entries = [];
+      for (let i = 0; i < sub.length; i++) {
+        const it = sub[i];
+        if (!it || typeof it !== 'object' || Array.isArray(it) || typeof it.id !== 'string' || !it.id.trim()) {
+          throw new Error(`Invalid plugins[${i}] item in user/plugins.json (missing string "id")`);
+        }
+        const id = it.id.trim();
+        if (isForbiddenKey(id)) continue;
+        entries.push([id, it]);
+      }
+      return { exists: true, shape: 'wrapped-array', rootMeta, entries };
+    }
+    if (sub && typeof sub === 'object') {
+      const entries = [];
+      for (const [k, v] of Object.entries(sub)) {
+        if (isForbiddenKey(k)) continue;
+        if (k.startsWith('_') || k.startsWith('$')) {
+          entries.push([k, v]);
+          continue;
+        }
+        if (!v || typeof v !== 'object' || Array.isArray(v)) {
+          throw new Error(`Invalid plugin entry "${k}" in user/plugins.json`);
+        }
+        entries.push([k, v]);
+      }
+      return { exists: true, shape: 'wrapped-map', rootMeta, entries };
+    }
+    throw new Error('user/plugins.json "plugins" property must be an object or array');
+  }
+
+  const entries = [];
+  for (const [k, v] of Object.entries(parsed)) {
+    if (isForbiddenKey(k)) continue;
+    if (k.startsWith('_') || k.startsWith('$')) {
+      rootMeta[k] = v;
+      continue;
+    }
+    if (!v || typeof v !== 'object' || Array.isArray(v)) {
+      throw new Error(`Invalid plugin entry "${k}" in user/plugins.json`);
+    }
+    entries.push([k, v]);
+  }
+  return { exists: true, shape: 'map', rootMeta, entries };
+}
+
+function serializePluginRegistryPreservingShape(shape, rootMeta, entries) {
+  if (shape === 'array') {
+    const arr = entries.map(([k, v]) => ({
+      id: k,
+      ...Object.fromEntries(Object.entries(v).filter(([fk]) => fk !== 'id'))
+    }));
+    return JSON.stringify(arr, null, 2) + '\n';
+  }
+  if (shape === 'wrapped-array') {
+    const out = Object.assign({}, rootMeta);
+    out.plugins = entries.map(([k, v]) => ({
+      id: k,
+      ...Object.fromEntries(Object.entries(v).filter(([fk]) => fk !== 'id'))
+    }));
+    return JSON.stringify(out, null, 2) + '\n';
+  }
+  if (shape === 'wrapped-map') {
+    const out = Object.assign({}, rootMeta);
+    const sub = {};
+    for (const [k, v] of entries) sub[k] = v;
+    out.plugins = sub;
+    return JSON.stringify(out, null, 2) + '\n';
+  }
+  const out = Object.assign({}, rootMeta);
+  for (const [k, v] of entries) out[k] = v;
+  return JSON.stringify(out, null, 2) + '\n';
+}
+
+function buildDoctorCommunityPluginsSection(targetDir, updateCheckEnabled = true) {
+  let pluginUpdateCheckEnabled = Boolean(updateCheckEnabled);
+  const userCfgPath = path.join(targetDir, 'user', 'config.json');
+  if (fs.existsSync(userCfgPath)) {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(userCfgPath, 'utf8').replace(/^\uFEFF/, ''));
+      if (cfg?.modules && cfg.modules.pluginUpdateCheck === false) {
+        pluginUpdateCheckEnabled = false;
+      }
+    } catch {}
+  }
+  const registryPath = path.join(targetDir, 'user', 'plugins.json');
+  const cachePath = path.join(targetDir, '.cache', 'plugin-updates.json');
+  const warnings = [];
+  const items = [];
+  const seenIds = new Set();
+
+  if (fs.existsSync(registryPath)) {
+    try {
+      const st = fs.statSync(registryPath);
+      if (st.size > 65536) {
+        warnings.push('user/plugins.json exceeds 64KB limit and was ignored');
+      } else if (st.size > 0) {
+        const parsed = JSON.parse(fs.readFileSync(registryPath, 'utf8').replace(/^\uFEFF/, ''));
+        const entries = [];
+        if (Array.isArray(parsed)) {
+          for (const it of parsed) {
+            if (it && typeof it === 'object' && typeof it.id === 'string') entries.push([it.id, it]);
+          }
+        } else if (parsed && typeof parsed === 'object') {
+          if (Array.isArray(parsed.plugins)) {
+            for (const it of parsed.plugins) {
+              if (it && typeof it === 'object' && typeof it.id === 'string') entries.push([it.id, it]);
+            }
+          } else {
+            const container =
+              parsed.plugins && typeof parsed.plugins === 'object' && !Array.isArray(parsed.plugins)
+                ? parsed.plugins
+                : parsed;
+            for (const [k, v] of Object.entries(container)) {
+              if (k === 'plugins' && container === parsed) continue;
+              entries.push([k, v]);
+            }
+          }
+        }
+        for (const [rawId, rawEntry] of entries) {
+          const id = String(rawId || '').trim();
+          if (!id || id.startsWith('_') || id.startsWith('$')) continue;
+          if (!CLI_PLUGIN_ID_RE.test(id) || id === '__proto__' || id === 'constructor' || id === 'prototype') {
+            warnings.push(`Invalid plugin id "${id}"`);
+            continue;
+          }
+          if (seenIds.has(id) || items.length >= 16) continue;
+          if (!rawEntry || typeof rawEntry !== 'object' || Array.isArray(rawEntry)) {
+            warnings.push(`Invalid entry object for "${id}"`);
+            continue;
+          }
+          if (rawEntry.enabled === false) continue;
+          const repoSpec = parseCliPluginRepoSpec(rawEntry.repo);
+          if (!repoSpec) {
+            warnings.push(`Invalid GitHub owner/repo for "${id}"`);
+            continue;
+          }
+          const rawVer = typeof rawEntry.version === 'string' ? rawEntry.version.trim() : '';
+          const parsedVer = parseStrictCliPluginSemver(rawVer);
+          if (!parsedVer) {
+            warnings.push(`Invalid semver version for "${id}"`);
+            continue;
+          }
+          seenIds.add(id);
+          const cleanName =
+            typeof rawEntry.name === 'string'
+              ? rawEntry.name.replace(CLI_UNSAFE_NAME_CHARS_GLOBAL_RE, ' ').trim()
+              : '';
+          items.push({
+            id,
+            name: (cleanName || id).slice(0, 80),
+            currentVersion: parsedVer.clean,
+            repo: repoSpec.slug,
+            updateHint: normalizeCliUpdateHint(rawEntry.updateHint)
+          });
+        }
+      }
+    } catch (err) {
+      warnings.push(`Failed to parse user/plugins.json: ${err?.message || String(err)}`);
+    }
+  }
+
+  let cacheObj = null;
+  if (fs.existsSync(cachePath)) {
+    try {
+      cacheObj = JSON.parse(fs.readFileSync(cachePath, 'utf8').replace(/^\uFEFF/, ''));
+    } catch {}
+  }
+  const cacheItems = cacheObj && cacheObj.items && typeof cacheObj.items === 'object' ? cacheObj.items : {};
+  let updatesAvailable = 0;
+  const enriched = items.map((it) => {
+    const c = Object.prototype.hasOwnProperty.call(cacheItems, it.id) ? cacheItems[it.id] : null;
+    const sameRepo = !c || !c.repo || String(c.repo).toLowerCase() === it.repo.toLowerCase();
+    const parsedLatest = sameRepo && c && typeof c.latestVersion === 'string' ? parseStrictCliPluginSemver(c.latestVersion) : null;
+    const parsedDismissed =
+      sameRepo && c && typeof c.dismissedVersion === 'string' ? parseStrictCliPluginSemver(c.dismissedVersion) : null;
+    const latestVersion = parsedLatest ? parsedLatest.clean : null;
+    const dismissedVersion = parsedDismissed ? parsedDismissed.clean : null;
+    const available = Boolean(latestVersion && isStrictCliPluginNewer(it.currentVersion, latestVersion));
+    const dismissed = Boolean(available && dismissedVersion && dismissedVersion === latestVersion);
+    if (available && !dismissed) updatesAvailable += 1;
+    return {
+      ...it,
+      latestVersion,
+      available,
+      dismissed,
+      checkedAt: sameRepo && c && typeof c.checkedAt === 'string' ? c.checkedAt : null
+    };
+  });
+
+  return {
+    enabled: pluginUpdateCheckEnabled,
+    registryExists: fs.existsSync(registryPath),
+    registeredCount: enriched.length,
+    updatesAvailable,
+    checkedAt: cacheObj && typeof cacheObj.checkedAt === 'string' ? cacheObj.checkedAt : null,
+    items: enriched,
+    ...(warnings.length > 0 ? { warnings } : {})
+  };
+}
+
+function runRegisterCommunityPlugin() {
+  const targetDir = path.resolve(getArg('--target-dir', resolveDefaultTargetDir()));
+  const rawId = String(getArg('--id', '') || '').trim();
+  const rawName = String(getArg('--name', '') || '')
+    .replace(CLI_UNSAFE_NAME_CHARS_GLOBAL_RE, ' ')
+    .trim();
+  const rawVer = String(getArg('--version', '') || '').trim();
+  const rawRepo = String(getArg('--repo', '') || '').trim();
+  const rawHint = getArg('--update-hint', null);
+
+  if (
+    !CLI_PLUGIN_ID_RE.test(rawId) ||
+    rawId.startsWith('_') ||
+    rawId.startsWith('$') ||
+    rawId === '__proto__' ||
+    rawId === 'constructor' ||
+    rawId === 'prototype'
+  ) {
+    console.error(JSON.stringify({ ok: false, error: 'Invalid --id (must match ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$)' }));
+    process.exit(1);
+  }
+  const repoSpec = parseCliPluginRepoSpec(rawRepo);
+  if (!repoSpec) {
+    console.error(JSON.stringify({ ok: false, error: 'Invalid --repo (must be strict GitHub <owner>/<repo>)' }));
+    process.exit(1);
+  }
+  const parsedVer = parseStrictCliPluginSemver(rawVer);
+  if (!parsedVer) {
+    console.error(JSON.stringify({ ok: false, error: 'Invalid --version (must be strict SemVer e.g. 1.0.1)' }));
+    process.exit(1);
+  }
+  let updateHint = null;
+  if (rawHint !== null) {
+    updateHint = normalizeCliUpdateHint(String(rawHint));
+    if (String(rawHint).trim() && !updateHint) {
+      console.error(
+        JSON.stringify({
+          ok: false,
+          error: 'Invalid --update-hint (must be single-line <= 300 chars without control, zero-width, or bidi characters)'
+        })
+      );
+      process.exit(1);
+    }
+  }
+
+  const registryPath = path.join(targetDir, 'user', 'plugins.json');
+  let loaded;
+  try {
+    loaded = loadPluginRegistryPreservingShape(registryPath);
+  } catch (err) {
+    console.error(JSON.stringify({ ok: false, error: err?.message || String(err) }));
+    process.exit(1);
+  }
+
+  const pluginEntries = loaded.entries.filter(([k]) => !k.startsWith('_') && !k.startsWith('$'));
+  const existingIdx = loaded.entries.findIndex(([k]) => k === rawId);
+  if (existingIdx === -1 && pluginEntries.length >= 16) {
+    console.error(JSON.stringify({ ok: false, error: 'Maximum of 16 registered community plugins reached' }));
+    process.exit(1);
+  }
+
+  const entry = {
+    name: (rawName || rawId).slice(0, 80),
+    version: parsedVer.clean,
+    repo: repoSpec.slug,
+    checkStrategy: 'github-release-redirect',
+    ...(updateHint ? { updateHint } : {})
+  };
+  const nextEntries = [...loaded.entries];
+  if (existingIdx >= 0) {
+    nextEntries[existingIdx] = [rawId, entry];
+  } else {
+    nextEntries.push([rawId, entry]);
+  }
+  writeFileAtomicCli(registryPath, serializePluginRegistryPreservingShape(loaded.shape, loaded.rootMeta, nextEntries));
+  console.log(JSON.stringify({ ok: true, action: 'register-plugin', id: rawId, registryPath, entry }, null, 2));
+}
+
+function runUnregisterCommunityPlugin() {
+  const targetDir = path.resolve(getArg('--target-dir', resolveDefaultTargetDir()));
+  const rawId = String(getArg('--id', '') || '').trim();
+  if (!CLI_PLUGIN_ID_RE.test(rawId) || rawId === '__proto__' || rawId === 'constructor' || rawId === 'prototype') {
+    console.error(JSON.stringify({ ok: false, error: 'Invalid --id' }));
+    process.exit(1);
+  }
+  const registryPath = path.join(targetDir, 'user', 'plugins.json');
+  if (!fs.existsSync(registryPath)) {
+    console.log(JSON.stringify({ ok: true, action: 'unregister-plugin', id: rawId, removed: false, registryPath }, null, 2));
+    return;
+  }
+
+  let loaded;
+  try {
+    loaded = loadPluginRegistryPreservingShape(registryPath);
+  } catch (err) {
+    console.error(JSON.stringify({ ok: false, error: err?.message || String(err) }));
+    process.exit(1);
+  }
+
+  let removed = false;
+  const nextEntries = [];
+  for (const [k, v] of loaded.entries) {
+    if (k === rawId) {
+      removed = true;
+      continue;
+    }
+    nextEntries.push([k, v]);
+  }
+
+  if (removed) {
+    const remainingPlugins = nextEntries.filter(([k]) => !k.startsWith('_') && !k.startsWith('$'));
+    const hasMetaKeys =
+      Object.keys(loaded.rootMeta).length > 0 || nextEntries.some(([k]) => k.startsWith('_') || k.startsWith('$'));
+    if (remainingPlugins.length === 0 && !hasMetaKeys) {
+      fs.unlinkSync(registryPath);
+    } else {
+      writeFileAtomicCli(registryPath, serializePluginRegistryPreservingShape(loaded.shape, loaded.rootMeta, nextEntries));
+    }
+  }
+  console.log(JSON.stringify({ ok: true, action: 'unregister-plugin', id: rawId, removed, registryPath }, null, 2));
+}
+
 function buildDoctorUpdateSection(targetDir, env = null) {
   const manifest = readInstalledCoreManifest(targetDir);
   const current = manifest?.version ? String(manifest.version) : null;
@@ -6155,7 +6617,8 @@ function buildDoctorUpdateSection(targetDir, env = null) {
     checkedAt: cache?.checkedAt || null,
     source: cache?.source || null,
     releaseUrl: cache?.releaseUrl || GITHUB_RELEASES_LATEST_URL,
-    upgradeCommand: `node ${formatCliPathArg(path.join(targetDir, 'install.mjs'))} upgrade`
+    upgradeCommand: `node ${formatCliPathArg(path.join(targetDir, 'install.mjs'))} upgrade`,
+    communityPlugins: buildDoctorCommunityPluginsSection(targetDir, updateCheckEnabled)
   };
 }
 
@@ -8829,6 +9292,12 @@ switch (subcommand) {
   case 'uninstall':
     await runUninstall();
     break;
+  case 'register-plugin':
+    runRegisterCommunityPlugin();
+    break;
+  case 'unregister-plugin':
+    runUnregisterCommunityPlugin();
+    break;
   default:
     console.log(`Usage:
   node install.mjs install          [--channel auto|stable|insiders] [--preset native|morandi|absolutely|meadow|claude-desktop-purewhite|vintage-deep] [--dark-preset onyx|claude-warm|forest-night] [--sync-user] [--with-launcher] [--app-exe <path>]
@@ -8843,6 +9312,8 @@ switch (subcommand) {
   node install.mjs verify           [--safe-mode] [--channel auto|stable|insiders]
   node install.mjs rollback
   node install.mjs uninstall
+  node install.mjs register-plugin  --id <id> --version <x.y.z> --repo <owner/repo> [--name <title>] [--update-hint <cmd>]
+  node install.mjs unregister-plugin --id <id>
   node install.mjs build-manifest
   node install.mjs pack             [--update-bundle]`);
     break;

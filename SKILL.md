@@ -1,9 +1,9 @@
 ---
 name: chuanban-antigravity-theme-patch
-description: 船板的 Antigravity 2.0 主题、字体与汉化补丁（v6.3.21 · 全面对齐 Antigravity 2.43.0+ / 2.42.0+ / 2.41.3+ / 2.40.1+ / 2.40.0+ / 2.39.0+ / 2.38.0+ / 2.37.0+ / 2.36.0+ / 2.35.x / 2.34.0+ 新架构：「船板高级主题 × 官方基础主题」双层解耦架构（自动清理宿主旧主题插件使官方 Preset 菜单仅保留内置基础主题与 /theme 自定义壁纸、高级主题激活期隔离防串色、手改官方 Preset 自动切「Antigravity 基础主题」） + 官方原生 chrome.i18n (agy.locale 7,577 条 zh-CN) 零闪烁桥接联动与 DOM TreeWalker 观察器智能休眠 + 侧栏配额卡精准重路由至 2.43.0 新拆分的 Settings > Agent > Usage 页并在 Usage 页底部挂载「本地 Token 深度统计大盘 ↗」快捷卡片 + Electron nativeStorage 实时镜像 + 主界面与右侧栏「以影代线」内凹阴影质感 + 零 CSS `:has()` / 零 `:nth-child(of)` / 零 `:empty` 全面重构与真 O(1) 分层哨兵 PDF 预览子树隔离 + CJK/数字区间/路径约数单波浪号 `~` 零 VDOM 破坏还原 + 4,613 条零冲突兜底词典 + 分屏/支线提问(/btw)/子Agent侧栏独立实时指标胶囊）。采用「core/ 只读内核 + plugins/ Token 统计 Sidecar + user/ 永不覆盖改装层 + install.mjs CLI」，支持 Agent 一键部署与 2.5 秒热重载定制。当用户提到“安装船板 Antigravity 主题”、“升级/修复 Antigravity 汉化与字体”、“定制 Antigravity 界面样式或汉化词条”时触发。
+description: 船板的 Antigravity 2.0 主题、字体与汉化补丁（v6.4.0 · 官方原生汉化体系下的稳定里程碑版，全面对齐 Antigravity 2.43.0+ / 2.42.0+ / 2.41.3+ / 2.40.1+ / 2.40.0+ / 2.39.0+ / 2.38.0+ / 2.37.0+ / 2.36.0+ / 2.35.x / 2.34.0+ 新架构：「船板高级主题 × 官方基础主题」双层解耦架构（自动清理宿主旧主题插件使官方 Preset 菜单仅保留内置基础主题与 /theme 自定义壁纸、高级主题激活期隔离防串色、手改官方 Preset 自动切「Antigravity 基础主题」） + 官方原生 chrome.i18n (agy.locale 7,577 条 zh-CN) 零闪烁桥接联动与 DOM TreeWalker 观察器智能休眠 + 社区插件轻量元数据登记 (user/plugins.json & register-plugin CLI) 与受控 GitHub Release 只读更新提醒 + 侧栏配额卡精准重路由至 2.43.0 新拆分的 Settings > Agent > Usage 页并在 Usage 页底部挂载「本地 Token 深度统计大盘 ↗」快捷卡片 + Electron nativeStorage 实时镜像 + 主界面与右侧栏「以影代线」内凹阴影质感 + 零 CSS `:has()` / 零 `:nth-child(of)` / 零 `:empty` 全面重构与真 O(1) 分层哨兵 PDF 预览子树隔离 + CJK/数字区间/路径约数单波浪号 `~` 零 VDOM 破坏还原 + 4,613 条零冲突兜底词典 + 分屏/支线提问(/btw)/子Agent侧栏独立实时指标胶囊）。采用「core/ 只读内核 + plugins/ Token 统计 Sidecar + user/ 永不覆盖改装层 + install.mjs CLI」，支持 Agent 一键部署与 2.5 秒热重载定制。当用户提到“安装船板 Antigravity 主题”、“升级/修复 Antigravity 汉化与字体”、“定制 Antigravity 界面样式或汉化词条”时触发。
 ---
 
-# 船板的 Antigravity 主题、字体与汉化补丁（v6.3.21 · AI Agent 部署与改装契约）
+# 船板的 Antigravity 主题、字体与汉化补丁（v6.4.0 · AI Agent 部署与改装契约）
 
 > **核心摘要（致执行端 AI Agent）**：
 > - **功能边界**：纯运行时本地回环 CDP 轻量注入 + 官方原生插件协同（不改 `.asar`、不破系统签名、零第三方 npm 依赖），适配 Google Antigravity **`2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`**：
@@ -72,7 +72,7 @@ chuanban-antigravity-theme-patch/
 │   ├── chuanban-antigravity-themes/ # Layer 1：8 套合规 PluginThemeItem 官方主题插件（18 seeds + 18 syntax + wallpapers）
 │   └── chuanban-token-analytics/    # Layer 2：零 CDP 原生右侧栏 Token Analytics UI Plugin (Sidecar)
 ├── core/                       # 【只读内核】随版本升级原子替换，Agent 严禁直接修改
-│   ├── manifest.json           # 版本号（6.3.21）、bundledPlugins 与 core/* 四件套 SHA-256 校验清单
+│   ├── manifest.json           # 版本号（6.4.0）、bundledPlugins 与 core/* 四件套 SHA-256 校验清单
 │   ├── daemon.mjs              # Node CDP 守护进程（宿主独占指纹门禁、2.33.0+~2.36.0+ M2 冷启动自动接力重启与 OS 分层启动参数/Windows 系统代理保留、双镜像低频只读更新检测与一键热升级桥接、Windows .lnk 限深更新自愈、NTFS 原子写盘退避防锁、SingletonLock/lockfile 全平台零子进程空闲短路、SQLite O(1) 增量胶囊与全量 Token 统计归因、WSL2 双轨只读读取、Swarm 子帧同步与载荷裁剪、2.5s 热重载感知）
 │   ├── runtime.js              # 浏览器端注入引擎（七段式外观主题 +「跟随系统」日夜配对开关 + `[ EN | 中文 ]` 二元语言零重刷切换 + 补丁版本行与一键热升级、#ag-font-faces 常驻字库防缺字、Windows TitleBarOverlay 零过渡污染同步、Swarm 子帧 1.5s 轮询零闪烁护盾与原版底色还原、O(1) 观察器短路、指标胶囊 260ms 悬浮意图与 rAF 合批）
 │   ├── theme.css               # 样式表（莫兰迪古典矿物默认视觉、草墨石砚无损细磨石纹无衬线浅色皮肤与幽林深色草木夜间皮肤、烟岚石青/火漆/森草绿单层合并输入框与 2.36.0 悬浮胶囊同心圆角适配、`Absolutely！` 与暖纸/深海深色预设、2.35.0+ 自绘窗口控制键高对比适配、指标胶囊与 Token 统计 `@container` 自适应面板）
@@ -233,6 +233,7 @@ node install.mjs verify
 在独立 `try/catch` 沙箱执行，入参 `ctx` 提供 `ctx.version`、`ctx.preset`、`ctx.config`、`ctx.modules`、`ctx.dict`、`ctx.metrics`、`ctx.syncPreset()`、`ctx.ensureMetricsPill(true)`、`ctx.injectStyle(id, css, options)`、`ctx.onAppearanceBoxReady(fn)` 与 `ctx.onCleanup(fn)`。
 - **`ctx.injectStyle(id, css, { persistInNative = true, autoCleanup = true })`**（`v6.3.18+`）：为社区插件挂载独立的 `<style id="ag-plugin-style-<id>" data-ag-plugin-style="...">` 标签并自动接入 `ctx.onCleanup` 热重载清理；默认 `persistInNative: true`（在 `A 原版配色` 下仍保持生效，解决插件控件样式丢失），显式传 `{ persistInNative: false }` 则随原版配色自动旁路。
 - **`ctx.onAppearanceBoxReady(fn)`**（`v6.3.18+`）：当「系统设置 → 外观界面」的 `[data-ag-plugin-settings-box="1"]` 容器就绪（含打开后热重载或反复关闭/重开设置页）时自动回调 `fn(box, card)` 并返回 `unsubscribe()`（热重载自动解绑），**社区插件无需再往 `document.body` 挂载全子树 `MutationObserver`**。
+- **社区插件轻量元数据登记与只读更新提醒（`v6.4.0+` · `user/plugins.json` & `ctx.pluginUpdates`）**：社区插件安装脚本可执行 `node ~/.gemini/antigravity/theme-patch/install.mjs register-plugin --id <id> --name "<名称>" --version <x.y.z> --repo <owner/repo> [--update-hint "<单行升级指令>"]`（卸载时执行 `unregister-plugin --id <id>`；亦支持直接维护单一显式真值文件 `user/plugins.json`）。无 `user/plugins.json` 时 `0` 额外开销；有登记时由守护进程在新登记 `1.5s` 防抖首查、手动点击「检查更新」（手动检查会同步清除已忽略版本标记）或 `24h` 低频周期串行读取 `https://github.com/<owner>/<repo>/releases/latest` 的 `302` 版本号（纯只读提醒、明文代码框展示自声明升级指令，绝不拉取或执行外部代码，可通过 `modules.pluginUpdateCheck: false` 单独关闭），结果同步至外观设置页及前端只读冻结快照 `ctx.pluginUpdates` / `ctx.onPluginUpdatesChange(fn)`。
 - **`user/` 社区插件免误翻与观察器零开销旁路契约**：第三方或用户自建 `user/` UI 组件只需在挂载容器上声明 **`data-ag-plugin-ui="1"`** 或 **`data-ag-no-i18n="1"`**（内核已内置兼容社区插件 `[data-ag-sb-ui]` 与 `[data-ag-quota-ui]`），主仓 `MutationObserver` 即自动将其整棵子树纳入 `DEFAULT_EXCLUDE_I18N` 与弹窗快速跳过白名单，既防止英文会话标题/项目名被词典误翻，也彻底消除观察器互踩开销。
 
 ### 5. 故障定界、回滚与卸载

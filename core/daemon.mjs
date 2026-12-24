@@ -868,13 +868,28 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261223-v6.3.21';
+const BASE_VERSION = '20261224-v6.4.0';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
 let cachedPatchVersion = '';
 
 const UPDATE_CACHE_FILE = path.join(CACHE_DIR, 'update-check.json');
+const PLUGIN_UPDATE_CACHE_FILE = path.join(CACHE_DIR, 'plugin-updates.json');
+const PLUGIN_REGISTRY_FILE = path.join(USER_DIR, 'plugins.json');
+const PLUGIN_MAX_REGISTERED = 16;
+const PLUGIN_REGISTRY_MAX_BYTES = 65536;
+const PLUGIN_INTER_REQUEST_DELAY_MS = 150;
+const PLUGIN_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
+const GH_PLUGIN_REPO_RE = /^([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})$/;
+const STRICT_PLUGIN_SEMVER_RE =
+  /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z.-]+))?$/;
+const UNSAFE_HINT_CHARS_RE = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\u2028\u2029\u115F\u1160\u3164\uFFA0]/u;
+const UNSAFE_NAME_CHARS_GLOBAL_RE = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\u2028\u2029\u115F\u1160\u3164\uFFA0]/gu;
+const SELF_REPO_SLUGS = new Set([
+  'anarcadia/chuanban-antigravity-theme-patch',
+  'anarcadia/chuanban-antigravity-theme'
+]);
 const UPDATE_LOCK_FILE = path.join(CACHE_DIR, 'upgrade.lock');
 const UPDATE_LAST_RESULT_FILE = path.join(CACHE_DIR, 'last-upgrade-result.json');
 const UPDATE_UPGRADE_LOG_FILE = path.join(CACHE_DIR, 'last-upgrade.log');
@@ -913,13 +928,23 @@ const UPDATE_OFFICIAL_R2_URL = 'https://img.chuanban.cc/themes/chuanban-antigrav
 const UPDATE_OFFICIAL_GH_URL = `${UPDATE_REPO_URL}/releases/latest/download/latest.json`;
 const UPDATE_OFFICIAL_GH_LATEST_URL = `${UPDATE_REPO_URL}/releases/latest`;
 let updateCheckInFlight = false;
+let pluginUpdateCheckInFlight = false;
 let updateUpgradeInFlight = false;
 let lastManualUpdateCheckAt = 0;
+let lastManualPluginUpdateCheckAt = 0;
 let lastUpgradeTriggerAt = 0;
 let lastUpdateErrorAt = 0;
+let lastPluginUpdateErrorAt = 0;
+let pluginAutoInitialCheckTimer = null;
 let lastUpgradeError = '';
 let updateUpgradeWatchdog = null;
 let cachedHostAppVersions = { versions: null, probedAt: 0, promise: null };
+let cachedRegisteredPlugins = { diskSig: '', list: [], byId: Object.create(null) };
+let pluginUpdateCacheState = {
+  loaded: false,
+  checkedAt: null,
+  items: Object.create(null)
+};
 let updateCheckState = {
   loaded: false,
   checkedAt: null,
@@ -1026,12 +1051,17 @@ function isAllowedOfficialUpdateUrl(urlStr, { allowLoopbackOrigin = null } = {})
 
 function isAllowedOfficialReleasePageUrl(urlStr) {
   try {
-    const u = new URL(String(urlStr || '').trim());
-    if (u.protocol !== 'https:' || u.hostname !== 'github.com') return false;
+    const raw = String(urlStr || '').trim();
+    if (!raw || /[\u0000-\u0020\u007F]/.test(raw)) return false;
+    const u = new URL(raw);
+    if (u.protocol !== 'https:' || u.hostname !== 'github.com' || u.port || u.username || u.password || u.search || u.hash) {
+      return false;
+    }
     if (u.pathname === '/Anarcadia/chuanban-antigravity-theme-patch/releases') return true;
     if (
       u.pathname.startsWith('/Anarcadia/chuanban-antigravity-theme-patch/releases/') &&
-      !u.pathname.startsWith('/Anarcadia/chuanban-antigravity-theme-patch/releases/download/')
+      !u.pathname.startsWith('/Anarcadia/chuanban-antigravity-theme-patch/releases/download/') &&
+      !u.pathname.includes('..')
     ) {
       return true;
     }
@@ -1328,7 +1358,7 @@ async function resolveHostAppVersionsAsync({ force = false } = {}) {
 let lastObservedUpdateDiskSig = '';
 
 function computeUpdateDiskSig() {
-  return `${getFileMtimeSig(UPDATE_CACHE_FILE)}|${getFileMtimeSig(UPDATE_LAST_RESULT_FILE)}|${getFileMtimeSig(path.join(CORE_DIR, 'manifest.json'))}|${getFileMtimeSig(UPDATE_LOOPBACK_TEST_FILE)}`;
+  return `${getFileMtimeSig(UPDATE_CACHE_FILE)}|${getFileMtimeSig(PLUGIN_UPDATE_CACHE_FILE)}|${getFileMtimeSig(PLUGIN_REGISTRY_FILE)}|${getFileMtimeSig(UPDATE_LAST_RESULT_FILE)}|${getFileMtimeSig(path.join(CORE_DIR, 'manifest.json'))}|${getFileMtimeSig(UPDATE_LOOPBACK_TEST_FILE)}`;
 }
 
 function readUpdateCacheFromDisk() {
@@ -1390,15 +1420,40 @@ function syncUpdateDiskStateIfChanged() {
   if (SAFE_MODE || RUN_ONCE || daemonExiting) return false;
   if (!updateCheckState.loaded) {
     readUpdateCacheFromDisk();
+    readPluginUpdateCacheFromDisk();
     return false;
   }
-  if (updateCheckInFlight || updateUpgradeInFlight) return false;
+  if (updateCheckInFlight || pluginUpdateCheckInFlight || updateUpgradeInFlight) return false;
   const curSig = computeUpdateDiskSig();
   if (curSig === lastObservedUpdateDiskSig) return false;
   readUpdateCacheFromDisk();
+  readPluginUpdateCacheFromDisk();
   cachedBundleSig = '';
   if (activeConfig?.enabled && activeConfig?.modules?.updateCheck !== false && attachedTargets.size > 0) {
     broadcastUpdateStatusToTargets(getPublicUpdateStatus());
+  }
+  // D7: 新登记且从未检查过的社区插件，防抖 1.5s 后自动触发一次非 force 首查（无需苦等 6h）
+  if (
+    activeConfig?.enabled &&
+    activeConfig?.modules?.updateCheck !== false &&
+    activeConfig?.modules?.pluginUpdateCheck !== false
+  ) {
+    const reg = readRegisteredCommunityPlugins();
+    const hasNeverChecked = reg.list.some((entry) => {
+      const c = Object.prototype.hasOwnProperty.call(pluginUpdateCacheState.items, entry.id)
+        ? pluginUpdateCacheState.items[entry.id]
+        : null;
+      return !c || !c.checkedAt || c.repo !== entry.repo;
+    });
+    if (hasNeverChecked && !pluginAutoInitialCheckTimer) {
+      pluginAutoInitialCheckTimer = setTimeout(() => {
+        pluginAutoInitialCheckTimer = null;
+        void checkForPluginUpdatesAsync({ force: false });
+      }, 1500);
+      if (typeof pluginAutoInitialCheckTimer.unref === 'function') {
+        pluginAutoInitialCheckTimer.unref();
+      }
+    }
   }
   return true;
 }
@@ -1507,7 +1562,8 @@ function getPublicUpdateStatus() {
     upgradeCommand: `node ${formatCliPathArg(path.join(ROOT_DIR, 'install.mjs'))} upgrade`,
     checking: updateCheckInFlight,
     upgrading: updateUpgradeInFlight,
-    upgradeError: lastUpgradeError || null
+    upgradeError: lastUpgradeError || null,
+    pluginUpdates: getPublicPluginUpdatesStatus()
   };
 }
 
@@ -1517,7 +1573,16 @@ function getUpdateStatusPreloadSig() {
   const blocker = st.hostCompatibilityBlocker
     ? `${st.hostCompatibilityBlocker.channel || ''}:${st.hostCompatibilityBlocker.minimum || ''}:${st.hostCompatibilityBlocker.current || ''}`
     : '';
-  return `${st.currentVersion || ''}|${st.latestVersion || ''}|${st.updateAvailable ? 1 : 0}|${st.dismissed ? 1 : 0}|${st.incompatibleHost ? 1 : 0}|${blocker}|${st.incompatibleNode ? 1 : 0}|${st.hostAppVersion || ''}|${st.minAntigravityVersion || ''}|${updateCheckState.minInsidersBuild || ''}|${st.minNodeVersion || ''}|${st.checkedAt || ''}|${st.checking ? 1 : 0}|${st.upgrading ? 1 : 0}|${st.upgradeError || ''}`;
+  const pSt = st.pluginUpdates;
+  const pSig = pSt
+    ? `${pSt.enabled ? 1 : 0}:${pSt.checking ? 1 : 0}:${pSt.count}:${pSt.availableCount}:${pSt.dismissedCount}:${pSt.checkedAt || ''}:${Object.keys(pSt.items || {})
+        .map((k) => {
+          const it = pSt.items[k];
+          return `${k}@${it.currentVersion}->${it.latestVersion || ''}:${it.updateAvailable ? 1 : 0}:${it.dismissed ? 1 : 0}`;
+        })
+        .join(',')}`
+    : 'none';
+  return `${st.currentVersion || ''}|${st.latestVersion || ''}|${st.updateAvailable ? 1 : 0}|${st.dismissed ? 1 : 0}|${st.incompatibleHost ? 1 : 0}|${blocker}|${st.incompatibleNode ? 1 : 0}|${st.hostAppVersion || ''}|${st.minAntigravityVersion || ''}|${updateCheckState.minInsidersBuild || ''}|${st.minNodeVersion || ''}|${st.checkedAt || ''}|${st.checking ? 1 : 0}|${st.upgrading ? 1 : 0}|${st.upgradeError || ''}|p:${pSig}`;
 }
 
 function broadcastUpdateStatusToTargets(statusPayload) {
@@ -1887,17 +1952,579 @@ async function checkForPatchUpdateAsync({ force = false } = {}) {
 }
 
 function launchSafeHttpsReleaseUrlInDefaultBrowser(rawUrl) {
-  if (!isAllowedOfficialReleasePageUrl(rawUrl)) return false;
-  const safeUrl = String(rawUrl).trim();
-  if (/[\0\r\n]/.test(safeUrl)) return false;
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed || /[\u0000-\u0020\u007F]/.test(trimmed)) return false;
+  if (!isAllowedOfficialReleasePageUrl(trimmed) && !isAllowedRegisteredPluginReleasePageUrl(trimmed)) return false;
+  let canonicalUrl = '';
+  try {
+    const u = new URL(trimmed);
+    if (u.protocol !== 'https:' || u.hostname !== 'github.com' || u.port || u.username || u.password) return false;
+    canonicalUrl = u.href;
+  } catch {
+    return false;
+  }
+  if (!canonicalUrl || /[\u0000-\u0020\u007F]/.test(canonicalUrl)) return false;
   if (process.platform === 'win32') {
-    execFile('rundll32.exe', ['url.dll,FileProtocolHandler', safeUrl], { windowsHide: true }, () => {});
+    execFile('rundll32.exe', ['url.dll,FileProtocolHandler', canonicalUrl], { windowsHide: true }, () => {});
   } else if (process.platform === 'darwin') {
-    execFile('open', [safeUrl], () => {});
+    execFile('open', [canonicalUrl], () => {});
   } else {
-    execFile('xdg-open', [safeUrl], () => {});
+    execFile('xdg-open', [canonicalUrl], () => {});
   }
   return true;
+}
+
+// ============================================================================
+// 2.1 社区扩展插件轻量元数据只读登记与受控版本比对 (Issue #101 · 零静默代码拉取)
+// ============================================================================
+function parseStrictPluginSemver(verStr) {
+  if (typeof verStr !== 'string') return null;
+  const trimmed = verStr.trim();
+  const m = trimmed.match(STRICT_PLUGIN_SEMVER_RE);
+  if (!m) return null;
+  return {
+    major: Number(m[1]),
+    minor: Number(m[2]),
+    patch: Number(m[3]),
+    prerelease: m[4] ? m[4].split('.') : [],
+    clean: `${m[1]}.${m[2]}.${m[3]}${m[4] ? `-${m[4]}` : ''}`
+  };
+}
+
+function compareStrictPluginSemver(aStr, bStr) {
+  const a = parseStrictPluginSemver(aStr);
+  const b = parseStrictPluginSemver(bStr);
+  if (!a || !b) return 0;
+  if (a.major !== b.major) return a.major - b.major;
+  if (a.minor !== b.minor) return a.minor - b.minor;
+  if (a.patch !== b.patch) return a.patch - b.patch;
+  const preA = a.prerelease;
+  const preB = b.prerelease;
+  if (preA.length === 0 && preB.length === 0) return 0;
+  if (preA.length === 0) return 1;
+  if (preB.length === 0) return -1;
+  const len = Math.min(preA.length, preB.length);
+  for (let i = 0; i < len; i++) {
+    const sa = preA[i];
+    const sb = preB[i];
+    if (sa === sb) continue;
+    const numA = /^\d+$/.test(sa);
+    const numB = /^\d+$/.test(sb);
+    if (numA && numB) {
+      const diff = Number(sa) - Number(sb);
+      if (diff !== 0) return diff;
+    } else if (numA !== numB) {
+      return numA ? -1 : 1;
+    } else {
+      return sa > sb ? 1 : -1;
+    }
+  }
+  return preA.length - preB.length;
+}
+
+function isPluginUpdateNewer(currentVer, candidateVer) {
+  const cur = parseStrictPluginSemver(currentVer);
+  const cand = parseStrictPluginSemver(candidateVer);
+  if (!cur || !cand) return false;
+  return compareStrictPluginSemver(candidateVer, currentVer) > 0;
+}
+
+function normalizeSingleLineUpdateHint(rawHint) {
+  if (typeof rawHint !== 'string') return null;
+  if (UNSAFE_HINT_CHARS_RE.test(rawHint)) return null;
+  const trimmed = rawHint.trim();
+  if (!trimmed || trimmed.length > 300) return null;
+  return trimmed;
+}
+
+function parsePluginGithubRepoSpec(rawRepo) {
+  if (typeof rawRepo !== 'string') return null;
+  let cleaned = rawRepo.trim();
+  if (!cleaned || /[\u0000-\u0020\u007F]/.test(cleaned)) return null;
+  if (/^https:\/\/github\.com\//i.test(cleaned)) {
+    try {
+      const u = new URL(cleaned);
+      if (u.protocol !== 'https:' || u.hostname !== 'github.com' || u.port || u.username || u.password) return null;
+      cleaned = u.pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
+    } catch {
+      return null;
+    }
+  } else {
+    cleaned = cleaned.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
+  }
+  const m = cleaned.match(GH_PLUGIN_REPO_RE);
+  if (!m) return null;
+  const owner = m[1];
+  const repo = m[2];
+  if (repo === '.' || repo === '..' || repo.includes('..')) return null;
+  const slug = `${owner}/${repo}`;
+  if (SELF_REPO_SLUGS.has(slug.toLowerCase())) return null;
+  return { owner, repo, slug };
+}
+
+function normalizePluginRegistryEntry(rawId, rawEntry) {
+  if (typeof rawId !== 'string') return null;
+  const id = rawId.trim();
+  if (!id || id.startsWith('_') || id.startsWith('$') || !PLUGIN_ID_RE.test(id)) return null;
+  if (id === '__proto__' || id === 'constructor' || id === 'prototype') return null;
+  if (!rawEntry || typeof rawEntry !== 'object' || Array.isArray(rawEntry)) return null;
+  if (rawEntry.enabled === false) return null;
+  const repoSpec = parsePluginGithubRepoSpec(rawEntry.repo);
+  if (!repoSpec) return null;
+  const rawVer = typeof rawEntry.version === 'string' ? rawEntry.version.trim() : '';
+  const parsedVer = parseStrictPluginSemver(rawVer);
+  if (!parsedVer) return null;
+  const rawName =
+    typeof rawEntry.name === 'string'
+      ? rawEntry.name.replace(UNSAFE_NAME_CHARS_GLOBAL_RE, ' ').trim()
+      : '';
+  const name = (rawName || id).slice(0, 80);
+  const updateHint = normalizeSingleLineUpdateHint(rawEntry.updateHint);
+  return {
+    id,
+    name,
+    version: parsedVer.clean,
+    repo: repoSpec.slug,
+    owner: repoSpec.owner,
+    repoName: repoSpec.repo,
+    updateHint
+  };
+}
+
+function readRegisteredCommunityPlugins() {
+  if (SAFE_MODE) {
+    return { list: [], byId: Object.create(null) };
+  }
+  const regFileSig = getFileMtimeSig(PLUGIN_REGISTRY_FILE);
+  if (cachedRegisteredPlugins.diskSig === regFileSig) {
+    return cachedRegisteredPlugins;
+  }
+
+  const byId = Object.create(null);
+  const list = [];
+
+  // 无 user/plugins.json 时（getFileMtimeSig === '0:0'）直接 O(1) 零 I/O 短路返回
+  if (regFileSig === '0:0' || regFileSig === 'none') {
+    cachedRegisteredPlugins = { diskSig: regFileSig, list, byId };
+    return cachedRegisteredPlugins;
+  }
+
+  const addEntry = (entry) => {
+    if (!entry || list.length >= PLUGIN_MAX_REGISTERED) return;
+    if (Object.prototype.hasOwnProperty.call(byId, entry.id)) return;
+    byId[entry.id] = entry;
+    list.push(entry);
+  };
+
+  try {
+    const st = fs.statSync(PLUGIN_REGISTRY_FILE);
+    if (st.isFile() && st.size > 0 && st.size <= PLUGIN_REGISTRY_MAX_BYTES) {
+      const rawText = fs.readFileSync(PLUGIN_REGISTRY_FILE, 'utf8').replace(/^\uFEFF/, '');
+      const parsed = JSON.parse(rawText);
+      if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed)) {
+          for (const item of parsed) {
+            if (item && typeof item === 'object' && typeof item.id === 'string') {
+              addEntry(normalizePluginRegistryEntry(item.id, item));
+            }
+          }
+        } else if (Array.isArray(parsed.plugins)) {
+          for (const item of parsed.plugins) {
+            if (item && typeof item === 'object' && typeof item.id === 'string') {
+              addEntry(normalizePluginRegistryEntry(item.id, item));
+            }
+          }
+        } else {
+          const container =
+            parsed.plugins && typeof parsed.plugins === 'object' && !Array.isArray(parsed.plugins)
+              ? parsed.plugins
+              : parsed;
+          for (const [k, v] of Object.entries(container)) {
+            if (k === 'plugins' && container === parsed) continue;
+            addEntry(normalizePluginRegistryEntry(k, v));
+          }
+        }
+      }
+    }
+  } catch {}
+
+  cachedRegisteredPlugins = { diskSig: regFileSig, list, byId };
+  return cachedRegisteredPlugins;
+}
+
+function isPluginReleaseUrlMatchingRepo(urlStr, owner, repoName) {
+  try {
+    const raw = String(urlStr || '').trim();
+    if (!raw || /[\u0000-\u0020\u007F]/.test(raw)) return false;
+    const u = new URL(raw);
+    if (u.protocol !== 'https:' || u.hostname !== 'github.com' || u.port || u.username || u.password || u.search || u.hash) {
+      return false;
+    }
+    const prefix = `/${owner}/${repoName}/releases`;
+    if (u.pathname === prefix) return true;
+    if (u.pathname.startsWith(`${prefix}/tag/`)) {
+      const tagPart = u.pathname.slice(`${prefix}/tag/`.length);
+      return /^[0-9A-Za-z._%+-]+$/.test(tagPart) && !tagPart.includes('..') && !/%2f|%5c/i.test(tagPart);
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function isAllowedRegisteredPluginReleasePageUrl(urlStr, pluginId = null) {
+  const registered = readRegisteredCommunityPlugins();
+  if (registered.list.length === 0) return false;
+  if (pluginId) {
+    const target = Object.prototype.hasOwnProperty.call(registered.byId, pluginId) ? registered.byId[pluginId] : null;
+    if (!target) return false;
+    return isPluginReleaseUrlMatchingRepo(urlStr, target.owner, target.repoName);
+  }
+  for (const item of registered.list) {
+    if (isPluginReleaseUrlMatchingRepo(urlStr, item.owner, item.repoName)) return true;
+  }
+  return false;
+}
+
+function readPluginUpdateCacheFromDisk() {
+  const parsed = readJsonSafe(PLUGIN_UPDATE_CACHE_FILE, null);
+  const items = Object.create(null);
+  let checkedAt = null;
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    checkedAt = typeof parsed.checkedAt === 'string' ? parsed.checkedAt : null;
+    const rawItems = parsed.items && typeof parsed.items === 'object' && !Array.isArray(parsed.items) ? parsed.items : {};
+    for (const [k, v] of Object.entries(rawItems)) {
+      if (!PLUGIN_ID_RE.test(k) || k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      if (!v || typeof v !== 'object' || Array.isArray(v)) continue;
+      const parsedLatest = typeof v.latestVersion === 'string' ? parseStrictPluginSemver(v.latestVersion) : null;
+      const parsedDismissed = typeof v.dismissedVersion === 'string' ? parseStrictPluginSemver(v.dismissedVersion) : null;
+      items[k] = {
+        repo: typeof v.repo === 'string' ? v.repo : null,
+        latestVersion: parsedLatest ? parsedLatest.clean : null,
+        dismissedVersion: parsedDismissed ? parsedDismissed.clean : null,
+        checkedAt: typeof v.checkedAt === 'string' ? v.checkedAt : null,
+        releaseUrl: typeof v.releaseUrl === 'string' ? v.releaseUrl : null
+      };
+    }
+  }
+  pluginUpdateCacheState = { loaded: true, checkedAt, items };
+  lastObservedUpdateDiskSig = computeUpdateDiskSig();
+  return pluginUpdateCacheState;
+}
+
+function writePluginUpdateCacheAtomic(nextObj) {
+  const tmpPath = `${PLUGIN_UPDATE_CACHE_FILE}.tmp-${process.pid}-${Date.now()}`;
+  try {
+    fs.mkdirSync(CACHE_DIR, { recursive: true });
+    atomicWriteTextFileSync(tmpPath, PLUGIN_UPDATE_CACHE_FILE, `${JSON.stringify(nextObj, null, 2)}\n`);
+    lastObservedUpdateDiskSig = computeUpdateDiskSig();
+  } catch {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {}
+  }
+}
+
+function getPublicPluginUpdatesStatus() {
+  const enabled = Boolean(
+    !SAFE_MODE && activeConfig?.modules?.updateCheck !== false && activeConfig?.modules?.pluginUpdateCheck !== false
+  );
+  if (!enabled) {
+    return {
+      enabled: false,
+      checking: false,
+      checkedAt: null,
+      count: 0,
+      availableCount: 0,
+      dismissedCount: 0,
+      items: {}
+    };
+  }
+  const registered = readRegisteredCommunityPlugins();
+  if (registered.list.length === 0) {
+    return {
+      enabled: true,
+      checking: false,
+      checkedAt: null,
+      count: 0,
+      availableCount: 0,
+      dismissedCount: 0,
+      items: {}
+    };
+  }
+  if (!pluginUpdateCacheState.loaded) {
+    readPluginUpdateCacheFromDisk();
+  }
+  const itemsOut = {};
+  let availableCount = 0;
+  let dismissedCount = 0;
+  for (const reg of registered.list) {
+    const cached = Object.prototype.hasOwnProperty.call(pluginUpdateCacheState.items, reg.id)
+      ? pluginUpdateCacheState.items[reg.id]
+      : null;
+    const sameRepo = !cached || !cached.repo || cached.repo.toLowerCase() === reg.repo.toLowerCase();
+    const latestVersion = sameRepo && cached ? cached.latestVersion : null;
+    const checkedAt = sameRepo && cached ? cached.checkedAt : null;
+    const dismissedVersion = sameRepo && cached ? cached.dismissedVersion : null;
+    const updateAvailable = Boolean(latestVersion && isPluginUpdateNewer(reg.version, latestVersion));
+    const dismissed = Boolean(updateAvailable && dismissedVersion && dismissedVersion === latestVersion);
+    if (updateAvailable && !dismissed) availableCount += 1;
+    if (updateAvailable && dismissed) dismissedCount += 1;
+    const defaultReleaseUrl = `https://github.com/${reg.owner}/${reg.repoName}/releases`;
+    const releaseUrl =
+      sameRepo && cached && cached.releaseUrl && isPluginReleaseUrlMatchingRepo(cached.releaseUrl, reg.owner, reg.repoName)
+        ? cached.releaseUrl
+        : defaultReleaseUrl;
+    itemsOut[reg.id] = {
+      id: reg.id,
+      name: reg.name,
+      repo: reg.repo,
+      currentVersion: reg.version,
+      latestVersion,
+      updateAvailable,
+      dismissed,
+      dismissedVersion,
+      checkedAt,
+      releaseUrl,
+      updateHint: reg.updateHint
+    };
+  }
+  return {
+    enabled: true,
+    checking: pluginUpdateCheckInFlight,
+    checkedAt: pluginUpdateCacheState.checkedAt,
+    count: registered.list.length,
+    availableCount,
+    dismissedCount,
+    items: itemsOut
+  };
+}
+
+async function resolvePluginGithubLatestTagAsync(entry, timeoutMs = 6000, signal = null, proxyInfo = null, loopbackCfg = null) {
+  if (!entry || signal?.aborted) return null;
+  const targetUrl = loopbackCfg
+    ? `${loopbackCfg.origin}/plugin-gh/${entry.owner}/${entry.repoName}/releases/latest`
+    : `https://github.com/${entry.owner}/${entry.repoName}/releases/latest`;
+  const isLoopback = isDaemonLoopbackHttpUrl(targetUrl);
+  const resolvedProxy = proxyInfo || (await resolveDaemonUpdateProxyAsync());
+  if (signal?.aborted) return null;
+
+  const parseHeadersStatusAndLocation = (rawHeaders) => {
+    let lastLoc = '';
+    let lastStatus = 0;
+    const lines = String(rawHeaders || '').split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const sm = line.match(/^HTTP\/\d+(?:\.\d+)?\s+(\d{3})\b/i);
+      if (sm) {
+        lastStatus = Number(sm[1]);
+        continue;
+      }
+      const lm = line.match(/^location:[ \t]*([^\r\n]+)/i);
+      if (lm && lm[1] && lm[1].trim()) {
+        lastLoc = lm[1].trim();
+      }
+    }
+    return { status: lastStatus, location: lastLoc };
+  };
+
+  let httpStatus = 0;
+  let locationVal = '';
+  const curlBin = process.platform === 'win32' ? 'curl.exe' : 'curl';
+  const curlArgs = ['-sSI', '--connect-timeout', '4', '--max-time', String(Math.ceil(timeoutMs / 1000))];
+  if (isLoopback) curlArgs.push('--noproxy', '*');
+  else if (resolvedProxy.proxyUrl) curlArgs.push('--proxy', resolvedProxy.proxyUrl);
+  curlArgs.push(targetUrl);
+  const cr = await execFileAsync(curlBin, curlArgs, timeoutMs + 1500, signal);
+  if (cr.aborted || signal?.aborted) return null;
+  if (cr.ok && cr.stdout) {
+    const parsed = parseHeadersStatusAndLocation(cr.stdout);
+    httpStatus = parsed.status;
+    locationVal = parsed.location;
+  } else if (!cr.ok && (isLoopback || !resolvedProxy.hasEffectiveProxy || cr.code === 'ENOENT')) {
+    // 仅在 curl 传输层失败 / ENOENT 时回退 fetch，避免 HTTP 404/429 时重复打第二次请求 (D4)
+    try {
+      const res = await fetch(targetUrl, {
+        method: 'GET',
+        redirect: 'manual',
+        signal: combineAbortSignals(timeoutMs, signal)
+      });
+      httpStatus = Number(res.status) || 0;
+      locationVal = (res.headers?.get?.('location') || '').trim();
+    } catch {}
+  }
+
+  // 网络超时、5xx 或 429 限流 -> 计为临时失败（进入退避，保留旧缓存）
+  if (!httpStatus || httpStatus === 429 || httpStatus >= 500) {
+    if (!locationVal) return null;
+  }
+
+  const defaultReleasesPage = `https://github.com/${entry.owner}/${entry.repoName}/releases`;
+  if (!locationVal) {
+    // 仅将明确无 Location 的 404 / 410 记为无可用 Release；403（二级限流/代理拦截）或 200（Captive Portal）按临时失败返回 null 保护既有缓存 (N1)
+    if (httpStatus === 404 || httpStatus === 410) {
+      return { ok: true, noRelease: true, latestVersion: null, releaseUrl: defaultReleasesPage };
+    }
+    return null;
+  }
+
+  const tagSegMatch = locationVal.match(/\/releases\/tag\/([^/?#\s]+)(?:[/?#]|$)/i);
+  if (!tagSegMatch) {
+    // 仅当 302 明确跳回同仓库 `/releases`（尚未发布过任何 Release）时记为确定无 Release
+    const escapedSlug = `${entry.owner}/${entry.repoName}`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`/${escapedSlug}/releases/?$`, 'i').test(locationVal)) {
+      return { ok: true, noRelease: true, latestVersion: null, releaseUrl: defaultReleasesPage };
+    }
+    return null;
+  }
+
+  const rawTagSeg = tagSegMatch[1];
+  if (!/^[0-9A-Za-z._%+-]+$/.test(rawTagSeg) || rawTagSeg.includes('..') || /%2f|%5c/i.test(rawTagSeg)) {
+    return { ok: true, unsupportedTag: true, noRelease: true, latestVersion: null, releaseUrl: defaultReleasesPage };
+  }
+  let decodedTag = rawTagSeg;
+  try {
+    decodedTag = decodeURIComponent(rawTagSeg);
+  } catch {}
+  let parsedSemver = parseStrictPluginSemver(decodedTag);
+  // 兼容 `<pluginId>-v1.2.3` 或 `<repoName>-v1.2.3` 形式的 Monorepo / 前缀 Tag
+  if (!parsedSemver) {
+    const lowerTag = decodedTag.toLowerCase();
+    for (const prefixCand of [`${entry.id.toLowerCase()}-`, `${entry.repoName.toLowerCase()}-`, 'release-']) {
+      if (lowerTag.startsWith(prefixCand)) {
+        parsedSemver = parseStrictPluginSemver(decodedTag.slice(prefixCand.length));
+        if (parsedSemver) break;
+      }
+    }
+  }
+  if (!parsedSemver) {
+    // 非 SemVer 或 Monorepo 其他子包最新 Tag -> 标记 unsupportedTag 进入 24h 冷却，写盘时保留此前已探测到的旧 latestVersion (N1)
+    return { ok: true, unsupportedTag: true, noRelease: true, latestVersion: null, releaseUrl: defaultReleasesPage };
+  }
+
+  const safeEncodedTag = encodeURIComponent(decodedTag);
+  return {
+    ok: true,
+    noRelease: false,
+    latestVersion: parsedSemver.clean,
+    releaseUrl: `https://github.com/${entry.owner}/${entry.repoName}/releases/tag/${safeEncodedTag}`
+  };
+}
+
+async function checkForPluginUpdatesAsync({ force = false, sharedProxyInfo = null } = {}) {
+  if (SAFE_MODE || RUN_ONCE || daemonExiting) return false;
+  if (activeConfig?.modules?.updateCheck === false || activeConfig?.modules?.pluginUpdateCheck === false) return false;
+  if (pluginUpdateCheckInFlight || updateUpgradeInFlight || readActiveUpgradeLock().active) return false;
+
+  const registered = readRegisteredCommunityPlugins();
+  if (registered.list.length === 0) return false;
+
+  if (!pluginUpdateCacheState.loaded) readPluginUpdateCacheFromDisk();
+  const now = Date.now();
+  let targetsToCheck = registered.list;
+
+  if (force) {
+    if (now - lastManualPluginUpdateCheckAt < UPDATE_MANUAL_COOLDOWN_MS) return false;
+    lastManualPluginUpdateCheckAt = now;
+  } else {
+    if (lastPluginUpdateErrorAt && now - lastPluginUpdateErrorAt < UPDATE_CHECK_ERROR_BACKOFF_MS) return false;
+    targetsToCheck = registered.list.filter((entry) => {
+      const cached = Object.prototype.hasOwnProperty.call(pluginUpdateCacheState.items, entry.id)
+        ? pluginUpdateCacheState.items[entry.id]
+        : null;
+      if (!cached || !cached.checkedAt || cached.repo !== entry.repo) return true;
+      const lastMs = Date.parse(cached.checkedAt);
+      return !Number.isFinite(lastMs) || lastMs <= 0 || now - lastMs >= UPDATE_CHECK_INTERVAL_MS;
+    });
+    if (targetsToCheck.length === 0) return false;
+  }
+
+  pluginUpdateCheckInFlight = true;
+  if (force) {
+    broadcastUpdateStatusToTargets(getPublicUpdateStatus());
+  }
+  const ac = new AbortController();
+  try {
+    const loopbackCfg = readActiveDaemonLoopbackUpdateConfig();
+    const proxyInfo = sharedProxyInfo || (await resolveDaemonUpdateProxyAsync());
+    const fetchedResults = Object.create(null);
+
+    let successCount = 0;
+    let failCount = 0;
+    for (let i = 0; i < targetsToCheck.length; i++) {
+      if (daemonExiting) break;
+      if (i > 0) {
+        await new Promise((r) => setTimeout(r, PLUGIN_INTER_REQUEST_DELAY_MS));
+      }
+      const entry = targetsToCheck[i];
+      const res = await resolvePluginGithubLatestTagAsync(entry, 6000, ac.signal, proxyInfo, loopbackCfg).catch(
+        () => null
+      );
+      if (res && res.ok) {
+        successCount += 1;
+        fetchedResults[entry.id] = {
+          res,
+          checkedAt: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
+        };
+      } else {
+        failCount += 1;
+      }
+    }
+
+    if (successCount === 0 && failCount > 0) {
+      lastPluginUpdateErrorAt = Date.now();
+      return false;
+    }
+
+    // D1: 在写盘前的同步临界区实时读取最新登记表与最新内存 pluginUpdateCacheState，彻底消除检查期间用户点「忽略/恢复」的 Lost Update 竞态
+    const liveRegistered = readRegisteredCommunityPlugins();
+    const nextItems = Object.create(null);
+    for (const reg of liveRegistered.list) {
+      const livePrev = Object.prototype.hasOwnProperty.call(pluginUpdateCacheState.items, reg.id)
+        ? pluginUpdateCacheState.items[reg.id]
+        : null;
+      const samePrevRepo = livePrev && (!livePrev.repo || livePrev.repo.toLowerCase() === reg.repo.toLowerCase());
+      const fetched = Object.prototype.hasOwnProperty.call(fetchedResults, reg.id) ? fetchedResults[reg.id] : null;
+      if (fetched) {
+        const effectiveLatest =
+          fetched.res.latestVersion ||
+          (fetched.res.unsupportedTag && samePrevRepo && livePrev.latestVersion ? livePrev.latestVersion : null);
+        const effectiveReleaseUrl =
+          fetched.res.latestVersion || !(fetched.res.unsupportedTag && samePrevRepo && livePrev.releaseUrl)
+            ? fetched.res.releaseUrl
+            : livePrev.releaseUrl;
+        const updateAvail = Boolean(effectiveLatest && isPluginUpdateNewer(reg.version, effectiveLatest));
+        nextItems[reg.id] = {
+          repo: reg.repo,
+          latestVersion: effectiveLatest,
+          dismissedVersion: force || !updateAvail ? null : samePrevRepo ? livePrev.dismissedVersion || null : null,
+          checkedAt: fetched.checkedAt,
+          releaseUrl: effectiveReleaseUrl
+        };
+      } else if (samePrevRepo) {
+        nextItems[reg.id] = { ...livePrev, repo: reg.repo };
+      }
+    }
+
+    const batchCheckedAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const nextCacheObj = {
+      checkedAt: batchCheckedAt,
+      items: nextItems
+    };
+    pluginUpdateCacheState = { loaded: true, ...nextCacheObj };
+    writePluginUpdateCacheAtomic(nextCacheObj);
+    lastPluginUpdateErrorAt = 0;
+    return true;
+  } finally {
+    ac.abort();
+    pluginUpdateCheckInFlight = false;
+    broadcastUpdateStatusToTargets(getPublicUpdateStatus());
+  }
+}
+
+async function runCombinedUpdateChecksAsync({ force = false } = {}) {
+  await checkForPatchUpdateAsync({ force }).catch(() => false);
+  await checkForPluginUpdatesAsync({ force }).catch(() => false);
 }
 
 function parseTrailingTopLevelJsonObject(text) {
@@ -6163,6 +6790,7 @@ function rebuildBundleIfNeeded(opts = {}) {
       cjkTildeFix: true,
       contextMenu: true,
       updateCheck: true,
+      pluginUpdateCheck: true,
       deadlockHealer: true,
       coldBootHealer: true,
       zoomShortcuts: true,
@@ -6175,7 +6803,9 @@ function rebuildBundleIfNeeded(opts = {}) {
     rawModules
   );
   modules.metricsOfficialBtn = normalizeMetricsOfficialBtnEnabledValue(modules.metricsOfficialBtn);
+  modules.pluginUpdateCheck = modules.pluginUpdateCheck !== false;
   if (SAFE_MODE) {
+    modules.pluginUpdateCheck = false;
     if (activeConfig?.modules && typeof activeConfig.modules.i18n === 'boolean') {
       modules.i18n = activeConfig.modules.i18n;
     }
@@ -6401,6 +7031,13 @@ function rebuildBundleIfNeeded(opts = {}) {
       }
     }
     normalizedSelectors.excludeI18n += extra2420;
+  }
+  if (
+    typeof normalizedSelectors.excludeI18n === 'string' &&
+    normalizedSelectors.excludeI18n.trim() &&
+    !normalizedSelectors.excludeI18n.includes('data-ag-plugin-update-row')
+  ) {
+    normalizedSelectors.excludeI18n += ', [data-ag-plugin-update-row="1"]';
   }
   if (
     typeof normalizedSelectors.excludeI18n === 'string' &&
@@ -11234,7 +11871,7 @@ function attachTarget(target, endpoint) {
             const act = String(req?.action || '').trim();
             if (act === 'check') {
               lastUpgradeError = '';
-              void checkForPatchUpdateAsync({ force: true });
+              void runCombinedUpdateChecksAsync({ force: true });
             } else if (act === 'upgrade') {
               triggerInPlaceHotUpgradeAsync();
             } else if (act === 'dismiss') {
@@ -11297,6 +11934,73 @@ function attachTarget(target, endpoint) {
               if (!launchSafeHttpsReleaseUrlInDefaultBrowser(req?.url)) {
                 launchSafeHttpsReleaseUrlInDefaultBrowser(fallbackUrl);
               }
+            } else if (act === 'dismissPlugin') {
+              if (activeConfig.modules.pluginUpdateCheck === false) return;
+              const pid = String(req?.id || '').trim();
+              const parsedVer = parseStrictPluginSemver(String(req?.version || ''));
+              const registered = readRegisteredCommunityPlugins();
+              const regEntry = Object.prototype.hasOwnProperty.call(registered.byId, pid) ? registered.byId[pid] : null;
+              if (!regEntry || !parsedVer) return;
+              if (!pluginUpdateCacheState.loaded) readPluginUpdateCacheFromDisk();
+              const prev = Object.prototype.hasOwnProperty.call(pluginUpdateCacheState.items, pid)
+                ? pluginUpdateCacheState.items[pid]
+                : null;
+              if (!prev || !prev.latestVersion) return;
+              const nextItems = Object.assign(Object.create(null), pluginUpdateCacheState.items);
+              nextItems[pid] = {
+                ...prev,
+                repo: regEntry.repo,
+                dismissedVersion: parsedVer.clean
+              };
+              const nextCacheObj = {
+                checkedAt: pluginUpdateCacheState.checkedAt,
+                items: nextItems
+              };
+              pluginUpdateCacheState = { loaded: true, ...nextCacheObj };
+              writePluginUpdateCacheAtomic(nextCacheObj);
+              broadcastUpdateStatusToTargets(getPublicUpdateStatus());
+            } else if (act === 'clearPluginDismiss') {
+              if (activeConfig.modules.pluginUpdateCheck === false) return;
+              const pid = String(req?.id || '').trim();
+              if (!pluginUpdateCacheState.loaded) readPluginUpdateCacheFromDisk();
+              const nextItems = Object.assign(Object.create(null), pluginUpdateCacheState.items);
+              let mutated = false;
+              if (pid) {
+                if (Object.prototype.hasOwnProperty.call(nextItems, pid) && nextItems[pid]?.dismissedVersion) {
+                  nextItems[pid] = { ...nextItems[pid], dismissedVersion: null };
+                  mutated = true;
+                }
+              } else {
+                for (const k of Object.keys(nextItems)) {
+                  if (nextItems[k]?.dismissedVersion) {
+                    nextItems[k] = { ...nextItems[k], dismissedVersion: null };
+                    mutated = true;
+                  }
+                }
+              }
+              if (mutated) {
+                const nextCacheObj = {
+                  checkedAt: pluginUpdateCacheState.checkedAt,
+                  items: nextItems
+                };
+                pluginUpdateCacheState = { loaded: true, ...nextCacheObj };
+                writePluginUpdateCacheAtomic(nextCacheObj);
+                broadcastUpdateStatusToTargets(getPublicUpdateStatus());
+              }
+            } else if (act === 'openPluginRelease') {
+              if (activeConfig.modules.pluginUpdateCheck === false) return;
+              const now = Date.now();
+              if (now - lastOpenExternalActionAt < 500) return;
+              const pid = String(req?.id || '').trim();
+              const registered = readRegisteredCommunityPlugins();
+              const regEntry = Object.prototype.hasOwnProperty.call(registered.byId, pid) ? registered.byId[pid] : null;
+              if (!regEntry) return;
+              lastOpenExternalActionAt = now;
+              const candidateUrl = String(req?.url || '').trim();
+              const safeUrl = isPluginReleaseUrlMatchingRepo(candidateUrl, regEntry.owner, regEntry.repoName)
+                ? candidateUrl
+                : `https://github.com/${regEntry.owner}/${regEntry.repoName}/releases`;
+              launchSafeHttpsReleaseUrlInDefaultBrowser(safeUrl);
             }
             return;
           }
@@ -13318,10 +14022,10 @@ if (RUN_ONCE) {
   setInterval(sync, 2500);
   if (!SAFE_MODE) {
     setTimeout(() => {
-      void checkForPatchUpdateAsync({ force: false });
+      void runCombinedUpdateChecksAsync({ force: false });
     }, UPDATE_INITIAL_DELAY_MS).unref();
     setInterval(() => {
-      void checkForPatchUpdateAsync({ force: false });
+      void runCombinedUpdateChecksAsync({ force: false });
     }, 6 * 60 * 60 * 1000).unref();
   }
 }

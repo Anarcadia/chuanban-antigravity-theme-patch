@@ -624,6 +624,43 @@
       }
     }
   };
+  function clonePluginUpdatesSnapshot(raw) {
+    const src = raw && typeof raw === 'object' ? raw : null;
+    const itemsOut = {};
+    if (src && src.items && typeof src.items === 'object') {
+      const keys = Object.keys(src.items);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const it = src.items[k];
+        if (!it || typeof it !== 'object') continue;
+        itemsOut[k] = Object.freeze({
+          id: String(it.id || k),
+          name: String(it.name || k),
+          repo: String(it.repo || ''),
+          currentVersion: String(it.currentVersion || ''),
+          latestVersion: it.latestVersion ? String(it.latestVersion) : null,
+          updateAvailable: Boolean(it.updateAvailable),
+          dismissed: Boolean(it.dismissed),
+          dismissedVersion: it.dismissedVersion ? String(it.dismissedVersion) : null,
+          checkedAt: it.checkedAt ? String(it.checkedAt) : null,
+          releaseUrl: it.releaseUrl ? String(it.releaseUrl) : null,
+          updateHint: it.updateHint ? String(it.updateHint) : null
+        });
+      }
+    }
+    return Object.freeze({
+      enabled: src ? src.enabled !== false : MODULES.updateCheck !== false && MODULES.pluginUpdateCheck !== false,
+      checking: Boolean(src && src.checking),
+      checkedAt: src && src.checkedAt ? String(src.checkedAt) : null,
+      count: Number.isFinite(Number(src && src.count)) ? Number(src.count) : Object.keys(itemsOut).length,
+      availableCount: Number.isFinite(Number(src && src.availableCount)) ? Number(src.availableCount) : 0,
+      dismissedCount: Number.isFinite(Number(src && src.dismissedCount)) ? Number(src.dismissedCount) : 0,
+      items: Object.freeze(itemsOut)
+    });
+  }
+  window.__ag_clone_plugin_updates_snapshot = clonePluginUpdatesSnapshot;
+  let lastNotifiedPluginUpdatesSig = JSON.stringify((currentUpdateStatus && currentUpdateStatus.pluginUpdates) || null);
+
   window.__ag_on_update_status = (nextStatus) => {
     if (IS_SWARM_PLUGIN_FRAME || !nextStatus || typeof nextStatus !== 'object') return;
     currentUpdateStatus = nextStatus;
@@ -636,6 +673,29 @@
         document.querySelectorAll('.ag-live-metrics-pill').forEach((p) => {
           p.__ag_cached_needed_w = 0;
         });
+      }
+      const nextPluginSig = JSON.stringify(nextStatus.pluginUpdates || null);
+      if (nextPluginSig !== lastNotifiedPluginUpdatesSig) {
+        lastNotifiedPluginUpdatesSig = nextPluginSig;
+        if (window.__ag_plugin_update_listeners instanceof Set && window.__ag_plugin_update_listeners.size > 0) {
+          const snapshot = clonePluginUpdatesSnapshot(nextStatus.pluginUpdates);
+          const listeners = Array.from(window.__ag_plugin_update_listeners);
+          const schedule = typeof queueMicrotask === 'function' ? queueMicrotask : (cb) => Promise.resolve().then(cb);
+          schedule(() => {
+            for (let i = 0; i < listeners.length; i++) {
+              const fn = listeners[i];
+              if (typeof fn !== 'function') continue;
+              if (!(window.__ag_plugin_update_listeners instanceof Set) || !window.__ag_plugin_update_listeners.has(fn)) {
+                continue;
+              }
+              try {
+                fn(snapshot);
+              } catch (err) {
+                console.error('[Antigravity Patch] Error in onPluginUpdatesChange:', err);
+              }
+            }
+          });
+        }
       }
     } catch (e) {}
   };

@@ -40,7 +40,7 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
 // 1. Manifest, Retired Host Theme Plugin Cleanup & Two-Tier CSS Isolation
 // ---------------------------------------------------------------------------
 {
-  assert.equal(cnManifest.version, '6.3.21');
+  assert.equal(cnManifest.version, '6.4.0');
   assert.deepEqual(cnManifest.bundledPlugins, ['chuanban-token-analytics']);
   assert.ok(cnInstall.includes("const RETIRED_OFFICIAL_PLUGINS = ['chuanban-antigravity-themes'];"));
   assert.ok(
@@ -453,7 +453,7 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
 
   if (fs.existsSync(EN_ROOT)) {
     const enManifest = JSON.parse(fs.readFileSync(path.join(EN_ROOT, 'core', 'manifest.json'), 'utf8'));
-    assert.equal(enManifest.version, '6.3.21');
+    assert.equal(enManifest.version, '6.4.0');
     assert.deepEqual(enManifest.bundledPlugins, ['chuanban-token-analytics']);
     assert.equal(
       fs.existsSync(path.join(EN_ROOT, 'plugins', 'chuanban-antigravity-themes')),

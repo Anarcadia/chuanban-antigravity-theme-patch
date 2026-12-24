@@ -4,6 +4,18 @@
 
 ---
 
+## [v6.4.0] - 2026-12-24
+
+> **适用版本**：Antigravity **`2.43.0+` / `2.42.0+` / `2.41.3+` / `2.40.x` / Insiders** 及 `2.39.0+` ~ `2.34.0+`（macOS × Windows 11 × Linux · 官方原生 `chrome.i18n` 汉化与「高级主题 × 官方基础主题」双层架构下的 `v6.4` 稳定里程碑版：新增社区插件轻量元数据登记与受控 GitHub Release 只读更新检查/提醒能力 [Fixes #101]，并完成 Opus 5.5 High 对抗式代码审查与双端稳定性加固）
+
+### Added & Hardened (Official Native `chrome.i18n` Era Stable Milestone & Community Plugin Read-Only Update Check)
+- **新增社区插件轻量元数据登记与受控只读更新检查/提醒能力（Fixes [#101](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/issues/101) by `@GuyunLuke` · `core/daemon.mjs` / `install.mjs` / `src/runtime/00-bootstrap.js` / `04-preset-state.js` / `05-settings-switcher.js` / `07-i18n-engine.js` / `09-user-hooks.js` / `src/styles/03-settings-widgets.css`）**：
+  - **严格安全边界与未装插件真零开销**：以 `user/plugins.json` 为唯一显式登记真值源，无该文件时冷启动与稳态 `0` 目录扫描、`0` 缓存落盘与 `0` 网络请求；有登记时仅允许严格的 GitHub `<owner>/<repo>` 白名单（拒绝任意第三方域名、非空端口/账密、路径穿越、原型污染键及主仓自引用，独立严格行首行尾 SemVer 校验，单行 `updateHint` 严格拦截全部 C0/C1 控制字符、ANSI 转义、零宽字符与 Bidi 双向覆盖符并在 UI 代码框中明文可见展示防盲复制），仅只读请求 `https://github.com/<owner>/<repo>/releases/latest` 的 `302 Location` 标签（兼容带 `v`、无 `v` 及 `<id>-vX.Y.Z` 前缀 SemVer Tag 与尚无 Release 仓库，HTTP 404/429 精准分流不重复请求，零 GitHub REST API 配额消耗、绝不自动下载或执行外部代码）；
+  - **守护进程低频串行代查、防竞态合并与 CLI 保形原子登记**：支持新登记 `1.5s` 防抖自动首查、跟随外观页手动点击「检查更新」或 `24h` 低频周期串行检查（写盘前临界区实时合并 `dismissedVersion` 消除后台检查期间忽略状态丢失竞态，且插件检查期间不阻塞主补丁自身一键热升级；支持 `modules.pluginUpdateCheck: false` 独立关闭）；`install.mjs` 新增 `register-plugin` / `unregister-plugin` 原子 CLI 子命令（完整保留对象/数组/`{plugins}` 外壳与 `_comment` 元键，遇语法损坏 JSON 严格报错拒写绝不误删，兼容 UTF-8 BOM）及同源 `doctor` `update.communityPlugins` 诊断段；
+  - **外观设置页克制提醒与深冻结 `ctx.pluginUpdates` 钩子**：仅当存在未忽略新版时在外观版本行下方展开 `[data-ag-plugin-update-row="1"]` 只读更新卡片并点亮侧栏 `Appearance` 提示红点（支持按插件独立隔离复制反馈、安全锁死域名的发布页跳转与逐项忽略/恢复；全部最新时自动收拢为单句状态摘要，零多余高度膨胀），同时向 `user/custom.js` 暴露深冻结只读快照 `ctx.pluginUpdates` 与 `ctx.onPluginUpdatesChange(fn)` 微任务订阅。
+
+---
+
 ## [v6.3.21] - 2026-12-23
 
 > **适用版本**：Antigravity **`2.43.0+` / `2.42.0+` / `2.41.3+` / `2.40.x` / Insiders** 及 `2.39.0+` ~ `2.34.0+`（macOS × Windows 11 × Linux · 全面适配 Antigravity `2.43.0`：确立「船板高级主题 × 官方基础主题 (`/theme`)」双层解耦架构并自动清理旧宿主主题插件残留、打通官方原生 `chrome.i18n` `agy.locale` 零闪烁中英桥接与 DOM 汉化观察器智能休眠、修复侧栏配额卡跳转至新拆分的 `Settings > Agent > Usage` 页并在其底部嵌入「本地 Token 深度统计大盘 ↗」快捷卡片、扩充 `2.43.0` 新增词条至 `4,613` 条）
