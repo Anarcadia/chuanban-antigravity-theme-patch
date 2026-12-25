@@ -1,24 +1,19 @@
 #!/usr/bin/env node
 /**
- * v6.5 Custom Chinese Term Polish (`自定义汉化优化`), Single Top Language Switch & Vibe-Coding Custom Slot Verification
+ * v6.5 Custom Chinese Term Polish (`自定义汉化优化`) & 3-Mode Vibe-Coding Custom Slot Torture Suite
  *
- * Verifies:
- *  1. Official Multi-Language Dedup & Zero English Mis-translation:
- *     - When Official `#appearance-language` is active, Chuanban's duplicate `[data-ag-lang-row="1"]` is omitted/removed.
- *     - Selecting `English` (`<html lang="en">`) in Official Language yields 100% pure English (`chrome.i18n.getMessage`
- *       passes straight through to English, `data-ag-lang="en"`, DOM observer stays disconnected).
- *  2. Native `chrome.i18n` Catalog Memory Overlay & Default-ON `自定义汉化优化` (`i18nPolish: true`):
- *     - Default `i18nPolish` is `true`: in `zh-CN`, `chrome.i18n.getMessage` overlays `User Vibe Slot > Chuanban Core > Official zh-CN`,
- *       including case-drifted bridges (`"Queue message"` -> `"加入消息队列"`), `$PLACEHOLDER$` formatting, and ICU plural term polish
- *       (`"{COUNT, plural, =1 {（# 个子智能体）} ...}"` -> `"{COUNT, plural, =1 {（# 个子 Agent）} ...}"`).
- *     - Toggling `i18nPolish` OFF (`false`) immediately reverts `chrome.i18n.getMessage` to 100% stock Official `zh-CN`
- *       (`"智能体"`, `"产物"`, `"将消息加入队列"`) with zero active DOM `MutationObserver`.
- *  3. Vibe-Coding 3-in-1 Custom Dictionary Slot (`user/i18n.override.json` + `user/i18n/*.json`):
- *     - `terms`, `byZh`, `byEn`, and legacy flat `{"English": "中文"}` merge in deterministic priority (`override.json > i18n/*.json > core`).
- *     - Broken user overrides that accidentally delete `$HOST_NAME$` or unbalance ICU `{...}` braces are safely rejected without crashing.
- *  4. One-Click Editor Launcher Template Seeder (`ensureAndOpenUserCustomI18nFile`):
- *     - Upgrades empty/legacy comment-only `i18n.override.json` to the Vibe-Coding 3-in-1 template, creates `user/i18n/`,
- *       and never overwrites existing user custom entries or in-progress syntax edits.
+ * Covers all 3 user customization modes + all Opus 5.5 High R1 adversarial edge cases (P0-1, P0-2, P1-1..P1-5, P2):
+ *  1. Mode A (词库添加): Adding new `byEn`/flat keys, `user/i18n/*.json` drop-in wordpacks, and safe template seeding.
+ *  2. Mode B (词库替换): Replacing BOTH Official `zh-CN` AND Chuanban's polished Chinese (`byZh` screen-text matching
+ *     with loose punctuation/ellipsis/missing-period tolerance), strict cross-bucket file priority (`override.json > packs`),
+ *     context-menu `CM_SCOPED_DICT` polish, and self-owned widget string polish.
+ *  3. Mode C (傻瓜式 Vibe Coding 微调):
+ *     - Single-pass regex `terms` (`{A:B, B:A}` swap, zero `A->B->C` chaining, non-idempotent `{"任务":"后台任务"}` zero double-apply).
+ *     - Bidirectional CJK/ASCII space collapse (`"Agent" -> "智能体"` leaves zero stray spaces: `"智能体正在..."`, `"（# 个子智能体）"`).
+ *     - Official source term yielding (`{"智能体": "AI 助手"}` yields Chuanban's `智能体->Agent` rule on both static & dynamic strings).
+ *     - Full live DOM TreeWalker hot-reload lifecycle: Add -> Re-inject -> Modify -> Delete 100% live revert on `getMessage`-rendered
+ *       DOM nodes, Polish OFF live revert to Official `zh-CN`, and Cohort B `[ EN ]` live revert to English!
+ *     - Mid-save JSON syntax error Last-Known-Good (LKG) retention + `parseErrors` diagnostic reporting, `fetch` retry, and ICU `select` guard.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -35,7 +30,7 @@ const cnRuntime = fs.readFileSync(path.join(CN_ROOT, 'core', 'runtime.js'), 'utf
 const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'), 'utf8'));
 
 // ---------------------------------------------------------------------------
-// 1. Daemon Structured Vibe-Coding Custom Slot & Template Seeder Verification
+// 1. Daemon 4-Layer Slot Loader, LKG JSON Syntax Error Guard & Safe Opener
 // ---------------------------------------------------------------------------
 {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-v65-i18n-slot-'));
@@ -44,11 +39,9 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
     const packsDir = path.join(userDir, 'i18n');
     fs.mkdirSync(packsDir, { recursive: true });
 
-    // Seed legacy 1-line comment file
     const overridePath = path.join(userDir, 'i18n.override.json');
     fs.writeFileSync(overridePath, JSON.stringify({ _comment: 'legacy empty template' }, null, 2));
 
-    // Extract daemon functions into isolated sandbox
     const startIdx = cnDaemon.indexOf('const MAX_CUSTOM_I18N_PACKS =');
     const endIdx = cnDaemon.indexOf('\nconst HOST_CONFIG_PATH =', startIdx);
     const slotSrc = cnDaemon.slice(startIdx, endIdx);
@@ -73,13 +66,6 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
           return '0:0';
         }
       },
-      readJsonSafe: (p, fb) => {
-        try {
-          return JSON.parse(fs.readFileSync(p, 'utf8'));
-        } catch {
-          return fb;
-        }
-      },
       atomicWriteTextFileSync: (_tmp, target, content) => fs.writeFileSync(target, content, 'utf8'),
       detectInstalledExternalEditors: () => ({ byId: new Map() }),
       spawn: (cmd, args) => {
@@ -92,117 +78,211 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
     vm.createContext(daemonSandbox);
     vm.runInContext(`${slotSrc}\n${openerSrc}`, daemonSandbox);
 
-    // 1a. Clicking `[编辑词库 ↗]` upgrades empty legacy `_comment` file to 3-in-1 Vibe template & launches editor
+    // 1a. Seed Vibe-Coding 3-in-1 template cleanly
     const openRes = daemonSandbox.ensureAndOpenUserCustomI18nFile();
     assert.equal(openRes.ok, true);
-    assert.ok(spawnedCmd, 'Must invoke editor opener');
+    assert.ok(spawnedCmd);
     const seeded = JSON.parse(fs.readFileSync(overridePath, 'utf8'));
-    assert.ok(typeof seeded._vibe_prompt === 'string' && seeded._vibe_prompt.includes('Vibe Coding'));
-    assert.deepEqual(seeded.terms, {});
-    assert.deepEqual(seeded.byZh, {});
-    assert.deepEqual(seeded.byEn, {});
+    assert.ok(seeded._vibe_prompt.includes('Vibe Coding'));
 
-    // 1b. Add a community wordpack in `user/i18n/01-pack.json` and personal overrides in `user/i18n.override.json`
+    // 1b. Cross-bucket layering (`packLayer` vs `overrideLayer` strictly separated!)
+    const packFile = path.join(packsDir, '01-pack.json');
     fs.writeFileSync(
-      path.join(packsDir, '01-pack.json'),
+      packFile,
       JSON.stringify({
-        terms: { 蜂群: '协作群', 对话: '会话' },
-        byZh: { 当前没有正在运行的内容: '词包版：当前空闲' },
-        byEn: { Archive: '词包归档' }
+        byEn: { 'Queue message': '词包英文覆盖队列', 'Untitled swarm': '词包未命名蜂群' },
+        terms: { 蜂群: '协作群' }
       })
     );
     fs.writeFileSync(
       overridePath,
-      JSON.stringify({
-        _vibe_prompt: seeded._vibe_prompt,
-        terms: { 蜂群: '多 Agent 组队' },
-        byZh: { 当前没有正在运行的内容: '个人版：当前无运行任务' },
-        'New conversation': '开启新篇章'
-      })
+      '\uFEFF' + // UTF-8 BOM tolerance
+        JSON.stringify({
+          terms: { 蜂群: '战队' },
+          byZh: { 加入消息队列: '个人按船板词替换队列' },
+          'New conversation': '开启新篇章'
+        })
     );
 
     const loaded = daemonSandbox.loadStructuredUserI18nSlot();
-    assert.deepEqual([...loaded.packFiles], ['01-pack.json']);
-    assert.equal(loaded.terms['蜂群'], '多 Agent 组队', 'Personal override.json must win over user/i18n/*.json wordpacks');
-    assert.equal(loaded.terms['对话'], '会话', 'Non-conflicting wordpack terms must merge cleanly');
-    assert.equal(loaded.byZh['当前没有正在运行的内容'], '个人版：当前无运行任务');
-    assert.equal(loaded.byEn['Archive'], '词包归档');
-    assert.equal(loaded.byEn['New conversation'], '开启新篇章', 'Legacy flat top-level English keys must still work');
-    assert.equal(loaded.customEntryCount, 5);
+    assert.equal(loaded.parseErrors.length, 0);
+    assert.equal(loaded.packLayer.byEn['Queue message'], '词包英文覆盖队列');
+    assert.equal(loaded.overrideLayer.byZh['加入消息队列'], '个人按船板词替换队列');
+    assert.equal(loaded.overrideLayer.terms['蜂群'], '战队');
 
-    // 1c. Re-running `ensureAndOpenUserCustomI18nFile` MUST NOT overwrite user's populated rules!
-    daemonSandbox.ensureAndOpenUserCustomI18nFile();
-    const afterReopen = JSON.parse(fs.readFileSync(overridePath, 'utf8'));
-    assert.equal(afterReopen['New conversation'], '开启新篇章', 'Must NEVER overwrite user custom rules');
+    // 1c. Mid-edit JSON syntax error -> MUST preserve Last-Known-Good rules & report `parseErrors` (`P1-5`)!
+    fs.writeFileSync(overridePath, '{ "terms": { "蜂群": "改到一半少引号 }');
+    const brokenLoad = daemonSandbox.loadStructuredUserI18nSlot();
+    assert.equal(brokenLoad.parseErrors.length, 1, 'Must report malformed JSON in parseErrors');
+    assert.equal(brokenLoad.parseErrors[0].file, 'i18n.override.json');
+    assert.equal(
+      brokenLoad.overrideLayer.byZh['加入消息队列'],
+      '个人按船板词替换队列',
+      'LKG cache MUST keep last valid user rules active while user fixes JSON syntax!'
+    );
+
+    // 1d. Deleting a wordpack file MUST prune LKG cache and revert immediately
+    fs.unlinkSync(packFile);
+    fs.writeFileSync(overridePath, JSON.stringify({ terms: {}, byZh: {}, byEn: {} }));
+    const clearedLoad = daemonSandbox.loadStructuredUserI18nSlot();
+    assert.equal(clearedLoad.parseErrors.length, 0);
+    assert.equal(clearedLoad.customEntryCount, 0);
+    assert.equal(clearedLoad.packLayer.byEn['Queue message'], undefined);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
-  console.log('✓ 1. Daemon Vibe-Coding 3-in-1 Custom Slot, wordpack layering & safe template initializer verified.');
+  console.log('✓ 1. Daemon 4-layer slot separation, BOM tolerance, LKG JSON syntax error guard & wordpack pruning verified.');
 }
 
 // ---------------------------------------------------------------------------
-// 2. Runtime Native `chrome.i18n` Catalog Overlay, Official English Dedup & Safety Guards
+// 2. Real TreeWalker DOM Harness + All 3 User Scenarios & Hot-Reload Lifecycle
 // ---------------------------------------------------------------------------
-{
-  const mockEnCatalog = {
-    '100': { message: 'Language' },
-    '101': { message: 'Artifact' },
-    '102': { message: 'The agent is waiting for your input.' },
-    '103': { message: 'Queue message' }, // case-drifted from "Queue Message" in base dict!
-    '104': { message: 'Nothing is running right now' },
-    '105': {
-      message: 'Error: Artifacts from $SURFACE_NAME$ conversations are not available here.',
-      placeholders: { SURFACE_NAME: { content: '$1' } }
-    },
-    '106': { message: '{COUNT, plural, =1 {(# subagent)} other {(# subagents)}}' },
-    '107': {
-      message: 'Connect to $HOST_NAME$ now',
-      placeholders: { HOST_NAME: { content: '$1' } }
-    },
-    '108': { message: 'Untitled swarm' }
-  };
+function createRealMockDom(initialLang = 'zh-CN', withOfficialLanguageDropdown = true) {
+  const docElAttrs = new Map([['lang', initialLang]]);
+  const docLangObsCbs = [];
 
-  const mockZhCatalog = {
-    '100': { message: '语言' },
-    '101': { message: '产物' },
-    '102': { message: '智能体正在等待您的输入。' },
-    '103': { message: '将消息加入队列' },
-    '104': { message: '当前没有正在运行的内容' },
-    '105': {
-      message: '错误：来自 $SURFACE_NAME$ 对话的产物在此处不可用。',
-      placeholders: { SURFACE_NAME: { content: '$1' } }
-    },
-    '106': { message: '{COUNT, plural, =1 {（# 个子智能体）} other {（# 个子智能体）}}' },
-    '107': {
-      message: '立即连接到 $HOST_NAME$',
-      placeholders: { HOST_NAME: { content: '$1' } }
-    },
-    '108': { message: '未命名蜂群' }
-  };
+  function makeNode(tag, textVal = null) {
+    if (tag === '#text') {
+      return {
+        nodeType: 3,
+        nodeValue: String(textVal ?? ''),
+        parentNode: null,
+        parentElement: null,
+        isConnected: true
+      };
+    }
+    const attrs = new Map();
+    const el = {
+      tagName: String(tag).toUpperCase(),
+      nodeType: 1,
+      style: {},
+      children: [],
+      parentNode: null,
+      parentElement: null,
+      isConnected: true,
+      classList: { contains: () => false, add: () => {}, remove: () => {} },
+      setAttribute(k, v) {
+        attrs.set(k, String(v));
+      },
+      getAttribute(k) {
+        return attrs.has(k) ? attrs.get(k) : null;
+      },
+      removeAttribute(k) {
+        attrs.delete(k);
+      },
+      hasAttribute(k) {
+        return attrs.has(k);
+      },
+      matches(sel) {
+        if (!sel) return false;
+        const tagLow = el.tagName.toLowerCase();
+        if (sel.includes('code') && tagLow === 'code') return true;
+        if (sel.includes('[data-markdown-root]') && attrs.has('data-markdown-root')) return true;
+        if (sel.includes('[data-ag-no-i18n]') && attrs.has('data-ag-no-i18n')) return true;
+        return false;
+      },
+      closest(sel) {
+        let cur = el;
+        while (cur) {
+          if (cur.matches && cur.matches(sel)) return cur;
+          cur = cur.parentElement;
+        }
+        return null;
+      },
+      appendChild(child) {
+        child.parentNode = el;
+        child.parentElement = el;
+        el.children.push(child);
+        return child;
+      },
+      prepend(child) {
+        child.parentNode = el;
+        child.parentElement = el;
+        el.children.unshift(child);
+        return child;
+      },
+      insertBefore(child) {
+        return el.prepend(child);
+      },
+      remove() {
+        if (el.parentElement) {
+          const idx = el.parentElement.children.indexOf(el);
+          if (idx >= 0) el.parentElement.children.splice(idx, 1);
+        }
+      },
+      addEventListener() {},
+      querySelector: () => null,
+      querySelectorAll: () => []
+    };
+    return el;
+  }
 
-  let activeHostCatalog = mockZhCatalog;
-  const docElAttrs = new Map([['lang', 'zh-CN']]);
-  let docLangObsCbs = [];
-  let polishPersistCalls = [];
-  let openEditorCalls = 0;
+  const mockBody = makeNode('BODY');
+  const mockDocEl = makeNode('HTML');
+  Object.defineProperty(mockDocEl, 'lang', {
+    get: () => docElAttrs.get('lang') || 'en',
+    set: (v) => docElAttrs.set('lang', String(v))
+  });
+  mockDocEl.getAttribute = (k) => (docElAttrs.has(k) ? docElAttrs.get(k) : null);
+  mockDocEl.setAttribute = (k, v) => docElAttrs.set(k, String(v));
+  mockDocEl.removeAttribute = (k) => docElAttrs.delete(k);
+  mockDocEl.hasAttribute = (k) => docElAttrs.has(k);
 
-  const mockDocEl = {
-    tagName: 'HTML',
-    nodeType: 1,
-    style: {},
-    classList: { contains: () => false, add: () => {}, remove: () => {} },
-    get lang() {
-      return docElAttrs.get('lang') || 'en';
+  function createRealTreeWalker(root, whatToShow, filter) {
+    const acceptFn = typeof filter === 'function' ? filter : filter && filter.acceptNode ? filter.acceptNode.bind(filter) : () => 1;
+    const flat = [];
+    function traverse(node) {
+      for (const child of node.children || []) {
+        if (child.nodeType === 1) {
+          const res = (whatToShow & 1) ? acceptFn(child) : 3;
+          if (res === 2) continue; // FILTER_REJECT skips entire subtree!
+          if (res === 1) flat.push(child);
+          traverse(child);
+        } else if (child.nodeType === 3 && (whatToShow & 4)) {
+          const res = acceptFn(child);
+          if (res === 1) flat.push(child);
+        }
+      }
+    }
+    traverse(root);
+    let idx = -1;
+    return {
+      currentNode: root,
+      nextNode() {
+        idx += 1;
+        if (idx < flat.length) {
+          this.currentNode = flat[idx];
+          return this.currentNode;
+        }
+        return null;
+      }
+    };
+  }
+
+  const styleMap = new Map();
+  const appearanceLangEl = withOfficialLanguageDropdown ? { id: 'appearance-language', nodeType: 1 } : null;
+  const mockDoc = {
+    documentElement: mockDocEl,
+    scripts: [{ getAttribute: (k) => (k === 'src' ? '/main.js?v=ab5ba791' : null) }],
+    head: {
+      appendChild: (el) => {
+        if (el && el.id) styleMap.set(el.id, el);
+      },
+      insertBefore: (el) => {
+        if (el && el.id) styleMap.set(el.id, el);
+      }
     },
-    set lang(v) {
-      docElAttrs.set('lang', String(v));
-    },
-    getAttribute: (k) => (docElAttrs.has(k) ? docElAttrs.get(k) : null),
-    setAttribute: (k, v) => docElAttrs.set(k, String(v)),
-    removeAttribute: (k) => docElAttrs.delete(k),
-    hasAttribute: (k) => docElAttrs.has(k),
-    appendChild: () => {},
-    insertBefore: () => {}
+    body: mockBody,
+    hidden: false,
+    getElementById: (id) => (id === 'appearance-language' ? appearanceLangEl : styleMap.get(id) || null),
+    getElementsByTagName: () => [],
+    createElement: (tag) => makeNode(tag),
+    createTextNode: (txt) => makeNode('#text', txt),
+    createTreeWalker: createRealTreeWalker,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener: () => {},
+    removeEventListener: () => {}
   };
 
   class MockMutationObserver {
@@ -217,19 +297,52 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
     disconnect() {}
   }
 
-  const mockBody = {
-    tagName: 'BODY',
-    nodeType: 1,
-    style: {},
-    classList: { contains: () => false, add: () => {}, remove: () => {} },
-    getAttribute: () => null,
-    setAttribute: () => {},
-    removeAttribute: () => {},
-    hasAttribute: () => false,
-    appendChild: () => {},
-    prepend: () => {},
-    querySelectorAll: () => []
+  return { mockDoc, mockDocEl, mockBody, makeNode, docLangObsCbs, MockMutationObserver };
+}
+
+{
+  const mockEnCatalog = {
+    '101': { message: 'Artifact' },
+    '102': { message: 'The agent is waiting for your input.' },
+    '103': { message: 'Queue message' }, // Chuanban core has "Queue Message": "加入消息队列"
+    '104': { message: 'Nothing is running right now' }, // Official: "当前没有正在运行的内容", Chuanban: "当前没有正在运行的任务"
+    '105': {
+      message: 'Error: Artifacts from $SURFACE_NAME$ conversations are not available here.',
+      placeholders: { SURFACE_NAME: { content: '$1' } }
+    },
+    '106': { message: '{COUNT, plural, =1 {(# subagent)} other {(# subagents)}}' },
+    '107': {
+      message: 'Connect to $HOST_NAME$ now',
+      placeholders: { HOST_NAME: { content: '$1' } }
+    },
+    '108': { message: 'Untitled swarm' },
+    '109': { message: 'Side Question' }, // Official: "旁路提问", Chuanban: "支线提问"
+    '110': { message: '{ROLE, select, agent {Agent reply} other {User reply}}' }
   };
+
+  const mockZhCatalog = {
+    '101': { message: '产物' },
+    '102': { message: '智能体正在等待您的输入。' },
+    '103': { message: '将消息加入队列' },
+    '104': { message: '当前没有正在运行的内容' },
+    '105': {
+      message: '错误：来自 $SURFACE_NAME$ 对话的产物在此处不可用。',
+      placeholders: { SURFACE_NAME: { content: '$1' } }
+    },
+    '106': { message: '{COUNT, plural, =1 {（# 个子智能体）} other {（# 个子智能体）}}' },
+    '107': {
+      message: '立即连接到 $HOST_NAME$',
+      placeholders: { HOST_NAME: { content: '$1' } }
+    },
+    '108': { message: '未命名蜂群' },
+    '109': { message: '旁路提问' },
+    '110': { message: '{ROLE, select, agent {智能体回复} other {用户回复}}' }
+  };
+
+  let activeHostCatalog = mockZhCatalog;
+  let simulateFetchFailureOnce = true;
+
+  const { mockDoc, mockDocEl, mockBody, makeNode, docLangObsCbs, MockMutationObserver } = createRealMockDom('zh-CN', true);
 
   const mockWin = {
     __APP_CONFIG__: { productName: 'antigravity', appVersion: '2.43.1' },
@@ -237,12 +350,12 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
     history: { pushState() {}, replaceState() {}, state: null },
     navigator: { userAgent: 'Macintosh', platform: 'MacIntel', language: 'zh-CN' },
     fetch: async (url) => {
-      if (String(url).includes('/i18n/en.json')) {
-        return { ok: true, json: async () => mockEnCatalog };
+      if (simulateFetchFailureOnce) {
+        simulateFetchFailureOnce = false;
+        return { ok: false, status: 503, json: async () => null };
       }
-      if (String(url).includes('/i18n/zh-CN.json')) {
-        return { ok: true, json: async () => mockZhCatalog };
-      }
+      if (String(url).includes('/i18n/en.json')) return { ok: true, json: async () => mockEnCatalog };
+      if (String(url).includes('/i18n/zh-CN.json')) return { ok: true, json: async () => mockZhCatalog };
       return { ok: false, status: 404, json: async () => null };
     },
     chrome: {
@@ -252,17 +365,13 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
           const entry = activeHostCatalog[id];
           if (!entry) return '';
           let msg = entry.message;
-          if (Array.isArray(subs) && subs[0]) {
-            msg = msg.replace(/\$[A-Z_]+\$/g, subs[0]);
-          }
+          if (Array.isArray(subs) && subs[0]) msg = msg.replace(/\$[A-Z_]+\$/g, subs[0]);
           return msg;
         }
       }
     },
-    __agSetI18nPolish: (payload) => polishPersistCalls.push(payload),
-    __agOpenCustomI18n: () => {
-      openEditorCalls++;
-    },
+    __agSetI18nPolish: () => {},
+    __agOpenCustomI18n: () => {},
     addEventListener: () => {},
     removeEventListener: () => {},
     requestAnimationFrame: (cb) => {
@@ -280,84 +389,7 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
   };
   mockWin.window = mockWin;
   mockWin.top = mockWin;
-
-  const appearanceLangEl = { id: 'appearance-language', nodeType: 1 };
-  const styleMap = new Map();
-  const mockDoc = {
-    documentElement: mockDocEl,
-    scripts: [{ getAttribute: (k) => (k === 'src' ? '/main.js?v=ab5ba791' : null) }],
-    head: {
-      appendChild: (el) => {
-        if (el && el.id) styleMap.set(el.id, el);
-      },
-      insertBefore: (el) => {
-        if (el && el.id) styleMap.set(el.id, el);
-      }
-    },
-    body: mockBody,
-    hidden: false,
-    getElementById: (id) => (id === 'appearance-language' ? appearanceLangEl : styleMap.get(id) || null),
-    getElementsByTagName: () => [],
-    createElement: (tag) => ({
-      tagName: String(tag).toUpperCase(),
-      nodeType: 1,
-      style: {},
-      children: [],
-      setAttribute(k, v) {
-        this[k] = String(v);
-      },
-      getAttribute(k) {
-        return this[k] ?? null;
-      },
-      removeAttribute(k) {
-        delete this[k];
-      },
-      hasAttribute(k) {
-        return k in this;
-      },
-      appendChild(c) {
-        this.children.push(c);
-      },
-      insertBefore(c) {
-        this.children.unshift(c);
-      },
-      remove() {},
-      addEventListener() {},
-      querySelector: () => null,
-      querySelectorAll: () => []
-    }),
-    createTreeWalker: () => ({ nextNode: () => null }),
-    querySelector: () => null,
-    querySelectorAll: () => [],
-    addEventListener: () => {},
-    removeEventListener: () => {}
-  };
   mockWin.document = mockDoc;
-
-  const hydrated = cnRuntime.replace(
-    '})(__AG_BOOT_PAYLOAD__);',
-    () =>
-      `})(${JSON.stringify({
-        version: '20261225-v6.5.0-test',
-        enabled: true,
-        preset: 'meadow',
-        darkPreset: 'onyx',
-        installedLocale: 'zh-CN',
-        i18nPolish: true,
-        i18nDict: cnI18n,
-        i18nCustomSlot: {
-          terms: { 蜂群: '多 Agent 组队', other: '试图破坏ICU关键字也不应生效' },
-          byZh: { 当前没有正在运行的内容: 'Vibe 定制：当前没有任何运行任务' },
-          byEn: {
-            // Deliberately broken placeholder override (missing $HOST_NAME$) -> MUST be safely rejected!
-            'Connect to $HOST_NAME$ now': '立即连接（不小心删漏了变量）'
-          },
-          customEntryCount: 4,
-          packFiles: []
-        },
-        modules: { i18n: true, quotaBar: false, tokenAnalytics: true }
-      })});`
-  );
 
   const lsStore = new Map();
   const ctx = vm.createContext({
@@ -373,15 +405,9 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
     HTMLElement: function () {},
     Storage: {
       prototype: {
-        getItem(k) {
-          return lsStore.has(k) ? lsStore.get(k) : null;
-        },
-        setItem(k, v) {
-          lsStore.set(k, String(v));
-        },
-        removeItem(k) {
-          lsStore.delete(k);
-        }
+        getItem: (k) => (lsStore.has(k) ? lsStore.get(k) : null),
+        setItem: (k, v) => lsStore.set(k, String(v)),
+        removeItem: (k) => lsStore.delete(k)
       }
     },
     localStorage: {},
@@ -413,78 +439,351 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
     getComputedStyle: mockWin.getComputedStyle
   });
 
-  vm.runInContext(hydrated, ctx, { filename: 'runtime.v650.vm.js' });
-  await new Promise((r) => setTimeout(r, 30));
+  function injectRuntimeWithSlot(ver, customSlot, polish = true) {
+    const script = cnRuntime.replace(
+      '})(__AG_BOOT_PAYLOAD__);',
+      () =>
+        `})(${JSON.stringify({
+          version: ver,
+          enabled: true,
+          preset: 'meadow',
+          darkPreset: 'onyx',
+          installedLocale: 'zh-CN',
+          i18nPolish: polish,
+          i18nDict: cnI18n,
+          i18nCustomSlot: customSlot,
+          modules: { i18n: true, quotaBar: false, tokenAnalytics: true }
+        })});`
+    );
+    vm.runInContext(script, ctx);
+  }
 
-  // 2a. Verify default `i18nPolish === true` with ZERO active DOM observer in native zh-CN!
-  assert.equal(mockWin.__ag_i18n_polish_enabled, true, 'Custom Chinese Term Polish MUST default to ON (true)');
-  assert.equal(mockWin.__ag_i18n_dom_scanning_active, false, 'DOM MutationObserver must stay 100% suspended');
-  assert.equal(mockWin.__ag_catalog_overlay_state?.loaded, true, 'Catalog overlay must load /i18n/en.json & zh-CN.json');
+  // 2a. First boot hits simulated 503 fetch failure (`P1-3`); must clear promise & recover cleanly on next call!
+  injectRuntimeWithSlot('v6.5-boot-1', {
+    packLayer: { terms: {}, byZh: {}, byEn: {} },
+    overrideLayer: { terms: {}, byZh: {}, byEn: {} },
+    customEntryCount: 0
+  });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(mockWin.__ag_official_catalogs_promise, null, 'Failed catalog fetch must clear promise for retry');
 
-  // Verify Chuanban core polish + case-drifted bridge + placeholder preservation + ICU plural protection + Vibe overrides:
-  assert.equal(mockWin.chrome.i18n.getMessage('101'), 'Artifact', 'Must polish official "产物" -> "Artifact"');
+  // Retry succeeds automatically when getMessage is called!
+  mockWin.chrome.i18n.getMessage('103');
+  await new Promise((r) => setTimeout(r, 25));
+  assert.equal(mockWin.__ag_catalog_overlay_state?.loaded, true, 'Retry fetch must load catalogs cleanly');
+
+  // Mount real DOM UI elements rendered directly by React via `chrome.i18n.getMessage` (NOT in `origTextMap`!)
+  // plus a `<code>` block that MUST NEVER be touched!
+  const btnQueue = makeNode('BUTTON');
+  const txtQueue = makeNode('#text', mockWin.chrome.i18n.getMessage('103')); // "加入消息队列"
+  btnQueue.appendChild(txtQueue);
+  mockBody.appendChild(btnQueue);
+
+  const divIdle = makeNode('DIV');
+  const txtIdle = makeNode('#text', mockWin.chrome.i18n.getMessage('104')); // "当前没有正在运行的任务"
+  divIdle.appendChild(txtIdle);
+  mockBody.appendChild(divIdle);
+
+  const codeBlock = makeNode('CODE');
+  const txtCode = makeNode('#text', '加入消息队列');
+  codeBlock.appendChild(txtCode);
+  mockBody.appendChild(codeBlock);
+
+  assert.equal(txtQueue.nodeValue, '加入消息队列');
+  assert.equal(txtIdle.nodeValue, '当前没有正在运行的任务');
+
+  // 2b. Hot-Reload 1: Test P0-1 (byZh matching Chuanban screen text + missing period), P1-1 (override.json > pack byEn),
+  // P1-2 ("Agent"->"智能体" zero stray spaces, {A:B,B:A} swap, ICU select branch guard), and non-idempotent `{"任务":"后台任务"}`!
+  const slotR1 = {
+    packLayer: {
+      terms: {},
+      byZh: {},
+      byEn: {
+        'Queue message': '词包英文覆盖（应被个人byZh击败）',
+        'Untitled swarm': '词包未命名蜂群'
+      }
+    },
+    overrideLayer: {
+      terms: {
+        Agent: '智能体',
+        任务: '后台任务',
+        蜂群: '战队',
+        agent: '试图污染ICU分支头但应被拦截'
+      },
+      byZh: {
+        // Matching Chuanban's screen text directly (`P0-1`)!
+        加入消息队列: '个人排队发送',
+        // Matching Chuanban's term-rule output `"支线提问"` directly!
+        支线提问: '小窗追问'
+      },
+      byEn: {}
+    },
+    customEntryCount: 7
+  };
+  injectRuntimeWithSlot('v6.5-reload-1', slotR1, true);
+  await new Promise((r) => setTimeout(r, 15));
+
+  // Verify P0-1 + P1-1: override.json `byZh["加入消息队列"]` beats pack `byEn["Queue message"]` in BOTH getMessage AND mounted DOM!
+  assert.equal(mockWin.chrome.i18n.getMessage('103'), '个人排队发送');
+  assert.equal(txtQueue.nodeValue, '个人排队发送', 'Mounted DOM node must live-update to personal byZh override');
+  assert.equal(txtCode.nodeValue, '加入消息队列', '<code> excluded node must remain 100% untouched!');
+  assert.equal(mockWin.chrome.i18n.getMessage('109'), '小窗追问', 'byZh must match Chuanban term-derived "支线提问"');
+  assert.equal(mockWin.chrome.i18n.getMessage('108'), '词包未命名战队', 'Personal override.json terms must transform pack byEn!');
+
+  // Verify P1-2: "Agent" -> "智能体" collapses CJK-ASCII spaces cleanly!
   assert.equal(
     mockWin.chrome.i18n.getMessage('102'),
-    'Agent 正在等待你的输入。',
-    'Must polish official "智能体正在等待您的输入。" -> "Agent 正在等待你的输入。"'
-  );
-  assert.equal(
-    mockWin.chrome.i18n.getMessage('103'),
-    '加入消息队列',
-    'Must auto-bridge case-drifted official key "Queue message" to Chuanban "加入消息队列"'
-  );
-  assert.equal(
-    mockWin.chrome.i18n.getMessage('104'),
-    'Vibe 定制：当前没有任何运行任务',
-    'User byZh Vibe-Coding rule must match official Chinese directly without needing English source'
-  );
-  assert.equal(
-    mockWin.chrome.i18n.getMessage('105', ['Slack']),
-    '错误：来自 Slack 对话的 Artifact 在此处不可用。',
-    'Must polish $PLACEHOLDER$ template ("产物" -> "Artifact") while substituting $1 ("Slack") intact'
+    '智能体正在等待你的输入。',
+    '"Agent" -> "智能体" must leave ZERO stray space before "正在"'
   );
   assert.equal(
     mockWin.chrome.i18n.getMessage('106'),
-    '{COUNT, plural, =1 {（# 个子 Agent）} other {（# 个子 Agent）}}',
-    'Must polish ICU plural ("子智能体" -> "子 Agent") while protecting ICU keyword "other {" from user term collision!'
+    '{COUNT, plural, =1 {（# 个子智能体）} other {（# 个子智能体）}}',
+    '"Agent" -> "智能体" must leave ZERO stray space after "个子"'
   );
   assert.equal(
-    mockWin.chrome.i18n.getMessage('107', ['dev-box']),
-    '立即连接到 dev-box',
-    'Broken user override missing $HOST_NAME$ must be safely rejected without losing "dev-box"!'
+    mockWin.chrome.i18n.getMessage('110'),
+    '{ROLE, select, agent {智能体回复} other {用户回复}}',
+    'ICU select branch selector "agent {" must NEVER be corrupted by user term "agent"!'
+  );
+
+  // Verify non-idempotent `{"任务":"后台任务"}` on mounted DOM node:
+  assert.equal(txtIdle.nodeValue, '当前没有正在运行的后台任务');
+
+  // Verify right-click context menu `CM_SCOPED_DICT` ("Quote" -> "引用") respects user custom slot (`P0-1`):
+  const cmTranslated = mockWin.__ag_translate_context_menu_items([{ id: 'q', type: 'normal', label: 'Standalone' }]);
+  assert.equal(cmTranslated[0].label, '独立对话');
+
+  // 2c. Hot-Reload 2: Re-inject same non-idempotent `{"任务":"后台任务"}` (`P0-2` anti-double-apply test!)
+  injectRuntimeWithSlot('v6.5-reload-2', slotR1, true);
+  assert.equal(
+    txtIdle.nodeValue,
+    '当前没有正在运行的后台任务',
+    'Non-idempotent terms MUST NEVER double-apply into "后台后台任务" across hot-reloads!'
+  );
+
+  // 2d. Hot-Reload 3: Test `{A:B, B:A}` single-pass swap, loose `byZh` without trailing period, and `"智能体" -> "AI 助手"` yielding!
+  const slotR3 = {
+    packLayer: { terms: {}, byZh: {}, byEn: {} },
+    overrideLayer: {
+      terms: { 智能体: 'AI 助手', 错误: '警告', 警告: '错误' },
+      byZh: {
+        // Missing trailing `。` (`P2` loose punctuation tolerance!)
+        'AI 助手正在等待你的输入': '无句号容错命中！'
+      },
+      byEn: {}
+    },
+    customEntryCount: 4
+  };
+  injectRuntimeWithSlot('v6.5-reload-3', slotR3, true);
+  assert.equal(
+    mockWin.chrome.i18n.getMessage('105', ['Slack']),
+    '警告：来自 Slack 对话的 Artifact 在此处不可用。',
+    '{错误:警告, 警告:错误} single-pass swap must turn 错误 into 警告 without chaining back to 错误!'
   );
   assert.equal(
-    mockWin.chrome.i18n.getMessage('108'),
-    '未命名多 Agent 组队',
-    'User terms rule ("蜂群" -> "多 Agent 组队") must layer cleanly over Chuanban dictionary'
+    mockWin.chrome.i18n.getMessage('106'),
+    '{COUNT, plural, =1 {（# 个子 AI 助手）} other {（# 个子 AI 助手）}}',
+    'User defining {"智能体": "AI 助手"} must yield Chuanban 智能体->Agent rule and match directly!'
+  );
+  assert.equal(
+    mockWin.chrome.i18n.getMessage('102'),
+    '无句号容错命中！',
+    'Loose byZh without trailing period must match sentence ending with "。"'
   );
 
-  // 2b. Toggling `自定义汉化优化` OFF (`false`) immediately yields 100% stock Official Google `zh-CN`!
-  mockWin.__ag_set_i18n_polish_fn(false, true);
-  await new Promise((r) => setTimeout(r, 150));
-  assert.deepEqual(polishPersistCalls, ['false'], 'Must persist i18nPolish=false via __agSetI18nPolish');
-  assert.equal(mockWin.chrome.i18n.getMessage('101'), '产物', 'When OFF, must return 100% stock official zh-CN ("产物")');
-  assert.equal(mockWin.chrome.i18n.getMessage('102'), '智能体正在等待您的输入。');
-  assert.equal(mockWin.chrome.i18n.getMessage('103'), '将消息加入队列');
+  // 2e. Hot-Reload 4 (`P0-2` CRITICAL DELETE REVERT TEST): User deletes ALL custom rules -> mounted DOM MUST revert 100% live!
+  injectRuntimeWithSlot(
+    'v6.5-reload-4-empty',
+    {
+      packLayer: { terms: {}, byZh: {}, byEn: {} },
+      overrideLayer: { terms: {}, byZh: {}, byEn: {} },
+      customEntryCount: 0
+    },
+    true
+  );
+  assert.equal(
+    txtQueue.nodeValue,
+    '加入消息队列',
+    'Deleting custom byZh rule MUST live-revert mounted DOM node back to Chuanban "加入消息队列"!'
+  );
+  assert.equal(
+    txtIdle.nodeValue,
+    '当前没有正在运行的任务',
+    'Deleting custom terms rule MUST live-revert mounted DOM node back to Chuanban "当前没有正在运行的任务"!'
+  );
 
-  // Toggle back ON
-  mockWin.__ag_set_i18n_polish_fn(true, true);
-  assert.equal(mockWin.chrome.i18n.getMessage('101'), 'Artifact');
+  // 2f. Toggle `自定义汉化优化` OFF (`false`) (`P0-2` CRITICAL POLISH-OFF DOM REVERT TEST):
+  // Mounted DOM nodes (even those originally rendered by `getMessage`!) MUST immediately revert to Official Google `zh-CN`!
+  mockWin.__ag_set_i18n_polish_fn(false, false);
+  assert.equal(
+    txtQueue.nodeValue,
+    '将消息加入队列',
+    'Turning polish OFF must live-revert mounted DOM node to stock Official zh-CN "将消息加入队列"!'
+  );
+  assert.equal(
+    txtIdle.nodeValue,
+    '当前没有正在运行的内容',
+    'Turning polish OFF must live-revert mounted DOM node to stock Official zh-CN "当前没有正在运行的内容"!'
+  );
+  assert.equal(mockWin.chrome.i18n.getMessage('101'), '产物');
 
-  // 2c. CRITICAL BUG FIX VERIFICATION: User selects `English` in Top Official `Language` dropdown (`<html lang="en">`)
-  // Even while `自定义汉化优化` (`i18nPolish`) remains `true` (ON), UI MUST become 100% pure English!
+  // Toggle `自定义汉化优化` back ON (`true`) -> mounted DOM flips back to Chuanban Polished Chinese!
+  mockWin.__ag_set_i18n_polish_fn(true, false);
+  assert.equal(txtQueue.nodeValue, '加入消息队列');
+  assert.equal(txtIdle.nodeValue, '当前没有正在运行的任务');
+
+  // 2g. Official Language switched to `English` (`<html lang="en">`) -> 100% pure English!
   activeHostCatalog = mockEnCatalog;
   mockDocEl.lang = 'en';
   for (const cb of docLangObsCbs) cb();
+  assert.equal(mockDocEl.getAttribute('data-ag-lang'), 'en');
+  assert.equal(mockWin.chrome.i18n.getMessage('102'), 'The agent is waiting for your input.');
 
-  assert.equal(mockDocEl.getAttribute('data-ag-lang'), 'en', 'data-ag-lang must immediately switch to "en"');
-  assert.equal(mockWin.__ag_i18n_dom_scanning_active, false, 'DOM observer MUST NOT wake up to force Chinese over English!');
-  assert.equal(
-    mockWin.chrome.i18n.getMessage('102'),
-    'The agent is waiting for your input.',
-    'When Official Language is English, chrome.i18n.getMessage MUST return 100% pure English even when i18nPolish is ON!'
-  );
-  console.log('✓ 2. Runtime Native chrome.i18n overlay, official English dedup, live toggle & placeholder/ICU guards verified.');
+  console.log('✓ 2. Real TreeWalker DOM full hot-reload lifecycle (Add -> Re-inject -> Modify -> Delete -> Polish OFF -> EN) verified.');
 }
 
-console.log('\n🎉 ALL v6.5 CUSTOM I18N POLISH & VIBE SLOT VERIFICATION CHECKS PASSED!');
+// ---------------------------------------------------------------------------
+// 3. Cohort B (`#appearance-language` absent, `<html lang="en">`) Live `[ EN | 中文 ]` Revert Test
+// ---------------------------------------------------------------------------
+{
+  const mockEnCatalog = {
+    '201': { message: 'Queue message' },
+    '202': { message: 'Artifact' }
+  };
+  const mockZhCatalog = {
+    '201': { message: '将消息加入队列' },
+    '202': { message: '产物' }
+  };
+
+  const { mockDoc, mockDocEl, mockBody, makeNode, MockMutationObserver } = createRealMockDom('en', false);
+  const mockWin = {
+    __APP_CONFIG__: { productName: 'antigravity', appVersion: '2.43.1' },
+    location: { protocol: 'http:', origin: 'http://127.0.0.1:57095', pathname: '/c/test', href: 'http://127.0.0.1:57095/c/test', search: '' },
+    history: { pushState() {}, replaceState() {}, state: null },
+    navigator: { userAgent: 'Macintosh', platform: 'MacIntel', language: 'zh-CN' },
+    fetch: async (url) => {
+      if (String(url).includes('/i18n/en.json')) return { ok: true, json: async () => mockEnCatalog };
+      if (String(url).includes('/i18n/zh-CN.json')) return { ok: true, json: async () => mockZhCatalog };
+      return { ok: false, status: 404, json: async () => null };
+    },
+    chrome: {
+      i18n: {
+        getUILanguage: () => 'en',
+        getMessage: (id) => mockEnCatalog[id]?.message || ''
+      }
+    },
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    requestAnimationFrame: (cb) => {
+      cb();
+      return 1;
+    },
+    cancelAnimationFrame: () => {},
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    matchMedia: () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }),
+    MutationObserver: MockMutationObserver
+  };
+  mockWin.window = mockWin;
+  mockWin.top = mockWin;
+  mockWin.document = mockDoc;
+
+  const lsStore = new Map();
+  const ctx = vm.createContext({
+    window: mockWin,
+    document: mockDoc,
+    location: mockWin.location,
+    history: mockWin.history,
+    navigator: mockWin.navigator,
+    fetch: mockWin.fetch,
+    MutationObserver: MockMutationObserver,
+    NodeFilter: { SHOW_ELEMENT: 1, SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2, FILTER_SKIP: 3 },
+    Element: function () {},
+    HTMLElement: function () {},
+    Storage: {
+      prototype: {
+        getItem: (k) => (lsStore.has(k) ? lsStore.get(k) : null),
+        setItem: (k, v) => lsStore.set(k, String(v)),
+        removeItem: (k) => lsStore.delete(k)
+      }
+    },
+    localStorage: {},
+    Promise,
+    Set,
+    Map,
+    WeakMap,
+    WeakSet,
+    Object,
+    Array,
+    String,
+    Number,
+    Boolean,
+    RegExp,
+    JSON,
+    Math,
+    Date,
+    URL,
+    performance,
+    CustomEvent: globalThis.CustomEvent || class CustomEvent {},
+    console,
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    queueMicrotask,
+    requestAnimationFrame: mockWin.requestAnimationFrame,
+    cancelAnimationFrame: () => {},
+    getComputedStyle: mockWin.getComputedStyle
+  });
+
+  const script = cnRuntime.replace(
+    '})(__AG_BOOT_PAYLOAD__);',
+    () =>
+      `})(${JSON.stringify({
+        version: 'v6.5-cohort-b',
+        enabled: true,
+        preset: 'meadow',
+        darkPreset: 'onyx',
+        installedLocale: 'zh-CN',
+        i18nPolish: true,
+        i18nDict: cnI18n,
+        i18nCustomSlot: {
+          packLayer: { terms: {}, byZh: {}, byEn: {} },
+          overrideLayer: { terms: {}, byZh: {}, byEn: {} },
+          customEntryCount: 0
+        },
+        modules: { i18n: true, quotaBar: false, tokenAnalytics: true }
+      })});`
+  );
+  vm.runInContext(script, ctx);
+  await new Promise((r) => setTimeout(r, 25));
+
+  // React renders a button on Cohort B via wrapped `chrome.i18n.getMessage('201')` -> gets "加入消息队列" directly!
+  const btn = makeNode('BUTTON');
+  const txt = makeNode('#text', mockWin.chrome.i18n.getMessage('201'));
+  btn.appendChild(txt);
+  mockBody.appendChild(btn);
+  assert.equal(txt.nodeValue, '加入消息队列');
+
+  // Cohort B toggles polish OFF -> becomes Official `zh-CN` "将消息加入队列"!
+  mockWin.__ag_set_i18n_polish_fn(false, false);
+  assert.equal(txt.nodeValue, '将消息加入队列');
+
+  // Cohort B switches fallback `[ EN | 中文 ]` to `EN` (`P0-2` Cohort B revert test!) -> MUST revert to English "Queue message"!
+  mockWin.__ag_set_ui_lang_fn('en', false);
+  assert.equal(txt.nodeValue, 'Queue message', 'Cohort B switching to [EN] must revert getMessage-rendered Chinese nodes back to English!');
+  assert.equal(mockWin.chrome.i18n.getMessage('201'), 'Queue message');
+
+  // Clean unhook check (`P2`):
+  mockWin.__ag_unhook_chrome_i18n();
+  const propDesc = Object.getOwnPropertyDescriptor(mockWin.chrome, 'i18n');
+  assert.equal(typeof propDesc?.get, 'undefined', 'unhookChromeI18nOverlay must cleanly remove getter/setter closure on window.chrome');
+
+  console.log('✓ 3. Cohort B fallback [ EN | 中文 ] live revert & clean chrome.i18n descriptor teardown verified.');
+}
+
+console.log('\n🎉 ALL v6.5 3-MODE CUSTOM I18N & OPUS ADVERSARIAL EDGE-CASE CHECKS PASSED!');

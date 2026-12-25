@@ -3083,6 +3083,8 @@ function normalizeOverrideDict(rawObj) {
 
 const MAX_CUSTOM_I18N_PACKS = 32;
 const MAX_CUSTOM_I18N_PACK_BYTES = 512 * 1024;
+const lastKnownGoodCustomI18nFiles = new Map(); // absPath -> { terms, byZh, byEn }
+let lastOpenCustomI18nAt = 0;
 
 function getCustomI18nPacksDirSig() {
   const packsDir = path.join(USER_DIR, 'i18n');
@@ -3101,6 +3103,21 @@ function getCustomI18nPacksDirSig() {
   }
 }
 
+function createEmptyCustomI18nLayer() {
+  return {
+    terms: Object.create(null),
+    byZh: Object.create(null),
+    byEn: Object.create(null)
+  };
+}
+
+function mergeCustomI18nLayer(target, src) {
+  if (!src) return;
+  Object.assign(target.terms, src.terms);
+  Object.assign(target.byZh, src.byZh);
+  Object.assign(target.byEn, src.byEn);
+}
+
 function parseSingleCustomI18nObject(rawObj, acc) {
   if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return;
   const RESERVED = new Set(['terms', 'byZh', 'byOfficialZh', 'zh', 'byEn', 'exact']);
@@ -3109,7 +3126,7 @@ function parseSingleCustomI18nObject(rawObj, acc) {
     for (const [k, v] of Object.entries(src)) {
       if (!k || k.startsWith('_') || typeof v !== 'string') continue;
       if (k.length > 4096 || v.length > 4096) continue;
-      const ck = k.replace(/\0/g, '');
+      const ck = k.replace(/\0/g, '').trim();
       if (!ck) continue;
       dest[ck] = v.replace(/\0/g, '');
     }
@@ -3118,7 +3135,7 @@ function parseSingleCustomI18nObject(rawObj, acc) {
   for (const [k, v] of Object.entries(rawObj)) {
     if (!k || k.startsWith('_') || RESERVED.has(k) || typeof v !== 'string') continue;
     if (k.length > 4096 || v.length > 4096) continue;
-    const ck = k.replace(/\0/g, '');
+    const ck = k.replace(/\0/g, '').trim();
     if (!ck) continue;
     acc.byEn[ck] = v.replace(/\0/g, '');
   }
@@ -3130,14 +3147,42 @@ function parseSingleCustomI18nObject(rawObj, acc) {
   copyCleanPairs(rawObj.terms, acc.terms);
 }
 
+function readCustomI18nJsonWithLkg(fullPath, displayFile, parseErrors) {
+  let rawText = '';
+  try {
+    rawText = fs.readFileSync(fullPath, 'utf8').replace(/^\uFEFF/, '').trim();
+  } catch (err) {
+    parseErrors.push({ file: displayFile, message: String(err?.message || 'read_failed').slice(0, 140) });
+    return lastKnownGoodCustomI18nFiles.get(fullPath) || null;
+  }
+  if (!rawText) {
+    const emptyLayer = createEmptyCustomI18nLayer();
+    lastKnownGoodCustomI18nFiles.set(fullPath, emptyLayer);
+    return emptyLayer;
+  }
+  try {
+    const parsed = JSON.parse(rawText);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      parseErrors.push({ file: displayFile, message: 'Top-level JSON value must be an object {...}' });
+      return lastKnownGoodCustomI18nFiles.get(fullPath) || null;
+    }
+    const singleLayer = createEmptyCustomI18nLayer();
+    parseSingleCustomI18nObject(parsed, singleLayer);
+    lastKnownGoodCustomI18nFiles.set(fullPath, singleLayer);
+    return singleLayer;
+  } catch (err) {
+    parseErrors.push({ file: displayFile, message: String(err?.message || 'invalid_json').slice(0, 140) });
+    return lastKnownGoodCustomI18nFiles.get(fullPath) || null;
+  }
+}
+
 function loadStructuredUserI18nSlot() {
-  const acc = {
-    terms: Object.create(null),
-    byZh: Object.create(null),
-    byEn: Object.create(null),
-    packFiles: [],
-    customEntryCount: 0
-  };
+  const packLayer = createEmptyCustomI18nLayer();
+  const overrideLayer = createEmptyCustomI18nLayer();
+  const packFiles = [];
+  const parseErrors = [];
+  const activePaths = new Set();
+
   const packsDir = path.join(USER_DIR, 'i18n');
   if (fs.existsSync(packsDir)) {
     try {
@@ -3149,34 +3194,65 @@ function loadStructuredUserI18nSlot() {
         .slice(0, MAX_CUSTOM_I18N_PACKS);
       for (const name of files) {
         const fullPath = path.join(packsDir, name);
+        activePaths.add(fullPath);
         try {
           const st = fs.statSync(fullPath);
           if (!st.isFile() || st.size > MAX_CUSTOM_I18N_PACK_BYTES) continue;
-          const parsed = readJsonSafe(fullPath, null);
-          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-            parseSingleCustomI18nObject(parsed, acc);
-            acc.packFiles.push(name);
+          const layer = readCustomI18nJsonWithLkg(fullPath, `i18n/${name}`, parseErrors);
+          if (layer) {
+            mergeCustomI18nLayer(packLayer, layer);
+            packFiles.push(name);
           }
         } catch {}
       }
     } catch {}
   }
-  // Personal `user/i18n.override.json` always overlays last with highest priority
+
+  // Personal `user/i18n.override.json` stays strictly separated as highest-priority layer (never flattened under pack byEn!)
   const overridePath = path.join(USER_DIR, 'i18n.override.json');
   if (fs.existsSync(overridePath)) {
-    const parsedOverride = readJsonSafe(overridePath, null);
-    if (parsedOverride && typeof parsedOverride === 'object' && !Array.isArray(parsedOverride)) {
-      parseSingleCustomI18nObject(parsedOverride, acc);
+    activePaths.add(overridePath);
+    try {
+      const st = fs.statSync(overridePath);
+      if (st.isFile() && st.size <= MAX_CUSTOM_I18N_PACK_BYTES) {
+        const layer = readCustomI18nJsonWithLkg(overridePath, 'i18n.override.json', parseErrors);
+        if (layer) {
+          mergeCustomI18nLayer(overrideLayer, layer);
+        }
+      }
+    } catch {}
+  }
+
+  // Prune deleted files from LKG cache so removed wordpacks revert immediately
+  for (const cachedPath of [...lastKnownGoodCustomI18nFiles.keys()]) {
+    if (!activePaths.has(cachedPath)) {
+      lastKnownGoodCustomI18nFiles.delete(cachedPath);
     }
   }
-  acc.customEntryCount =
-    Object.keys(acc.terms).length + Object.keys(acc.byZh).length + Object.keys(acc.byEn).length;
+
+  const combinedTerms = Object.assign({}, packLayer.terms, overrideLayer.terms);
+  const combinedByZh = Object.assign({}, packLayer.byZh, overrideLayer.byZh);
+  const combinedByEn = Object.assign({}, packLayer.byEn, overrideLayer.byEn);
+  const customEntryCount =
+    Object.keys(combinedTerms).length + Object.keys(combinedByZh).length + Object.keys(combinedByEn).length;
+
   return {
-    terms: Object.assign({}, acc.terms),
-    byZh: Object.assign({}, acc.byZh),
-    byEn: Object.assign({}, acc.byEn),
-    packFiles: acc.packFiles,
-    customEntryCount: acc.customEntryCount
+    packLayer: {
+      terms: Object.assign({}, packLayer.terms),
+      byZh: Object.assign({}, packLayer.byZh),
+      byEn: Object.assign({}, packLayer.byEn)
+    },
+    overrideLayer: {
+      terms: Object.assign({}, overrideLayer.terms),
+      byZh: Object.assign({}, overrideLayer.byZh),
+      byEn: Object.assign({}, overrideLayer.byEn)
+    },
+    terms: combinedTerms,
+    byZh: combinedByZh,
+    byEn: combinedByEn,
+    packFiles,
+    parseErrors,
+    customEntryCount
   };
 }
 
@@ -7352,15 +7428,26 @@ function rebuildBundleIfNeeded(opts = {}) {
 
   const i18nCustomSlot =
     installedLocale === 'none' || SAFE_MODE
-      ? { terms: {}, byZh: {}, byEn: {}, packFiles: [], customEntryCount: 0 }
+      ? {
+          packLayer: { terms: {}, byZh: {}, byEn: {} },
+          overrideLayer: { terms: {}, byZh: {}, byEn: {} },
+          terms: {},
+          byZh: {},
+          byEn: {},
+          packFiles: [],
+          parseErrors: [],
+          customEntryCount: 0
+        }
       : loadStructuredUserI18nSlot();
   const userOverrideDict = i18nCustomSlot.byEn;
   const i18nOverrideKeys = Object.keys(userOverrideDict);
 
-  const mergedDict =
-    installedLocale === 'none'
-      ? {}
-      : Object.assign({}, readJsonSafe(path.join(CORE_DIR, 'i18n.json'), {}), userOverrideDict);
+  // Pass pure Chuanban core/i18n.json as `i18nDict` so runtime's 4-layer Onion evaluator
+  // (`Official -> Chuanban Core -> user/i18n/*.json Packs -> user/i18n.override.json`) never loses
+  // Chuanban's original translations when matching `byZh` against screen text (`P0-1` + `P1-1`).
+  const coreDictOnly =
+    installedLocale === 'none' ? {} : readJsonSafe(path.join(CORE_DIR, 'i18n.json'), {});
+  const mergedDict = coreDictOnly;
 
   const rawCustomJs = !SAFE_MODE && modules.customJs ? readTextSafe(path.join(USER_DIR, 'custom.js'), '') : '';
   const filteredCustomJs = stripLegacyQuotaUserBlocks(rawCustomJs, 'js');
@@ -10664,11 +10751,21 @@ const DEFAULT_VIBE_I18N_OVERRIDE_TEMPLATE = {
   _comment:
     '船板「自定义汉化优化」个人词库槽（升级永不覆盖，保存后约 2.5 秒自动热生效；亦可在 user/i18n/*.json 放入独立词包）',
   _vibe_prompt:
-    '直接将本文件交给 AI（Vibe Coding）即可定制你的界面用词：1. terms 填全局词汇替换（一处修改全站长短句同步生效）；2. byZh 填你在界面上看到不满意的官方中文原句；3. byEn 填英文原句精确覆盖（顶层直接写 英文:中文 的传统写法也完全兼容）。注意保留原句中的 $变量$ 或 # 占位符。',
+    '直接将本文件交给 AI（Vibe Coding）即可定制你的界面用词：1. terms 填全局词汇替换（一处修改全站长短句同步生效，支持中英互改）；2. byZh 填你在当前中文界面上看到的任意不满意中文句子（无论是官方原译还是船板默认译文均可直接匹配，标点/省略号自动容错）；3. byEn 填英文原句精确覆盖（顶层直接写 英文:中文 的传统写法也完全兼容）。注意保留原句中的 $变量$ 或 # 占位符。',
   terms: {},
   byZh: {},
   byEn: {}
 };
+
+function findTargetEditLineInJson(filePath) {
+  try {
+    const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
+    const idx = lines.findIndex((l) => /"(?:terms|byZh|byEn)"\s*:/.test(l));
+    return idx >= 0 ? idx + 1 : 1;
+  } catch {
+    return 1;
+  }
+}
 
 function ensureAndOpenUserCustomI18nFile() {
   if (SAFE_MODE || RUN_ONCE) return { ok: false, reason: 'safe_or_once_mode' };
@@ -10706,6 +10803,7 @@ function ensureAndOpenUserCustomI18nFile() {
   }
 
   const realPath = fs.existsSync(overridePath) ? fs.realpathSync(overridePath) : overridePath;
+  const targetLine = findTargetEditLineInJson(realPath);
   const editors = detectInstalledExternalEditors();
   const preferredOrder = ['antigravity', 'cursor', 'vscode', 'vscode-insiders', 'windsurf', 'zed', 'trae', 'sublime'];
   let chosen = null;
@@ -10730,9 +10828,10 @@ function ensureAndOpenUserCustomI18nFile() {
 
   if (chosen) {
     let editorArgs;
-    if (chosen.family === 'jetbrains') editorArgs = [realPath];
-    else if (chosen.family === 'zed' || chosen.family === 'sublime') editorArgs = [realPath];
-    else editorArgs = ['--goto', `${realPath}:6:1`];
+    if (chosen.family === 'jetbrains') editorArgs = ['--line', String(targetLine), realPath];
+    else if (chosen.family === 'zed') editorArgs = [`${realPath}:${targetLine}:1`];
+    else if (chosen.family === 'sublime') editorArgs = [`${realPath}:${targetLine}`];
+    else editorArgs = ['--goto', `${realPath}:${targetLine}:1`];
 
     if (process.platform === 'darwin' && chosen.isMacApp) {
       const child = spawn('/usr/bin/open', ['-a', chosen.execPath, '--args', ...editorArgs], {
@@ -10772,7 +10871,15 @@ function ensureAndOpenUserCustomI18nFile() {
     child.once('error', () => {});
     child.unref();
   } else {
-    execFile('xdg-open', [realPath], () => {});
+    const linuxGuiEditors = ['/usr/bin/gedit', '/usr/bin/kate', '/usr/bin/mousepad', '/usr/bin/xed'];
+    const foundLinuxEd = linuxGuiEditors.find((p) => fs.existsSync(p));
+    if (foundLinuxEd) {
+      const child = spawn(foundLinuxEd, [realPath], { env: cleanEnv, detached: true, stdio: 'ignore' });
+      child.once('error', () => {});
+      child.unref();
+    } else {
+      execFile('xdg-open', [realPath], () => {});
+    }
   }
   return { ok: true, editorId: 'os-default-text', realPath };
 }
@@ -12080,10 +12187,10 @@ function attachTarget(target, endpoint) {
               return;
             }
             const now = Date.now();
-            if (now - lastOpenExternalActionAt < 350) {
+            if (now - lastOpenCustomI18nAt < 250) {
               return;
             }
-            lastOpenExternalActionAt = now;
+            lastOpenCustomI18nAt = now;
             ensureAndOpenUserCustomI18nFile();
             return;
           }

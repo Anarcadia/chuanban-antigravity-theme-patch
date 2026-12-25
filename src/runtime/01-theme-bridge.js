@@ -631,10 +631,13 @@
             if (bridgeStorageDisposed) return;
             const prevSnapshot = Object.assign(Object.create(null), mirror);
             const userPickedOfficialBase = didUserChangeOfficialBasePreset(changes, prevSnapshot);
-            const hostLocaleChanged = Boolean(changes && Object.prototype.hasOwnProperty.call(changes, 'agy.locale'));
+            const hostLocaleChanged = Boolean(
+              changes &&
+                Object.prototype.hasOwnProperty.call(changes, 'agy.locale') &&
+                String(changes['agy.locale'] ?? '') !== String(prevSnapshot['agy.locale'] ?? '')
+            );
             const changed = applyNativeStorageBatch(changes);
             if (hostLocaleChanged) {
-              setOfficialLanguageSwitchDetected(true);
               setTimeout(() => {
                 if (typeof window.__ag_apply_i18n_dom_state === 'function') {
                   window.__ag_apply_i18n_dom_state();

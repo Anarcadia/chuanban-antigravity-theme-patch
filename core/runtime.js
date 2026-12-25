@@ -254,6 +254,8 @@
       i18nPolishDesc: '采用船板汉化精校术语词库，适用于对官方翻译不满的用户（支持 user/ 自定义词库）',
       i18nPolishInactiveSuffix: ' · 当前为英文界面，上方切至简体中文后生效',
       i18nPolishCustomBadge: '已加载 {n} 条自定义',
+      i18nPolishParseErrBadge: '词库语法有误（暂保上一版）',
+      i18nPolishSkippedSuffix: '（另有 {n} 条因缺失占位符被安全跳过）',
       i18nEditDictBtn: '编辑词库 ↗',
       i18nEditDictOpenedBtn: '已打开 ✓',
       i18nEditDictTip:
@@ -348,6 +350,8 @@
       i18nPolishDesc: '公式の中国語翻訳に不満がある方向けの精校用語辞書（user/ カスタム辞書対応）',
       i18nPolishInactiveSuffix: ' · 簡体字中国語選択時のみ有効',
       i18nPolishCustomBadge: 'カスタム {n} 件',
+      i18nPolishParseErrBadge: 'JSON構文エラー（前版維持中）',
+      i18nPolishSkippedSuffix: '（変数欠落 {n} 件スキップ）',
       i18nEditDictBtn: '辞書を編集 ↗',
       i18nEditDictOpenedBtn: '開きました ✓',
       i18nEditDictTip: 'user/i18n.override.json をエディタで開きます（保存後約 2.5 秒で自動反映）'
@@ -441,6 +445,8 @@
       "Uses Chuanban's curated terminology dictionary for users unsatisfied with stock Chinese translations (supports user/ custom dictionary)",
     i18nPolishInactiveSuffix: ' · Active when UI language above is set to Simplified Chinese',
     i18nPolishCustomBadge: '{n} custom rule(s)',
+    i18nPolishParseErrBadge: 'JSON Syntax Error (keeping last valid)',
+    i18nPolishSkippedSuffix: ' ({n} skipped due to missing placeholder)',
     i18nEditDictBtn: 'Edit Dict ↗',
     i18nEditDictOpenedBtn: 'Opened ✓',
     i18nEditDictTip:
@@ -505,13 +511,14 @@
     return true;
   }
 
+  const OFFICIAL_LANG_CACHE_VER = String(window.__APP_CONFIG__?.appVersion || '2.43');
   function setOfficialLanguageSwitchDetected(detected) {
     const boolVal = Boolean(detected);
     if (window.__ag_official_lang_switch_present === boolVal) return;
     window.__ag_official_lang_switch_present = boolVal;
     try {
       if (typeof localStorage !== 'undefined' && typeof Storage !== 'undefined') {
-        if (boolVal) Storage.prototype.setItem.call(localStorage, 'ag-official-lang-ui', '1');
+        if (boolVal) Storage.prototype.setItem.call(localStorage, 'ag-official-lang-ui', OFFICIAL_LANG_CACHE_VER);
         else Storage.prototype.removeItem.call(localStorage, 'ag-official-lang-ui');
       }
     } catch (e) {}
@@ -555,7 +562,7 @@
         hasHostOfficialI18nEngine() &&
         typeof localStorage !== 'undefined' &&
         typeof Storage !== 'undefined' &&
-        Storage.prototype.getItem.call(localStorage, 'ag-official-lang-ui') === '1'
+        Storage.prototype.getItem.call(localStorage, 'ag-official-lang-ui') === OFFICIAL_LANG_CACHE_VER
       ) {
         window.__ag_official_lang_switch_present = true;
         return true;
@@ -597,8 +604,36 @@
     return (!HAS_LOCALE_PACK && !isHostNativeChineseLocale()) || window.__ag_runtime_ui_lang === 'en';
   }
 
+  let cachedPolishedSelfStringsKey = '';
+  let cachedPolishedSelfStringsObj = null;
+  function applyUserCustomPolishToSelfObject(obj, fn) {
+    if (!obj || typeof obj !== 'object') return obj;
+    const out = Array.isArray(obj) ? [] : {};
+    for (const [k, v] of Object.entries(obj)) {
+      if (typeof v === 'string') out[k] = fn(v);
+      else if (v && typeof v === 'object') out[k] = applyUserCustomPolishToSelfObject(v, fn);
+      else out[k] = v;
+    }
+    return out;
+  }
+
   function getSelfUiStrings() {
-    return isUiEnglish() ? EN_UI_STRINGS : LOCALE_META[INSTALLED_LOCALE] || LOCALE_META['zh-CN'];
+    if (isUiEnglish()) return EN_UI_STRINGS;
+    const base = LOCALE_META[INSTALLED_LOCALE] || LOCALE_META['zh-CN'];
+    if (
+      INSTALLED_LOCALE === 'zh-CN' &&
+      isI18nPolishEnabled() &&
+      Number(I18N_CUSTOM_SLOT?.customEntryCount) > 0 &&
+      typeof window.__ag_polish_self_ui_str === 'function'
+    ) {
+      const cacheKey = `${PATCH_VERSION}:${window.__ag_i18n_render_epoch || 0}`;
+      if (cachedPolishedSelfStringsKey !== cacheKey || !cachedPolishedSelfStringsObj) {
+        cachedPolishedSelfStringsKey = cacheKey;
+        cachedPolishedSelfStringsObj = applyUserCustomPolishToSelfObject(base, window.__ag_polish_self_ui_str);
+      }
+      return cachedPolishedSelfStringsObj;
+    }
+    return base;
   }
 
   if (ENABLED && document.documentElement) {
@@ -2525,10 +2560,13 @@
             if (bridgeStorageDisposed) return;
             const prevSnapshot = Object.assign(Object.create(null), mirror);
             const userPickedOfficialBase = didUserChangeOfficialBasePreset(changes, prevSnapshot);
-            const hostLocaleChanged = Boolean(changes && Object.prototype.hasOwnProperty.call(changes, 'agy.locale'));
+            const hostLocaleChanged = Boolean(
+              changes &&
+                Object.prototype.hasOwnProperty.call(changes, 'agy.locale') &&
+                String(changes['agy.locale'] ?? '') !== String(prevSnapshot['agy.locale'] ?? '')
+            );
             const changed = applyNativeStorageBatch(changes);
             if (hostLocaleChanged) {
-              setOfficialLanguageSwitchDetected(true);
               setTimeout(() => {
                 if (typeof window.__ag_apply_i18n_dom_state === 'function') {
                   window.__ag_apply_i18n_dom_state();
@@ -6145,7 +6183,10 @@
 
       const polishOn = isI18nPolishEnabled();
       const zhSimpActive = isEffectiveSimplifiedChinese();
-      const customRuleCount = Number(window.__ag_i18n_custom_slot?.customEntryCount) || 0;
+      const slotInfo = window.__ag_i18n_custom_slot || {};
+      const customRuleCount = Number(slotInfo.customEntryCount) || 0;
+      const parseErrors = Array.isArray(slotInfo.parseErrors) ? slotInfo.parseErrors : [];
+      const skippedCount = Number(window.__ag_catalog_overlay_state?.skippedInvalidCount) || 0;
       const wantPolishDesc =
         (uiStr.i18nPolishDesc || '') + (!zhSimpActive && uiStr.i18nPolishInactiveSuffix ? uiStr.i18nPolishInactiveSuffix : '');
       const polishRows = document.querySelectorAll('[data-ag-i18n-polish-row="1"]');
@@ -6157,12 +6198,28 @@
         }
         const badge = row.querySelector('[data-ag-i18n-custom-badge="1"]');
         if (badge) {
-          if (customRuleCount > 0 && uiStr.i18nPolishCustomBadge) {
-            const wantBadge = uiStr.i18nPolishCustomBadge.replace('{n}', String(customRuleCount));
-            if (badge.textContent !== wantBadge) badge.textContent = wantBadge;
+          if (parseErrors.length > 0 && uiStr.i18nPolishParseErrBadge) {
+            const wantErr = uiStr.i18nPolishParseErrBadge;
+            if (badge.textContent !== wantErr) badge.textContent = wantErr;
+            badge.className = 'ag-tier-badge ag-tier-badge--warn';
+            badge.setAttribute(
+              'data-ag-badge-tip',
+              parseErrors.map((e) => `${e.file}: ${e.message}`).join(' | ')
+            );
             if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
-          } else if (!badge.hasAttribute('hidden')) {
-            badge.setAttribute('hidden', '');
+          } else if (customRuleCount > 0 && uiStr.i18nPolishCustomBadge) {
+            const wantBadge =
+              uiStr.i18nPolishCustomBadge.replace('{n}', String(customRuleCount)) +
+              (skippedCount > 0 && uiStr.i18nPolishSkippedSuffix
+                ? uiStr.i18nPolishSkippedSuffix.replace('{n}', String(skippedCount))
+                : '');
+            if (badge.textContent !== wantBadge) badge.textContent = wantBadge;
+            badge.className = 'ag-tier-badge ag-tier-badge--active';
+            badge.removeAttribute('data-ag-badge-tip');
+            if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
+          } else {
+            badge.removeAttribute('data-ag-badge-tip');
+            if (!badge.hasAttribute('hidden')) badge.setAttribute('hidden', '');
           }
         }
         const desc = row.querySelector('[data-ag-i18n-polish-desc="1"]');
@@ -6967,10 +7024,15 @@
 
         // 「自定义汉化优化」独立增强行（默认开启）+ 一键打开 Vibe Coding 自定义词库槽按钮
         if (pluginBox && !pluginBox.querySelector('[data-ag-i18n-polish-row="1"]')) {
+          if (typeof window.__ag_ensure_official_catalogs_loaded === 'function') {
+            window.__ag_ensure_official_catalogs_loaded();
+          }
           const uiStr = getSelfUiStrings();
           const polishInit = isI18nPolishEnabled();
           const zhSimpNow = isEffectiveSimplifiedChinese();
-          const customCount = Number(window.__ag_i18n_custom_slot?.customEntryCount) || 0;
+          const slotInit = window.__ag_i18n_custom_slot || {};
+          const customCount = Number(slotInit.customEntryCount) || 0;
+          const initParseErrors = Array.isArray(slotInit.parseErrors) ? slotInit.parseErrors : [];
 
           const polishRow = document.createElement('div');
           polishRow.setAttribute('data-ag-i18n-polish-row', '1');
@@ -6988,12 +7050,25 @@
 
           const pBadge = document.createElement('span');
           pBadge.setAttribute('data-ag-i18n-custom-badge', '1');
-          pBadge.className = 'ag-tier-badge ag-tier-badge--active';
-          if (customCount > 0 && uiStr.i18nPolishCustomBadge) {
+          if (initParseErrors.length > 0 && uiStr.i18nPolishParseErrBadge) {
+            pBadge.className = 'ag-tier-badge ag-tier-badge--warn';
+            pBadge.textContent = uiStr.i18nPolishParseErrBadge;
+            pBadge.setAttribute(
+              'data-ag-badge-tip',
+              initParseErrors.map((e) => `${e.file}: ${e.message}`).join(' | ')
+            );
+          } else if (customCount > 0 && uiStr.i18nPolishCustomBadge) {
+            pBadge.className = 'ag-tier-badge ag-tier-badge--active';
             pBadge.textContent = uiStr.i18nPolishCustomBadge.replace('{n}', String(customCount));
           } else {
+            pBadge.className = 'ag-tier-badge ag-tier-badge--active';
             pBadge.setAttribute('hidden', '');
           }
+          pBadge.addEventListener('mouseenter', () => {
+            const errTip = pBadge.getAttribute('data-ag-badge-tip');
+            if (errTip) scheduleThemeBtnTooltip(pBadge, errTip, false);
+          });
+          pBadge.addEventListener('mouseleave', hideThemeBtnTooltip);
           pHead.appendChild(pBadge);
 
           const pDesc = document.createElement('span');
@@ -7025,7 +7100,10 @@
             ev.preventDefault();
             ev.stopPropagation();
             hideThemeBtnTooltip(false);
-            if (typeof window.__agOpenCustomI18n === 'function') {
+            const nowTs = Date.now();
+            if (editBtn.__ag_last_click && nowTs - editBtn.__ag_last_click < 260) return;
+            editBtn.__ag_last_click = nowTs;
+            if (!boot.safeMode && typeof window.__agOpenCustomI18n === 'function') {
               try {
                 window.__agOpenCustomI18n('override');
                 editBtn.__ag_flash_open = true;
@@ -10547,21 +10625,233 @@
     : null;
 
   // ============================================================================
-  // 4.1 Native `chrome.i18n` Catalog Memory Overlay & Vibe-Coding Custom Slot (`v6.5`)
+  // 4.1 Native `chrome.i18n` Catalog Memory Overlay & 4-Layer Vibe-Coding Engine (`v6.5`)
   // ============================================================================
-  const USER_SLOT_TERMS = Object.assign(Object.create(null), (I18N_CUSTOM_SLOT && I18N_CUSTOM_SLOT.terms) || {});
-  const USER_SLOT_BY_ZH = Object.assign(Object.create(null), (I18N_CUSTOM_SLOT && I18N_CUSTOM_SLOT.byZh) || {});
-  const USER_SLOT_BY_EN = Object.assign(Object.create(null), (I18N_CUSTOM_SLOT && I18N_CUSTOM_SLOT.byEn) || {});
-  const USER_SLOT_TERM_PAIRS = Object.entries(USER_SLOT_TERMS)
-    .filter(([k, v]) => typeof k === 'string' && k.length > 0 && typeof v === 'string' && k !== v)
-    .sort((a, b) => b[0].length - a[0].length);
-  const USER_SLOT_BY_EN_CI = new Map();
-  for (const k in USER_SLOT_BY_EN) {
-    const lk = k.replace(RE_CURLY_APOS, "'").toLowerCase();
-    if (!USER_SLOT_BY_EN_CI.has(lk)) USER_SLOT_BY_EN_CI.set(lk, USER_SLOT_BY_EN[k]);
+  const RAW_PACK_LAYER =
+    I18N_CUSTOM_SLOT && I18N_CUSTOM_SLOT.packLayer && typeof I18N_CUSTOM_SLOT.packLayer === 'object'
+      ? I18N_CUSTOM_SLOT.packLayer
+      : { terms: {}, byZh: {}, byEn: {} };
+  const RAW_OVERRIDE_LAYER =
+    I18N_CUSTOM_SLOT && I18N_CUSTOM_SLOT.overrideLayer && typeof I18N_CUSTOM_SLOT.overrideLayer === 'object'
+      ? I18N_CUSTOM_SLOT.overrideLayer
+      : {
+          terms: (I18N_CUSTOM_SLOT && I18N_CUSTOM_SLOT.terms) || {},
+          byZh: (I18N_CUSTOM_SLOT && I18N_CUSTOM_SLOT.byZh) || {},
+          byEn: (I18N_CUSTOM_SLOT && I18N_CUSTOM_SLOT.byEn) || {}
+        };
+
+  function escapeRegexLiteral(s) {
+    return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
-  const CHUANBAN_CORE_TERM_PAIRS = [
+  function normalizeLooseZhKey(raw) {
+    const s = String(raw || '')
+      .trim()
+      .replace(/\u2026/g, '...')
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/\uFF08/g, '(')
+      .replace(/\uFF09/g, ')')
+      .replace(/\uFF1A/g, ':')
+      .replace(/\uFF0C/g, ',')
+      .replace(/\uFF1F/g, '?')
+      .replace(/\uFF01/g, '!')
+      .replace(/[ \t]+/g, ' ');
+    return s;
+  }
+
+  function stripTrailingPeriodKey(loose) {
+    if (!loose || loose.length < 3) return '';
+    if (loose.endsWith('...')) return '';
+    return loose.replace(/[。.]+$/, '');
+  }
+
+  const RE_PURE_ASCII_WORD = /^[A-Za-z][A-Za-z0-9_-]*$/;
+  const RE_STARTS_CJK = /^[\u4e00-\u9fff]/;
+  const RE_ENDS_CJK = /[\u4e00-\u9fff]$/;
+  const RE_STARTS_ASCII_ALNUM = /^[A-Za-z0-9]/;
+  const RE_ENDS_ASCII_ALNUM = /[A-Za-z0-9]$/;
+  const RE_ICU_HEADER = /\{\s*[A-Za-z0-9_]+\s*,\s*(?:plural|select|selectordinal)\s*,/;
+  const RE_PROTECTED_STD = /\$[A-Za-z0-9_]+\$|\$\d+|\$\$/g;
+  const RE_PROTECTED_ICU =
+    /\$[A-Za-z0-9_]+\$|\$\d+|\$\$|\{\s*[A-Za-z0-9_]+\s*,\s*(?:plural|select|selectordinal)\s*,|(?:=[0-9]+|[A-Za-z0-9_-]+)\s*\{|[{}#]/g;
+
+  function compileSinglePassTerms(rawTermsObj) {
+    const entries = Object.entries(rawTermsObj || {}).filter(
+      ([k, v]) => typeof k === 'string' && k.length > 0 && typeof v === 'string' && k !== v
+    );
+    if (entries.length === 0) return null;
+    entries.sort((a, b) => b[0].length - a[0].length);
+
+    const exactMap = new Map();
+    const asciiToCjkLeft = [];
+    const asciiToCjkRight = [];
+    const cjkToAsciiLeft = [];
+    const cjkToAsciiRight = [];
+
+    const patterns = entries.map(([fromStr, toStr]) => {
+      exactMap.set(fromStr, toStr);
+      const esc = escapeRegexLiteral(fromStr);
+      if (RE_STARTS_ASCII_ALNUM.test(fromStr) && RE_STARTS_CJK.test(toStr) && toStr.length > 0) {
+        asciiToCjkLeft.push(escapeRegexLiteral(toStr));
+      }
+      if (RE_ENDS_ASCII_ALNUM.test(fromStr) && RE_ENDS_CJK.test(toStr) && toStr.length > 0) {
+        asciiToCjkRight.push(escapeRegexLiteral(toStr));
+      }
+      if (RE_STARTS_CJK.test(fromStr) && RE_STARTS_ASCII_ALNUM.test(toStr) && toStr.length > 0) {
+        cjkToAsciiLeft.push(escapeRegexLiteral(toStr));
+      }
+      if (RE_ENDS_CJK.test(fromStr) && RE_ENDS_ASCII_ALNUM.test(toStr) && toStr.length > 0) {
+        cjkToAsciiRight.push(escapeRegexLiteral(toStr));
+      }
+      if (RE_PURE_ASCII_WORD.test(fromStr)) {
+        return `(?<![A-Za-z0-9_])${esc}(?![A-Za-z0-9_])`;
+      }
+      return esc;
+    });
+
+    const singlePassRe = new RegExp(patterns.join('|'), 'g');
+    const collapseLeftRe =
+      asciiToCjkLeft.length > 0 ? new RegExp(`([\\u4e00-\\u9fff])[ \\t]+(${asciiToCjkLeft.join('|')})`, 'g') : null;
+    const collapseRightRe =
+      asciiToCjkRight.length > 0 ? new RegExp(`(${asciiToCjkRight.join('|')})[ \\t]+([\\u4e00-\\u9fff])`, 'g') : null;
+    const padLeftRe =
+      cjkToAsciiLeft.length > 0 ? new RegExp(`([\\u4e00-\\u9fff])(${cjkToAsciiLeft.join('|')})`, 'g') : null;
+    const padRightRe =
+      cjkToAsciiRight.length > 0 ? new RegExp(`(${cjkToAsciiRight.join('|')})([\\u4e00-\\u9fff])`, 'g') : null;
+
+    return {
+      sourceKeys: new Set(entries.map(([k]) => k)),
+      applySegment(seg) {
+        if (!seg) return seg;
+        singlePassRe.lastIndex = 0;
+        let hit = false;
+        let out = seg.replace(singlePassRe, (m) => {
+          if (exactMap.has(m)) {
+            hit = true;
+            return exactMap.get(m);
+          }
+          return m;
+        });
+        if (!hit) return seg;
+        if (collapseLeftRe) out = out.replace(collapseLeftRe, '$1$2');
+        if (collapseRightRe) out = out.replace(collapseRightRe, '$1$2');
+        if (padLeftRe) out = out.replace(padLeftRe, '$1 $2');
+        if (padRightRe) out = out.replace(padRightRe, '$1 $2');
+        return out;
+      }
+    };
+  }
+
+  function applyCompiledTermsSafe(rawMsg, compiledTerms, extraArtifactEnSource = '') {
+    const str = String(rawMsg || '');
+    const wantArtifactRule = Boolean(extraArtifactEnSource && /artifact/i.test(extraArtifactEnSource) && str.indexOf('产物') !== -1);
+    if (!str || (!compiledTerms && !wantArtifactRule)) return str;
+    const tokenRe = RE_ICU_HEADER.test(str) ? RE_PROTECTED_ICU : RE_PROTECTED_STD;
+    tokenRe.lastIndex = 0;
+    const transformSeg = (seg) => {
+      let s = seg;
+      if (wantArtifactRule && s.indexOf('产物') !== -1) {
+        s = s
+          .replace(/产物/g, 'Artifact')
+          .replace(/([\u4e00-\u9fff])(Artifact)\b/g, '$1 $2')
+          .replace(/\b(Artifact)([\u4e00-\u9fff])/g, '$1 $2');
+      }
+      if (compiledTerms) {
+        s = compiledTerms.applySegment(s);
+      }
+      return s;
+    };
+    let lastIdx = 0;
+    let result = '';
+    let m;
+    while ((m = tokenRe.exec(str)) !== null) {
+      if (m.index > lastIdx) {
+        result += transformSeg(str.slice(lastIdx, m.index));
+      }
+      result += m[0];
+      lastIdx = m.index + m[0].length;
+    }
+    if (lastIdx < str.length) {
+      result += transformSeg(str.slice(lastIdx));
+    }
+    return result;
+  }
+
+  function compileCustomI18nLayer(rawLayer) {
+    const byEnExact = Object.create(null);
+    const byEnCi = new Map();
+    for (const [k, v] of Object.entries((rawLayer && rawLayer.byEn) || {})) {
+      if (!k || typeof v !== 'string') continue;
+      byEnExact[k] = v;
+      const norm = k.replace(RE_CURLY_APOS, "'");
+      if (norm !== k && !(norm in byEnExact)) byEnExact[norm] = v;
+      if (norm.length >= 2) {
+        const lk = norm.toLowerCase();
+        if (!byEnCi.has(lk)) byEnCi.set(lk, v);
+      }
+    }
+
+    const byZhExact = Object.create(null);
+    const byZhLoose = new Map();
+    const byZhNoPeriod = new Map();
+    let hasByZh = false;
+    for (const [k, v] of Object.entries((rawLayer && rawLayer.byZh) || {})) {
+      if (!k || typeof v !== 'string') continue;
+      hasByZh = true;
+      byZhExact[k] = v;
+      const loose = normalizeLooseZhKey(k);
+      if (loose && !byZhLoose.has(loose)) byZhLoose.set(loose, v);
+      const noPer = stripTrailingPeriodKey(loose);
+      if (noPer && !byZhNoPeriod.has(noPer)) byZhNoPeriod.set(noPer, v);
+    }
+
+    const compiledTerms = compileSinglePassTerms((rawLayer && rawLayer.terms) || {});
+    const hasByEn = Object.keys(byEnExact).length > 0;
+
+    return {
+      hasAny: Boolean(hasByEn || hasByZh || compiledTerms),
+      hasByEn,
+      hasByZh,
+      compiledTerms,
+      lookupEn(enMsg) {
+        if (!hasByEn || !enMsg) return null;
+        if (Object.prototype.hasOwnProperty.call(byEnExact, enMsg)) return byEnExact[enMsg];
+        const norm = enMsg.indexOf('\u2019') !== -1 || enMsg.indexOf('\u2018') !== -1 ? enMsg.replace(RE_CURLY_APOS, "'") : enMsg;
+        if (Object.prototype.hasOwnProperty.call(byEnExact, norm)) return byEnExact[norm];
+        if (norm.length >= 3) {
+          const lk = norm.toLowerCase();
+          if (byEnCi.has(lk)) return byEnCi.get(lk);
+        }
+        return null;
+      },
+      lookupZh(zhCandidate) {
+        if (!hasByZh || !zhCandidate) return null;
+        if (Object.prototype.hasOwnProperty.call(byZhExact, zhCandidate)) return byZhExact[zhCandidate];
+        const loose = normalizeLooseZhKey(zhCandidate);
+        if (loose && byZhLoose.has(loose)) return byZhLoose.get(loose);
+        const noPer = stripTrailingPeriodKey(loose);
+        if (noPer && byZhNoPeriod.has(noPer)) return byZhNoPeriod.get(noPer);
+        return null;
+      },
+      applyTerms(str) {
+        if (!compiledTerms) return str;
+        return applyCompiledTermsSafe(str, compiledTerms, '');
+      }
+    };
+  }
+
+  const PACK_LAYER = compileCustomI18nLayer(RAW_PACK_LAYER);
+  const OVERRIDE_LAYER = compileCustomI18nLayer(RAW_OVERRIDE_LAYER);
+  const USER_DEFINED_TERM_SOURCES = new Set([
+    ...(PACK_LAYER.compiledTerms ? PACK_LAYER.compiledTerms.sourceKeys : []),
+    ...(OVERRIDE_LAYER.compiledTerms ? OVERRIDE_LAYER.compiledTerms.sourceKeys : [])
+  ]);
+
+  // If user explicitly defined a custom term rule for an official source word (e.g. `{"智能体": "AI 助手"}`),
+  // Chuanban's default term rule yields on that word so the user's term rule matches it directly!
+  const ACTIVE_CHUANBAN_CORE_TERM_OBJ = Object.create(null);
+  for (const [fromStr, toStr] of [
     ['子智能体', '子 Agent'],
     ['智能体', 'Agent'],
     ['工作树', 'Worktree'],
@@ -10571,52 +10861,16 @@
     ['沙箱', '沙盒'],
     ['您的', '你的'],
     ['您', '你']
-  ];
-
-  // Protect `$PLACEHOLDER$`, `$1..$9`, `$$`, and ICU `{VAR, plural/select, =1 {...} other {...}}` tokens from term corruption
-  const RE_PROTECTED_CATALOG_TOKENS =
-    /\$[A-Za-z0-9_]+\$|\$\d+|\$\$|\{\s*[A-Za-z0-9_]+\s*,\s*(?:plural|select|selectordinal)\s*,|(?:=\d+|\b(?:zero|one|two|few|many|other))\s*\{|[{}#]/g;
-
-  function normalizeCjkAsciiTermSpacing(str) {
-    return str
-      .replace(/([\u4e00-\u9fff])(Agent|Artifact|Worktree)\b/g, '$1 $2')
-      .replace(/\b(Agent|Artifact|Worktree)([\u4e00-\u9fff])/g, '$1 $2');
+  ]) {
+    const yieldsToUserTerm = [...USER_DEFINED_TERM_SOURCES].some(
+      (uk) => uk && (uk === fromStr || fromStr.indexOf(uk) !== -1 || uk.indexOf(fromStr) !== -1)
+    );
+    if (!yieldsToUserTerm) {
+      ACTIVE_CHUANBAN_CORE_TERM_OBJ[fromStr] = toStr;
+    }
   }
-
-  function applySafeTermPairsToSegment(seg, pairs, enSource) {
-    if (!seg) return seg;
-    let out = seg;
-    if (enSource && /artifact/i.test(enSource) && out.indexOf('产物') !== -1) {
-      out = out.replace(/产物/g, 'Artifact');
-    }
-    for (let i = 0; i < pairs.length; i++) {
-      const [fromStr, toStr] = pairs[i];
-      if (out.indexOf(fromStr) !== -1) {
-        out = out.split(fromStr).join(toStr);
-      }
-    }
-    return normalizeCjkAsciiTermSpacing(out);
-  }
-
-  function applySafeTermRules(rawMsg, pairs, enSource = '') {
-    const str = String(rawMsg || '');
-    if (!str || ((!pairs || pairs.length === 0) && !/artifact/i.test(enSource))) return str;
-    RE_PROTECTED_CATALOG_TOKENS.lastIndex = 0;
-    let lastIdx = 0;
-    let result = '';
-    let m;
-    while ((m = RE_PROTECTED_CATALOG_TOKENS.exec(str)) !== null) {
-      if (m.index > lastIdx) {
-        result += applySafeTermPairsToSegment(str.slice(lastIdx, m.index), pairs, enSource);
-      }
-      result += m[0];
-      lastIdx = m.index + m[0].length;
-    }
-    if (lastIdx < str.length) {
-      result += applySafeTermPairsToSegment(str.slice(lastIdx), pairs, enSource);
-    }
-    return result;
-  }
+  const COMPILED_CHUANBAN_CORE_TERMS = compileSinglePassTerms(ACTIVE_CHUANBAN_CORE_TERM_OBJ);
+  const ALLOW_CORE_ARTIFACT_RULE = !USER_DEFINED_TERM_SOURCES.has('产物');
 
   function extractRequiredPlaceholders(msg) {
     const req = [];
@@ -10651,10 +10905,7 @@
         if (lowCand.indexOf(req[i]) === -1) return false;
       }
     }
-    if (
-      /\{\s*[A-Za-z0-9_]+\s*,\s*(?:plural|select|selectordinal)\b/.test(refOfficialMsg || refEnMsg || '') &&
-      !hasBalancedBraces(candidate)
-    ) {
+    if (RE_ICU_HEADER.test(refOfficialMsg || refEnMsg || '') && !hasBalancedBraces(candidate)) {
       return false;
     }
     return true;
@@ -10670,15 +10921,24 @@
     return `${PATCH_VERSION}:${isI18nPolishEnabled() ? '1' : '0'}:${i18nRenderEpoch}`;
   }
 
+  // Cross-reload persistent canonical node anchor WeakMap + reverse history lookup (`P0-2` zero-residual revert)
+  const canonicalDomMap =
+    window.__ag_i18n_canonical_dom_map instanceof WeakMap
+      ? window.__ag_i18n_canonical_dom_map
+      : (window.__ag_i18n_canonical_dom_map = new WeakMap());
+  const renderedHistoryToCanon =
+    window.__ag_i18n_rendered_history_map instanceof Map
+      ? window.__ag_i18n_rendered_history_map
+      : (window.__ag_i18n_rendered_history_map = new Map());
+  const enStaticToCanon = new Map();
+
   let officialZhById = null;
   let polishedZhById = null;
+  let skippedInvalidCount = 0;
   const staticOfficialEnToZh = Object.create(null);
   const staticOfficialEnToZhCi = new Map();
   const staticOfficialZhToPolished = Object.create(null);
-
-  function escapeRegexLiteral(s) {
-    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  }
+  const staticEnToPolished = Object.create(null);
 
   function formatChromeI18nEntry(entry, substitutions, options) {
     if (!entry || typeof entry.message !== 'string') return '';
@@ -10736,21 +10996,139 @@
       return DICT[norm];
     }
     if (DICT_APOS.has(norm)) return DICT_APOS.get(norm);
-    // Safe case-only drift bridge (e.g. "Queue Message" -> "Queue message", "Subagent" -> "subagent")
     if (norm.length >= 4 && /[A-Za-z]{2}/.test(norm)) {
       const isAllCaps = norm === norm.toUpperCase() && norm !== norm.toLowerCase();
       if (!isAllCaps) {
         const hitCi = DICT_CI.get(norm.toLowerCase());
-        if (typeof hitCi === 'string') return hitCi;
+        if (typeof hitCi === 'string') {
+          return hitCi;
+        }
       }
     }
     return null;
+  }
+
+  function hasUserOverriddenOfficialTermIn(offZhMsg) {
+    if (USER_DEFINED_TERM_SOURCES.size === 0 || !offZhMsg) return false;
+    for (const k of USER_DEFINED_TERM_SOURCES) {
+      if (offZhMsg.indexOf(k) !== -1) return true;
+    }
+    return false;
+  }
+
+  // Evaluate 4-Layer Onion Pipeline (`Official -> Chuanban Core -> Pack Layer -> Personal Override Layer`)
+  function evaluateFourLayerPolishedText(enMsg, offZhMsg, isStatic, trackSkips = false) {
+    const baseRef = offZhMsg || enMsg || '';
+    // Layer 1: Chuanban Core
+    let chuanbanBase = null;
+    if (isStatic && enMsg) {
+      const coreDictHit = resolveChuanbanCoreForCatalog(enMsg);
+      if (
+        typeof coreDictHit === 'string' &&
+        isSafeCatalogOverride(coreDictHit, offZhMsg, enMsg) &&
+        !(offZhMsg && hasUserOverriddenOfficialTermIn(offZhMsg) && !hasUserOverriddenOfficialTermIn(coreDictHit))
+      ) {
+        chuanbanBase = coreDictHit;
+      }
+    }
+    if (chuanbanBase === null) {
+      chuanbanBase = applyCompiledTermsSafe(
+        offZhMsg || enMsg,
+        COMPILED_CHUANBAN_CORE_TERMS,
+        ALLOW_CORE_ARTIFACT_RULE ? enMsg : ''
+      );
+    }
+
+    // Layer 2: `user/i18n/*.json` Wordpack Layer
+    let afterPack = chuanbanBase;
+    if (PACK_LAYER.hasAny) {
+      const pSentence =
+        (enMsg && PACK_LAYER.lookupEn(enMsg)) ??
+        (offZhMsg && PACK_LAYER.lookupZh(offZhMsg)) ??
+        PACK_LAYER.lookupZh(chuanbanBase);
+      if (pSentence !== null && pSentence !== undefined) {
+        if (isSafeCatalogOverride(pSentence, baseRef, enMsg)) {
+          afterPack = pSentence;
+        } else if (trackSkips) {
+          skippedInvalidCount++;
+        }
+      } else if (PACK_LAYER.compiledTerms) {
+        const pTermed = PACK_LAYER.applyTerms(chuanbanBase);
+        const pPostZh = PACK_LAYER.lookupZh(pTermed);
+        if (pPostZh !== null && pPostZh !== undefined && isSafeCatalogOverride(pPostZh, baseRef, enMsg)) {
+          afterPack = pPostZh;
+        } else if (isSafeCatalogOverride(pTermed, baseRef, enMsg)) {
+          afterPack = pTermed;
+        }
+      }
+    }
+
+    // Layer 3: Personal `user/i18n.override.json` (Highest Sovereignty: beats pack byEn/byZh/terms!)
+    let finalVal = afterPack;
+    if (OVERRIDE_LAYER.hasAny) {
+      // Also preserve true Chuanban static DICT text for `byZh` lookup even when `chuanbanBase` yielded to user `terms`!
+      const rawCoreDictHit = isStatic && enMsg ? resolveChuanbanCoreForCatalog(enMsg) : null;
+      const oSentence =
+        (enMsg && OVERRIDE_LAYER.lookupEn(enMsg)) ??
+        OVERRIDE_LAYER.lookupZh(afterPack) ??
+        OVERRIDE_LAYER.lookupZh(chuanbanBase) ??
+        (rawCoreDictHit && OVERRIDE_LAYER.lookupZh(rawCoreDictHit)) ??
+        (offZhMsg && OVERRIDE_LAYER.lookupZh(offZhMsg));
+      if (oSentence !== null && oSentence !== undefined) {
+        if (isSafeCatalogOverride(oSentence, baseRef, enMsg)) {
+          finalVal = oSentence;
+        } else if (trackSkips) {
+          skippedInvalidCount++;
+        }
+      } else if (OVERRIDE_LAYER.compiledTerms) {
+        const oTermed = OVERRIDE_LAYER.applyTerms(afterPack);
+        const oPostZh = OVERRIDE_LAYER.lookupZh(oTermed);
+        if (oPostZh !== null && oPostZh !== undefined && isSafeCatalogOverride(oPostZh, baseRef, enMsg)) {
+          finalVal = oPostZh;
+        } else if (isSafeCatalogOverride(oTermed, baseRef, enMsg)) {
+          finalVal = oTermed;
+        }
+      }
+    }
+
+    return { chuanbanBase, afterPack, finalVal };
+  }
+
+  function applyUserCustomOnlyToString(zhStr) {
+    if (typeof zhStr !== 'string' || !zhStr) return zhStr;
+    let cur = zhStr;
+    if (PACK_LAYER.hasAny) {
+      const pHit = PACK_LAYER.lookupZh(cur);
+      if (typeof pHit === 'string' && isSafeCatalogOverride(pHit, zhStr, '')) cur = pHit;
+      else if (PACK_LAYER.compiledTerms) cur = PACK_LAYER.applyTerms(cur);
+    }
+    if (OVERRIDE_LAYER.hasAny) {
+      const oHit = OVERRIDE_LAYER.lookupZh(cur) ?? OVERRIDE_LAYER.lookupZh(zhStr);
+      if (typeof oHit === 'string' && isSafeCatalogOverride(oHit, zhStr, '')) cur = oHit;
+      else if (OVERRIDE_LAYER.compiledTerms) cur = OVERRIDE_LAYER.applyTerms(cur);
+    }
+    return cur;
+  }
+  window.__ag_polish_self_ui_str = applyUserCustomOnlyToString;
+
+  function registerRenderedCanonHistory(renderedStr, canonObj) {
+    if (!renderedStr || typeof renderedStr !== 'string') return;
+    const t = renderedStr.trim();
+    if (!t) return;
+    if (renderedHistoryToCanon.size > 40000) return;
+    if (!renderedHistoryToCanon.has(t)) {
+      renderedHistoryToCanon.set(t, canonObj);
+    }
   }
 
   function synthesizeCatalogMaps(rawEn, rawZh) {
     if (!rawEn || !rawZh || typeof rawEn !== 'object' || typeof rawZh !== 'object') return false;
     const nextOffById = new Map();
     const nextPolById = new Map();
+    skippedInvalidCount = 0;
+    enStaticToCanon.clear();
+    for (const k of Object.keys(staticOfficialZhToPolished)) delete staticOfficialZhToPolished[k];
+    for (const k of Object.keys(staticEnToPolished)) delete staticEnToPolished[k];
 
     for (const [id, zhEntry] of Object.entries(rawZh)) {
       if (!zhEntry || typeof zhEntry.message !== 'string') continue;
@@ -10758,10 +11136,7 @@
       const offZhMsg = zhEntry.message;
       const enEntry = rawEn[id];
       const enMsg = enEntry && typeof enEntry.message === 'string' ? enEntry.message : '';
-      const isStatic =
-        enMsg.indexOf('$') === -1 &&
-        offZhMsg.indexOf('$') === -1 &&
-        !/\{\s*[A-Za-z0-9_]+\s*,\s*(?:plural|select|selectordinal)\b/.test(enMsg);
+      const isStatic = enMsg.indexOf('$') === -1 && offZhMsg.indexOf('$') === -1 && !RE_ICU_HEADER.test(enMsg);
 
       if (isStatic && enMsg) {
         if (!Object.prototype.hasOwnProperty.call(staticOfficialEnToZh, enMsg)) {
@@ -10771,62 +11146,44 @@
         if (!staticOfficialEnToZhCi.has(lk)) staticOfficialEnToZhCi.set(lk, offZhMsg);
       }
 
-      // 4-Tier Resolution: User byEn -> User byZh -> Chuanban Core -> Official zh-CN + Chuanban Core Term Rules
-      let candidate = null;
-      let fromExplicitUserSentence = false;
-
-      if (enMsg && Object.prototype.hasOwnProperty.call(USER_SLOT_BY_EN, enMsg)) {
-        const uEn = USER_SLOT_BY_EN[enMsg];
-        if (isSafeCatalogOverride(uEn, offZhMsg, enMsg)) {
-          candidate = uEn;
-          fromExplicitUserSentence = true;
-        }
-      } else if (enMsg && enMsg.length >= 4 && USER_SLOT_BY_EN_CI.has(enMsg.replace(RE_CURLY_APOS, "'").toLowerCase())) {
-        const uEnCi = USER_SLOT_BY_EN_CI.get(enMsg.replace(RE_CURLY_APOS, "'").toLowerCase());
-        if (isSafeCatalogOverride(uEnCi, offZhMsg, enMsg)) {
-          candidate = uEnCi;
-          fromExplicitUserSentence = true;
-        }
-      }
-
-      if (candidate === null && Object.prototype.hasOwnProperty.call(USER_SLOT_BY_ZH, offZhMsg)) {
-        const uZh = USER_SLOT_BY_ZH[offZhMsg];
-        if (isSafeCatalogOverride(uZh, offZhMsg, enMsg)) {
-          candidate = uZh;
-          fromExplicitUserSentence = true;
-        }
-      }
-
-      if (candidate === null && isStatic && enMsg) {
-        const coreHit = resolveChuanbanCoreForCatalog(enMsg);
-        if (typeof coreHit === 'string' && isSafeCatalogOverride(coreHit, offZhMsg, enMsg)) {
-          candidate = coreHit;
-        }
-      }
-
-      if (candidate === null) {
-        candidate = applySafeTermRules(offZhMsg, CHUANBAN_CORE_TERM_PAIRS, enMsg);
-      }
-
-      if (!fromExplicitUserSentence && USER_SLOT_TERM_PAIRS.length > 0) {
-        const afterUserTerms = applySafeTermRules(candidate, USER_SLOT_TERM_PAIRS, '');
-        if (isSafeCatalogOverride(afterUserTerms, offZhMsg, enMsg)) {
-          candidate = afterUserTerms;
-        }
-      }
+      const { chuanbanBase, afterPack, finalVal } = evaluateFourLayerPolishedText(enMsg, offZhMsg, isStatic, true);
 
       const finalEntry =
-        candidate === offZhMsg
+        finalVal === offZhMsg
           ? zhEntry
           : zhEntry.placeholders
-            ? { message: candidate, placeholders: zhEntry.placeholders }
-            : { message: candidate };
+            ? { message: finalVal, placeholders: zhEntry.placeholders }
+            : { message: finalVal };
       nextPolById.set(id, finalEntry);
 
-      if (isStatic && offZhMsg && candidate && candidate !== offZhMsg) {
-        if (!Object.prototype.hasOwnProperty.call(staticOfficialZhToPolished, offZhMsg)) {
-          staticOfficialZhToPolished[offZhMsg] = candidate;
+      if (isStatic && offZhMsg) {
+        const canonObj = { en: enMsg || offZhMsg, offZh: offZhMsg };
+        if (enMsg && !enStaticToCanon.has(enMsg.trim())) {
+          enStaticToCanon.set(enMsg.trim(), canonObj);
         }
+        registerRenderedCanonHistory(offZhMsg, canonObj);
+        registerRenderedCanonHistory(chuanbanBase, canonObj);
+        registerRenderedCanonHistory(afterPack, canonObj);
+        registerRenderedCanonHistory(finalVal, canonObj);
+
+        if (enMsg && !Object.prototype.hasOwnProperty.call(staticEnToPolished, enMsg)) {
+          staticEnToPolished[enMsg] = finalVal;
+        }
+        if (!Object.prototype.hasOwnProperty.call(staticOfficialZhToPolished, offZhMsg)) {
+          staticOfficialZhToPolished[offZhMsg] = finalVal;
+        }
+      }
+    }
+
+    if (skippedInvalidCount > 0) {
+      const warnSig = `${PATCH_VERSION}:${skippedInvalidCount}`;
+      if (window.__ag_last_i18n_skip_warn !== warnSig) {
+        window.__ag_last_i18n_skip_warn = warnSig;
+        try {
+          console.warn(
+            `[Chuanban i18n] Safely skipped ${skippedInvalidCount} custom override(s) with missing $PLACEHOLDER$ or unbalanced ICU braces.`
+          );
+        } catch (e) {}
       }
     }
 
@@ -10837,19 +11194,23 @@
       loaded: true,
       entryCount: nextPolById.size,
       customEntryCount: Number(I18N_CUSTOM_SLOT?.customEntryCount) || 0,
+      skippedInvalidCount,
+      parseErrorCount: Array.isArray(I18N_CUSTOM_SLOT?.parseErrors) ? I18N_CUSTOM_SLOT.parseErrors.length : 0,
       polishEnabled: isI18nPolishEnabled()
     };
     return true;
   }
 
-  function resolveHostCatalogUrl(localeName) {
+  function findMainJsScriptInfo() {
     let basePrefix = '';
     let verParam = null;
+    let foundMainScript = false;
     try {
       if (typeof document !== 'undefined' && document.scripts) {
         for (let i = document.scripts.length - 1; i >= 0; i--) {
           const src = document.scripts[i].getAttribute && document.scripts[i].getAttribute('src');
           if (src && src.indexOf('/main.js') !== -1) {
+            foundMainScript = true;
             const u = new URL(src, window.location.href);
             if (u.pathname.endsWith('/main.js')) {
               basePrefix = u.origin === window.location.origin ? u.pathname.slice(0, -8) : `${u.origin}${u.pathname.slice(0, -8)}`;
@@ -10860,9 +11221,78 @@
         }
       }
     } catch (e) {}
+    return { foundMainScript, basePrefix, verParam };
+  }
+
+  function resolveHostCatalogUrl(localeName) {
+    const { basePrefix, verParam } = findMainJsScriptInfo();
     const base = `${basePrefix}/i18n/${encodeURIComponent(localeName)}.json`;
     return verParam ? `${base}?v=${encodeURIComponent(verParam)}` : base;
   }
+
+  function ensureOfficialCatalogsLoaded() {
+    if (IS_SWARM_PLUGIN_FRAME || !ENABLED || !HAS_LOCALE_PACK || MODULES.i18n === false) return;
+    if (
+      window.__ag_official_catalogs_raw &&
+      window.__ag_official_catalogs_raw.en &&
+      window.__ag_official_catalogs_raw.zhCN
+    ) {
+      if (!polishedZhById) {
+        synthesizeCatalogMaps(window.__ag_official_catalogs_raw.en, window.__ag_official_catalogs_raw.zhCN);
+      }
+      return;
+    }
+    if (typeof window.fetch !== 'function') return;
+    // Wait until DOMContentLoaded if `<script src=".../main.js?v=...">` isn't in `<head>` yet so `?v=` cache-buster is preserved
+    const { foundMainScript } = findMainJsScriptInfo();
+    if (!foundMainScript && !document.body && typeof window.addEventListener === 'function') {
+      if (!window.__ag_catalog_dcl_queued) {
+        window.__ag_catalog_dcl_queued = true;
+        window.addEventListener(
+          'DOMContentLoaded',
+          () => {
+            window.__ag_catalog_dcl_queued = false;
+            ensureOfficialCatalogsLoaded();
+          },
+          { once: true }
+        );
+      }
+      return;
+    }
+
+    if (!window.__ag_official_catalogs_promise) {
+      const enUrl = resolveHostCatalogUrl('en');
+      const zhUrl = resolveHostCatalogUrl('zh-CN');
+      window.__ag_official_catalogs_promise = Promise.all([
+        window.fetch(enUrl, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)),
+        window.fetch(zhUrl, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null))
+      ])
+        .then(([enJson, zhJson]) => {
+          if (enJson && zhJson && typeof enJson === 'object' && typeof zhJson === 'object') {
+            window.__ag_official_catalogs_raw = { en: enJson, zhCN: zhJson };
+            return window.__ag_official_catalogs_raw;
+          }
+          // Allow future retry on transient failure (`P1-3`)
+          window.__ag_official_catalogs_promise = null;
+          return null;
+        })
+        .catch(() => {
+          window.__ag_official_catalogs_promise = null;
+          return null;
+        });
+    }
+
+    window.__ag_official_catalogs_promise.then((rawPair) => {
+      if (!rawPair) return;
+      if (synthesizeCatalogMaps(rawPair.en, rawPair.zhCN)) {
+        bumpI18nRenderEpoch();
+        if (typeof window.__ag_apply_i18n_dom_state === 'function') {
+          window.__ag_apply_i18n_dom_state(true);
+        }
+      }
+    });
+  }
+  window.__ag_ensure_official_catalogs_loaded = ensureOfficialCatalogsLoaded;
 
   function wrapChromeI18nObject(i18nObj) {
     if (!i18nObj || typeof i18nObj !== 'object' || typeof i18nObj.getMessage !== 'function') return i18nObj;
@@ -10879,6 +11309,9 @@
 
     const wrappedGetMessage = function (msgId, substitutions, options) {
       if (ENABLED && HAS_LOCALE_PACK && MODULES.i18n !== false && isEffectiveSimplifiedChinese()) {
+        if (!polishedZhById) {
+          ensureOfficialCatalogsLoaded();
+        }
         const key = String(msgId ?? '');
         if (isI18nPolishEnabled()) {
           if (polishedZhById && polishedZhById.has(key)) {
@@ -10902,6 +11335,17 @@
       const cur = window.chrome && window.chrome.i18n;
       if (cur && typeof cur.__ag_orig_get_message === 'function') {
         cur.getMessage = cur.__ag_orig_get_message;
+      }
+      if (window.chrome && typeof window.chrome === 'object') {
+        const desc = Object.getOwnPropertyDescriptor(window.chrome, 'i18n');
+        if (desc && (desc.get || desc.set) && desc.configurable !== false) {
+          Object.defineProperty(window.chrome, 'i18n', {
+            value: cur,
+            writable: true,
+            enumerable: true,
+            configurable: true
+          });
+        }
       }
     } catch (e) {}
   }
@@ -10943,57 +11387,29 @@
       return;
     }
 
-    if (typeof window.fetch !== 'function') return;
-    if (!window.__ag_official_catalogs_promise) {
-      const enUrl = resolveHostCatalogUrl('en');
-      const zhUrl = resolveHostCatalogUrl('zh-CN');
-      window.__ag_official_catalogs_promise = Promise.all([
-        window.fetch(enUrl, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)),
-        window.fetch(zhUrl, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null))
-      ])
-        .then(([enJson, zhJson]) => {
-          if (enJson && zhJson && typeof enJson === 'object' && typeof zhJson === 'object') {
-            window.__ag_official_catalogs_raw = { en: enJson, zhCN: zhJson };
-            return window.__ag_official_catalogs_raw;
-          }
-          return null;
-        })
-        .catch(() => null);
+    // Lazy fetch: only pull catalogs at boot when Chinese is active (skip unnecessary fetches for pure English users)
+    if (isEffectiveSimplifiedChinese()) {
+      ensureOfficialCatalogsLoaded();
     }
-
-    window.__ag_official_catalogs_promise.then((rawPair) => {
-      if (!rawPair) return;
-      if (synthesizeCatalogMaps(rawPair.en, rawPair.zhCN)) {
-        bumpI18nRenderEpoch();
-        if (typeof window.__ag_apply_i18n_dom_state === 'function') {
-          window.__ag_apply_i18n_dom_state();
-        }
-      }
-    });
   }
 
   installChromeI18nHookAndLoadCatalogs();
 
-  function applyPolishTransformsToZhString(zhVal) {
+  function applyPolishTransformsToZhString(zhVal, enHint = '') {
     if (typeof zhVal !== 'string' || !zhVal) return zhVal;
-    if (Object.prototype.hasOwnProperty.call(USER_SLOT_BY_ZH, zhVal)) {
-      return USER_SLOT_BY_ZH[zhVal];
-    }
-    let out = zhVal;
-    if (Object.prototype.hasOwnProperty.call(staticOfficialZhToPolished, out)) {
-      out = staticOfficialZhToPolished[out];
-    } else {
-      out = applySafeTermRules(out, CHUANBAN_CORE_TERM_PAIRS, '');
-    }
-    if (USER_SLOT_TERM_PAIRS.length > 0) {
-      out = applySafeTermRules(out, USER_SLOT_TERM_PAIRS, '');
-    }
-    return out;
+    const { finalVal } = evaluateFourLayerPolishedText(enHint, zhVal, true, false);
+    return finalVal;
   }
 
   function dictLookupCore(s) {
-    const hasOverlayScope = typeof USER_SLOT_BY_EN !== 'undefined' && typeof isI18nPolishEnabled === 'function';
-    if (hasOverlayScope && !IS_SWARM_PLUGIN_FRAME && !isI18nPolishEnabled() && polishedZhById) {
+    const hasOverlayScope = typeof OVERRIDE_LAYER !== 'undefined' && typeof isI18nPolishEnabled === 'function';
+    if (hasOverlayScope && !isI18nPolishEnabled()) {
+      if (IS_SWARM_PLUGIN_FRAME) return undefined;
+      if (!polishedZhById) {
+        ensureOfficialCatalogsLoaded();
+        // Return undefined briefly before catalog resolves to avoid flashing Chuanban strings while polish is OFF (`P1-3`)
+        return undefined;
+      }
       const offExact = staticOfficialEnToZh[s];
       if (typeof offExact === 'string') return offExact;
       const c0Off = s.charCodeAt(0);
@@ -11004,64 +11420,80 @@
       return undefined;
     }
 
-    if (hasOverlayScope && Object.prototype.hasOwnProperty.call(USER_SLOT_BY_EN, s)) {
-      return USER_SLOT_BY_EN[s];
+    if (!hasOverlayScope) {
+      const exact = DICT[s];
+      if (typeof exact === 'string') return exact;
+      if (SWARM_FRAME_ONLY_DICT && typeof SWARM_FRAME_ONLY_DICT[s] === 'string') return SWARM_FRAME_ONLY_DICT[s];
+      const sNorm = s.indexOf('\u2019') !== -1 || s.indexOf('\u2018') !== -1 ? s.replace(RE_CURLY_APOS, "'") : s;
+      if (sNorm !== s && typeof DICT[sNorm] === 'string') return DICT[sNorm];
+      if (DICT_APOS.has(sNorm)) return DICT_APOS.get(sNorm);
+      const c0 = sNorm.charCodeAt(0);
+      if (c0 < 65 || c0 > 90) return undefined;
+      return DICT_CI.get(sNorm.toLowerCase());
     }
-    const exact = DICT[s];
-    if (typeof exact === 'string') {
-      if (!hasOverlayScope) return exact;
-      let out = exact;
-      if (Object.prototype.hasOwnProperty.call(USER_SLOT_BY_ZH, out)) return USER_SLOT_BY_ZH[out];
-      if (USER_SLOT_TERM_PAIRS.length > 0) out = applySafeTermRules(out, USER_SLOT_TERM_PAIRS, '');
-      return out;
-    }
-    if (SWARM_FRAME_ONLY_DICT) {
-      const swarmHit = SWARM_FRAME_ONLY_DICT[s];
-      if (typeof swarmHit === 'string') return swarmHit;
-    }
+
+    // 4-Layer Onion Resolution for DOM / Context Menu / Cohort B lookups (`P0-1` + `P1-1`)
     const sNorm = s.indexOf('\u2019') !== -1 || s.indexOf('\u2018') !== -1 ? s.replace(RE_CURLY_APOS, "'") : s;
-    if (sNorm !== s) {
-      if (hasOverlayScope && Object.prototype.hasOwnProperty.call(USER_SLOT_BY_EN, sNorm)) return USER_SLOT_BY_EN[sNorm];
-      const exactNorm = DICT[sNorm];
-      if (typeof exactNorm === 'string') {
-        if (!hasOverlayScope) return exactNorm;
-        let out = exactNorm;
-        if (Object.prototype.hasOwnProperty.call(USER_SLOT_BY_ZH, out)) return USER_SLOT_BY_ZH[out];
-        if (USER_SLOT_TERM_PAIRS.length > 0) out = applySafeTermRules(out, USER_SLOT_TERM_PAIRS, '');
-        return out;
-      }
-      if (SWARM_FRAME_ONLY_DICT) {
-        const swarmNorm = SWARM_FRAME_ONLY_DICT[sNorm];
-        if (typeof swarmNorm === 'string') return swarmNorm;
-      }
-    }
-    const aposAlias = DICT_APOS.get(sNorm);
-    if (typeof aposAlias === 'string') {
-      return hasOverlayScope && USER_SLOT_TERM_PAIRS.length > 0
-        ? applySafeTermRules(aposAlias, USER_SLOT_TERM_PAIRS, '')
-        : aposAlias;
-    }
+    const low = sNorm.toLowerCase();
     const c0 = sNorm.charCodeAt(0);
-    if (c0 < 65 || c0 > 90) {
-      if (hasOverlayScope && Object.prototype.hasOwnProperty.call(staticOfficialEnToZh, sNorm)) {
-        return applyPolishTransformsToZhString(staticOfficialEnToZh[sNorm]);
-      }
+    const isCapitalized = c0 >= 65 && c0 <= 90;
+
+    if (polishedZhById && Object.prototype.hasOwnProperty.call(staticEnToPolished, s)) {
+      return staticEnToPolished[s];
+    }
+
+    const offZh =
+      staticOfficialEnToZh[s] ??
+      staticOfficialEnToZh[sNorm] ??
+      (isCapitalized ? staticOfficialEnToZhCi.get(low) : undefined) ??
+      '';
+
+    let coreBase =
+      (typeof DICT[s] === 'string' ? DICT[s] : null) ??
+      (SWARM_FRAME_ONLY_DICT && typeof SWARM_FRAME_ONLY_DICT[s] === 'string' ? SWARM_FRAME_ONLY_DICT[s] : null) ??
+      (sNorm !== s && typeof DICT[sNorm] === 'string' ? DICT[sNorm] : null) ??
+      (DICT_APOS.has(sNorm) ? DICT_APOS.get(sNorm) : null) ??
+      (isCapitalized ? DICT_CI.get(low) : null) ??
+      null;
+
+    const hasPackHit = Boolean(PACK_LAYER.lookupEn(s) || (offZh && PACK_LAYER.lookupZh(offZh)) || (coreBase && PACK_LAYER.lookupZh(coreBase)));
+    const hasOvrHit = Boolean(
+      OVERRIDE_LAYER.lookupEn(s) || (offZh && OVERRIDE_LAYER.lookupZh(offZh)) || (coreBase && OVERRIDE_LAYER.lookupZh(coreBase))
+    );
+
+    if (coreBase === null && !offZh && !hasPackHit && !hasOvrHit) {
       return undefined;
     }
-    const low = sNorm.toLowerCase();
-    if (hasOverlayScope && USER_SLOT_BY_EN_CI.has(low)) return USER_SLOT_BY_EN_CI.get(low);
-    const ciHit = DICT_CI.get(low);
-    if (typeof ciHit === 'string') {
-      if (!hasOverlayScope) return ciHit;
-      let out = ciHit;
-      if (Object.prototype.hasOwnProperty.call(USER_SLOT_BY_ZH, out)) return USER_SLOT_BY_ZH[out];
-      if (USER_SLOT_TERM_PAIRS.length > 0) out = applySafeTermRules(out, USER_SLOT_TERM_PAIRS, '');
-      return out;
+
+    let chuanbanVal = coreBase;
+    if (
+      chuanbanVal === null ||
+      (offZh && hasUserOverriddenOfficialTermIn(offZh) && !hasUserOverriddenOfficialTermIn(chuanbanVal))
+    ) {
+      chuanbanVal = offZh
+        ? applyCompiledTermsSafe(offZh, COMPILED_CHUANBAN_CORE_TERMS, ALLOW_CORE_ARTIFACT_RULE ? s : '')
+        : coreBase || s;
     }
-    if (hasOverlayScope && staticOfficialEnToZhCi.has(low)) {
-      return applyPolishTransformsToZhString(staticOfficialEnToZhCi.get(low));
+
+    let afterPack = chuanbanVal;
+    if (PACK_LAYER.hasAny) {
+      const pSent = PACK_LAYER.lookupEn(s) ?? (offZh ? PACK_LAYER.lookupZh(offZh) : null) ?? PACK_LAYER.lookupZh(chuanbanVal);
+      if (typeof pSent === 'string') afterPack = pSent;
+      else if (PACK_LAYER.compiledTerms) afterPack = PACK_LAYER.applyTerms(chuanbanVal);
     }
-    return undefined;
+
+    let finalVal = afterPack;
+    if (OVERRIDE_LAYER.hasAny) {
+      const oSent =
+        OVERRIDE_LAYER.lookupEn(s) ??
+        OVERRIDE_LAYER.lookupZh(afterPack) ??
+        OVERRIDE_LAYER.lookupZh(chuanbanVal) ??
+        (offZh ? OVERRIDE_LAYER.lookupZh(offZh) : null);
+      if (typeof oSent === 'string') finalVal = oSent;
+      else if (OVERRIDE_LAYER.compiledTerms) finalVal = OVERRIDE_LAYER.applyTerms(afterPack);
+    }
+
+    return finalVal;
   }
 
   function dictLookup(s) {
@@ -13731,7 +14163,8 @@
 
         const scopedHit = CM_SCOPED_DICT[trimmed];
         if (typeof scopedHit === 'string') {
-          return rawLabel.replace(trimmed, () => scopedHit);
+          const polishedScoped = isI18nPolishEnabled() ? applyUserCustomOnlyToString(scopedHit) : scopedHit;
+          return rawLabel.replace(trimmed, () => polishedScoped);
         }
 
         const direct = computeTextTranslation(rawLabel, cmDummyBtn);
@@ -13859,13 +14292,10 @@
 
     installNativeContextMenuTranslator();
 
-    function swapMountedNativeZhNodesOnce(wantPolish) {
+    // Reconcile mounted static UI text nodes strictly from immutable canonical anchors (`{ en, offZh }`)
+    // Fixes `P0-2`: 100% zero-residual live revert on rule edit/delete, polish OFF, or Cohort B -> EN, and 100% idempotent on non-idempotent `terms`!
+    function reconcileMountedCatalogDomOnce(targetMode) {
       if (IS_SWARM_PLUGIN_FRAME || !document.body || !polishedZhById) return;
-      if (!wantPolish) {
-        restoreAllTranslations(document.body);
-        return;
-      }
-      const activeVer = getActiveI18nRenderVer();
       const walker = document.createTreeWalker(
         document.body,
         NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
@@ -13880,36 +14310,98 @@
           }
         }
       );
+
       while (walker.nextNode()) {
         const tNode = walker.currentNode;
         const cur = tNode.nodeValue;
-        if (!cur || !cur.trim()) continue;
-        const rec = origTextMap.get(tNode);
-        if (rec && rec.lastVal === cur && rec.ver === activeVer) continue;
-        const rawOffZh = rec && rec.lastVal === cur ? rec.origRaw : cur;
-        const trimmed = rawOffZh.trim();
-        const polished = applyPolishTransformsToZhString(trimmed);
-        if (polished && polished !== trimmed) {
-          const lead = rawOffZh.slice(0, rawOffZh.indexOf(trimmed));
-          const tail = rawOffZh.slice(lead.length + trimmed.length);
-          const nextVal = lead + polished + tail;
-          origTextMap.set(tNode, { origRaw: rawOffZh, lastVal: nextVal, ver: activeVer });
-          if (tNode.nodeValue !== nextVal) tNode.nodeValue = nextVal;
-        } else if (rec && rec.lastVal === cur) {
-          tNode.nodeValue = rawOffZh;
+        if (!cur) continue;
+        const trimmed = cur.trim();
+        if (!trimmed) continue;
+
+        let anchor = canonicalDomMap.get(tNode);
+        if (!anchor || anchor.lastTrimmed !== trimmed) {
+          const origRec = origTextMap.get(tNode);
+          if (origRec && origRec.lastVal === cur && origRec.origRaw) {
+            const origTrim = origRec.origRaw.trim();
+            const foundFromEn = enStaticToCanon.get(origTrim);
+            const foundFromHist = renderedHistoryToCanon.get(origTrim);
+            if (foundFromEn) {
+              anchor = { en: foundFromEn.en, offZh: foundFromEn.offZh, lastTrimmed: trimmed };
+            } else if (foundFromHist) {
+              anchor = { en: foundFromHist.en, offZh: foundFromHist.offZh, lastTrimmed: trimmed };
+            } else {
+              anchor = { en: origTrim, offZh: staticOfficialEnToZh[origTrim] || origTrim, lastTrimmed: trimmed };
+            }
+          } else {
+            const foundHist = renderedHistoryToCanon.get(trimmed);
+            const foundEn = !foundHist ? enStaticToCanon.get(trimmed) : null;
+            const resolved = foundHist || foundEn;
+            if (!resolved) continue;
+            anchor = { en: resolved.en, offZh: resolved.offZh, lastTrimmed: trimmed };
+          }
+        }
+
+        let desiredTrimmed = trimmed;
+        if (targetMode === 'en') {
+          desiredTrimmed = anchor.en;
+        } else if (targetMode === 'official-zh') {
+          desiredTrimmed = anchor.offZh;
+        } else if (targetMode === 'polished-zh') {
+          desiredTrimmed =
+            (anchor.en && Object.prototype.hasOwnProperty.call(staticEnToPolished, anchor.en)
+              ? staticEnToPolished[anchor.en]
+              : null) ??
+            (anchor.offZh && Object.prototype.hasOwnProperty.call(staticOfficialZhToPolished, anchor.offZh)
+              ? staticOfficialZhToPolished[anchor.offZh]
+              : null) ??
+            applyPolishTransformsToZhString(anchor.offZh, anchor.en);
+        }
+
+        if (!desiredTrimmed) continue;
+        const leadIdx = cur.indexOf(trimmed);
+        const lead = leadIdx > 0 ? cur.slice(0, leadIdx) : '';
+        const tail = cur.slice((leadIdx >= 0 ? leadIdx : 0) + trimmed.length);
+        const nextNodeVal = lead + desiredTrimmed + tail;
+
+        anchor.lastTrimmed = desiredTrimmed;
+        canonicalDomMap.set(tNode, anchor);
+        if (tNode.nodeValue !== nextNodeVal) {
+          tNode.nodeValue = nextNodeVal;
+        }
+        // Keep `origTextMap` synchronized with the host's native baseline (`offZh` on Cohort A, `en` on Cohort B)
+        const hostBaseTrim = isHostNativeSimplifiedChineseLocale() ? anchor.offZh : anchor.en;
+        if (desiredTrimmed !== hostBaseTrim) {
+          origTextMap.set(tNode, {
+            origRaw: lead + hostBaseTrim + tail,
+            lastVal: nextNodeVal,
+            ver: getActiveI18nRenderVer()
+          });
+        } else {
           origTextMap.delete(tNode);
         }
       }
     }
 
-    function applyI18nDomState() {
+    let lastAppliedDomI18nSig = '';
+    function applyI18nDomState(forceReconcile = false) {
       if (!document.body) return;
-      bumpI18nRenderEpoch();
+      if (isEffectiveSimplifiedChinese() && !polishedZhById && !IS_SWARM_PLUGIN_FRAME) {
+        ensureOfficialCatalogsLoaded();
+      }
       if (window.__ag_catalog_overlay_state) {
         window.__ag_catalog_overlay_state.polishEnabled = isI18nPolishEnabled();
       }
       const officialSwitchOn = isOfficialLanguageSwitchActive();
-      const suspendDomI18n = !isEffectiveSimplifiedChinese() || officialSwitchOn || isHostNativeNonEnLocale();
+      const zhSimp = isEffectiveSimplifiedChinese();
+      const polishOn = isI18nPolishEnabled();
+      const curStateSig = `${PATCH_VERSION}|off:${officialSwitchOn ? 1 : 0}|host:${getHostNativeLocale()}|zh:${zhSimp ? 1 : 0}|pol:${polishOn ? 1 : 0}|cat:${polishedZhById ? 1 : 0}`;
+      const stateChanged = forceReconcile || curStateSig !== lastAppliedDomI18nSig;
+      if (stateChanged) {
+        lastAppliedDomI18nSig = curStateSig;
+        bumpI18nRenderEpoch();
+      }
+
+      const suspendDomI18n = !zhSimp || officialSwitchOn || isHostNativeNonEnLocale();
       window.__ag_i18n_dom_scanning_active = !suspendDomI18n;
       if (suspendDomI18n) {
         dirtyRoots.clear();
@@ -13930,7 +14422,7 @@
           } catch (e) {}
         }
         if (IS_SWARM_PLUGIN_FRAME) {
-          if (isEffectiveSimplifiedChinese() && isI18nPolishEnabled()) {
+          if (zhSimp && polishOn) {
             if (swarmShieldCleanups.length === 0) {
               installSwarmDomShields();
             } else {
@@ -13953,25 +14445,53 @@
             }
             restoreAllTranslations(document.body);
           }
-        } else if (isHostNativeSimplifiedChineseLocale()) {
-          swapMountedNativeZhNodesOnce(isI18nPolishEnabled());
-        } else {
-          restoreAllTranslations(document.body);
+        } else if (stateChanged) {
+          if (isHostNativeSimplifiedChineseLocale()) {
+            reconcileMountedCatalogDomOnce(polishOn ? 'polished-zh' : 'official-zh');
+          } else {
+            restoreAllTranslations(document.body);
+            if (!isHostNativeNonEnLocale() && polishedZhById) {
+              reconcileMountedCatalogDomOnce('en');
+            }
+          }
         }
       } else {
-        if (IS_SWARM_PLUGIN_FRAME && swarmShieldCleanups.length === 0) {
-          installSwarmDomShields();
-        } else if (IS_SWARM_PLUGIN_FRAME) {
-          for (let i = 0; i < swarmShieldRefreshers.length; i++) {
+        if (IS_SWARM_PLUGIN_FRAME) {
+          if (polishOn) {
+            if (swarmShieldCleanups.length === 0) {
+              installSwarmDomShields();
+            } else {
+              for (let i = 0; i < swarmShieldRefreshers.length; i++) {
+                try {
+                  swarmShieldRefreshers[i]();
+                } catch (e) {}
+              }
+            }
+          } else {
+            if (swarmShieldCleanups.length === 0 && typeof window.__ag_cleanup_swarm_dom_shields === 'function') {
+              try {
+                window.__ag_cleanup_swarm_dom_shields(true);
+              } catch (e) {}
+            }
+            for (let i = 0; i < swarmShieldRefreshers.length; i++) {
+              try {
+                swarmShieldRefreshers[i]();
+              } catch (e) {}
+            }
+            restoreAllTranslations(document.body);
+          }
+        }
+        if (stateChanged) {
+          if (!IS_SWARM_PLUGIN_FRAME && polishedZhById) {
+            reconcileMountedCatalogDomOnce(polishOn ? 'polished-zh' : 'official-zh');
+          }
+          if (!IS_SWARM_PLUGIN_FRAME || polishOn) {
             try {
-              swarmShieldRefreshers[i]();
+              scanAndTranslate(document.body);
             } catch (e) {}
           }
         }
-        try {
-          scanAndTranslate(document.body);
-        } catch (e) {}
-        if (window.__ag_i18n_observer) {
+        if (window.__ag_i18n_observer && (!IS_SWARM_PLUGIN_FRAME || polishOn)) {
           try {
             window.__ag_i18n_observer.disconnect();
             window.__ag_i18n_observer.observe(document.body, I18N_OBS_OPTS);

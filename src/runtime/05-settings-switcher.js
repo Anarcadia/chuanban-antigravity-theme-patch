@@ -586,7 +586,10 @@
 
       const polishOn = isI18nPolishEnabled();
       const zhSimpActive = isEffectiveSimplifiedChinese();
-      const customRuleCount = Number(window.__ag_i18n_custom_slot?.customEntryCount) || 0;
+      const slotInfo = window.__ag_i18n_custom_slot || {};
+      const customRuleCount = Number(slotInfo.customEntryCount) || 0;
+      const parseErrors = Array.isArray(slotInfo.parseErrors) ? slotInfo.parseErrors : [];
+      const skippedCount = Number(window.__ag_catalog_overlay_state?.skippedInvalidCount) || 0;
       const wantPolishDesc =
         (uiStr.i18nPolishDesc || '') + (!zhSimpActive && uiStr.i18nPolishInactiveSuffix ? uiStr.i18nPolishInactiveSuffix : '');
       const polishRows = document.querySelectorAll('[data-ag-i18n-polish-row="1"]');
@@ -598,12 +601,28 @@
         }
         const badge = row.querySelector('[data-ag-i18n-custom-badge="1"]');
         if (badge) {
-          if (customRuleCount > 0 && uiStr.i18nPolishCustomBadge) {
-            const wantBadge = uiStr.i18nPolishCustomBadge.replace('{n}', String(customRuleCount));
-            if (badge.textContent !== wantBadge) badge.textContent = wantBadge;
+          if (parseErrors.length > 0 && uiStr.i18nPolishParseErrBadge) {
+            const wantErr = uiStr.i18nPolishParseErrBadge;
+            if (badge.textContent !== wantErr) badge.textContent = wantErr;
+            badge.className = 'ag-tier-badge ag-tier-badge--warn';
+            badge.setAttribute(
+              'data-ag-badge-tip',
+              parseErrors.map((e) => `${e.file}: ${e.message}`).join(' | ')
+            );
             if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
-          } else if (!badge.hasAttribute('hidden')) {
-            badge.setAttribute('hidden', '');
+          } else if (customRuleCount > 0 && uiStr.i18nPolishCustomBadge) {
+            const wantBadge =
+              uiStr.i18nPolishCustomBadge.replace('{n}', String(customRuleCount)) +
+              (skippedCount > 0 && uiStr.i18nPolishSkippedSuffix
+                ? uiStr.i18nPolishSkippedSuffix.replace('{n}', String(skippedCount))
+                : '');
+            if (badge.textContent !== wantBadge) badge.textContent = wantBadge;
+            badge.className = 'ag-tier-badge ag-tier-badge--active';
+            badge.removeAttribute('data-ag-badge-tip');
+            if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
+          } else {
+            badge.removeAttribute('data-ag-badge-tip');
+            if (!badge.hasAttribute('hidden')) badge.setAttribute('hidden', '');
           }
         }
         const desc = row.querySelector('[data-ag-i18n-polish-desc="1"]');
@@ -1408,10 +1427,15 @@
 
         // 「自定义汉化优化」独立增强行（默认开启）+ 一键打开 Vibe Coding 自定义词库槽按钮
         if (pluginBox && !pluginBox.querySelector('[data-ag-i18n-polish-row="1"]')) {
+          if (typeof window.__ag_ensure_official_catalogs_loaded === 'function') {
+            window.__ag_ensure_official_catalogs_loaded();
+          }
           const uiStr = getSelfUiStrings();
           const polishInit = isI18nPolishEnabled();
           const zhSimpNow = isEffectiveSimplifiedChinese();
-          const customCount = Number(window.__ag_i18n_custom_slot?.customEntryCount) || 0;
+          const slotInit = window.__ag_i18n_custom_slot || {};
+          const customCount = Number(slotInit.customEntryCount) || 0;
+          const initParseErrors = Array.isArray(slotInit.parseErrors) ? slotInit.parseErrors : [];
 
           const polishRow = document.createElement('div');
           polishRow.setAttribute('data-ag-i18n-polish-row', '1');
@@ -1429,12 +1453,25 @@
 
           const pBadge = document.createElement('span');
           pBadge.setAttribute('data-ag-i18n-custom-badge', '1');
-          pBadge.className = 'ag-tier-badge ag-tier-badge--active';
-          if (customCount > 0 && uiStr.i18nPolishCustomBadge) {
+          if (initParseErrors.length > 0 && uiStr.i18nPolishParseErrBadge) {
+            pBadge.className = 'ag-tier-badge ag-tier-badge--warn';
+            pBadge.textContent = uiStr.i18nPolishParseErrBadge;
+            pBadge.setAttribute(
+              'data-ag-badge-tip',
+              initParseErrors.map((e) => `${e.file}: ${e.message}`).join(' | ')
+            );
+          } else if (customCount > 0 && uiStr.i18nPolishCustomBadge) {
+            pBadge.className = 'ag-tier-badge ag-tier-badge--active';
             pBadge.textContent = uiStr.i18nPolishCustomBadge.replace('{n}', String(customCount));
           } else {
+            pBadge.className = 'ag-tier-badge ag-tier-badge--active';
             pBadge.setAttribute('hidden', '');
           }
+          pBadge.addEventListener('mouseenter', () => {
+            const errTip = pBadge.getAttribute('data-ag-badge-tip');
+            if (errTip) scheduleThemeBtnTooltip(pBadge, errTip, false);
+          });
+          pBadge.addEventListener('mouseleave', hideThemeBtnTooltip);
           pHead.appendChild(pBadge);
 
           const pDesc = document.createElement('span');
@@ -1466,7 +1503,10 @@
             ev.preventDefault();
             ev.stopPropagation();
             hideThemeBtnTooltip(false);
-            if (typeof window.__agOpenCustomI18n === 'function') {
+            const nowTs = Date.now();
+            if (editBtn.__ag_last_click && nowTs - editBtn.__ag_last_click < 260) return;
+            editBtn.__ag_last_click = nowTs;
+            if (!boot.safeMode && typeof window.__agOpenCustomI18n === 'function') {
               try {
                 window.__agOpenCustomI18n('override');
                 editBtn.__ag_flash_open = true;

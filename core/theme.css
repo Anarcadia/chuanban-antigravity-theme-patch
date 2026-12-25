@@ -1706,6 +1706,14 @@ html[data-ag-preset="native"] .ag-patch-update-cmd-box {
   margin-left: 0;
 }
 
+.ag-tier-badge--warn {
+  border-color: color-mix(in srgb, var(--warning, #D97706) 42%, transparent);
+  background: color-mix(in srgb, var(--warning, #D97706) 13%, transparent);
+  color: var(--warning, #D97706);
+  margin-left: 0;
+  cursor: help;
+}
+
 [data-ag-adv-theme-badge="1"][data-ag-tier-mode="base"] {
   border-color: color-mix(in srgb, var(--success, #2E8B57) 36%, transparent);
   background: color-mix(in srgb, var(--success, #2E8B57) 12%, transparent);
