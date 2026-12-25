@@ -7017,6 +7017,7 @@ function rebuildBundleIfNeeded(opts = {}) {
   const updPreloadSig = !SAFE_MODE ? getUpdateStatusPreloadSig() : 'safe';
   const customI18nPacksSig = !SAFE_MODE ? getCustomI18nPacksDirSig() : 'safe';
   const preserveUpdateUiDuringCommit = Boolean(RUN_ONCE && !SAFE_MODE && readActiveUpgradeLock().active);
+  const prevPatchVersion = cachedPatchVersion;
   const sig =
     [...coreFiles, ...userFiles].map(getFileMtimeSig).join('|') +
     `|i18nPacks:${customI18nPacksSig}|hostTheme:${hostThemeMode || ''}|safe:${SAFE_MODE}|cleanup:${FORCE_CLEANUP ? 1 : 0}|cli:${CLI_CHANNEL || ''}|editors:${editorsState.sig}|amark:${amarkState.installed ? 1 : 0}|taSidecar:${tokenSidecarInstalled ? 1 : 0}|upd:${updPreloadSig}|keepUpd:${preserveUpdateUiDuringCommit ? 1 : 0}`;
@@ -7640,6 +7641,15 @@ function rebuildBundleIfNeeded(opts = {}) {
     '})(__AG_BOOT_PAYLOAD__);',
     () => `})(${JSON.stringify(iframePayload)});`
   );
+  if (transientEmptyCustomI18nFiles.size > 0) {
+    // Force the next daemon poll tick to re-enter `rebuildBundleIfNeeded` so an intentional 0-byte
+    // empty file clears LKG on tick 2 (instead of getting stuck forever behind unchanged `mtime:0`!).
+    cachedBundleSig = '__pending_empty_i18n_confirm__';
+    if (!fromUiPersist && prevPatchVersion && cachedPatchVersion === prevPatchVersion) {
+      return false;
+    }
+    return true;
+  }
   cachedBundleSig = sig;
   return true;
 }

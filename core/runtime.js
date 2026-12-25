@@ -10937,11 +10937,17 @@
     window.__ag_i18n_attr_anchor_map instanceof WeakMap
       ? window.__ag_i18n_attr_anchor_map
       : (window.__ag_i18n_attr_anchor_map = new WeakMap());
+  // Separate static (zero-eviction, zero JSON.stringify) vs dynamic `$PLACEHOLDER$` bounded LRU
+  const emittedStaticGetMessageMap =
+    window.__ag_i18n_emitted_static_map instanceof Map
+      ? window.__ag_i18n_emitted_static_map
+      : (window.__ag_i18n_emitted_static_map = new Map());
   const emittedGetMessageLru =
     window.__ag_i18n_emitted_lru instanceof Map
       ? window.__ag_i18n_emitted_lru
       : (window.__ag_i18n_emitted_lru = new Map());
-  const MAX_EMITTED_LRU_KEYS = 8000;
+  const MAX_EMITTED_STATIC_KEYS = 10000;
+  const MAX_EMITTED_LRU_KEYS = 4000;
   const MAX_CALL_CANDIDATES_PER_KEY = 8;
 
   let officialEnById = null;
@@ -10956,20 +10962,41 @@
   const staticEnToPolished = Object.create(null);
 
   function recordEmittedGetMessage(emittedStr, msgKey, substitutions, options) {
-    if (!msgKey || typeof emittedStr !== 'string') return;
+    if (!msgKey || typeof emittedStr !== 'string' || emittedStr.length > 512) return;
     const trimmed = emittedStr.trim();
     if (!trimmed || RE_ICU_HEADER.test(trimmed)) return;
 
-    const clonedSubs =
-      substitutions === undefined ? undefined : Array.isArray(substitutions) ? substitutions.slice() : [substitutions];
+    const hasSubs =
+      substitutions !== undefined && (!Array.isArray(substitutions) || substitutions.length > 0);
     const clonedOpts = options && options.escapeLt ? { escapeLt: true } : undefined;
-    let subsSig = '';
-    if (clonedSubs !== undefined) {
-      try {
-        subsSig = JSON.stringify(clonedSubs);
-      } catch (e) {
-        subsSig = String(clonedSubs);
+
+    if (!hasSubs) {
+      const callSig = clonedOpts ? `${msgKey}\u00001` : msgKey;
+      let bucket = emittedStaticGetMessageMap.get(trimmed);
+      if (!bucket) {
+        if (emittedStaticGetMessageMap.size >= MAX_EMITTED_STATIC_KEYS) return;
+        bucket = new Map();
+        emittedStaticGetMessageMap.set(trimmed, bucket);
       }
+      if (!bucket.has(callSig) && bucket.size < MAX_CALL_CANDIDATES_PER_KEY) {
+        bucket.set(callSig, { id: msgKey, subs: undefined, opts: clonedOpts });
+      }
+      return;
+    }
+
+    const rawSubsArr = Array.isArray(substitutions) ? substitutions : [substitutions];
+    if (rawSubsArr.length > 8) return;
+    const clonedSubs = new Array(rawSubsArr.length);
+    for (let i = 0; i < rawSubsArr.length; i++) {
+      const itemStr = rawSubsArr[i] == null ? '' : String(rawSubsArr[i]);
+      if (itemStr.length > 256) return;
+      clonedSubs[i] = rawSubsArr[i];
+    }
+    let subsSig = '';
+    try {
+      subsSig = JSON.stringify(clonedSubs);
+    } catch (e) {
+      return;
     }
     const callSig = `${msgKey}\u0000${clonedOpts ? '1' : '0'}\u0000${subsSig}`;
 
@@ -11027,10 +11054,14 @@
   }
 
   function resolveCallResolutionFromLru(trimmed, targetMode) {
-    const bucket = emittedGetMessageLru.get(trimmed);
-    if (!bucket || bucket.size === 0) return null;
-    if (bucket.size === 1) {
-      const only = bucket.values().next().value;
+    const staticBucket = emittedStaticGetMessageMap.get(trimmed);
+    const dynBucket = emittedGetMessageLru.get(trimmed);
+    const staticSize = staticBucket ? staticBucket.size : 0;
+    const dynSize = dynBucket ? dynBucket.size : 0;
+    const totalSize = staticSize + dynSize;
+    if (totalSize === 0) return null;
+    if (totalSize === 1) {
+      const only = (staticSize === 1 ? staticBucket : dynBucket).values().next().value;
       const desired = formatCatalogCallForMode(only, targetMode);
       if (typeof desired !== 'string') return null;
       return {
@@ -11038,7 +11069,10 @@
         desiredTrimmed: desired.trim()
       };
     }
-    const allCands = [...bucket.values()];
+    const allCands = [
+      ...(staticBucket ? staticBucket.values() : []),
+      ...(dynBucket ? dynBucket.values() : [])
+    ];
     const plausible = allCands.filter((cand) => couldCandidateHaveEmittedTrimmed(cand, trimmed));
     const activePool = plausible.length > 0 ? plausible : allCands;
     if (activePool.length === 1) {
@@ -11309,6 +11343,7 @@
       active: true,
       loaded: true,
       entryCount: nextPolById.size,
+      synthesizeCount: (Number(window.__ag_catalog_overlay_state?.synthesizeCount) || 0) + 1,
       customEntryCount: Number(I18N_CUSTOM_SLOT?.customEntryCount) || 0,
       skippedInvalidCount,
       parseErrorCount: Array.isArray(I18N_CUSTOM_SLOT?.parseErrors) ? I18N_CUSTOM_SLOT.parseErrors.length : 0,
@@ -11346,6 +11381,7 @@
     return verParam ? `${base}?v=${encodeURIComponent(verParam)}` : base;
   }
 
+  let catalogPromiseSubscribed = false;
   function ensureOfficialCatalogsLoaded() {
     if (IS_SWARM_PLUGIN_FRAME || !ENABLED || !HAS_LOCALE_PACK || MODULES.i18n === false) return;
     if (
@@ -11377,6 +11413,7 @@
     }
 
     if (!window.__ag_official_catalogs_promise) {
+      catalogPromiseSubscribed = false;
       const enUrl = resolveHostCatalogUrl('en');
       const zhUrl = resolveHostCatalogUrl('zh-CN');
       window.__ag_official_catalogs_promise = Promise.all([
@@ -11398,15 +11435,28 @@
         });
     }
 
-    window.__ag_official_catalogs_promise.then((rawPair) => {
-      if (!rawPair) return;
-      if (synthesizeCatalogMaps(rawPair.en, rawPair.zhCN)) {
-        bumpI18nRenderEpoch();
-        if (typeof window.__ag_apply_i18n_dom_state === 'function') {
-          window.__ag_apply_i18n_dom_state(true);
+    // Attach `.then(...)` AT MOST ONCE per runtime closure (`R3-P0`: prevents 500-1000x microtask synthesis storm on cold boot!)
+    if (!catalogPromiseSubscribed) {
+      catalogPromiseSubscribed = true;
+      const subscribedPromise = window.__ag_official_catalogs_promise;
+      subscribedPromise.then((rawPair) => {
+        if (!rawPair) {
+          if (window.__ag_official_catalogs_promise === null) {
+            catalogPromiseSubscribed = false;
+          }
+          return;
         }
-      }
-    });
+        if (window.__ag_ensure_official_catalogs_loaded !== ensureOfficialCatalogsLoaded) {
+          return;
+        }
+        if (!polishedZhById && synthesizeCatalogMaps(rawPair.en, rawPair.zhCN)) {
+          bumpI18nRenderEpoch();
+          if (typeof window.__ag_apply_i18n_dom_state === 'function') {
+            window.__ag_apply_i18n_dom_state(true);
+          }
+        }
+      });
+    }
   }
   window.__ag_ensure_official_catalogs_loaded = ensureOfficialCatalogsLoaded;
 
@@ -11442,7 +11492,15 @@
         }
       }
       const nativeOut = origGetMessage.call(this, msgId, substitutions, options);
-      if (key && typeof nativeOut === 'string' && nativeOut) {
+      if (
+        key &&
+        typeof nativeOut === 'string' &&
+        nativeOut &&
+        ENABLED &&
+        HAS_LOCALE_PACK &&
+        MODULES.i18n !== false &&
+        (isEffectiveSimplifiedChinese() || !isOfficialLanguageSwitchActive())
+      ) {
         recordEmittedGetMessage(nativeOut, key, substitutions, options);
       }
       return nativeOut;

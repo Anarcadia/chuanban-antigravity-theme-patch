@@ -166,6 +166,13 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
     assert.equal(clearedLoad.parseErrors.length, 0);
     assert.equal(clearedLoad.customEntryCount, 0);
     assert.equal(clearedLoad.packLayer.byEn['Queue message'], undefined);
+
+    // 1h. Verify `R3-P1`: `rebuildBundleIfNeeded` MUST NOT permanently latch `cachedBundleSig = sig` while
+    // `transientEmptyCustomI18nFiles.size > 0` (so an intentional 0-byte file clears LKG on the 2nd daemon tick!)
+    assert.ok(
+      cnDaemon.includes("cachedBundleSig = '__pending_empty_i18n_confirm__';"),
+      'R3-P1: rebuildBundleIfNeeded must defer cachedBundleSig latching while transientEmptyCustomI18nFiles.size > 0!'
+    );
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -507,10 +514,18 @@ function createRealMockDom(initialLang = 'zh-CN', withOfficialLanguageDropdown =
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(mockWin.__ag_official_catalogs_promise, null, 'Failed catalog fetch must clear promise for retry');
 
-  // Retry succeeds automatically when getMessage is called!
-  mockWin.chrome.i18n.getMessage('103');
+  // Retry succeeds automatically when getMessage is called — fire 500 concurrent cold-boot getMessage calls
+  // while fetch is in flight (`R3-P0` regression guard: synthesizeCatalogMaps MUST run ONCE, NEVER 500+ times!)
+  for (let i = 0; i < 500; i++) {
+    mockWin.chrome.i18n.getMessage('103');
+  }
   await new Promise((r) => setTimeout(r, 25));
   assert.equal(mockWin.__ag_catalog_overlay_state?.loaded, true, 'Retry fetch must load catalogs cleanly');
+  assert.equal(
+    mockWin.__ag_catalog_overlay_state?.synthesizeCount,
+    1,
+    'R3-P0: 500 cold-boot getMessage calls during in-flight fetch MUST synthesize catalogs EXACTLY ONCE!'
+  );
 
   // Mount real DOM UI elements rendered directly by React via `chrome.i18n.getMessage` (NOT in `origTextMap`!)
   // plus a `<code>` block that MUST NEVER be touched!
