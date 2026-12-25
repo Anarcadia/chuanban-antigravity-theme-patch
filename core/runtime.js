@@ -511,14 +511,13 @@
     return true;
   }
 
-  const OFFICIAL_LANG_CACHE_VER = String(window.__APP_CONFIG__?.appVersion || '2.43');
   function setOfficialLanguageSwitchDetected(detected) {
     const boolVal = Boolean(detected);
     if (window.__ag_official_lang_switch_present === boolVal) return;
     window.__ag_official_lang_switch_present = boolVal;
     try {
       if (typeof localStorage !== 'undefined' && typeof Storage !== 'undefined') {
-        if (boolVal) Storage.prototype.setItem.call(localStorage, 'ag-official-lang-ui', OFFICIAL_LANG_CACHE_VER);
+        if (boolVal) Storage.prototype.setItem.call(localStorage, 'ag-official-lang-ui', '1');
         else Storage.prototype.removeItem.call(localStorage, 'ag-official-lang-ui');
       }
     } catch (e) {}
@@ -562,7 +561,7 @@
         hasHostOfficialI18nEngine() &&
         typeof localStorage !== 'undefined' &&
         typeof Storage !== 'undefined' &&
-        Storage.prototype.getItem.call(localStorage, 'ag-official-lang-ui') === OFFICIAL_LANG_CACHE_VER
+        Boolean(Storage.prototype.getItem.call(localStorage, 'ag-official-lang-ui'))
       ) {
         window.__ag_official_lang_switch_present = true;
         return true;
@@ -10672,7 +10671,7 @@
   const RE_STARTS_ASCII_ALNUM = /^[A-Za-z0-9]/;
   const RE_ENDS_ASCII_ALNUM = /[A-Za-z0-9]$/;
   const RE_ICU_HEADER = /\{\s*[A-Za-z0-9_]+\s*,\s*(?:plural|select|selectordinal)\s*,/;
-  const RE_PROTECTED_STD = /\$[A-Za-z0-9_]+\$|\$\d+|\$\$/g;
+  const RE_PROTECTED_STD = /\$[A-Za-z0-9_]+\$|\$\d+|\$\$|\{[A-Za-z0-9_]+\}/g;
   const RE_PROTECTED_ICU =
     /\$[A-Za-z0-9_]+\$|\$\d+|\$\$|\{\s*[A-Za-z0-9_]+\s*,\s*(?:plural|select|selectordinal)\s*,|(?:=[0-9]+|[A-Za-z0-9_-]+)\s*\{|[{}#]/g;
 
@@ -10848,10 +10847,9 @@
     ...(OVERRIDE_LAYER.compiledTerms ? OVERRIDE_LAYER.compiledTerms.sourceKeys : [])
   ]);
 
-  // If user explicitly defined a custom term rule for an official source word (e.g. `{"智能体": "AI 助手"}`),
-  // Chuanban's default term rule yields on that word so the user's term rule matches it directly!
-  const ACTIVE_CHUANBAN_CORE_TERM_OBJ = Object.create(null);
-  for (const [fromStr, toStr] of [
+  // If user explicitly defined a custom term rule for an official source word replaced by Chuanban
+  // (e.g. `{"智能体": "AI 助手"}`), Chuanban's default term rule & static DICT yield on that word so user `terms` match it directly!
+  const CHUANBAN_CORE_TERM_PAIRS = [
     ['子智能体', '子 Agent'],
     ['智能体', 'Agent'],
     ['工作树', 'Worktree'],
@@ -10861,16 +10859,24 @@
     ['沙箱', '沙盒'],
     ['您的', '你的'],
     ['您', '你']
-  ]) {
+  ];
+  const ACTIVE_CHUANBAN_CORE_TERM_OBJ = Object.create(null);
+  const YIELDED_CHUANBAN_OFFICIAL_TERMS = [];
+  for (const [fromStr, toStr] of CHUANBAN_CORE_TERM_PAIRS) {
     const yieldsToUserTerm = [...USER_DEFINED_TERM_SOURCES].some(
       (uk) => uk && (uk === fromStr || fromStr.indexOf(uk) !== -1 || uk.indexOf(fromStr) !== -1)
     );
     if (!yieldsToUserTerm) {
       ACTIVE_CHUANBAN_CORE_TERM_OBJ[fromStr] = toStr;
+    } else {
+      YIELDED_CHUANBAN_OFFICIAL_TERMS.push(fromStr);
     }
   }
   const COMPILED_CHUANBAN_CORE_TERMS = compileSinglePassTerms(ACTIVE_CHUANBAN_CORE_TERM_OBJ);
   const ALLOW_CORE_ARTIFACT_RULE = !USER_DEFINED_TERM_SOURCES.has('产物');
+  if (!ALLOW_CORE_ARTIFACT_RULE) {
+    YIELDED_CHUANBAN_OFFICIAL_TERMS.push('产物');
+  }
 
   function extractRequiredPlaceholders(msg) {
     const req = [];
@@ -10921,24 +10927,141 @@
     return `${PATCH_VERSION}:${isI18nPolishEnabled() ? '1' : '0'}:${i18nRenderEpoch}`;
   }
 
-  // Cross-reload persistent canonical node anchor WeakMap + reverse history lookup (`P0-2` zero-residual revert)
+  // Cross-reload persistent canonical DOM & attribute WeakMap anchors + bounded Live GetMessage Emission LRU
+  // (`P0-2` + Opus `R2-1/R2-2/R2-3`: zero homonym collision, full `$PLACEHOLDER$` & attribute revert, zero un-emitted body mutation)
   const canonicalDomMap =
     window.__ag_i18n_canonical_dom_map instanceof WeakMap
       ? window.__ag_i18n_canonical_dom_map
       : (window.__ag_i18n_canonical_dom_map = new WeakMap());
-  const renderedHistoryToCanon =
-    window.__ag_i18n_rendered_history_map instanceof Map
-      ? window.__ag_i18n_rendered_history_map
-      : (window.__ag_i18n_rendered_history_map = new Map());
-  const enStaticToCanon = new Map();
+  const attrAnchorMap =
+    window.__ag_i18n_attr_anchor_map instanceof WeakMap
+      ? window.__ag_i18n_attr_anchor_map
+      : (window.__ag_i18n_attr_anchor_map = new WeakMap());
+  const emittedGetMessageLru =
+    window.__ag_i18n_emitted_lru instanceof Map
+      ? window.__ag_i18n_emitted_lru
+      : (window.__ag_i18n_emitted_lru = new Map());
+  const MAX_EMITTED_LRU_KEYS = 8000;
+  const MAX_CALL_CANDIDATES_PER_KEY = 8;
 
+  let officialEnById = null;
   let officialZhById = null;
   let polishedZhById = null;
+  let prevPolishedZhById =
+    window.__ag_prev_polished_zh_by_id instanceof Map ? window.__ag_prev_polished_zh_by_id : null;
   let skippedInvalidCount = 0;
   const staticOfficialEnToZh = Object.create(null);
   const staticOfficialEnToZhCi = new Map();
   const staticOfficialZhToPolished = Object.create(null);
   const staticEnToPolished = Object.create(null);
+
+  function recordEmittedGetMessage(emittedStr, msgKey, substitutions, options) {
+    if (!msgKey || typeof emittedStr !== 'string') return;
+    const trimmed = emittedStr.trim();
+    if (!trimmed || RE_ICU_HEADER.test(trimmed)) return;
+
+    const clonedSubs =
+      substitutions === undefined ? undefined : Array.isArray(substitutions) ? substitutions.slice() : [substitutions];
+    const clonedOpts = options && options.escapeLt ? { escapeLt: true } : undefined;
+    let subsSig = '';
+    if (clonedSubs !== undefined) {
+      try {
+        subsSig = JSON.stringify(clonedSubs);
+      } catch (e) {
+        subsSig = String(clonedSubs);
+      }
+    }
+    const callSig = `${msgKey}\u0000${clonedOpts ? '1' : '0'}\u0000${subsSig}`;
+
+    let bucket = emittedGetMessageLru.get(trimmed);
+    if (bucket) {
+      emittedGetMessageLru.delete(trimmed);
+      emittedGetMessageLru.set(trimmed, bucket);
+    } else {
+      if (emittedGetMessageLru.size >= MAX_EMITTED_LRU_KEYS) {
+        const oldestKey = emittedGetMessageLru.keys().next().value;
+        if (oldestKey !== undefined) emittedGetMessageLru.delete(oldestKey);
+      }
+      bucket = new Map();
+      emittedGetMessageLru.set(trimmed, bucket);
+    }
+
+    if (bucket.has(callSig)) {
+      bucket.delete(callSig);
+    } else if (bucket.size >= MAX_CALL_CANDIDATES_PER_KEY) {
+      const oldestSig = bucket.keys().next().value;
+      if (oldestSig !== undefined) bucket.delete(oldestSig);
+    }
+    bucket.set(callSig, { id: msgKey, subs: clonedSubs, opts: clonedOpts });
+  }
+
+  function formatCatalogCallForMode(callRec, targetMode) {
+    if (!callRec || !callRec.id) return null;
+    const id = callRec.id;
+    let entry = null;
+    if (targetMode === 'en') {
+      entry = officialEnById ? officialEnById.get(id) : null;
+    } else if (targetMode === 'official-zh') {
+      entry = officialZhById ? officialZhById.get(id) : null;
+    } else {
+      entry = polishedZhById ? polishedZhById.get(id) : null;
+    }
+    if (!entry || typeof entry.message !== 'string') return null;
+    return formatChromeI18nEntry(entry, callRec.subs, callRec.opts);
+  }
+
+  function couldCandidateHaveEmittedTrimmed(cand, trimmed) {
+    if (!cand || !cand.id) return false;
+    const checkMap = (m) => {
+      if (!m) return false;
+      const e = m.get(cand.id);
+      if (!e || typeof e.message !== 'string') return false;
+      return formatChromeI18nEntry(e, cand.subs, cand.opts).trim() === trimmed;
+    };
+    return (
+      checkMap(polishedZhById) ||
+      checkMap(prevPolishedZhById) ||
+      checkMap(officialZhById) ||
+      checkMap(officialEnById)
+    );
+  }
+
+  function resolveCallResolutionFromLru(trimmed, targetMode) {
+    const bucket = emittedGetMessageLru.get(trimmed);
+    if (!bucket || bucket.size === 0) return null;
+    if (bucket.size === 1) {
+      const only = bucket.values().next().value;
+      const desired = formatCatalogCallForMode(only, targetMode);
+      if (typeof desired !== 'string') return null;
+      return {
+        lockAnchor: { kind: 'call', id: only.id, subs: only.subs, opts: only.opts, lastTrimmed: desired.trim() },
+        desiredTrimmed: desired.trim()
+      };
+    }
+    const allCands = [...bucket.values()];
+    const plausible = allCands.filter((cand) => couldCandidateHaveEmittedTrimmed(cand, trimmed));
+    const activePool = plausible.length > 0 ? plausible : allCands;
+    if (activePool.length === 1) {
+      const only = activePool[0];
+      const desired = formatCatalogCallForMode(only, targetMode);
+      if (typeof desired !== 'string') return null;
+      return {
+        lockAnchor: { kind: 'call', id: only.id, subs: only.subs, opts: only.opts, lastTrimmed: desired.trim() },
+        desiredTrimmed: desired.trim()
+      };
+    }
+    // Multiple active candidates emitted the exact same homonym string before an anchor could be locked (`T4b`):
+    // Only mutate if ALL active candidates agree on the exact same `targetMode` output; otherwise skip safely!
+    let agreed = null;
+    for (let i = 0; i < activePool.length; i++) {
+      const out = formatCatalogCallForMode(activePool[i], targetMode);
+      if (typeof out !== 'string') return null;
+      const outTrim = out.trim();
+      if (agreed === null) agreed = outTrim;
+      else if (agreed !== outTrim) return null;
+    }
+    return agreed !== null ? { lockAnchor: null, desiredTrimmed: agreed } : null;
+  }
 
   function formatChromeI18nEntry(entry, substitutions, options) {
     if (!entry || typeof entry.message !== 'string') return '';
@@ -11009,9 +11132,9 @@
   }
 
   function hasUserOverriddenOfficialTermIn(offZhMsg) {
-    if (USER_DEFINED_TERM_SOURCES.size === 0 || !offZhMsg) return false;
-    for (const k of USER_DEFINED_TERM_SOURCES) {
-      if (offZhMsg.indexOf(k) !== -1) return true;
+    if (YIELDED_CHUANBAN_OFFICIAL_TERMS.length === 0 || !offZhMsg) return false;
+    for (let i = 0; i < YIELDED_CHUANBAN_OFFICIAL_TERMS.length; i++) {
+      if (offZhMsg.indexOf(YIELDED_CHUANBAN_OFFICIAL_TERMS[i]) !== -1) return true;
     }
     return false;
   }
@@ -11111,24 +11234,20 @@
   }
   window.__ag_polish_self_ui_str = applyUserCustomOnlyToString;
 
-  function registerRenderedCanonHistory(renderedStr, canonObj) {
-    if (!renderedStr || typeof renderedStr !== 'string') return;
-    const t = renderedStr.trim();
-    if (!t) return;
-    if (renderedHistoryToCanon.size > 40000) return;
-    if (!renderedHistoryToCanon.has(t)) {
-      renderedHistoryToCanon.set(t, canonObj);
-    }
-  }
-
   function synthesizeCatalogMaps(rawEn, rawZh) {
     if (!rawEn || !rawZh || typeof rawEn !== 'object' || typeof rawZh !== 'object') return false;
+    const nextEnById = new Map();
     const nextOffById = new Map();
     const nextPolById = new Map();
     skippedInvalidCount = 0;
-    enStaticToCanon.clear();
     for (const k of Object.keys(staticOfficialZhToPolished)) delete staticOfficialZhToPolished[k];
     for (const k of Object.keys(staticEnToPolished)) delete staticEnToPolished[k];
+
+    for (const [id, enEntry] of Object.entries(rawEn)) {
+      if (enEntry && typeof enEntry.message === 'string') {
+        nextEnById.set(id, enEntry);
+      }
+    }
 
     for (const [id, zhEntry] of Object.entries(rawZh)) {
       if (!zhEntry || typeof zhEntry.message !== 'string') continue;
@@ -11146,7 +11265,7 @@
         if (!staticOfficialEnToZhCi.has(lk)) staticOfficialEnToZhCi.set(lk, offZhMsg);
       }
 
-      const { chuanbanBase, afterPack, finalVal } = evaluateFourLayerPolishedText(enMsg, offZhMsg, isStatic, true);
+      const { finalVal } = evaluateFourLayerPolishedText(enMsg, offZhMsg, isStatic, true);
 
       const finalEntry =
         finalVal === offZhMsg
@@ -11157,15 +11276,6 @@
       nextPolById.set(id, finalEntry);
 
       if (isStatic && offZhMsg) {
-        const canonObj = { en: enMsg || offZhMsg, offZh: offZhMsg };
-        if (enMsg && !enStaticToCanon.has(enMsg.trim())) {
-          enStaticToCanon.set(enMsg.trim(), canonObj);
-        }
-        registerRenderedCanonHistory(offZhMsg, canonObj);
-        registerRenderedCanonHistory(chuanbanBase, canonObj);
-        registerRenderedCanonHistory(afterPack, canonObj);
-        registerRenderedCanonHistory(finalVal, canonObj);
-
         if (enMsg && !Object.prototype.hasOwnProperty.call(staticEnToPolished, enMsg)) {
           staticEnToPolished[enMsg] = finalVal;
         }
@@ -11187,8 +11297,14 @@
       }
     }
 
+    if (window.__ag_active_polished_zh_by_id instanceof Map) {
+      prevPolishedZhById = window.__ag_active_polished_zh_by_id;
+      window.__ag_prev_polished_zh_by_id = prevPolishedZhById;
+    }
+    officialEnById = nextEnById;
     officialZhById = nextOffById;
     polishedZhById = nextPolById;
+    window.__ag_active_polished_zh_by_id = nextPolById;
     window.__ag_catalog_overlay_state = {
       active: true,
       loaded: true,
@@ -11308,20 +11424,28 @@
     } catch (e) {}
 
     const wrappedGetMessage = function (msgId, substitutions, options) {
+      const key = String(msgId ?? '');
       if (ENABLED && HAS_LOCALE_PACK && MODULES.i18n !== false && isEffectiveSimplifiedChinese()) {
         if (!polishedZhById) {
           ensureOfficialCatalogsLoaded();
         }
-        const key = String(msgId ?? '');
         if (isI18nPolishEnabled()) {
           if (polishedZhById && polishedZhById.has(key)) {
-            return formatChromeI18nEntry(polishedZhById.get(key), substitutions, options);
+            const out = formatChromeI18nEntry(polishedZhById.get(key), substitutions, options);
+            recordEmittedGetMessage(out, key, substitutions, options);
+            return out;
           }
         } else if (!isHostNativeSimplifiedChineseLocale() && officialZhById && officialZhById.has(key)) {
-          return formatChromeI18nEntry(officialZhById.get(key), substitutions, options);
+          const out = formatChromeI18nEntry(officialZhById.get(key), substitutions, options);
+          recordEmittedGetMessage(out, key, substitutions, options);
+          return out;
         }
       }
-      return origGetMessage.call(this, msgId, substitutions, options);
+      const nativeOut = origGetMessage.call(this, msgId, substitutions, options);
+      if (key && typeof nativeOut === 'string' && nativeOut) {
+        recordEmittedGetMessage(nativeOut, key, substitutions, options);
+      }
+      return nativeOut;
     };
 
     try {
@@ -14292,10 +14416,146 @@
 
     installNativeContextMenuTranslator();
 
-    // Reconcile mounted static UI text nodes strictly from immutable canonical anchors (`{ en, offZh }`)
-    // Fixes `P0-2`: 100% zero-residual live revert on rule edit/delete, polish OFF, or Cohort B -> EN, and 100% idempotent on non-idempotent `terms`!
+    // Reconcile mounted UI text nodes & attributes strictly from locked WeakMap anchors + Live GetMessage Emission LRU
+    // (`P0-2` + Opus `R2-1/R2-2/R2-3`: zero homonym collision, full `$PLACEHOLDER$` & attribute live revert, zero un-emitted body mutation)
+    function reconcileSingleElementAttr(el, attrName, origDataAttr, targetMode) {
+      if (!el || !el.hasAttribute || !el.hasAttribute(attrName)) return;
+      const cur = el.getAttribute(attrName);
+      if (!cur) return;
+      const trimmed = cur.trim();
+      if (!trimmed) return;
+      if (attrName === 'aria-label' && SKIP_ARIA_LABEL_VALUES.has(trimmed)) return;
+
+      let elAnchors = attrAnchorMap.get(el);
+      let anchor = elAnchors ? elAnchors[attrName] : null;
+      let desiredTrimmed = null;
+
+      if (anchor && anchor.lastTrimmed === trimmed) {
+        if (anchor.kind === 'call') {
+          const out = formatCatalogCallForMode(anchor, targetMode);
+          desiredTrimmed = typeof out === 'string' ? out.trim() : null;
+        } else if (anchor.kind === 'dom-attr') {
+          if (targetMode === 'en') {
+            desiredTrimmed = anchor.origTrim;
+          } else if (targetMode === 'official-zh') {
+            desiredTrimmed =
+              staticOfficialEnToZh[anchor.origTrim] ??
+              staticOfficialEnToZhCi.get(anchor.origTrim.toLowerCase()) ??
+              anchor.origTrim;
+          } else {
+            desiredTrimmed = resolveAttrTranslation(anchor.origTrim, el) ?? anchor.origTrim;
+          }
+        }
+      } else {
+        anchor = null;
+        const lastDataAttr = origDataAttr + '-last';
+        const savedOrig = el.getAttribute(origDataAttr);
+        const savedLast = el.getAttribute(lastDataAttr);
+        if (savedOrig !== null && savedLast === cur) {
+          const origTrim = savedOrig.trim();
+          const fromLru = resolveCallResolutionFromLru(origTrim, targetMode);
+          if (fromLru) {
+            anchor = fromLru.lockAnchor;
+            desiredTrimmed = fromLru.desiredTrimmed;
+          } else if (origTrim) {
+            if (targetMode === 'en') {
+              desiredTrimmed = origTrim;
+            } else if (targetMode === 'official-zh') {
+              desiredTrimmed =
+                staticOfficialEnToZh[origTrim] ?? staticOfficialEnToZhCi.get(origTrim.toLowerCase()) ?? origTrim;
+            } else {
+              desiredTrimmed = resolveAttrTranslation(origTrim, el) ?? origTrim;
+            }
+            anchor = { kind: 'dom-attr', origTrim, lastTrimmed: desiredTrimmed };
+          }
+        } else {
+          const fromLru = resolveCallResolutionFromLru(trimmed, targetMode);
+          if (!fromLru) return;
+          anchor = fromLru.lockAnchor;
+          desiredTrimmed = fromLru.desiredTrimmed;
+        }
+      }
+
+      if (!desiredTrimmed) return;
+      const leadIdx = cur.indexOf(trimmed);
+      const lead = leadIdx > 0 ? cur.slice(0, leadIdx) : '';
+      const tail = cur.slice((leadIdx >= 0 ? leadIdx : 0) + trimmed.length);
+      const nextVal = lead + desiredTrimmed + tail;
+
+      if (anchor) {
+        anchor.lastTrimmed = desiredTrimmed;
+        if (!elAnchors) {
+          elAnchors = Object.create(null);
+          attrAnchorMap.set(el, elAnchors);
+        }
+        elAnchors[attrName] = anchor;
+      }
+
+      if (cur !== nextVal) {
+        el.setAttribute(attrName, nextVal);
+      }
+
+      const lastDataAttr = origDataAttr + '-last';
+      const verProp = '__ag_attr_ver_' + attrName;
+      if (anchor && anchor.kind === 'call') {
+        const hostBase = formatCatalogCallForMode(
+          anchor,
+          isHostNativeSimplifiedChineseLocale() ? 'official-zh' : 'en'
+        );
+        const hostBaseTrim = typeof hostBase === 'string' ? hostBase.trim() : '';
+        if (hostBaseTrim && desiredTrimmed !== hostBaseTrim) {
+          el.setAttribute(origDataAttr, lead + hostBaseTrim + tail);
+          el.setAttribute(lastDataAttr, nextVal);
+          el[verProp] = getActiveI18nRenderVer();
+        } else {
+          if (el.hasAttribute(origDataAttr)) el.removeAttribute(origDataAttr);
+          if (el.hasAttribute(lastDataAttr)) el.removeAttribute(lastDataAttr);
+        }
+      } else if (anchor && anchor.kind === 'dom-attr') {
+        if (desiredTrimmed !== anchor.origTrim) {
+          el.setAttribute(origDataAttr, lead + anchor.origTrim + tail);
+          el.setAttribute(lastDataAttr, nextVal);
+          el[verProp] = getActiveI18nRenderVer();
+        } else {
+          if (el.hasAttribute(origDataAttr)) el.removeAttribute(origDataAttr);
+          if (el.hasAttribute(lastDataAttr)) el.removeAttribute(lastDataAttr);
+        }
+      }
+    }
+
+    function reconcileElementAttrs(el, targetMode) {
+      if (!el || el.nodeType !== 1 || !el.hasAttribute) return;
+      if (el.hasAttribute('title')) reconcileSingleElementAttr(el, 'title', 'data-ag-orig-title', targetMode);
+      if (el.hasAttribute('placeholder')) {
+        reconcileSingleElementAttr(el, 'placeholder', 'data-ag-orig-placeholder', targetMode);
+      }
+      if (el.hasAttribute('aria-label')) {
+        reconcileSingleElementAttr(el, 'aria-label', 'data-ag-orig-aria-label', targetMode);
+      }
+    }
+
+    function reconcileMarkdownChromeAttrs(container, targetMode) {
+      if (!container || container.nodeType !== 1) return;
+      if (isMarkdownChromeAttrTarget(container)) {
+        reconcileElementAttrs(container, targetMode);
+      }
+      if (!container.querySelectorAll) return;
+      const els = container.querySelectorAll(MARKDOWN_UI_ATTR_SELECTOR);
+      for (let i = 0; i < els.length; i++) {
+        const el = els[i];
+        if (
+          !el.closest ||
+          !el.closest('pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .code-line .line-content, .code-line .token')
+        ) {
+          reconcileElementAttrs(el, targetMode);
+        }
+      }
+    }
+
     function reconcileMountedCatalogDomOnce(targetMode) {
       if (IS_SWARM_PLUGIN_FRAME || !document.body || !polishedZhById) return;
+      reconcileElementAttrs(document.body, targetMode);
+
       const walker = document.createTreeWalker(
         document.body,
         NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
@@ -14303,7 +14563,17 @@
           acceptNode(node) {
             if (node.nodeType === 1) {
               if (isPdfSubtree(node)) return NodeFilter.FILTER_REJECT;
-              if (node.matches && node.matches(EXCLUDE_SELECTOR)) return NodeFilter.FILTER_REJECT;
+              if (node.matches && node.matches(EXCLUDE_SELECTOR)) {
+                if (node.matches('[data-markdown-root]')) {
+                  reconcileMarkdownChromeAttrs(node, targetMode);
+                  return NodeFilter.FILTER_REJECT;
+                }
+                if (isFormAttrTarget(node) && canTranslateElementAttrs(node)) {
+                  reconcileElementAttrs(node, targetMode);
+                }
+                return NodeFilter.FILTER_REJECT;
+              }
+              reconcileElementAttrs(node, targetMode);
               return NodeFilter.FILTER_SKIP;
             }
             return NodeFilter.FILTER_ACCEPT;
@@ -14319,42 +14589,54 @@
         if (!trimmed) continue;
 
         let anchor = canonicalDomMap.get(tNode);
-        if (!anchor || anchor.lastTrimmed !== trimmed) {
+        let desiredTrimmed = null;
+
+        if (anchor && anchor.lastTrimmed === trimmed) {
+          if (anchor.kind === 'call') {
+            const out = formatCatalogCallForMode(anchor, targetMode);
+            desiredTrimmed = typeof out === 'string' ? out.trim() : null;
+          } else if (anchor.kind === 'dom') {
+            if (targetMode === 'en') {
+              desiredTrimmed = anchor.origTrim;
+            } else if (targetMode === 'official-zh') {
+              desiredTrimmed =
+                staticOfficialEnToZh[anchor.origTrim] ??
+                staticOfficialEnToZhCi.get(anchor.origTrim.toLowerCase()) ??
+                anchor.origTrim;
+            } else {
+              const comp = computeTextTranslation(anchor.origTrim, tNode.parentElement, tNode);
+              desiredTrimmed = typeof comp === 'string' ? comp.trim() : anchor.origTrim;
+            }
+          }
+        } else {
+          anchor = null;
           const origRec = origTextMap.get(tNode);
           if (origRec && origRec.lastVal === cur && origRec.origRaw) {
             const origTrim = origRec.origRaw.trim();
-            const foundFromEn = enStaticToCanon.get(origTrim);
-            const foundFromHist = renderedHistoryToCanon.get(origTrim);
-            if (foundFromEn) {
-              anchor = { en: foundFromEn.en, offZh: foundFromEn.offZh, lastTrimmed: trimmed };
-            } else if (foundFromHist) {
-              anchor = { en: foundFromHist.en, offZh: foundFromHist.offZh, lastTrimmed: trimmed };
-            } else {
-              anchor = { en: origTrim, offZh: staticOfficialEnToZh[origTrim] || origTrim, lastTrimmed: trimmed };
+            const fromLru = resolveCallResolutionFromLru(origTrim, targetMode);
+            if (fromLru) {
+              anchor = fromLru.lockAnchor;
+              desiredTrimmed = fromLru.desiredTrimmed;
+            } else if (origTrim) {
+              if (targetMode === 'en') {
+                desiredTrimmed = origTrim;
+              } else if (targetMode === 'official-zh') {
+                desiredTrimmed =
+                  staticOfficialEnToZh[origTrim] ??
+                  staticOfficialEnToZhCi.get(origTrim.toLowerCase()) ??
+                  origTrim;
+              } else {
+                const comp = computeTextTranslation(origTrim, tNode.parentElement, tNode);
+                desiredTrimmed = typeof comp === 'string' ? comp.trim() : origTrim;
+              }
+              anchor = { kind: 'dom', origTrim, lastTrimmed: desiredTrimmed };
             }
           } else {
-            const foundHist = renderedHistoryToCanon.get(trimmed);
-            const foundEn = !foundHist ? enStaticToCanon.get(trimmed) : null;
-            const resolved = foundHist || foundEn;
-            if (!resolved) continue;
-            anchor = { en: resolved.en, offZh: resolved.offZh, lastTrimmed: trimmed };
+            const fromLru = resolveCallResolutionFromLru(trimmed, targetMode);
+            if (!fromLru) continue;
+            anchor = fromLru.lockAnchor;
+            desiredTrimmed = fromLru.desiredTrimmed;
           }
-        }
-
-        let desiredTrimmed = trimmed;
-        if (targetMode === 'en') {
-          desiredTrimmed = anchor.en;
-        } else if (targetMode === 'official-zh') {
-          desiredTrimmed = anchor.offZh;
-        } else if (targetMode === 'polished-zh') {
-          desiredTrimmed =
-            (anchor.en && Object.prototype.hasOwnProperty.call(staticEnToPolished, anchor.en)
-              ? staticEnToPolished[anchor.en]
-              : null) ??
-            (anchor.offZh && Object.prototype.hasOwnProperty.call(staticOfficialZhToPolished, anchor.offZh)
-              ? staticOfficialZhToPolished[anchor.offZh]
-              : null) ??
-            applyPolishTransformsToZhString(anchor.offZh, anchor.en);
         }
 
         if (!desiredTrimmed) continue;
@@ -14363,14 +14645,23 @@
         const tail = cur.slice((leadIdx >= 0 ? leadIdx : 0) + trimmed.length);
         const nextNodeVal = lead + desiredTrimmed + tail;
 
-        anchor.lastTrimmed = desiredTrimmed;
-        canonicalDomMap.set(tNode, anchor);
+        if (anchor) {
+          anchor.lastTrimmed = desiredTrimmed;
+          canonicalDomMap.set(tNode, anchor);
+        }
         if (tNode.nodeValue !== nextNodeVal) {
           tNode.nodeValue = nextNodeVal;
         }
-        // Keep `origTextMap` synchronized with the host's native baseline (`offZh` on Cohort A, `en` on Cohort B)
-        const hostBaseTrim = isHostNativeSimplifiedChineseLocale() ? anchor.offZh : anchor.en;
-        if (desiredTrimmed !== hostBaseTrim) {
+
+        // Keep `origTextMap` synchronized with the host's native baseline (`official-zh` on Cohort A, `en` on Cohort B)
+        let hostBaseTrim = '';
+        if (anchor && anchor.kind === 'call') {
+          const hb = formatCatalogCallForMode(anchor, isHostNativeSimplifiedChineseLocale() ? 'official-zh' : 'en');
+          hostBaseTrim = typeof hb === 'string' ? hb.trim() : '';
+        } else if (anchor && anchor.kind === 'dom') {
+          hostBaseTrim = anchor.origTrim;
+        }
+        if (hostBaseTrim && desiredTrimmed !== hostBaseTrim) {
           origTextMap.set(tNode, {
             origRaw: lead + hostBaseTrim + tail,
             lastVal: nextNodeVal,

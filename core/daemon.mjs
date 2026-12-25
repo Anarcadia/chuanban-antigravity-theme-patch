@@ -3083,7 +3083,8 @@ function normalizeOverrideDict(rawObj) {
 
 const MAX_CUSTOM_I18N_PACKS = 32;
 const MAX_CUSTOM_I18N_PACK_BYTES = 512 * 1024;
-const lastKnownGoodCustomI18nFiles = new Map(); // absPath -> { terms, byZh, byEn }
+const lastKnownGoodCustomI18nFiles = new Map(); // absPath -> { terms, byZh, byEn, hadRules: boolean }
+const transientEmptyCustomI18nFiles = new Set(); // absPath seen 0-byte once after having rules
 let lastOpenCustomI18nAt = 0;
 
 function getCustomI18nPacksDirSig() {
@@ -3121,12 +3122,12 @@ function mergeCustomI18nLayer(target, src) {
 function parseSingleCustomI18nObject(rawObj, acc) {
   if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return;
   const RESERVED = new Set(['terms', 'byZh', 'byOfficialZh', 'zh', 'byEn', 'exact']);
-  const copyCleanPairs = (src, dest) => {
+  const copyCleanPairs = (src, dest, trimKey = true) => {
     if (!src || typeof src !== 'object' || Array.isArray(src)) return;
     for (const [k, v] of Object.entries(src)) {
       if (!k || k.startsWith('_') || typeof v !== 'string') continue;
       if (k.length > 4096 || v.length > 4096) continue;
-      const ck = k.replace(/\0/g, '').trim();
+      const ck = trimKey ? k.replace(/\0/g, '').trim() : k.replace(/\0/g, '');
       if (!ck) continue;
       dest[ck] = v.replace(/\0/g, '');
     }
@@ -3139,27 +3140,45 @@ function parseSingleCustomI18nObject(rawObj, acc) {
     if (!ck) continue;
     acc.byEn[ck] = v.replace(/\0/g, '');
   }
-  copyCleanPairs(rawObj.exact, acc.byEn);
-  copyCleanPairs(rawObj.byEn, acc.byEn);
-  copyCleanPairs(rawObj.zh, acc.byZh);
-  copyCleanPairs(rawObj.byOfficialZh, acc.byZh);
-  copyCleanPairs(rawObj.byZh, acc.byZh);
-  copyCleanPairs(rawObj.terms, acc.terms);
+  copyCleanPairs(rawObj.exact, acc.byEn, true);
+  copyCleanPairs(rawObj.byEn, acc.byEn, true);
+  copyCleanPairs(rawObj.zh, acc.byZh, true);
+  copyCleanPairs(rawObj.byOfficialZh, acc.byZh, true);
+  copyCleanPairs(rawObj.byZh, acc.byZh, true);
+  // Preserve intentional leading/trailing spaces in `terms` keys (e.g. `{" Agent ": " AI "}`)
+  copyCleanPairs(rawObj.terms, acc.terms, false);
+}
+
+function layerHasAnyRule(layer) {
+  if (!layer) return false;
+  return (
+    Object.keys(layer.terms || {}).length > 0 ||
+    Object.keys(layer.byZh || {}).length > 0 ||
+    Object.keys(layer.byEn || {}).length > 0
+  );
 }
 
 function readCustomI18nJsonWithLkg(fullPath, displayFile, parseErrors) {
   let rawText = '';
   try {
-    rawText = fs.readFileSync(fullPath, 'utf8').replace(/^\uFEFF/, '').trim();
+    rawText = fs.readFileSync(fullPath, 'utf8').replace(/^\uFEFF/, '');
   } catch (err) {
     parseErrors.push({ file: displayFile, message: String(err?.message || 'read_failed').slice(0, 140) });
     return lastKnownGoodCustomI18nFiles.get(fullPath) || null;
   }
-  if (!rawText) {
+  if (!rawText.trim()) {
+    const prev = lastKnownGoodCustomI18nFiles.get(fullPath);
+    if (prev && layerHasAnyRule(prev) && !transientEmptyCustomI18nFiles.has(fullPath)) {
+      // Guard against non-atomic editor save (truncate-to-0 before write): hold LKG for 1 poll cycle
+      transientEmptyCustomI18nFiles.add(fullPath);
+      return prev;
+    }
+    transientEmptyCustomI18nFiles.delete(fullPath);
     const emptyLayer = createEmptyCustomI18nLayer();
     lastKnownGoodCustomI18nFiles.set(fullPath, emptyLayer);
     return emptyLayer;
   }
+  transientEmptyCustomI18nFiles.delete(fullPath);
   try {
     const parsed = JSON.parse(rawText);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -3197,7 +3216,11 @@ function loadStructuredUserI18nSlot() {
         activePaths.add(fullPath);
         try {
           const st = fs.statSync(fullPath);
-          if (!st.isFile() || st.size > MAX_CUSTOM_I18N_PACK_BYTES) continue;
+          if (!st.isFile()) continue;
+          if (st.size > MAX_CUSTOM_I18N_PACK_BYTES) {
+            parseErrors.push({ file: `i18n/${name}`, message: 'File exceeds 512KB limit' });
+            continue;
+          }
           const layer = readCustomI18nJsonWithLkg(fullPath, `i18n/${name}`, parseErrors);
           if (layer) {
             mergeCustomI18nLayer(packLayer, layer);
@@ -3214,10 +3237,14 @@ function loadStructuredUserI18nSlot() {
     activePaths.add(overridePath);
     try {
       const st = fs.statSync(overridePath);
-      if (st.isFile() && st.size <= MAX_CUSTOM_I18N_PACK_BYTES) {
-        const layer = readCustomI18nJsonWithLkg(overridePath, 'i18n.override.json', parseErrors);
-        if (layer) {
-          mergeCustomI18nLayer(overrideLayer, layer);
+      if (st.isFile()) {
+        if (st.size > MAX_CUSTOM_I18N_PACK_BYTES) {
+          parseErrors.push({ file: 'i18n.override.json', message: 'File exceeds 512KB limit' });
+        } else {
+          const layer = readCustomI18nJsonWithLkg(overridePath, 'i18n.override.json', parseErrors);
+          if (layer) {
+            mergeCustomI18nLayer(overrideLayer, layer);
+          }
         }
       }
     } catch {}
@@ -3227,6 +3254,7 @@ function loadStructuredUserI18nSlot() {
   for (const cachedPath of [...lastKnownGoodCustomI18nFiles.keys()]) {
     if (!activePaths.has(cachedPath)) {
       lastKnownGoodCustomI18nFiles.delete(cachedPath);
+      transientEmptyCustomI18nFiles.delete(cachedPath);
     }
   }
 

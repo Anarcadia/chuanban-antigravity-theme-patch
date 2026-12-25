@@ -110,7 +110,35 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
     assert.equal(loaded.overrideLayer.byZh['加入消息队列'], '个人按船板词替换队列');
     assert.equal(loaded.overrideLayer.terms['蜂群'], '战队');
 
-    // 1c. Mid-edit JSON syntax error -> MUST preserve Last-Known-Good rules & report `parseErrors` (`P1-5`)!
+    // 1c. Whitespace in `terms` keys must NEVER be trimmed (`{" Agent ": " AI "}` preserved verbatim!)
+    fs.writeFileSync(
+      overridePath,
+      JSON.stringify({
+        terms: { ' Agent ': ' AI ' },
+        byZh: { 加入消息队列: '个人按船板词替换队列' }
+      })
+    );
+    const wsLoad = daemonSandbox.loadStructuredUserI18nSlot();
+    assert.equal(wsLoad.overrideLayer.terms[' Agent '], ' AI ', 'Leading/trailing spaces in terms keys must be preserved');
+
+    // 1d. Transient 0-byte non-atomic editor truncation (`O_TRUNC` before `write`) -> 1st poll holds LKG, 2nd poll clears!
+    fs.writeFileSync(overridePath, '');
+    const transientEmpty1 = daemonSandbox.loadStructuredUserI18nSlot();
+    assert.equal(
+      transientEmpty1.overrideLayer.byZh['加入消息队列'],
+      '个人按船板词替换队列',
+      'First 0-byte poll during non-atomic editor save must hold Last-Known-Good rules without flicker!'
+    );
+    const intentionalEmpty2 = daemonSandbox.loadStructuredUserI18nSlot();
+    assert.equal(
+      intentionalEmpty2.overrideLayer.byZh['加入消息队列'],
+      undefined,
+      'Second consecutive 0-byte poll must clear LKG when user intentionally emptied the file!'
+    );
+
+    // 1e. Mid-edit JSON syntax error -> MUST preserve Last-Known-Good rules & report `parseErrors` (`P1-5`)!
+    fs.writeFileSync(overridePath, JSON.stringify({ byZh: { 加入消息队列: '个人按船板词替换队列' } }));
+    daemonSandbox.loadStructuredUserI18nSlot();
     fs.writeFileSync(overridePath, '{ "terms": { "蜂群": "改到一半少引号 }');
     const brokenLoad = daemonSandbox.loadStructuredUserI18nSlot();
     assert.equal(brokenLoad.parseErrors.length, 1, 'Must report malformed JSON in parseErrors');
@@ -121,7 +149,17 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
       'LKG cache MUST keep last valid user rules active while user fixes JSON syntax!'
     );
 
-    // 1d. Deleting a wordpack file MUST prune LKG cache and revert immediately
+    // 1f. Oversized >512KB file must surface in `parseErrors` instead of silently disappearing
+    const hugePack = path.join(packsDir, '99-huge.json');
+    fs.writeFileSync(hugePack, '{"terms":{"a":"' + 'x'.repeat(530 * 1024) + '"}}');
+    const hugeLoad = daemonSandbox.loadStructuredUserI18nSlot();
+    assert.ok(
+      hugeLoad.parseErrors.some((e) => e.file === 'i18n/99-huge.json' && e.message.includes('512KB')),
+      'Oversized >512KB dictionary file must be reported in parseErrors'
+    );
+    fs.unlinkSync(hugePack);
+
+    // 1g. Deleting a wordpack file MUST prune LKG cache and revert immediately
     fs.unlinkSync(packFile);
     fs.writeFileSync(overridePath, JSON.stringify({ terms: {}, byZh: {}, byEn: {} }));
     const clearedLoad = daemonSandbox.loadStructuredUserI18nSlot();
@@ -302,6 +340,7 @@ function createRealMockDom(initialLang = 'zh-CN', withOfficialLanguageDropdown =
 
 {
   const mockEnCatalog = {
+    '100': { message: 'Send' },
     '101': { message: 'Artifact' },
     '102': { message: 'The agent is waiting for your input.' },
     '103': { message: 'Queue message' }, // Chuanban core has "Queue Message": "加入消息队列"
@@ -321,6 +360,7 @@ function createRealMockDom(initialLang = 'zh-CN', withOfficialLanguageDropdown =
   };
 
   const mockZhCatalog = {
+    '100': { message: '发送' },
     '101': { message: '产物' },
     '102': { message: '智能体正在等待您的输入。' },
     '103': { message: '将消息加入队列' },
@@ -474,10 +514,33 @@ function createRealMockDom(initialLang = 'zh-CN', withOfficialLanguageDropdown =
 
   // Mount real DOM UI elements rendered directly by React via `chrome.i18n.getMessage` (NOT in `origTextMap`!)
   // plus a `<code>` block that MUST NEVER be touched!
+  const btnSend = makeNode('BUTTON');
+  const txtSend = makeNode('#text', mockWin.chrome.i18n.getMessage('100')); // "发送"
+  btnSend.appendChild(txtSend);
+  mockBody.appendChild(btnSend);
+
   const btnQueue = makeNode('BUTTON');
   const txtQueue = makeNode('#text', mockWin.chrome.i18n.getMessage('103')); // "加入消息队列"
+  btnQueue.setAttribute('title', mockWin.chrome.i18n.getMessage('103'));
+  btnQueue.setAttribute('aria-label', mockWin.chrome.i18n.getMessage('105', ['Slack']));
   btnQueue.appendChild(txtQueue);
   mockBody.appendChild(btnQueue);
+
+  const divDynErr = makeNode('DIV');
+  const txtDynErr = makeNode('#text', mockWin.chrome.i18n.getMessage('105', ['Slack']));
+  divDynErr.appendChild(txtDynErr);
+  mockBody.appendChild(divDynErr);
+
+  // Ordinary un-emitted body DOM nodes (`T5` & `T6`) on Cohort A: MUST NEVER be mutated!
+  const divBodySend = makeNode('DIV');
+  const txtBodySend = makeNode('#text', 'Send');
+  divBodySend.appendChild(txtBodySend);
+  mockBody.appendChild(divBodySend);
+
+  const divBodyArtifact = makeNode('DIV');
+  const txtBodyArtifact = makeNode('#text', 'Artifact');
+  divBodyArtifact.appendChild(txtBodyArtifact);
+  mockBody.appendChild(divBodyArtifact);
 
   const divIdle = makeNode('DIV');
   const txtIdle = makeNode('#text', mockWin.chrome.i18n.getMessage('104')); // "当前没有正在运行的任务"
@@ -562,20 +625,48 @@ function createRealMockDom(initialLang = 'zh-CN', withOfficialLanguageDropdown =
     'Non-idempotent terms MUST NEVER double-apply into "后台后台任务" across hot-reloads!'
   );
 
-  // 2d. Hot-Reload 3: Test `{A:B, B:A}` single-pass swap, loose `byZh` without trailing period, and `"智能体" -> "AI 助手"` yielding!
+  // 2d. Hot-Reload 3: Test `{A:B, B:A}` single-pass swap, `T1` homonym collision (`加入消息队列 -> 发送` vs `Send -> 发送`),
+  // `T2` dynamic `$SURFACE_NAME$` DOM update, `T3` attribute live update, `P2` `{min}` brace protection & non-official term preservation!
   const slotR3 = {
     packLayer: { terms: {}, byZh: {}, byEn: {} },
     overrideLayer: {
-      terms: { 智能体: 'AI 助手', 错误: '警告', 警告: '错误' },
+      terms: { 智能体: 'AI 助手', 错误: '警告', 警告: '错误', min: '分钟', 内容: '东西' },
       byZh: {
+        // Collides intentionally with `btnSend` ("发送") (`T1`!)
+        加入消息队列: '发送',
         // Missing trailing `。` (`P2` loose punctuation tolerance!)
         'AI 助手正在等待你的输入': '无句号容错命中！'
       },
       byEn: {}
     },
-    customEntryCount: 4
+    customEntryCount: 7
   };
   injectRuntimeWithSlot('v6.5-reload-3', slotR3, true);
+  assert.equal(txtQueue.nodeValue, '发送', 'T1: btnQueue must update to homonym "发送"');
+  assert.equal(txtSend.nodeValue, '发送', 'T1: btnSend remains "发送"');
+  assert.equal(btnQueue.getAttribute('title'), '发送', 'T3: button title attribute must live-update to "发送"');
+  assert.equal(
+    txtDynErr.nodeValue,
+    '警告：来自 Slack 对话的 Artifact 在此处不可用。',
+    'T2: Mounted dynamic $SURFACE_NAME$ DOM node must live-update on terms edit!'
+  );
+  assert.equal(
+    btnQueue.getAttribute('aria-label'),
+    '警告：来自 Slack 对话的 Artifact 在此处不可用。',
+    'T3: Mounted dynamic aria-label attribute must live-update on terms edit!'
+  );
+  assert.equal(
+    mockWin.__ag_polish_self_ui_str('最低支持 {min}，当前宿主 {cur}'),
+    '最低支持 {min}，当前宿主 {cur}',
+    'P2: {min} and {cur} template tokens in self-UI strings must be protected from user terms {"min":"分钟"}!'
+  );
+  assert.equal(
+    txtIdle.nodeValue,
+    '当前没有正在运行的任务',
+    'P2: User term {"内容":"东西"} must NOT degrade Chuanban DICT "当前没有正在运行的任务" back to official MT "当前没有正在运行的东西"!'
+  );
+  assert.equal(txtBodySend.nodeValue, 'Send', 'T5: Un-emitted <div>Send</div> on Cohort A must remain 100% untouched!');
+  assert.equal(txtBodyArtifact.nodeValue, 'Artifact', 'T6: Un-emitted <div>Artifact</div> on Cohort A must remain 100% untouched!');
   assert.equal(
     mockWin.chrome.i18n.getMessage('105', ['Slack']),
     '警告：来自 Slack 对话的 Artifact 在此处不可用。',
@@ -592,7 +683,8 @@ function createRealMockDom(initialLang = 'zh-CN', withOfficialLanguageDropdown =
     'Loose byZh without trailing period must match sentence ending with "。"'
   );
 
-  // 2e. Hot-Reload 4 (`P0-2` CRITICAL DELETE REVERT TEST): User deletes ALL custom rules -> mounted DOM MUST revert 100% live!
+  // 2e. Hot-Reload 4 (`P0-2` + Opus `T1/T2/T3` CRITICAL DELETE REVERT TEST):
+  // User deletes ALL custom rules -> `btnQueue`, `txtDynErr`, and attributes MUST revert 100% live while `btnSend` stays "发送"!
   injectRuntimeWithSlot(
     'v6.5-reload-4-empty',
     {
@@ -605,7 +697,27 @@ function createRealMockDom(initialLang = 'zh-CN', withOfficialLanguageDropdown =
   assert.equal(
     txtQueue.nodeValue,
     '加入消息队列',
-    'Deleting custom byZh rule MUST live-revert mounted DOM node back to Chuanban "加入消息队列"!'
+    'T1: Deleting homonym byZh {"加入消息队列":"发送"} MUST revert btnQueue back to "加入消息队列"!'
+  );
+  assert.equal(
+    txtSend.nodeValue,
+    '发送',
+    'T1: Deleting homonym byZh {"加入消息队列":"发送"} MUST leave real Send button as "发送"!'
+  );
+  assert.equal(
+    txtDynErr.nodeValue,
+    '错误：来自 Slack 对话的 Artifact 在此处不可用。',
+    'T2: Deleting terms {"错误":"警告"} MUST live-revert dynamic $SURFACE_NAME$ DOM node!'
+  );
+  assert.equal(
+    btnQueue.getAttribute('title'),
+    '加入消息队列',
+    'T3: Deleting custom rule MUST live-revert button title attribute!'
+  );
+  assert.equal(
+    btnQueue.getAttribute('aria-label'),
+    '错误：来自 Slack 对话的 Artifact 在此处不可用。',
+    'T3: Deleting custom rule MUST live-revert dynamic aria-label attribute!'
   );
   assert.equal(
     txtIdle.nodeValue,
@@ -626,6 +738,23 @@ function createRealMockDom(initialLang = 'zh-CN', withOfficialLanguageDropdown =
     '当前没有正在运行的内容',
     'Turning polish OFF must live-revert mounted DOM node to stock Official zh-CN "当前没有正在运行的内容"!'
   );
+  assert.equal(
+    txtDynErr.nodeValue,
+    '错误：来自 Slack 对话的产物在此处不可用。',
+    'T2: Turning polish OFF must live-revert dynamic $SURFACE_NAME$ DOM node to Official zh-CN!'
+  );
+  assert.equal(
+    btnQueue.getAttribute('title'),
+    '将消息加入队列',
+    'T3: Turning polish OFF must live-revert button title attribute to Official zh-CN!'
+  );
+  assert.equal(
+    btnQueue.getAttribute('aria-label'),
+    '错误：来自 Slack 对话的产物在此处不可用。',
+    'T3: Turning polish OFF must live-revert dynamic aria-label attribute to Official zh-CN!'
+  );
+  assert.equal(txtBodySend.nodeValue, 'Send', 'T5: Un-emitted <div>Send</div> remains untouched on polish OFF!');
+  assert.equal(txtBodyArtifact.nodeValue, 'Artifact', 'T6: Un-emitted <div>Artifact</div> remains untouched on polish OFF!');
   assert.equal(mockWin.chrome.i18n.getMessage('101'), '产物');
 
   // Toggle `自定义汉化优化` back ON (`true`) -> mounted DOM flips back to Chuanban Polished Chinese!
@@ -784,6 +913,177 @@ function createRealMockDom(initialLang = 'zh-CN', withOfficialLanguageDropdown =
   assert.equal(typeof propDesc?.get, 'undefined', 'unhookChromeI18nOverlay must cleanly remove getter/setter closure on window.chrome');
 
   console.log('✓ 3. Cohort B fallback [ EN | 中文 ] live revert & clean chrome.i18n descriptor teardown verified.');
+}
+
+// ---------------------------------------------------------------------------
+// 4. Opus R2-1 (`T4b` Un-anchored Homonym Guard) & R2-4 (Cohort A Host Upgrade Latch)
+// ---------------------------------------------------------------------------
+{
+  // 4a. T4b: Boot with `i18nPolish = false`, both `Setup` ("设置") and `Settings` ("设置") emitted before anchor lock.
+  // Turning polish ON (`Setup` -> "设置", `Settings` -> "系统设置") must NOT mis-corrupt un-anchored `Setup` into "系统设置"!
+  const mockEnHomonym = {
+    '501': { message: 'Setup' },
+    '502': { message: 'Settings' }
+  };
+  const mockZhHomonym = {
+    '501': { message: '设置' },
+    '502': { message: '设置' }
+  };
+  const { mockDoc, mockDocEl, mockBody, makeNode, MockMutationObserver } = createRealMockDom('zh-CN', true);
+  // Simulate Cohort A English user after host upgrade from 2.43.1 -> 2.44.0 BEFORE opening Settings modal (`R2-4`)!
+  const {
+    mockDoc: upgDoc,
+    mockDocEl: upgDocEl,
+    MockMutationObserver: UpgObs
+  } = createRealMockDom('en', false);
+
+  function buildSandbox(winAppVer, doc, docEl, Obs, enCat, zhCat, lsMap) {
+    const win = {
+      __APP_CONFIG__: { productName: 'antigravity', appVersion: winAppVer },
+      location: { protocol: 'http:', origin: 'http://127.0.0.1:57095', pathname: '/c/test', href: 'http://127.0.0.1:57095/c/test', search: '' },
+      history: { pushState() {}, replaceState() {}, state: null },
+      navigator: { userAgent: 'Macintosh', platform: 'MacIntel', language: 'zh-CN' },
+      fetch: async (url) => {
+        if (String(url).includes('/i18n/en.json')) return { ok: true, json: async () => enCat };
+        if (String(url).includes('/i18n/zh-CN.json')) return { ok: true, json: async () => zhCat };
+        return { ok: false, status: 404, json: async () => null };
+      },
+      chrome: {
+        i18n: {
+          getUILanguage: () => docEl.lang,
+          getMessage: (id) => (docEl.lang === 'zh-CN' ? zhCat[id]?.message : enCat[id]?.message) || ''
+        }
+      },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      requestAnimationFrame: (cb) => {
+        cb();
+        return 1;
+      },
+      cancelAnimationFrame: () => {},
+      setTimeout,
+      clearTimeout,
+      setInterval: () => 1,
+      clearInterval: () => {},
+      getComputedStyle: () => ({ getPropertyValue: () => '' }),
+      matchMedia: () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }),
+      MutationObserver: Obs
+    };
+    win.window = win;
+    win.top = win;
+    win.document = doc;
+    const c = vm.createContext({
+      window: win,
+      document: doc,
+      location: win.location,
+      history: win.history,
+      navigator: win.navigator,
+      fetch: win.fetch,
+      MutationObserver: Obs,
+      NodeFilter: { SHOW_ELEMENT: 1, SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2, FILTER_SKIP: 3 },
+      Element: function () {},
+      HTMLElement: function () {},
+      Storage: {
+        prototype: {
+          getItem: (k) => (lsMap.has(k) ? lsMap.get(k) : null),
+          setItem: (k, v) => lsMap.set(k, String(v)),
+          removeItem: (k) => lsMap.delete(k)
+        }
+      },
+      localStorage: {},
+      Promise,
+      Set,
+      Map,
+      WeakMap,
+      WeakSet,
+      Object,
+      Array,
+      String,
+      Number,
+      Boolean,
+      RegExp,
+      JSON,
+      Math,
+      Date,
+      URL,
+      performance,
+      CustomEvent: globalThis.CustomEvent || class CustomEvent {},
+      console,
+      setTimeout,
+      clearTimeout,
+      setInterval: () => 1,
+      clearInterval: () => {},
+      queueMicrotask,
+      requestAnimationFrame: win.requestAnimationFrame,
+      cancelAnimationFrame: () => {},
+      getComputedStyle: win.getComputedStyle
+    });
+    return { win, c };
+  }
+
+  // Run T4b:
+  const lsHom = new Map();
+  const { win: homWin, c: homCtx } = buildSandbox('2.43.1', mockDoc, mockDocEl, MockMutationObserver, mockEnHomonym, mockZhHomonym, lsHom);
+  const bootOffScript = cnRuntime.replace(
+    '})(__AG_BOOT_PAYLOAD__);',
+    () =>
+      `})(${JSON.stringify({
+        version: 'v6.5-t4b',
+        enabled: true,
+        preset: 'meadow',
+        darkPreset: 'onyx',
+        installedLocale: 'zh-CN',
+        i18nPolish: false,
+        i18nDict: { Setup: '设置', Settings: '系统设置' },
+        i18nCustomSlot: { packLayer: { terms: {}, byZh: {}, byEn: {} }, overrideLayer: { terms: {}, byZh: {}, byEn: {} }, customEntryCount: 0 },
+        modules: { i18n: true, quotaBar: false, tokenAnalytics: true }
+      })});`
+  );
+  vm.runInContext(bootOffScript, homCtx);
+  await new Promise((r) => setTimeout(r, 25));
+
+  const btnSetup = makeNode('BUTTON');
+  const txtSetup = makeNode('#text', homWin.chrome.i18n.getMessage('501')); // "设置" (Setup)
+  btnSetup.appendChild(txtSetup);
+  mockBody.appendChild(btnSetup);
+
+  const btnSettings = makeNode('BUTTON');
+  const txtSettings = makeNode('#text', homWin.chrome.i18n.getMessage('502')); // "设置" (Settings)
+  btnSettings.appendChild(txtSettings);
+  mockBody.appendChild(btnSettings);
+
+  // Toggle polish ON -> un-anchored homonym "设置" has diverging targets ("设置" vs "系统设置"), so Setup MUST NOT become "系统设置"!
+  homWin.__ag_set_i18n_polish_fn(true, false);
+  assert.equal(txtSetup.nodeValue, '设置', 'T4b: Un-anchored ambiguous homonym Setup ("设置") must NOT be corrupted into "系统设置"!');
+  assert.equal(homWin.chrome.i18n.getMessage('501'), '设置');
+  assert.equal(homWin.chrome.i18n.getMessage('502'), '系统设置');
+
+  // Run R2-4: Cohort A English user had `ag-official-lang-ui = "1"` from 2.43.1, then app upgrades to `2.44.0` (`<html lang="en">`, Settings closed):
+  const lsUpg = new Map([['ag-official-lang-ui', '1']]);
+  const { c: upgCtx } = buildSandbox('2.44.0', upgDoc, upgDocEl, UpgObs, mockEnHomonym, mockZhHomonym, lsUpg);
+  const upgScript = cnRuntime.replace(
+    '})(__AG_BOOT_PAYLOAD__);',
+    () =>
+      `})(${JSON.stringify({
+        version: 'v6.5-r2-4',
+        enabled: true,
+        preset: 'meadow',
+        darkPreset: 'onyx',
+        installedLocale: 'zh-CN',
+        i18nPolish: true,
+        i18nDict: { Setup: '设置', Settings: '系统设置' },
+        i18nCustomSlot: { packLayer: { terms: {}, byZh: {}, byEn: {} }, overrideLayer: { terms: {}, byZh: {}, byEn: {} }, customEntryCount: 0 },
+        modules: { i18n: true, quotaBar: false, tokenAnalytics: true }
+      })});`
+  );
+  vm.runInContext(upgScript, upgCtx);
+  assert.equal(
+    upgDocEl.getAttribute('data-ag-lang'),
+    'en',
+    'R2-4: Cohort A English user MUST stay in English across host app version upgrades (2.43.1 -> 2.44.0) before opening Settings!'
+  );
+
+  console.log('✓ 4. Opus T4b un-anchored homonym guard & R2-4 version-independent Cohort A English latch verified.');
 }
 
 console.log('\n🎉 ALL v6.5 3-MODE CUSTOM I18N & OPUS ADVERSARIAL EDGE-CASE CHECKS PASSED!');

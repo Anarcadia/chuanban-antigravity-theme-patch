@@ -511,14 +511,13 @@
     return true;
   }
 
-  const OFFICIAL_LANG_CACHE_VER = String(window.__APP_CONFIG__?.appVersion || '2.43');
   function setOfficialLanguageSwitchDetected(detected) {
     const boolVal = Boolean(detected);
     if (window.__ag_official_lang_switch_present === boolVal) return;
     window.__ag_official_lang_switch_present = boolVal;
     try {
       if (typeof localStorage !== 'undefined' && typeof Storage !== 'undefined') {
-        if (boolVal) Storage.prototype.setItem.call(localStorage, 'ag-official-lang-ui', OFFICIAL_LANG_CACHE_VER);
+        if (boolVal) Storage.prototype.setItem.call(localStorage, 'ag-official-lang-ui', '1');
         else Storage.prototype.removeItem.call(localStorage, 'ag-official-lang-ui');
       }
     } catch (e) {}
@@ -562,7 +561,7 @@
         hasHostOfficialI18nEngine() &&
         typeof localStorage !== 'undefined' &&
         typeof Storage !== 'undefined' &&
-        Storage.prototype.getItem.call(localStorage, 'ag-official-lang-ui') === OFFICIAL_LANG_CACHE_VER
+        Boolean(Storage.prototype.getItem.call(localStorage, 'ag-official-lang-ui'))
       ) {
         window.__ag_official_lang_switch_present = true;
         return true;
