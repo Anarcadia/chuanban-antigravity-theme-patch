@@ -10974,7 +10974,10 @@
       const callSig = clonedOpts ? `${msgKey}\u00001` : msgKey;
       let bucket = emittedStaticGetMessageMap.get(trimmed);
       if (!bucket) {
-        if (emittedStaticGetMessageMap.size >= MAX_EMITTED_STATIC_KEYS) return;
+        if (emittedStaticGetMessageMap.size >= MAX_EMITTED_STATIC_KEYS) {
+          const oldestStaticKey = emittedStaticGetMessageMap.keys().next().value;
+          if (oldestStaticKey !== undefined) emittedStaticGetMessageMap.delete(oldestStaticKey);
+        }
         bucket = new Map();
         emittedStaticGetMessageMap.set(trimmed, bucket);
       }
