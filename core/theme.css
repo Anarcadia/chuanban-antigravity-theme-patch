@@ -1349,8 +1349,9 @@ html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) .agy-card[data-ag
   order: 3;
 }
 
-/* Follow System Switch, Official Context Quota Ring Switch, Quota Master Switch & Patch Version Update Row (100% Semantic Variable Driven) */
+/* Follow System Switch, Custom I18n Polish Switch, Official Context Quota Ring Switch, Quota Master Switch & Patch Version Update Row (100% Semantic Variable Driven) */
 [data-ag-sys-follow-desc="1"],
+[data-ag-i18n-polish-desc="1"],
 [data-ag-metrics-official-btn-desc="1"],
 [data-ag-quota-enable-desc="1"] {
   font-size: 11.5px;
@@ -1358,11 +1359,18 @@ html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) .agy-card[data-ag
   color: var(--muted-foreground, var(--secondary-foreground));
 }
 
+.ag-i18n-polish-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 [data-ag-metrics-official-btn-desc="1"] {
   line-height: 1.42;
 }
 
 [role="switch"][data-ag-sys-follow-switch="1"],
+[role="switch"][data-ag-i18n-polish-switch="1"],
 [role="switch"][data-ag-metrics-official-btn-switch="1"],
 [role="switch"][data-ag-quota-enable-switch="1"] {
   position: relative;
@@ -1380,6 +1388,7 @@ html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) .agy-card[data-ag
 }
 
 [role="switch"][data-ag-sys-follow-switch="1"]:focus-visible,
+[role="switch"][data-ag-i18n-polish-switch="1"]:focus-visible,
 [role="switch"][data-ag-metrics-official-btn-switch="1"]:focus-visible,
 [role="switch"][data-ag-quota-enable-switch="1"]:focus-visible {
   outline: none;
@@ -1387,6 +1396,7 @@ html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) .agy-card[data-ag
 }
 
 [role="switch"][data-ag-sys-follow-switch="1"] .ag-sys-follow-thumb,
+[role="switch"][data-ag-i18n-polish-switch="1"] .ag-i18n-polish-thumb,
 [role="switch"][data-ag-metrics-official-btn-switch="1"] .ag-metrics-official-btn-thumb,
 [role="switch"][data-ag-quota-enable-switch="1"] .ag-quota-enable-thumb {
   display: block;
@@ -1400,6 +1410,7 @@ html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) .agy-card[data-ag
 }
 
 [role="switch"][data-ag-sys-follow-switch="1"][aria-checked="true"],
+[role="switch"][data-ag-i18n-polish-switch="1"][aria-checked="true"],
 [role="switch"][data-ag-metrics-official-btn-switch="1"][aria-checked="true"],
 [role="switch"][data-ag-quota-enable-switch="1"][aria-checked="true"] {
   background: var(--ag-send-btn-bg, var(--primary));
@@ -1407,6 +1418,7 @@ html[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) .agy-card[data-ag
 }
 
 [role="switch"][data-ag-sys-follow-switch="1"][aria-checked="true"] .ag-sys-follow-thumb,
+[role="switch"][data-ag-i18n-polish-switch="1"][aria-checked="true"] .ag-i18n-polish-thumb,
 [role="switch"][data-ag-metrics-official-btn-switch="1"][aria-checked="true"] .ag-metrics-official-btn-thumb,
 [role="switch"][data-ag-quota-enable-switch="1"][aria-checked="true"] .ag-quota-enable-thumb {
   background: var(--primary-foreground, #FFFFFF);

@@ -336,22 +336,17 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
   // While host `<html lang="en">` (not yet switched natively), patch DOM i18n scanning is active as fallback
   assert.equal(mockWin.__ag_i18n_dom_scanning_active, true);
 
-  // Decision 1 (Option A): Clicking `[ EN | 中文 ]` -> `en` bridges to `nativeStorage.updateItems({ 'agy.locale': 'en' })`
+  // Fallback Cohort B (`<html lang="en">` without `#appearance-language` active): fallback `[ EN | 中文 ]` switches cleanly without polluting host `nativeStorage['agy.locale']`
   storageUpdates = [];
   mockWin.__ag_set_ui_lang_fn('en', true);
-  assert.ok(
-    storageUpdates.some((u) => u['agy.locale'] === 'en'),
-    'Switching UI lang to EN must bridge agy.locale="en" via nativeStorage'
+  assert.equal(
+    storageUpdates.some((u) => Object.prototype.hasOwnProperty.call(u, 'agy.locale')),
+    false,
+    'Fallback language toggle must never pollute host nativeStorage["agy.locale"]'
   );
   assert.equal(mockWin.__ag_i18n_dom_scanning_active, false);
 
-  // Clicking `中文` (`target`) bridges `agy.locale="zh-CN"`; when host updates `<html lang="zh-CN">`, DOM observer suspends!
-  storageUpdates = [];
   mockWin.__ag_set_ui_lang_fn('target', true);
-  assert.ok(
-    storageUpdates.some((u) => u['agy.locale'] === 'zh-CN' && u['agy.i18n.autoLocaleBannerDismissed'] === 'true'),
-    'Switching UI lang to target must bridge agy.locale="zh-CN" via nativeStorage'
-  );
   mockDocEl.lang = 'zh-CN';
   for (const cb of docLangObserverCbs) cb();
   assert.equal(
@@ -360,6 +355,12 @@ const cnI18n = JSON.parse(fs.readFileSync(path.join(CN_ROOT, 'core', 'i18n.json'
     'When host <html lang="zh-CN"> is active, patch DOM i18n observer MUST suspend for zero CPU overhead'
   );
   assert.equal(mockDocEl.getAttribute('data-ag-lang'), 'zh-CN');
+
+  // When user subsequently switches Official Language back to English (`<html lang="en">`), Chuanban yields 100% to English!
+  mockDocEl.lang = 'en';
+  for (const cb of docLangObserverCbs) cb();
+  assert.equal(mockDocEl.getAttribute('data-ag-lang'), 'en', 'Official English selection must yield 100% English without Chinese override');
+  assert.equal(mockWin.__ag_i18n_dom_scanning_active, false);
 
   // Decision 2 Auto-Yield: When Settings dialog is open and user picks an official base preset (e.g. "Tokyo Night"),
   // top preset automatically switches to `[A]` (`native`)!

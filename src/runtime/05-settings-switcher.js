@@ -151,6 +151,11 @@
             window.__agSetUiLang(map.uiLang);
           } catch (e) {}
         }
+        if (map.i18nPolish !== undefined && typeof window.__agSetI18nPolish === 'function') {
+          try {
+            window.__agSetI18nPolish(String(Boolean(map.i18nPolish)));
+          } catch (e) {}
+        }
       }, 120);
     }
 
@@ -176,6 +181,23 @@
     }
     window.__ag_refresh_self_ui_lang = refreshSelfOwnedUiLang;
 
+    function setRuntimeI18nPolish(nextEnabled, persist = true) {
+      const want = Boolean(nextEnabled);
+      const prev = isI18nPolishEnabled();
+      window.__ag_i18n_polish_enabled = want;
+      hideThemeBtnTooltip(false);
+      if (prev !== want && typeof window.__ag_apply_i18n_dom_state === 'function') {
+        window.__ag_apply_i18n_dom_state();
+      }
+      if (typeof window.__ag_sync_warm_night_btn_fn === 'function') {
+        window.__ag_sync_warm_night_btn_fn();
+      }
+      if (persist) {
+        schedulePresetPersist('i18nPolish', want);
+      }
+    }
+    window.__ag_set_i18n_polish_fn = setRuntimeI18nPolish;
+
     function setRuntimeUiLang(nextUiLang, persist = true) {
       const wantEn = (!HAS_LOCALE_PACK && !hasHostOfficialI18nEngine()) || String(nextUiLang || '').trim().toLowerCase() === 'en';
       const normalized = wantEn ? 'en' : 'target';
@@ -183,26 +205,10 @@
       window.__ag_runtime_ui_lang = normalized;
       window.__ag_host_ui_lang = normalized;
 
-      // Decision 1 (Option A): Bridge directly to Antigravity 2.43.0+ native `chrome.i18n` (`agy.locale`) when available
-      if (persist && hasHostOfficialI18nEngine() && window.nativeStorage && typeof window.nativeStorage.updateItems === 'function') {
-        const targetHostLocale = normalized === 'en' ? 'en' : INSTALLED_LOCALE !== 'none' ? INSTALLED_LOCALE : 'zh-CN';
-        try {
-          const mirror = getBridgeNativeStorageMirror();
-          mirror['agy.locale'] = targetHostLocale;
-          window.__ag_bridging_host_locale_until = Date.now() + 800;
-          Promise.resolve(
-            window.nativeStorage.updateItems({
-              'agy.locale': targetHostLocale,
-              'agy.i18n.autoLocaleBannerDismissed': 'true'
-            })
-          ).catch(() => {});
-        } catch (e) {}
-      }
-
       if (document.documentElement) {
         document.documentElement.setAttribute(
           'data-ag-lang',
-          normalized === 'en' ? 'en' : INSTALLED_LOCALE !== 'none' ? INSTALLED_LOCALE : 'zh-CN'
+          isUiEnglish() ? 'en' : INSTALLED_LOCALE !== 'none' ? INSTALLED_LOCALE : 'zh-CN'
         );
       }
       hideThemeBtnTooltip(false);
@@ -216,8 +222,9 @@
     }
     window.__ag_set_ui_lang_fn = setRuntimeUiLang;
 
-    // Watch `<html lang>` mutations driven by Antigravity 2.43.0+ native `Settings > Appearance > Language`
-    // so Chuanban's DOM i18n observer auto-suspends on native `zh-CN` and self-owned widgets stay 100% in sync.
+    // Watch `<html lang>` mutations driven by Antigravity 2.43.1+ native `Settings > Appearance > Language`
+    // Top official `Language` dropdown is the single source of truth whenever enabled: selecting `English`
+    // immediately yields 100% pure English UI without any conflict from Chuanban's polish layer.
     if (typeof MutationObserver !== 'undefined' && document.documentElement) {
       let lastObservedDocLang = getHostNativeLocale();
       const docLangObs = new MutationObserver(() => {
@@ -225,20 +232,14 @@
         if (curDocLang === lastObservedDocLang) return;
         lastObservedDocLang = curDocLang;
         const low = curDocLang.toLowerCase();
-        const isSelfBridging = Number(window.__ag_bridging_host_locale_until || 0) > Date.now();
-        if (low === 'zh' || low.startsWith('zh-')) {
-          window.__ag_runtime_ui_lang = 'target';
-          window.__ag_host_ui_lang = 'target';
-          document.documentElement.setAttribute('data-ag-lang', INSTALLED_LOCALE !== 'none' ? INSTALLED_LOCALE : 'zh-CN');
-          if (!isSelfBridging) schedulePresetPersist('uiLang', 'target');
-        } else if (low === 'en' || low.startsWith('en-')) {
-          const persistedAgyLocale = readBridgeStorageItem('agy.locale');
-          if (!isSelfBridging && persistedAgyLocale && persistedAgyLocale.toLowerCase().startsWith('en')) {
-            window.__ag_runtime_ui_lang = 'en';
-            window.__ag_host_ui_lang = 'en';
-            document.documentElement.setAttribute('data-ag-lang', 'en');
-            schedulePresetPersist('uiLang', 'en');
-          }
+        if (low && low !== 'en' && !low.startsWith('en-')) {
+          setOfficialLanguageSwitchDetected(true);
+        }
+        if (document.documentElement) {
+          document.documentElement.setAttribute(
+            'data-ag-lang',
+            isUiEnglish() ? 'en' : INSTALLED_LOCALE !== 'none' ? INSTALLED_LOCALE : 'zh-CN'
+          );
         }
         if (typeof window.__ag_apply_i18n_dom_state === 'function') {
           window.__ag_apply_i18n_dom_state();
@@ -547,46 +548,79 @@
 
       const activeLangSlot = isUiEnglish() ? 'en' : 'target';
       const wantRowLabel = uiStr.rowLabel;
-      const officialI18nActiveOnPage = isHostNativeNonEnLocale() || Boolean(document.getElementById('appearance-language'));
+      const officialLangSwitchVisible = Boolean(document.getElementById('appearance-language')) || isOfficialLanguageSwitchActive();
       const langRows = document.querySelectorAll('[data-ag-lang-row="1"]');
-      for (let i = 0; i < langRows.length; i++) {
-        const row = langRows[i];
-        const lbl = row.querySelector('[data-ag-lang-row-label="1"]');
-        if (lbl && lbl.textContent !== wantRowLabel) {
-          lbl.textContent = wantRowLabel;
+      if (officialLangSwitchVisible) {
+        for (let i = 0; i < langRows.length; i++) {
+          langRows[i].remove();
         }
-        let bridgeNote = row.querySelector('[data-ag-lang-bridge-note="1"]');
-        if (officialI18nActiveOnPage && uiStr.langOfficialBridgeNote) {
-          if (!bridgeNote) {
-            const leftCol = lbl ? lbl.closest('.flex-col') || row.firstElementChild : row.firstElementChild;
-            if (leftCol) {
-              bridgeNote = document.createElement('span');
-              bridgeNote.setAttribute('data-ag-lang-bridge-note', '1');
-              leftCol.appendChild(bridgeNote);
+      } else {
+        for (let i = 0; i < langRows.length; i++) {
+          const row = langRows[i];
+          const lbl = row.querySelector('[data-ag-lang-row-label="1"]');
+          if (lbl && lbl.textContent !== wantRowLabel) {
+            lbl.textContent = wantRowLabel;
+          }
+          const bridgeNote = row.querySelector('[data-ag-lang-bridge-note="1"]');
+          if (bridgeNote) bridgeNote.remove();
+          const lGroup = row.querySelector('[data-ag-lang-toggle-group="1"]');
+          if (lGroup) {
+            if (lGroup.getAttribute('data-ag-active-lang') !== activeLangSlot) {
+              lGroup.setAttribute('data-ag-active-lang', activeLangSlot);
+            }
+            const enBtn = lGroup.querySelector('button[data-ag-lang-btn="en"]');
+            const tgtBtn = lGroup.querySelector('button[data-ag-lang-btn="target"]');
+            if (enBtn) {
+              const enOn = activeLangSlot === 'en';
+              const wantEnAria = uiStr.enTooltip;
+              if (enBtn.getAttribute('aria-label') !== wantEnAria) enBtn.setAttribute('aria-label', wantEnAria);
+              if (enBtn.getAttribute('aria-pressed') !== String(enOn)) enBtn.setAttribute('aria-pressed', String(enOn));
+            }
+            if (tgtBtn) {
+              const tgtOn = activeLangSlot === 'target';
+              if (tgtBtn.getAttribute('aria-pressed') !== String(tgtOn)) tgtBtn.setAttribute('aria-pressed', String(tgtOn));
             }
           }
-          if (bridgeNote && bridgeNote.textContent !== uiStr.langOfficialBridgeNote) {
-            bridgeNote.textContent = uiStr.langOfficialBridgeNote;
-          }
-        } else if (bridgeNote) {
-          bridgeNote.remove();
         }
-        const lGroup = row.querySelector('[data-ag-lang-toggle-group="1"]');
-        if (lGroup) {
-          if (lGroup.getAttribute('data-ag-active-lang') !== activeLangSlot) {
-            lGroup.setAttribute('data-ag-active-lang', activeLangSlot);
+      }
+
+      const polishOn = isI18nPolishEnabled();
+      const zhSimpActive = isEffectiveSimplifiedChinese();
+      const customRuleCount = Number(window.__ag_i18n_custom_slot?.customEntryCount) || 0;
+      const wantPolishDesc =
+        (uiStr.i18nPolishDesc || '') + (!zhSimpActive && uiStr.i18nPolishInactiveSuffix ? uiStr.i18nPolishInactiveSuffix : '');
+      const polishRows = document.querySelectorAll('[data-ag-i18n-polish-row="1"]');
+      for (let i = 0; i < polishRows.length; i++) {
+        const row = polishRows[i];
+        const lbl = row.querySelector('[data-ag-i18n-polish-label="1"]');
+        if (lbl && uiStr.i18nPolishLabel && lbl.textContent !== uiStr.i18nPolishLabel) {
+          lbl.textContent = uiStr.i18nPolishLabel;
+        }
+        const badge = row.querySelector('[data-ag-i18n-custom-badge="1"]');
+        if (badge) {
+          if (customRuleCount > 0 && uiStr.i18nPolishCustomBadge) {
+            const wantBadge = uiStr.i18nPolishCustomBadge.replace('{n}', String(customRuleCount));
+            if (badge.textContent !== wantBadge) badge.textContent = wantBadge;
+            if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
+          } else if (!badge.hasAttribute('hidden')) {
+            badge.setAttribute('hidden', '');
           }
-          const enBtn = lGroup.querySelector('button[data-ag-lang-btn="en"]');
-          const tgtBtn = lGroup.querySelector('button[data-ag-lang-btn="target"]');
-          if (enBtn) {
-            const enOn = activeLangSlot === 'en';
-            const wantEnAria = uiStr.enTooltip;
-            if (enBtn.getAttribute('aria-label') !== wantEnAria) enBtn.setAttribute('aria-label', wantEnAria);
-            if (enBtn.getAttribute('aria-pressed') !== String(enOn)) enBtn.setAttribute('aria-pressed', String(enOn));
+        }
+        const desc = row.querySelector('[data-ag-i18n-polish-desc="1"]');
+        if (desc && desc.textContent !== wantPolishDesc) {
+          desc.textContent = wantPolishDesc;
+        }
+        const editBtn = row.querySelector('[data-ag-i18n-edit-btn="1"]');
+        if (editBtn && !editBtn.__ag_flash_open && uiStr.i18nEditDictBtn && editBtn.textContent !== uiStr.i18nEditDictBtn) {
+          editBtn.textContent = uiStr.i18nEditDictBtn;
+        }
+        const sw = row.querySelector('[data-ag-i18n-polish-switch="1"]');
+        if (sw) {
+          if (sw.getAttribute('aria-checked') !== String(polishOn)) {
+            sw.setAttribute('aria-checked', String(polishOn));
           }
-          if (tgtBtn) {
-            const tgtOn = activeLangSlot === 'target';
-            if (tgtBtn.getAttribute('aria-pressed') !== String(tgtOn)) tgtBtn.setAttribute('aria-pressed', String(tgtOn));
+          if (uiStr.i18nPolishLabel && sw.getAttribute('aria-label') !== uiStr.i18nPolishLabel) {
+            sw.setAttribute('aria-label', uiStr.i18nPolishLabel);
           }
         }
       }
@@ -1286,7 +1320,7 @@
         sysFollowRow.appendChild(leftCol);
         sysFollowRow.appendChild(rightCol);
         const sysFollowAnchor = pluginBox.querySelector(
-          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"], [data-ag-quota-smart-row="1"]'
+          '[data-ag-lang-row="1"], [data-ag-i18n-polish-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"], [data-ag-quota-smart-row="1"]'
         );
         if (sysFollowAnchor && sysFollowAnchor.parentElement === pluginBox) {
           pluginBox.insertBefore(sysFollowRow, sysFollowAnchor);
@@ -1295,9 +1329,16 @@
         }
       }
 
-      // 外观卡片独立「界面语言 / Language」二元切换行（挂载在插件自定义分组容器内，零侵入 React 子节点顺序；预留 installedLocale 映射）
+      // 仅当宿主尚未开启顶部官方 `#appearance-language` 多语言菜单时，才兜底渲染单行「界面语言 [ EN | 中文 ]」
+      // 一旦检测到官方顶部语言菜单，立即移除此行，确保全页面永远只有一个常设语言总开关（零双开关误解）
+      const hostHasTopLangDropdown =
+        Boolean(document.getElementById('appearance-language')) || isOfficialLanguageSwitchActive();
       if (HAS_LOCALE_PACK) {
-        if (pluginBox && !pluginBox.querySelector('[data-ag-lang-row="1"]')) {
+        if (hostHasTopLangDropdown) {
+          if (pluginBox) {
+            pluginBox.querySelectorAll('[data-ag-lang-row="1"]').forEach((el) => el.remove());
+          }
+        } else if (pluginBox && !pluginBox.querySelector('[data-ag-lang-row="1"]')) {
           const localeInfo = LOCALE_META[INSTALLED_LOCALE] || LOCALE_META['zh-CN'];
           const langRow = document.createElement('div');
           langRow.setAttribute('data-ag-lang-row', '1');
@@ -1356,12 +1397,116 @@
           langRow.appendChild(leftCol);
           langRow.appendChild(rightCol);
           const langAnchor = pluginBox.querySelector(
-            '[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"]'
+            '[data-ag-i18n-polish-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"]'
           );
           if (langAnchor && langAnchor.parentElement === pluginBox) {
             pluginBox.insertBefore(langRow, langAnchor);
           } else {
             pluginBox.appendChild(langRow);
+          }
+        }
+
+        // 「自定义汉化优化」独立增强行（默认开启）+ 一键打开 Vibe Coding 自定义词库槽按钮
+        if (pluginBox && !pluginBox.querySelector('[data-ag-i18n-polish-row="1"]')) {
+          const uiStr = getSelfUiStrings();
+          const polishInit = isI18nPolishEnabled();
+          const zhSimpNow = isEffectiveSimplifiedChinese();
+          const customCount = Number(window.__ag_i18n_custom_slot?.customEntryCount) || 0;
+
+          const polishRow = document.createElement('div');
+          polishRow.setAttribute('data-ag-i18n-polish-row', '1');
+          polishRow.className =
+            themeRow.className || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
+
+          const pLeft = document.createElement('div');
+          pLeft.className = 'flex-1 flex flex-col gap-0.5';
+          const pHead = document.createElement('div');
+          pHead.className = 'flex items-center flex-wrap gap-1.5';
+          const pLabel = document.createElement('span');
+          pLabel.setAttribute('data-ag-i18n-polish-label', '1');
+          pLabel.textContent = uiStr.i18nPolishLabel || '自定义汉化优化';
+          pHead.appendChild(pLabel);
+
+          const pBadge = document.createElement('span');
+          pBadge.setAttribute('data-ag-i18n-custom-badge', '1');
+          pBadge.className = 'ag-tier-badge ag-tier-badge--active';
+          if (customCount > 0 && uiStr.i18nPolishCustomBadge) {
+            pBadge.textContent = uiStr.i18nPolishCustomBadge.replace('{n}', String(customCount));
+          } else {
+            pBadge.setAttribute('hidden', '');
+          }
+          pHead.appendChild(pBadge);
+
+          const pDesc = document.createElement('span');
+          pDesc.setAttribute('data-ag-i18n-polish-desc', '1');
+          pDesc.textContent =
+            (uiStr.i18nPolishDesc || '') + (!zhSimpNow && uiStr.i18nPolishInactiveSuffix ? uiStr.i18nPolishInactiveSuffix : '');
+          pLeft.appendChild(pHead);
+          pLeft.appendChild(pDesc);
+
+          const pRight = document.createElement('div');
+          pRight.className = 'shrink-0 ag-i18n-polish-actions';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.setAttribute('data-ag-i18n-edit-btn', '1');
+          editBtn.className = 'ag-patch-update-btn';
+          editBtn.textContent = uiStr.i18nEditDictBtn || '编辑词库 ↗';
+          editBtn.addEventListener('mouseenter', () => {
+            const tip = getSelfUiStrings().i18nEditDictTip;
+            if (tip) scheduleThemeBtnTooltip(editBtn, tip, false);
+          });
+          editBtn.addEventListener('mouseleave', hideThemeBtnTooltip);
+          editBtn.addEventListener('focus', () => {
+            const tip = getSelfUiStrings().i18nEditDictTip;
+            if (tip) scheduleThemeBtnTooltip(editBtn, tip, false);
+          });
+          editBtn.addEventListener('blur', hideThemeBtnTooltip);
+          editBtn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            hideThemeBtnTooltip(false);
+            if (typeof window.__agOpenCustomI18n === 'function') {
+              try {
+                window.__agOpenCustomI18n('override');
+                editBtn.__ag_flash_open = true;
+                editBtn.textContent = getSelfUiStrings().i18nEditDictOpenedBtn || '已打开 ✓';
+                setTimeout(() => {
+                  editBtn.__ag_flash_open = false;
+                  editBtn.textContent = getSelfUiStrings().i18nEditDictBtn || '编辑词库 ↗';
+                }, 1400);
+              } catch (e) {}
+            }
+          });
+
+          const pSwitch = document.createElement('button');
+          pSwitch.type = 'button';
+          pSwitch.setAttribute('role', 'switch');
+          pSwitch.setAttribute('data-ag-i18n-polish-switch', '1');
+          pSwitch.setAttribute('aria-checked', String(polishInit));
+          pSwitch.setAttribute('aria-label', uiStr.i18nPolishLabel || '自定义汉化优化');
+          const pThumb = document.createElement('span');
+          pThumb.className = 'ag-i18n-polish-thumb';
+          pThumb.setAttribute('aria-hidden', 'true');
+          pSwitch.appendChild(pThumb);
+          pSwitch.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            window.__ag_set_i18n_polish_fn?.(!isI18nPolishEnabled(), true);
+          });
+
+          pRight.appendChild(editBtn);
+          pRight.appendChild(pSwitch);
+          polishRow.appendChild(pLeft);
+          polishRow.appendChild(pRight);
+
+          const polishAnchor = pluginBox.querySelector(
+            '[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"]'
+          );
+          if (polishAnchor && polishAnchor.parentElement === pluginBox) {
+            pluginBox.insertBefore(polishRow, polishAnchor);
+          } else {
+            pluginBox.appendChild(polishRow);
           }
         }
       }
@@ -1610,6 +1755,7 @@
       const straySelectors = [
         ':scope > [data-ag-sys-follow-row="1"]',
         ':scope > [data-ag-lang-row="1"]',
+        ':scope > [data-ag-i18n-polish-row="1"]',
         ':scope > [data-ag-patch-update-row="1"]',
         ':scope > [data-ag-patch-update-drawer="1"]',
         ':scope > [data-ag-plugin-update-row="1"]',

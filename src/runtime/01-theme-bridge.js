@@ -631,7 +631,19 @@
             if (bridgeStorageDisposed) return;
             const prevSnapshot = Object.assign(Object.create(null), mirror);
             const userPickedOfficialBase = didUserChangeOfficialBasePreset(changes, prevSnapshot);
+            const hostLocaleChanged = Boolean(changes && Object.prototype.hasOwnProperty.call(changes, 'agy.locale'));
             const changed = applyNativeStorageBatch(changes);
+            if (hostLocaleChanged) {
+              setOfficialLanguageSwitchDetected(true);
+              setTimeout(() => {
+                if (typeof window.__ag_apply_i18n_dom_state === 'function') {
+                  window.__ag_apply_i18n_dom_state();
+                }
+                if (typeof window.__ag_refresh_self_ui_lang === 'function') {
+                  window.__ag_refresh_self_ui_lang();
+                }
+              }, 0);
+            }
             if (userPickedOfficialBase) {
               const curPreset = document.documentElement?.getAttribute('data-ag-preset');
               const settingsDialogOpen = Boolean(

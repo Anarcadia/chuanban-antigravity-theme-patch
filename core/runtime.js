@@ -249,7 +249,15 @@
       pluginUpdateAllLatestSuffix: ' · 已登记 {n} 个社区扩展（均已是最新）',
       pluginUpdateUncheckedSuffix: ' · 已登记 {n} 个社区扩展（待检查）',
       pluginUpdateIgnoredSuffix: ' · {n} 个扩展更新已忽略',
-      pluginUpdateRestoreBtn: '恢复扩展提醒'
+      pluginUpdateRestoreBtn: '恢复扩展提醒',
+      i18nPolishLabel: '自定义汉化优化',
+      i18nPolishDesc: '采用船板汉化精校术语词库，适用于对官方翻译不满的用户（支持 user/ 自定义词库）',
+      i18nPolishInactiveSuffix: ' · 当前为英文界面，上方切至简体中文后生效',
+      i18nPolishCustomBadge: '已加载 {n} 条自定义',
+      i18nEditDictBtn: '编辑词库 ↗',
+      i18nEditDictOpenedBtn: '已打开 ✓',
+      i18nEditDictTip:
+        '打开 user/i18n.override.json（内附 Vibe Coding 改词模板，保存后约 2.5 秒自动热生效；亦可在 user/i18n/ 放入独立词包）'
     },
     ja: {
       btnLabel: '日本語',
@@ -335,7 +343,14 @@
       pluginUpdateAllLatestSuffix: ' · 拡張 {n} 件登録済み（すべて最新）',
       pluginUpdateUncheckedSuffix: ' · 拡張 {n} 件登録済み（未確認）',
       pluginUpdateIgnoredSuffix: ' · 拡張更新 {n} 件を非表示中',
-      pluginUpdateRestoreBtn: '拡張通知を再表示'
+      pluginUpdateRestoreBtn: '拡張通知を再表示',
+      i18nPolishLabel: 'カスタム中国語用語最適化',
+      i18nPolishDesc: '公式の中国語翻訳に不満がある方向けの精校用語辞書（user/ カスタム辞書対応）',
+      i18nPolishInactiveSuffix: ' · 簡体字中国語選択時のみ有効',
+      i18nPolishCustomBadge: 'カスタム {n} 件',
+      i18nEditDictBtn: '辞書を編集 ↗',
+      i18nEditDictOpenedBtn: '開きました ✓',
+      i18nEditDictTip: 'user/i18n.override.json をエディタで開きます（保存後約 2.5 秒で自動反映）'
     }
   };
   const EN_UI_STRINGS = {
@@ -420,17 +435,45 @@
     pluginUpdateAllLatestSuffix: ' · {n} community plugin(s) up to date',
     pluginUpdateUncheckedSuffix: ' · {n} community plugin(s) registered',
     pluginUpdateIgnoredSuffix: ' · {n} plugin update(s) ignored',
-    pluginUpdateRestoreBtn: 'Show Ignored Plugins'
+    pluginUpdateRestoreBtn: 'Show Ignored Plugins',
+    i18nPolishLabel: 'Custom Chinese Term Polish',
+    i18nPolishDesc:
+      "Uses Chuanban's curated terminology dictionary for users unsatisfied with stock Chinese translations (supports user/ custom dictionary)",
+    i18nPolishInactiveSuffix: ' · Active when UI language above is set to Simplified Chinese',
+    i18nPolishCustomBadge: '{n} custom rule(s)',
+    i18nEditDictBtn: 'Edit Dict ↗',
+    i18nEditDictOpenedBtn: 'Opened ✓',
+    i18nEditDictTip:
+      'Open user/i18n.override.json (includes Vibe Coding prompt guide; auto-reloads ~2.5s after save, or drop wordpacks into user/i18n/)'
   };
+
+  const I18N_CUSTOM_SLOT =
+    boot.i18nCustomSlot && typeof boot.i18nCustomSlot === 'object'
+      ? boot.i18nCustomSlot
+      : { terms: {}, byZh: {}, byEn: {}, packFiles: [], customEntryCount: 0 };
+  window.__ag_i18n_custom_slot = I18N_CUSTOM_SLOT;
+
+  if (
+    !window.__ag_persist_preset_timer &&
+    !(window.__ag_pending_persist_map && window.__ag_pending_persist_map.i18nPolish !== undefined)
+  ) {
+    window.__ag_i18n_polish_enabled = boot.i18nPolish !== false;
+  } else if (typeof window.__ag_i18n_polish_enabled !== 'boolean') {
+    window.__ag_i18n_polish_enabled = boot.i18nPolish !== false;
+  }
+
+  function isI18nPolishEnabled() {
+    return window.__ag_i18n_polish_enabled !== false;
+  }
 
   function getHostNativeLocale() {
     try {
-      const uiLang = window.chrome?.i18n?.getUILanguage?.();
-      if (typeof uiLang === 'string' && uiLang.trim()) return uiLang.trim();
-    } catch (e) {}
-    try {
       const docLang = document.documentElement?.getAttribute('lang');
       if (typeof docLang === 'string' && docLang.trim()) return docLang.trim();
+    } catch (e) {}
+    try {
+      const uiLang = window.chrome?.i18n?.getUILanguage?.();
+      if (typeof uiLang === 'string' && uiLang.trim()) return uiLang.trim();
     } catch (e) {}
     return 'en';
   }
@@ -453,6 +496,74 @@
     return loc === 'zh' || loc.startsWith('zh-');
   }
 
+  function isHostNativeSimplifiedChineseLocale() {
+    const loc = getHostNativeLocale().toLowerCase();
+    if (!loc.startsWith('zh')) return false;
+    if (loc.startsWith('zh-tw') || loc.startsWith('zh-hk') || loc.startsWith('zh-mo') || loc.startsWith('zh-hant')) {
+      return false;
+    }
+    return true;
+  }
+
+  function setOfficialLanguageSwitchDetected(detected) {
+    const boolVal = Boolean(detected);
+    if (window.__ag_official_lang_switch_present === boolVal) return;
+    window.__ag_official_lang_switch_present = boolVal;
+    try {
+      if (typeof localStorage !== 'undefined' && typeof Storage !== 'undefined') {
+        if (boolVal) Storage.prototype.setItem.call(localStorage, 'ag-official-lang-ui', '1');
+        else Storage.prototype.removeItem.call(localStorage, 'ag-official-lang-ui');
+      }
+    } catch (e) {}
+  }
+
+  function isOfficialLanguageSwitchActive() {
+    if (isHostNativeNonEnLocale()) {
+      if (window.__ag_official_lang_switch_present !== true) {
+        setOfficialLanguageSwitchDetected(true);
+      }
+      return true;
+    }
+    if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+      if (document.getElementById('appearance-language')) {
+        if (window.__ag_official_lang_switch_present !== true) {
+          setOfficialLanguageSwitchDetected(true);
+        }
+        return true;
+      }
+      if (typeof document.querySelector === 'function') {
+        try {
+          if (document.querySelector('[data-testid="auto-locale-butter-bar"]')) {
+            setOfficialLanguageSwitchDetected(true);
+            return true;
+          }
+          // When Appearance Settings card is open in DOM without #appearance-language, official switch is gated off on this cohort
+          if (document.querySelector('.agy-card[data-ag-appearance-card="1"]')) {
+            if (window.__ag_official_lang_switch_present === true) {
+              setOfficialLanguageSwitchDetected(false);
+            }
+            return false;
+          }
+        } catch (e) {}
+      }
+    }
+    if (typeof window.__ag_official_lang_switch_present === 'boolean') {
+      return window.__ag_official_lang_switch_present;
+    }
+    try {
+      if (
+        hasHostOfficialI18nEngine() &&
+        typeof localStorage !== 'undefined' &&
+        typeof Storage !== 'undefined' &&
+        Storage.prototype.getItem.call(localStorage, 'ag-official-lang-ui') === '1'
+      ) {
+        window.__ag_official_lang_switch_present = true;
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
   if (
     !window.__ag_persist_preset_timer &&
     !(window.__ag_pending_persist_map && window.__ag_pending_persist_map.uiLang !== undefined)
@@ -470,7 +581,18 @@
     window.__ag_runtime_ui_lang = 'en';
   }
 
+  function isEffectiveSimplifiedChinese() {
+    if (isOfficialLanguageSwitchActive()) {
+      return isHostNativeSimplifiedChineseLocale();
+    }
+    if (isHostNativeSimplifiedChineseLocale()) return true;
+    return HAS_LOCALE_PACK && window.__ag_runtime_ui_lang !== 'en';
+  }
+
   function isUiEnglish() {
+    if (isOfficialLanguageSwitchActive()) {
+      return !isHostNativeChineseLocale();
+    }
     if (isHostNativeChineseLocale()) return false;
     return (!HAS_LOCALE_PACK && !isHostNativeChineseLocale()) || window.__ag_runtime_ui_lang === 'en';
   }
@@ -489,7 +611,7 @@
   }
 
   const DEFAULT_EXCLUDE_I18N =
-    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="sidebar-agent-row-trailing"], [data-testid="sidebar-wsl-label"], [data-testid="credential-scope-display"], [data-testid="computer-app-policy-path"], [data-testid="computer-app-policy-signer"], [data-testid="configure-branches-folder-label"], [data-testid="custom-mcp-server-name"], [data-testid="custom-mcp-server-url"], [data-testid="custom-mcp-server-url-readonly"], [data-testid="custom-mcp-server-client-id"], [data-testid="custom-mcp-server-client-secret"], [data-testid="permission-upload-file-label"], [data-testid="permission-upload-file-path"], [data-testid="permission-upload-file-stem"], [data-testid="permission-upload-file-tail"], [data-testid="rc-pairing-code"], [data-testid^="rc-device-row-"], [data-testid="chat-composer-context-folder"], [data-testid="chat-composer-zipping-folder"], [data-testid="declared-permissions-arg-folder"], [data-testid="external-link-confirm-uri"], [data-testid="coordinator-settings-name"], [data-testid="mobile-plugin-view-title"], [data-testid="new-sidecar-name"], [data-testid="new-sidecar-project"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], [data-testid="side-question-tab-header-name"], [data-testid="subagent-tab-header-title"], [data-testid="branch-pill-label"], [data-testid="branch-repo-label"], [data-testid="file-title-name"], [data-testid="builtin-browser-download-dir-value"], [data-testid="webview-download-filename"], [data-testid="background-task-command"], [data-testid="ssh-host-label"], [data-testid="ssh-config-file-name"], [data-testid="custom-view-pane-title"], [data-testid="plugin-view-title-bar-title"], [data-testid="voice-picker-name"], [data-testid="voice-settings-name"], [data-testid="bottom-terminal-panel-title"], [data-testid="url-security-host"], [data-testid="csv-scroll-viewport"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
+    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="sidebar-agent-row-trailing"], [data-testid="sidebar-wsl-label"], [data-testid="credential-scope-display"], [data-testid="computer-app-policy-path"], [data-testid="computer-app-policy-signer"], [data-testid="configure-branches-folder-label"], [data-testid="custom-mcp-server-name"], [data-testid="custom-mcp-server-url"], [data-testid="custom-mcp-server-url-readonly"], [data-testid="custom-mcp-server-client-id"], [data-testid="custom-mcp-server-client-secret"], [data-testid="permission-upload-file-label"], [data-testid="permission-upload-file-path"], [data-testid="permission-upload-file-stem"], [data-testid="permission-upload-file-tail"], [data-testid="rc-pairing-code"], [data-testid^="rc-device-row-"], [data-testid="chat-composer-context-folder"], [data-testid="chat-composer-zipping-folder"], [data-testid="declared-permissions-arg-folder"], [data-testid="external-link-confirm-uri"], [data-testid="coordinator-settings-name"], [data-testid="mobile-plugin-view-title"], [data-testid="new-sidecar-name"], [data-testid="new-sidecar-project"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], [data-testid="side-question-tab-header-name"], [data-testid="subagent-tab-header-title"], [data-testid="branch-pill-label"], [data-testid="branch-repo-label"], [data-testid="file-title-name"], [data-testid="builtin-browser-download-dir-value"], [data-testid="webview-download-filename"], [data-testid="background-task-command"], [data-testid="ssh-host-label"], [data-testid="ssh-config-file-name"], [data-testid="custom-view-pane-title"], [data-testid="plugin-view-title-bar-title"], [data-testid="voice-picker-name"], [data-testid="voice-settings-name"], [data-testid="bottom-terminal-panel-title"], [data-testid="url-security-host"], [data-testid="csv-scroll-viewport"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-i18n-polish-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
 
   function cleanupTokenAnalyticsDom() {
     try {
@@ -1108,7 +1230,12 @@
       window.__ag_ctx_close_bypass = false;
       window.__ag_sync_official_ctx_btn_state = null;
       window.__ag_reset_metrics_official_btn_ui = null;
-      document.querySelectorAll('[data-ag-lang-row="1"]').forEach((el) => el.remove());
+      document.querySelectorAll('[data-ag-lang-row="1"], [data-ag-i18n-polish-row="1"]').forEach((el) => el.remove());
+      if (typeof window.__ag_unhook_chrome_i18n === 'function') {
+        try {
+          window.__ag_unhook_chrome_i18n();
+        } catch (e) {}
+      }
       document.querySelectorAll('[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"]').forEach((el) => el.remove());
       document.querySelectorAll('[data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"]').forEach((el) => el.remove());
       document.querySelectorAll('[data-ag-plugin-settings-box="1"]').forEach((el) => el.remove());
@@ -2398,7 +2525,19 @@
             if (bridgeStorageDisposed) return;
             const prevSnapshot = Object.assign(Object.create(null), mirror);
             const userPickedOfficialBase = didUserChangeOfficialBasePreset(changes, prevSnapshot);
+            const hostLocaleChanged = Boolean(changes && Object.prototype.hasOwnProperty.call(changes, 'agy.locale'));
             const changed = applyNativeStorageBatch(changes);
+            if (hostLocaleChanged) {
+              setOfficialLanguageSwitchDetected(true);
+              setTimeout(() => {
+                if (typeof window.__ag_apply_i18n_dom_state === 'function') {
+                  window.__ag_apply_i18n_dom_state();
+                }
+                if (typeof window.__ag_refresh_self_ui_lang === 'function') {
+                  window.__ag_refresh_self_ui_lang();
+                }
+              }, 0);
+            }
             if (userPickedOfficialBase) {
               const curPreset = document.documentElement?.getAttribute('data-ag-preset');
               const settingsDialogOpen = Boolean(
@@ -5571,6 +5710,11 @@
             window.__agSetUiLang(map.uiLang);
           } catch (e) {}
         }
+        if (map.i18nPolish !== undefined && typeof window.__agSetI18nPolish === 'function') {
+          try {
+            window.__agSetI18nPolish(String(Boolean(map.i18nPolish)));
+          } catch (e) {}
+        }
       }, 120);
     }
 
@@ -5596,6 +5740,23 @@
     }
     window.__ag_refresh_self_ui_lang = refreshSelfOwnedUiLang;
 
+    function setRuntimeI18nPolish(nextEnabled, persist = true) {
+      const want = Boolean(nextEnabled);
+      const prev = isI18nPolishEnabled();
+      window.__ag_i18n_polish_enabled = want;
+      hideThemeBtnTooltip(false);
+      if (prev !== want && typeof window.__ag_apply_i18n_dom_state === 'function') {
+        window.__ag_apply_i18n_dom_state();
+      }
+      if (typeof window.__ag_sync_warm_night_btn_fn === 'function') {
+        window.__ag_sync_warm_night_btn_fn();
+      }
+      if (persist) {
+        schedulePresetPersist('i18nPolish', want);
+      }
+    }
+    window.__ag_set_i18n_polish_fn = setRuntimeI18nPolish;
+
     function setRuntimeUiLang(nextUiLang, persist = true) {
       const wantEn = (!HAS_LOCALE_PACK && !hasHostOfficialI18nEngine()) || String(nextUiLang || '').trim().toLowerCase() === 'en';
       const normalized = wantEn ? 'en' : 'target';
@@ -5603,26 +5764,10 @@
       window.__ag_runtime_ui_lang = normalized;
       window.__ag_host_ui_lang = normalized;
 
-      // Decision 1 (Option A): Bridge directly to Antigravity 2.43.0+ native `chrome.i18n` (`agy.locale`) when available
-      if (persist && hasHostOfficialI18nEngine() && window.nativeStorage && typeof window.nativeStorage.updateItems === 'function') {
-        const targetHostLocale = normalized === 'en' ? 'en' : INSTALLED_LOCALE !== 'none' ? INSTALLED_LOCALE : 'zh-CN';
-        try {
-          const mirror = getBridgeNativeStorageMirror();
-          mirror['agy.locale'] = targetHostLocale;
-          window.__ag_bridging_host_locale_until = Date.now() + 800;
-          Promise.resolve(
-            window.nativeStorage.updateItems({
-              'agy.locale': targetHostLocale,
-              'agy.i18n.autoLocaleBannerDismissed': 'true'
-            })
-          ).catch(() => {});
-        } catch (e) {}
-      }
-
       if (document.documentElement) {
         document.documentElement.setAttribute(
           'data-ag-lang',
-          normalized === 'en' ? 'en' : INSTALLED_LOCALE !== 'none' ? INSTALLED_LOCALE : 'zh-CN'
+          isUiEnglish() ? 'en' : INSTALLED_LOCALE !== 'none' ? INSTALLED_LOCALE : 'zh-CN'
         );
       }
       hideThemeBtnTooltip(false);
@@ -5636,8 +5781,9 @@
     }
     window.__ag_set_ui_lang_fn = setRuntimeUiLang;
 
-    // Watch `<html lang>` mutations driven by Antigravity 2.43.0+ native `Settings > Appearance > Language`
-    // so Chuanban's DOM i18n observer auto-suspends on native `zh-CN` and self-owned widgets stay 100% in sync.
+    // Watch `<html lang>` mutations driven by Antigravity 2.43.1+ native `Settings > Appearance > Language`
+    // Top official `Language` dropdown is the single source of truth whenever enabled: selecting `English`
+    // immediately yields 100% pure English UI without any conflict from Chuanban's polish layer.
     if (typeof MutationObserver !== 'undefined' && document.documentElement) {
       let lastObservedDocLang = getHostNativeLocale();
       const docLangObs = new MutationObserver(() => {
@@ -5645,20 +5791,14 @@
         if (curDocLang === lastObservedDocLang) return;
         lastObservedDocLang = curDocLang;
         const low = curDocLang.toLowerCase();
-        const isSelfBridging = Number(window.__ag_bridging_host_locale_until || 0) > Date.now();
-        if (low === 'zh' || low.startsWith('zh-')) {
-          window.__ag_runtime_ui_lang = 'target';
-          window.__ag_host_ui_lang = 'target';
-          document.documentElement.setAttribute('data-ag-lang', INSTALLED_LOCALE !== 'none' ? INSTALLED_LOCALE : 'zh-CN');
-          if (!isSelfBridging) schedulePresetPersist('uiLang', 'target');
-        } else if (low === 'en' || low.startsWith('en-')) {
-          const persistedAgyLocale = readBridgeStorageItem('agy.locale');
-          if (!isSelfBridging && persistedAgyLocale && persistedAgyLocale.toLowerCase().startsWith('en')) {
-            window.__ag_runtime_ui_lang = 'en';
-            window.__ag_host_ui_lang = 'en';
-            document.documentElement.setAttribute('data-ag-lang', 'en');
-            schedulePresetPersist('uiLang', 'en');
-          }
+        if (low && low !== 'en' && !low.startsWith('en-')) {
+          setOfficialLanguageSwitchDetected(true);
+        }
+        if (document.documentElement) {
+          document.documentElement.setAttribute(
+            'data-ag-lang',
+            isUiEnglish() ? 'en' : INSTALLED_LOCALE !== 'none' ? INSTALLED_LOCALE : 'zh-CN'
+          );
         }
         if (typeof window.__ag_apply_i18n_dom_state === 'function') {
           window.__ag_apply_i18n_dom_state();
@@ -5967,46 +6107,79 @@
 
       const activeLangSlot = isUiEnglish() ? 'en' : 'target';
       const wantRowLabel = uiStr.rowLabel;
-      const officialI18nActiveOnPage = isHostNativeNonEnLocale() || Boolean(document.getElementById('appearance-language'));
+      const officialLangSwitchVisible = Boolean(document.getElementById('appearance-language')) || isOfficialLanguageSwitchActive();
       const langRows = document.querySelectorAll('[data-ag-lang-row="1"]');
-      for (let i = 0; i < langRows.length; i++) {
-        const row = langRows[i];
-        const lbl = row.querySelector('[data-ag-lang-row-label="1"]');
-        if (lbl && lbl.textContent !== wantRowLabel) {
-          lbl.textContent = wantRowLabel;
+      if (officialLangSwitchVisible) {
+        for (let i = 0; i < langRows.length; i++) {
+          langRows[i].remove();
         }
-        let bridgeNote = row.querySelector('[data-ag-lang-bridge-note="1"]');
-        if (officialI18nActiveOnPage && uiStr.langOfficialBridgeNote) {
-          if (!bridgeNote) {
-            const leftCol = lbl ? lbl.closest('.flex-col') || row.firstElementChild : row.firstElementChild;
-            if (leftCol) {
-              bridgeNote = document.createElement('span');
-              bridgeNote.setAttribute('data-ag-lang-bridge-note', '1');
-              leftCol.appendChild(bridgeNote);
+      } else {
+        for (let i = 0; i < langRows.length; i++) {
+          const row = langRows[i];
+          const lbl = row.querySelector('[data-ag-lang-row-label="1"]');
+          if (lbl && lbl.textContent !== wantRowLabel) {
+            lbl.textContent = wantRowLabel;
+          }
+          const bridgeNote = row.querySelector('[data-ag-lang-bridge-note="1"]');
+          if (bridgeNote) bridgeNote.remove();
+          const lGroup = row.querySelector('[data-ag-lang-toggle-group="1"]');
+          if (lGroup) {
+            if (lGroup.getAttribute('data-ag-active-lang') !== activeLangSlot) {
+              lGroup.setAttribute('data-ag-active-lang', activeLangSlot);
+            }
+            const enBtn = lGroup.querySelector('button[data-ag-lang-btn="en"]');
+            const tgtBtn = lGroup.querySelector('button[data-ag-lang-btn="target"]');
+            if (enBtn) {
+              const enOn = activeLangSlot === 'en';
+              const wantEnAria = uiStr.enTooltip;
+              if (enBtn.getAttribute('aria-label') !== wantEnAria) enBtn.setAttribute('aria-label', wantEnAria);
+              if (enBtn.getAttribute('aria-pressed') !== String(enOn)) enBtn.setAttribute('aria-pressed', String(enOn));
+            }
+            if (tgtBtn) {
+              const tgtOn = activeLangSlot === 'target';
+              if (tgtBtn.getAttribute('aria-pressed') !== String(tgtOn)) tgtBtn.setAttribute('aria-pressed', String(tgtOn));
             }
           }
-          if (bridgeNote && bridgeNote.textContent !== uiStr.langOfficialBridgeNote) {
-            bridgeNote.textContent = uiStr.langOfficialBridgeNote;
-          }
-        } else if (bridgeNote) {
-          bridgeNote.remove();
         }
-        const lGroup = row.querySelector('[data-ag-lang-toggle-group="1"]');
-        if (lGroup) {
-          if (lGroup.getAttribute('data-ag-active-lang') !== activeLangSlot) {
-            lGroup.setAttribute('data-ag-active-lang', activeLangSlot);
+      }
+
+      const polishOn = isI18nPolishEnabled();
+      const zhSimpActive = isEffectiveSimplifiedChinese();
+      const customRuleCount = Number(window.__ag_i18n_custom_slot?.customEntryCount) || 0;
+      const wantPolishDesc =
+        (uiStr.i18nPolishDesc || '') + (!zhSimpActive && uiStr.i18nPolishInactiveSuffix ? uiStr.i18nPolishInactiveSuffix : '');
+      const polishRows = document.querySelectorAll('[data-ag-i18n-polish-row="1"]');
+      for (let i = 0; i < polishRows.length; i++) {
+        const row = polishRows[i];
+        const lbl = row.querySelector('[data-ag-i18n-polish-label="1"]');
+        if (lbl && uiStr.i18nPolishLabel && lbl.textContent !== uiStr.i18nPolishLabel) {
+          lbl.textContent = uiStr.i18nPolishLabel;
+        }
+        const badge = row.querySelector('[data-ag-i18n-custom-badge="1"]');
+        if (badge) {
+          if (customRuleCount > 0 && uiStr.i18nPolishCustomBadge) {
+            const wantBadge = uiStr.i18nPolishCustomBadge.replace('{n}', String(customRuleCount));
+            if (badge.textContent !== wantBadge) badge.textContent = wantBadge;
+            if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
+          } else if (!badge.hasAttribute('hidden')) {
+            badge.setAttribute('hidden', '');
           }
-          const enBtn = lGroup.querySelector('button[data-ag-lang-btn="en"]');
-          const tgtBtn = lGroup.querySelector('button[data-ag-lang-btn="target"]');
-          if (enBtn) {
-            const enOn = activeLangSlot === 'en';
-            const wantEnAria = uiStr.enTooltip;
-            if (enBtn.getAttribute('aria-label') !== wantEnAria) enBtn.setAttribute('aria-label', wantEnAria);
-            if (enBtn.getAttribute('aria-pressed') !== String(enOn)) enBtn.setAttribute('aria-pressed', String(enOn));
+        }
+        const desc = row.querySelector('[data-ag-i18n-polish-desc="1"]');
+        if (desc && desc.textContent !== wantPolishDesc) {
+          desc.textContent = wantPolishDesc;
+        }
+        const editBtn = row.querySelector('[data-ag-i18n-edit-btn="1"]');
+        if (editBtn && !editBtn.__ag_flash_open && uiStr.i18nEditDictBtn && editBtn.textContent !== uiStr.i18nEditDictBtn) {
+          editBtn.textContent = uiStr.i18nEditDictBtn;
+        }
+        const sw = row.querySelector('[data-ag-i18n-polish-switch="1"]');
+        if (sw) {
+          if (sw.getAttribute('aria-checked') !== String(polishOn)) {
+            sw.setAttribute('aria-checked', String(polishOn));
           }
-          if (tgtBtn) {
-            const tgtOn = activeLangSlot === 'target';
-            if (tgtBtn.getAttribute('aria-pressed') !== String(tgtOn)) tgtBtn.setAttribute('aria-pressed', String(tgtOn));
+          if (uiStr.i18nPolishLabel && sw.getAttribute('aria-label') !== uiStr.i18nPolishLabel) {
+            sw.setAttribute('aria-label', uiStr.i18nPolishLabel);
           }
         }
       }
@@ -6706,7 +6879,7 @@
         sysFollowRow.appendChild(leftCol);
         sysFollowRow.appendChild(rightCol);
         const sysFollowAnchor = pluginBox.querySelector(
-          '[data-ag-lang-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"], [data-ag-quota-smart-row="1"]'
+          '[data-ag-lang-row="1"], [data-ag-i18n-polish-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"], [data-ag-quota-smart-row="1"]'
         );
         if (sysFollowAnchor && sysFollowAnchor.parentElement === pluginBox) {
           pluginBox.insertBefore(sysFollowRow, sysFollowAnchor);
@@ -6715,9 +6888,16 @@
         }
       }
 
-      // 外观卡片独立「界面语言 / Language」二元切换行（挂载在插件自定义分组容器内，零侵入 React 子节点顺序；预留 installedLocale 映射）
+      // 仅当宿主尚未开启顶部官方 `#appearance-language` 多语言菜单时，才兜底渲染单行「界面语言 [ EN | 中文 ]」
+      // 一旦检测到官方顶部语言菜单，立即移除此行，确保全页面永远只有一个常设语言总开关（零双开关误解）
+      const hostHasTopLangDropdown =
+        Boolean(document.getElementById('appearance-language')) || isOfficialLanguageSwitchActive();
       if (HAS_LOCALE_PACK) {
-        if (pluginBox && !pluginBox.querySelector('[data-ag-lang-row="1"]')) {
+        if (hostHasTopLangDropdown) {
+          if (pluginBox) {
+            pluginBox.querySelectorAll('[data-ag-lang-row="1"]').forEach((el) => el.remove());
+          }
+        } else if (pluginBox && !pluginBox.querySelector('[data-ag-lang-row="1"]')) {
           const localeInfo = LOCALE_META[INSTALLED_LOCALE] || LOCALE_META['zh-CN'];
           const langRow = document.createElement('div');
           langRow.setAttribute('data-ag-lang-row', '1');
@@ -6776,12 +6956,116 @@
           langRow.appendChild(leftCol);
           langRow.appendChild(rightCol);
           const langAnchor = pluginBox.querySelector(
-            '[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"]'
+            '[data-ag-i18n-polish-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"]'
           );
           if (langAnchor && langAnchor.parentElement === pluginBox) {
             pluginBox.insertBefore(langRow, langAnchor);
           } else {
             pluginBox.appendChild(langRow);
+          }
+        }
+
+        // 「自定义汉化优化」独立增强行（默认开启）+ 一键打开 Vibe Coding 自定义词库槽按钮
+        if (pluginBox && !pluginBox.querySelector('[data-ag-i18n-polish-row="1"]')) {
+          const uiStr = getSelfUiStrings();
+          const polishInit = isI18nPolishEnabled();
+          const zhSimpNow = isEffectiveSimplifiedChinese();
+          const customCount = Number(window.__ag_i18n_custom_slot?.customEntryCount) || 0;
+
+          const polishRow = document.createElement('div');
+          polishRow.setAttribute('data-ag-i18n-polish-row', '1');
+          polishRow.className =
+            themeRow.className || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
+
+          const pLeft = document.createElement('div');
+          pLeft.className = 'flex-1 flex flex-col gap-0.5';
+          const pHead = document.createElement('div');
+          pHead.className = 'flex items-center flex-wrap gap-1.5';
+          const pLabel = document.createElement('span');
+          pLabel.setAttribute('data-ag-i18n-polish-label', '1');
+          pLabel.textContent = uiStr.i18nPolishLabel || '自定义汉化优化';
+          pHead.appendChild(pLabel);
+
+          const pBadge = document.createElement('span');
+          pBadge.setAttribute('data-ag-i18n-custom-badge', '1');
+          pBadge.className = 'ag-tier-badge ag-tier-badge--active';
+          if (customCount > 0 && uiStr.i18nPolishCustomBadge) {
+            pBadge.textContent = uiStr.i18nPolishCustomBadge.replace('{n}', String(customCount));
+          } else {
+            pBadge.setAttribute('hidden', '');
+          }
+          pHead.appendChild(pBadge);
+
+          const pDesc = document.createElement('span');
+          pDesc.setAttribute('data-ag-i18n-polish-desc', '1');
+          pDesc.textContent =
+            (uiStr.i18nPolishDesc || '') + (!zhSimpNow && uiStr.i18nPolishInactiveSuffix ? uiStr.i18nPolishInactiveSuffix : '');
+          pLeft.appendChild(pHead);
+          pLeft.appendChild(pDesc);
+
+          const pRight = document.createElement('div');
+          pRight.className = 'shrink-0 ag-i18n-polish-actions';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.setAttribute('data-ag-i18n-edit-btn', '1');
+          editBtn.className = 'ag-patch-update-btn';
+          editBtn.textContent = uiStr.i18nEditDictBtn || '编辑词库 ↗';
+          editBtn.addEventListener('mouseenter', () => {
+            const tip = getSelfUiStrings().i18nEditDictTip;
+            if (tip) scheduleThemeBtnTooltip(editBtn, tip, false);
+          });
+          editBtn.addEventListener('mouseleave', hideThemeBtnTooltip);
+          editBtn.addEventListener('focus', () => {
+            const tip = getSelfUiStrings().i18nEditDictTip;
+            if (tip) scheduleThemeBtnTooltip(editBtn, tip, false);
+          });
+          editBtn.addEventListener('blur', hideThemeBtnTooltip);
+          editBtn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            hideThemeBtnTooltip(false);
+            if (typeof window.__agOpenCustomI18n === 'function') {
+              try {
+                window.__agOpenCustomI18n('override');
+                editBtn.__ag_flash_open = true;
+                editBtn.textContent = getSelfUiStrings().i18nEditDictOpenedBtn || '已打开 ✓';
+                setTimeout(() => {
+                  editBtn.__ag_flash_open = false;
+                  editBtn.textContent = getSelfUiStrings().i18nEditDictBtn || '编辑词库 ↗';
+                }, 1400);
+              } catch (e) {}
+            }
+          });
+
+          const pSwitch = document.createElement('button');
+          pSwitch.type = 'button';
+          pSwitch.setAttribute('role', 'switch');
+          pSwitch.setAttribute('data-ag-i18n-polish-switch', '1');
+          pSwitch.setAttribute('aria-checked', String(polishInit));
+          pSwitch.setAttribute('aria-label', uiStr.i18nPolishLabel || '自定义汉化优化');
+          const pThumb = document.createElement('span');
+          pThumb.className = 'ag-i18n-polish-thumb';
+          pThumb.setAttribute('aria-hidden', 'true');
+          pSwitch.appendChild(pThumb);
+          pSwitch.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            window.__ag_set_i18n_polish_fn?.(!isI18nPolishEnabled(), true);
+          });
+
+          pRight.appendChild(editBtn);
+          pRight.appendChild(pSwitch);
+          polishRow.appendChild(pLeft);
+          polishRow.appendChild(pRight);
+
+          const polishAnchor = pluginBox.querySelector(
+            '[data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-quota-style-row="1"], [data-ag-quota-reset5h-row="1"], [data-ag-quota-fade-row="1"]'
+          );
+          if (polishAnchor && polishAnchor.parentElement === pluginBox) {
+            pluginBox.insertBefore(polishRow, polishAnchor);
+          } else {
+            pluginBox.appendChild(polishRow);
           }
         }
       }
@@ -7030,6 +7314,7 @@
       const straySelectors = [
         ':scope > [data-ag-sys-follow-row="1"]',
         ':scope > [data-ag-lang-row="1"]',
+        ':scope > [data-ag-i18n-polish-row="1"]',
         ':scope > [data-ag-patch-update-row="1"]',
         ':scope > [data-ag-patch-update-drawer="1"]',
         ':scope > [data-ag-plugin-update-row="1"]',
@@ -10261,27 +10546,522 @@
       }
     : null;
 
+  // ============================================================================
+  // 4.1 Native `chrome.i18n` Catalog Memory Overlay & Vibe-Coding Custom Slot (`v6.5`)
+  // ============================================================================
+  const USER_SLOT_TERMS = Object.assign(Object.create(null), (I18N_CUSTOM_SLOT && I18N_CUSTOM_SLOT.terms) || {});
+  const USER_SLOT_BY_ZH = Object.assign(Object.create(null), (I18N_CUSTOM_SLOT && I18N_CUSTOM_SLOT.byZh) || {});
+  const USER_SLOT_BY_EN = Object.assign(Object.create(null), (I18N_CUSTOM_SLOT && I18N_CUSTOM_SLOT.byEn) || {});
+  const USER_SLOT_TERM_PAIRS = Object.entries(USER_SLOT_TERMS)
+    .filter(([k, v]) => typeof k === 'string' && k.length > 0 && typeof v === 'string' && k !== v)
+    .sort((a, b) => b[0].length - a[0].length);
+  const USER_SLOT_BY_EN_CI = new Map();
+  for (const k in USER_SLOT_BY_EN) {
+    const lk = k.replace(RE_CURLY_APOS, "'").toLowerCase();
+    if (!USER_SLOT_BY_EN_CI.has(lk)) USER_SLOT_BY_EN_CI.set(lk, USER_SLOT_BY_EN[k]);
+  }
+
+  const CHUANBAN_CORE_TERM_PAIRS = [
+    ['子智能体', '子 Agent'],
+    ['智能体', 'Agent'],
+    ['工作树', 'Worktree'],
+    ['旁路提问', '支线提问'],
+    ['旁路问题', '支线提问'],
+    ['交付工件', 'Artifact'],
+    ['沙箱', '沙盒'],
+    ['您的', '你的'],
+    ['您', '你']
+  ];
+
+  // Protect `$PLACEHOLDER$`, `$1..$9`, `$$`, and ICU `{VAR, plural/select, =1 {...} other {...}}` tokens from term corruption
+  const RE_PROTECTED_CATALOG_TOKENS =
+    /\$[A-Za-z0-9_]+\$|\$\d+|\$\$|\{\s*[A-Za-z0-9_]+\s*,\s*(?:plural|select|selectordinal)\s*,|(?:=\d+|\b(?:zero|one|two|few|many|other))\s*\{|[{}#]/g;
+
+  function normalizeCjkAsciiTermSpacing(str) {
+    return str
+      .replace(/([\u4e00-\u9fff])(Agent|Artifact|Worktree)\b/g, '$1 $2')
+      .replace(/\b(Agent|Artifact|Worktree)([\u4e00-\u9fff])/g, '$1 $2');
+  }
+
+  function applySafeTermPairsToSegment(seg, pairs, enSource) {
+    if (!seg) return seg;
+    let out = seg;
+    if (enSource && /artifact/i.test(enSource) && out.indexOf('产物') !== -1) {
+      out = out.replace(/产物/g, 'Artifact');
+    }
+    for (let i = 0; i < pairs.length; i++) {
+      const [fromStr, toStr] = pairs[i];
+      if (out.indexOf(fromStr) !== -1) {
+        out = out.split(fromStr).join(toStr);
+      }
+    }
+    return normalizeCjkAsciiTermSpacing(out);
+  }
+
+  function applySafeTermRules(rawMsg, pairs, enSource = '') {
+    const str = String(rawMsg || '');
+    if (!str || ((!pairs || pairs.length === 0) && !/artifact/i.test(enSource))) return str;
+    RE_PROTECTED_CATALOG_TOKENS.lastIndex = 0;
+    let lastIdx = 0;
+    let result = '';
+    let m;
+    while ((m = RE_PROTECTED_CATALOG_TOKENS.exec(str)) !== null) {
+      if (m.index > lastIdx) {
+        result += applySafeTermPairsToSegment(str.slice(lastIdx, m.index), pairs, enSource);
+      }
+      result += m[0];
+      lastIdx = m.index + m[0].length;
+    }
+    if (lastIdx < str.length) {
+      result += applySafeTermPairsToSegment(str.slice(lastIdx), pairs, enSource);
+    }
+    return result;
+  }
+
+  function extractRequiredPlaceholders(msg) {
+    const req = [];
+    const s = String(msg || '');
+    const re = /\$[A-Za-z0-9_]+\$|\$\d+/g;
+    let m;
+    while ((m = re.exec(s)) !== null) {
+      req.push(m[0].toLowerCase());
+    }
+    return req;
+  }
+
+  function hasBalancedBraces(s) {
+    let depth = 0;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      if (c === 123) depth++;
+      else if (c === 125) {
+        depth--;
+        if (depth < 0) return false;
+      }
+    }
+    return depth === 0;
+  }
+
+  function isSafeCatalogOverride(candidate, refOfficialMsg, refEnMsg) {
+    if (typeof candidate !== 'string' || !candidate) return false;
+    const req = extractRequiredPlaceholders(refOfficialMsg || refEnMsg || '');
+    if (req.length > 0) {
+      const lowCand = candidate.toLowerCase();
+      for (let i = 0; i < req.length; i++) {
+        if (lowCand.indexOf(req[i]) === -1) return false;
+      }
+    }
+    if (
+      /\{\s*[A-Za-z0-9_]+\s*,\s*(?:plural|select|selectordinal)\b/.test(refOfficialMsg || refEnMsg || '') &&
+      !hasBalancedBraces(candidate)
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  let i18nRenderEpoch = (Number(window.__ag_i18n_render_epoch) || 0) + 1;
+  window.__ag_i18n_render_epoch = i18nRenderEpoch;
+  function bumpI18nRenderEpoch() {
+    i18nRenderEpoch += 1;
+    window.__ag_i18n_render_epoch = i18nRenderEpoch;
+  }
+  function getActiveI18nRenderVer() {
+    return `${PATCH_VERSION}:${isI18nPolishEnabled() ? '1' : '0'}:${i18nRenderEpoch}`;
+  }
+
+  let officialZhById = null;
+  let polishedZhById = null;
+  const staticOfficialEnToZh = Object.create(null);
+  const staticOfficialEnToZhCi = new Map();
+  const staticOfficialZhToPolished = Object.create(null);
+
+  function escapeRegexLiteral(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function formatChromeI18nEntry(entry, substitutions, options) {
+    if (!entry || typeof entry.message !== 'string') return '';
+    const msg = entry.message;
+    const subs = substitutions === undefined ? [] : Array.isArray(substitutions) ? substitutions : [substitutions];
+    const escapeLt = Boolean(options && options.escapeLt);
+    const fmtVal = (v) => {
+      const str = v == null ? '' : String(v);
+      return escapeLt ? str.replace(/</g, '&lt;') : str;
+    };
+    const phDefs = entry.placeholders;
+    const phMap = Object.create(null);
+    if (phDefs && typeof phDefs === 'object') {
+      for (const [phKey, phObj] of Object.entries(phDefs)) {
+        const rawContent = phObj && typeof phObj.content === 'string' ? phObj.content : '';
+        phMap[phKey.toLowerCase()] = rawContent.replace(/\$(\$|(\d+))/g, (_, full, num) => {
+          if (full === '$') return '$';
+          const idx = Number(num) - 1;
+          return idx >= 0 && idx < subs.length ? fmtVal(subs[idx]) : '';
+        });
+      }
+    }
+    const phNames = Object.keys(phMap)
+      .filter(Boolean)
+      .sort((a, b) => b.length - a.length);
+    if (phNames.length === 0) {
+      return msg.replace(/\$(\$|(\d+))/g, (_, full, num) => {
+        if (full === '$') return '$';
+        const idx = Number(num) - 1;
+        return idx >= 0 && idx < subs.length ? fmtVal(subs[idx]) : '';
+      });
+    }
+    const re = new RegExp(`\\$(?:\\$|(${phNames.map(escapeRegexLiteral).join('|')})\\$|(\\d+))`, 'gi');
+    return msg.replace(re, (full, named, num) => {
+      if (full === '$$') return '$';
+      if (named) {
+        const low = named.toLowerCase();
+        return Object.prototype.hasOwnProperty.call(phMap, low) ? phMap[low] : full;
+      }
+      if (num) {
+        const idx = Number(num) - 1;
+        return idx >= 0 && idx < subs.length ? fmtVal(subs[idx]) : '';
+      }
+      return full;
+    });
+  }
+
+  function resolveChuanbanCoreForCatalog(enMsg) {
+    if (!enMsg) return null;
+    if (Object.prototype.hasOwnProperty.call(DICT, enMsg) && typeof DICT[enMsg] === 'string') {
+      return DICT[enMsg];
+    }
+    const norm = enMsg.indexOf('\u2019') !== -1 || enMsg.indexOf('\u2018') !== -1 ? enMsg.replace(RE_CURLY_APOS, "'") : enMsg;
+    if (norm !== enMsg && Object.prototype.hasOwnProperty.call(DICT, norm) && typeof DICT[norm] === 'string') {
+      return DICT[norm];
+    }
+    if (DICT_APOS.has(norm)) return DICT_APOS.get(norm);
+    // Safe case-only drift bridge (e.g. "Queue Message" -> "Queue message", "Subagent" -> "subagent")
+    if (norm.length >= 4 && /[A-Za-z]{2}/.test(norm)) {
+      const isAllCaps = norm === norm.toUpperCase() && norm !== norm.toLowerCase();
+      if (!isAllCaps) {
+        const hitCi = DICT_CI.get(norm.toLowerCase());
+        if (typeof hitCi === 'string') return hitCi;
+      }
+    }
+    return null;
+  }
+
+  function synthesizeCatalogMaps(rawEn, rawZh) {
+    if (!rawEn || !rawZh || typeof rawEn !== 'object' || typeof rawZh !== 'object') return false;
+    const nextOffById = new Map();
+    const nextPolById = new Map();
+
+    for (const [id, zhEntry] of Object.entries(rawZh)) {
+      if (!zhEntry || typeof zhEntry.message !== 'string') continue;
+      nextOffById.set(id, zhEntry);
+      const offZhMsg = zhEntry.message;
+      const enEntry = rawEn[id];
+      const enMsg = enEntry && typeof enEntry.message === 'string' ? enEntry.message : '';
+      const isStatic =
+        enMsg.indexOf('$') === -1 &&
+        offZhMsg.indexOf('$') === -1 &&
+        !/\{\s*[A-Za-z0-9_]+\s*,\s*(?:plural|select|selectordinal)\b/.test(enMsg);
+
+      if (isStatic && enMsg) {
+        if (!Object.prototype.hasOwnProperty.call(staticOfficialEnToZh, enMsg)) {
+          staticOfficialEnToZh[enMsg] = offZhMsg;
+        }
+        const lk = enMsg.toLowerCase();
+        if (!staticOfficialEnToZhCi.has(lk)) staticOfficialEnToZhCi.set(lk, offZhMsg);
+      }
+
+      // 4-Tier Resolution: User byEn -> User byZh -> Chuanban Core -> Official zh-CN + Chuanban Core Term Rules
+      let candidate = null;
+      let fromExplicitUserSentence = false;
+
+      if (enMsg && Object.prototype.hasOwnProperty.call(USER_SLOT_BY_EN, enMsg)) {
+        const uEn = USER_SLOT_BY_EN[enMsg];
+        if (isSafeCatalogOverride(uEn, offZhMsg, enMsg)) {
+          candidate = uEn;
+          fromExplicitUserSentence = true;
+        }
+      } else if (enMsg && enMsg.length >= 4 && USER_SLOT_BY_EN_CI.has(enMsg.replace(RE_CURLY_APOS, "'").toLowerCase())) {
+        const uEnCi = USER_SLOT_BY_EN_CI.get(enMsg.replace(RE_CURLY_APOS, "'").toLowerCase());
+        if (isSafeCatalogOverride(uEnCi, offZhMsg, enMsg)) {
+          candidate = uEnCi;
+          fromExplicitUserSentence = true;
+        }
+      }
+
+      if (candidate === null && Object.prototype.hasOwnProperty.call(USER_SLOT_BY_ZH, offZhMsg)) {
+        const uZh = USER_SLOT_BY_ZH[offZhMsg];
+        if (isSafeCatalogOverride(uZh, offZhMsg, enMsg)) {
+          candidate = uZh;
+          fromExplicitUserSentence = true;
+        }
+      }
+
+      if (candidate === null && isStatic && enMsg) {
+        const coreHit = resolveChuanbanCoreForCatalog(enMsg);
+        if (typeof coreHit === 'string' && isSafeCatalogOverride(coreHit, offZhMsg, enMsg)) {
+          candidate = coreHit;
+        }
+      }
+
+      if (candidate === null) {
+        candidate = applySafeTermRules(offZhMsg, CHUANBAN_CORE_TERM_PAIRS, enMsg);
+      }
+
+      if (!fromExplicitUserSentence && USER_SLOT_TERM_PAIRS.length > 0) {
+        const afterUserTerms = applySafeTermRules(candidate, USER_SLOT_TERM_PAIRS, '');
+        if (isSafeCatalogOverride(afterUserTerms, offZhMsg, enMsg)) {
+          candidate = afterUserTerms;
+        }
+      }
+
+      const finalEntry =
+        candidate === offZhMsg
+          ? zhEntry
+          : zhEntry.placeholders
+            ? { message: candidate, placeholders: zhEntry.placeholders }
+            : { message: candidate };
+      nextPolById.set(id, finalEntry);
+
+      if (isStatic && offZhMsg && candidate && candidate !== offZhMsg) {
+        if (!Object.prototype.hasOwnProperty.call(staticOfficialZhToPolished, offZhMsg)) {
+          staticOfficialZhToPolished[offZhMsg] = candidate;
+        }
+      }
+    }
+
+    officialZhById = nextOffById;
+    polishedZhById = nextPolById;
+    window.__ag_catalog_overlay_state = {
+      active: true,
+      loaded: true,
+      entryCount: nextPolById.size,
+      customEntryCount: Number(I18N_CUSTOM_SLOT?.customEntryCount) || 0,
+      polishEnabled: isI18nPolishEnabled()
+    };
+    return true;
+  }
+
+  function resolveHostCatalogUrl(localeName) {
+    let basePrefix = '';
+    let verParam = null;
+    try {
+      if (typeof document !== 'undefined' && document.scripts) {
+        for (let i = document.scripts.length - 1; i >= 0; i--) {
+          const src = document.scripts[i].getAttribute && document.scripts[i].getAttribute('src');
+          if (src && src.indexOf('/main.js') !== -1) {
+            const u = new URL(src, window.location.href);
+            if (u.pathname.endsWith('/main.js')) {
+              basePrefix = u.origin === window.location.origin ? u.pathname.slice(0, -8) : `${u.origin}${u.pathname.slice(0, -8)}`;
+              verParam = u.searchParams.get('v');
+              break;
+            }
+          }
+        }
+      }
+    } catch (e) {}
+    const base = `${basePrefix}/i18n/${encodeURIComponent(localeName)}.json`;
+    return verParam ? `${base}?v=${encodeURIComponent(verParam)}` : base;
+  }
+
+  function wrapChromeI18nObject(i18nObj) {
+    if (!i18nObj || typeof i18nObj !== 'object' || typeof i18nObj.getMessage !== 'function') return i18nObj;
+    const origGetMessage =
+      typeof i18nObj.__ag_orig_get_message === 'function' ? i18nObj.__ag_orig_get_message : i18nObj.getMessage;
+    try {
+      Object.defineProperty(i18nObj, '__ag_orig_get_message', {
+        value: origGetMessage,
+        configurable: true,
+        enumerable: false,
+        writable: true
+      });
+    } catch (e) {}
+
+    const wrappedGetMessage = function (msgId, substitutions, options) {
+      if (ENABLED && HAS_LOCALE_PACK && MODULES.i18n !== false && isEffectiveSimplifiedChinese()) {
+        const key = String(msgId ?? '');
+        if (isI18nPolishEnabled()) {
+          if (polishedZhById && polishedZhById.has(key)) {
+            return formatChromeI18nEntry(polishedZhById.get(key), substitutions, options);
+          }
+        } else if (!isHostNativeSimplifiedChineseLocale() && officialZhById && officialZhById.has(key)) {
+          return formatChromeI18nEntry(officialZhById.get(key), substitutions, options);
+        }
+      }
+      return origGetMessage.call(this, msgId, substitutions, options);
+    };
+
+    try {
+      i18nObj.getMessage = wrappedGetMessage;
+    } catch (e) {}
+    return i18nObj;
+  }
+
+  function unhookChromeI18nOverlay() {
+    try {
+      const cur = window.chrome && window.chrome.i18n;
+      if (cur && typeof cur.__ag_orig_get_message === 'function') {
+        cur.getMessage = cur.__ag_orig_get_message;
+      }
+    } catch (e) {}
+  }
+  window.__ag_unhook_chrome_i18n = unhookChromeI18nOverlay;
+
+  function installChromeI18nHookAndLoadCatalogs() {
+    if (IS_SWARM_PLUGIN_FRAME || !ENABLED || !HAS_LOCALE_PACK || MODULES.i18n === false) return;
+    if (typeof window === 'undefined' || !window.location || !/^https?:$/i.test(window.location.protocol)) return;
+
+    try {
+      if (!window.chrome || typeof window.chrome !== 'object') {
+        window.chrome = {};
+      }
+      if (window.chrome.i18n && typeof window.chrome.i18n === 'object') {
+        wrapChromeI18nObject(window.chrome.i18n);
+      }
+      const desc = Object.getOwnPropertyDescriptor(window.chrome, 'i18n');
+      if (!desc || desc.configurable !== false) {
+        let internalI18n = window.chrome.i18n;
+        Object.defineProperty(window.chrome, 'i18n', {
+          configurable: true,
+          enumerable: true,
+          get() {
+            return internalI18n;
+          },
+          set(nextVal) {
+            internalI18n = wrapChromeI18nObject(nextVal);
+          }
+        });
+      }
+    } catch (e) {}
+
+    if (
+      window.__ag_official_catalogs_raw &&
+      window.__ag_official_catalogs_raw.en &&
+      window.__ag_official_catalogs_raw.zhCN
+    ) {
+      synthesizeCatalogMaps(window.__ag_official_catalogs_raw.en, window.__ag_official_catalogs_raw.zhCN);
+      return;
+    }
+
+    if (typeof window.fetch !== 'function') return;
+    if (!window.__ag_official_catalogs_promise) {
+      const enUrl = resolveHostCatalogUrl('en');
+      const zhUrl = resolveHostCatalogUrl('zh-CN');
+      window.__ag_official_catalogs_promise = Promise.all([
+        window.fetch(enUrl, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)),
+        window.fetch(zhUrl, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null))
+      ])
+        .then(([enJson, zhJson]) => {
+          if (enJson && zhJson && typeof enJson === 'object' && typeof zhJson === 'object') {
+            window.__ag_official_catalogs_raw = { en: enJson, zhCN: zhJson };
+            return window.__ag_official_catalogs_raw;
+          }
+          return null;
+        })
+        .catch(() => null);
+    }
+
+    window.__ag_official_catalogs_promise.then((rawPair) => {
+      if (!rawPair) return;
+      if (synthesizeCatalogMaps(rawPair.en, rawPair.zhCN)) {
+        bumpI18nRenderEpoch();
+        if (typeof window.__ag_apply_i18n_dom_state === 'function') {
+          window.__ag_apply_i18n_dom_state();
+        }
+      }
+    });
+  }
+
+  installChromeI18nHookAndLoadCatalogs();
+
+  function applyPolishTransformsToZhString(zhVal) {
+    if (typeof zhVal !== 'string' || !zhVal) return zhVal;
+    if (Object.prototype.hasOwnProperty.call(USER_SLOT_BY_ZH, zhVal)) {
+      return USER_SLOT_BY_ZH[zhVal];
+    }
+    let out = zhVal;
+    if (Object.prototype.hasOwnProperty.call(staticOfficialZhToPolished, out)) {
+      out = staticOfficialZhToPolished[out];
+    } else {
+      out = applySafeTermRules(out, CHUANBAN_CORE_TERM_PAIRS, '');
+    }
+    if (USER_SLOT_TERM_PAIRS.length > 0) {
+      out = applySafeTermRules(out, USER_SLOT_TERM_PAIRS, '');
+    }
+    return out;
+  }
+
   function dictLookupCore(s) {
+    const hasOverlayScope = typeof USER_SLOT_BY_EN !== 'undefined' && typeof isI18nPolishEnabled === 'function';
+    if (hasOverlayScope && !IS_SWARM_PLUGIN_FRAME && !isI18nPolishEnabled() && polishedZhById) {
+      const offExact = staticOfficialEnToZh[s];
+      if (typeof offExact === 'string') return offExact;
+      const c0Off = s.charCodeAt(0);
+      if (c0Off >= 65 && c0Off <= 90) {
+        const offCi = staticOfficialEnToZhCi.get(s.toLowerCase());
+        if (typeof offCi === 'string') return offCi;
+      }
+      return undefined;
+    }
+
+    if (hasOverlayScope && Object.prototype.hasOwnProperty.call(USER_SLOT_BY_EN, s)) {
+      return USER_SLOT_BY_EN[s];
+    }
     const exact = DICT[s];
-    if (typeof exact === 'string') return exact;
+    if (typeof exact === 'string') {
+      if (!hasOverlayScope) return exact;
+      let out = exact;
+      if (Object.prototype.hasOwnProperty.call(USER_SLOT_BY_ZH, out)) return USER_SLOT_BY_ZH[out];
+      if (USER_SLOT_TERM_PAIRS.length > 0) out = applySafeTermRules(out, USER_SLOT_TERM_PAIRS, '');
+      return out;
+    }
     if (SWARM_FRAME_ONLY_DICT) {
       const swarmHit = SWARM_FRAME_ONLY_DICT[s];
       if (typeof swarmHit === 'string') return swarmHit;
     }
     const sNorm = s.indexOf('\u2019') !== -1 || s.indexOf('\u2018') !== -1 ? s.replace(RE_CURLY_APOS, "'") : s;
     if (sNorm !== s) {
+      if (hasOverlayScope && Object.prototype.hasOwnProperty.call(USER_SLOT_BY_EN, sNorm)) return USER_SLOT_BY_EN[sNorm];
       const exactNorm = DICT[sNorm];
-      if (typeof exactNorm === 'string') return exactNorm;
+      if (typeof exactNorm === 'string') {
+        if (!hasOverlayScope) return exactNorm;
+        let out = exactNorm;
+        if (Object.prototype.hasOwnProperty.call(USER_SLOT_BY_ZH, out)) return USER_SLOT_BY_ZH[out];
+        if (USER_SLOT_TERM_PAIRS.length > 0) out = applySafeTermRules(out, USER_SLOT_TERM_PAIRS, '');
+        return out;
+      }
       if (SWARM_FRAME_ONLY_DICT) {
         const swarmNorm = SWARM_FRAME_ONLY_DICT[sNorm];
         if (typeof swarmNorm === 'string') return swarmNorm;
       }
     }
     const aposAlias = DICT_APOS.get(sNorm);
-    if (typeof aposAlias === 'string') return aposAlias;
+    if (typeof aposAlias === 'string') {
+      return hasOverlayScope && USER_SLOT_TERM_PAIRS.length > 0
+        ? applySafeTermRules(aposAlias, USER_SLOT_TERM_PAIRS, '')
+        : aposAlias;
+    }
     const c0 = sNorm.charCodeAt(0);
-    if (c0 < 65 || c0 > 90) return undefined;
-    return DICT_CI.get(sNorm.toLowerCase());
+    if (c0 < 65 || c0 > 90) {
+      if (hasOverlayScope && Object.prototype.hasOwnProperty.call(staticOfficialEnToZh, sNorm)) {
+        return applyPolishTransformsToZhString(staticOfficialEnToZh[sNorm]);
+      }
+      return undefined;
+    }
+    const low = sNorm.toLowerCase();
+    if (hasOverlayScope && USER_SLOT_BY_EN_CI.has(low)) return USER_SLOT_BY_EN_CI.get(low);
+    const ciHit = DICT_CI.get(low);
+    if (typeof ciHit === 'string') {
+      if (!hasOverlayScope) return ciHit;
+      let out = ciHit;
+      if (Object.prototype.hasOwnProperty.call(USER_SLOT_BY_ZH, out)) return USER_SLOT_BY_ZH[out];
+      if (USER_SLOT_TERM_PAIRS.length > 0) out = applySafeTermRules(out, USER_SLOT_TERM_PAIRS, '');
+      return out;
+    }
+    if (hasOverlayScope && staticOfficialEnToZhCi.has(low)) {
+      return applyPolishTransformsToZhString(staticOfficialEnToZhCi.get(low));
+    }
+    return undefined;
   }
 
   function dictLookup(s) {
@@ -11918,15 +12698,16 @@
       const currentVal = node.nodeValue;
       if (!currentVal) return;
 
+      const activeVer = typeof getActiveI18nRenderVer === 'function' ? getActiveI18nRenderVer() : PATCH_VERSION;
       const rec = origTextMap.get(node);
-      if (rec && rec.lastVal === currentVal && rec.ver === PATCH_VERSION) {
+      if (rec && rec.lastVal === currentVal && rec.ver === activeVer) {
         return;
       }
       const origRaw = rec && rec.lastVal === currentVal ? rec.origRaw : currentVal;
 
       const nextVal = computeTextTranslation(origRaw, node.parentElement, node);
       if (nextVal !== null) {
-        origTextMap.set(node, { origRaw, lastVal: nextVal, ver: PATCH_VERSION });
+        origTextMap.set(node, { origRaw, lastVal: nextVal, ver: activeVer });
         if (node.nodeValue !== nextVal) {
           node.nodeValue = nextVal;
         }
@@ -11946,9 +12727,10 @@
         delete el[verProp];
         return;
       }
+      const activeAttrVer = typeof getActiveI18nRenderVer === 'function' ? getActiveI18nRenderVer() : PATCH_VERSION;
       const savedOrig = el.getAttribute(origDataAttr);
       const savedLast = el.getAttribute(lastDataAttr);
-      if (savedOrig !== null && savedLast === cur && el[verProp] === PATCH_VERSION) {
+      if (savedOrig !== null && savedLast === cur && el[verProp] === activeAttrVer) {
         return;
       }
       const origVal = savedOrig !== null && savedLast === cur ? savedOrig : cur;
@@ -11964,7 +12746,7 @@
       if (typeof nextVal === 'string') {
         if (savedOrig !== origVal) el.setAttribute(origDataAttr, origVal);
         if (savedLast !== nextVal) el.setAttribute(lastDataAttr, nextVal);
-        el[verProp] = PATCH_VERSION;
+        el[verProp] = activeAttrVer;
         if (cur !== nextVal) {
           el.setAttribute(attrName, nextVal);
         }
@@ -13023,7 +13805,8 @@
       }
 
       const onTranslateContextMenuReq = (ev) => {
-        if (!ENABLED || isUiEnglish()) return;
+        if (!ENABLED || !isEffectiveSimplifiedChinese()) return;
+        if (isHostNativeSimplifiedChineseLocale() && !isI18nPolishEnabled()) return;
         const rawReq = ev && typeof ev.detail === 'string' ? ev.detail : '';
         if (!rawReq) return;
         try {
@@ -13076,9 +13859,57 @@
 
     installNativeContextMenuTranslator();
 
+    function swapMountedNativeZhNodesOnce(wantPolish) {
+      if (IS_SWARM_PLUGIN_FRAME || !document.body || !polishedZhById) return;
+      if (!wantPolish) {
+        restoreAllTranslations(document.body);
+        return;
+      }
+      const activeVer = getActiveI18nRenderVer();
+      const walker = document.createTreeWalker(
+        document.body,
+        NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+        {
+          acceptNode(node) {
+            if (node.nodeType === 1) {
+              if (isPdfSubtree(node)) return NodeFilter.FILTER_REJECT;
+              if (node.matches && node.matches(EXCLUDE_SELECTOR)) return NodeFilter.FILTER_REJECT;
+              return NodeFilter.FILTER_SKIP;
+            }
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        }
+      );
+      while (walker.nextNode()) {
+        const tNode = walker.currentNode;
+        const cur = tNode.nodeValue;
+        if (!cur || !cur.trim()) continue;
+        const rec = origTextMap.get(tNode);
+        if (rec && rec.lastVal === cur && rec.ver === activeVer) continue;
+        const rawOffZh = rec && rec.lastVal === cur ? rec.origRaw : cur;
+        const trimmed = rawOffZh.trim();
+        const polished = applyPolishTransformsToZhString(trimmed);
+        if (polished && polished !== trimmed) {
+          const lead = rawOffZh.slice(0, rawOffZh.indexOf(trimmed));
+          const tail = rawOffZh.slice(lead.length + trimmed.length);
+          const nextVal = lead + polished + tail;
+          origTextMap.set(tNode, { origRaw: rawOffZh, lastVal: nextVal, ver: activeVer });
+          if (tNode.nodeValue !== nextVal) tNode.nodeValue = nextVal;
+        } else if (rec && rec.lastVal === cur) {
+          tNode.nodeValue = rawOffZh;
+          origTextMap.delete(tNode);
+        }
+      }
+    }
+
     function applyI18nDomState() {
       if (!document.body) return;
-      const suspendDomI18n = isUiEnglish() || isHostNativeNonEnLocale();
+      bumpI18nRenderEpoch();
+      if (window.__ag_catalog_overlay_state) {
+        window.__ag_catalog_overlay_state.polishEnabled = isI18nPolishEnabled();
+      }
+      const officialSwitchOn = isOfficialLanguageSwitchActive();
+      const suspendDomI18n = !isEffectiveSimplifiedChinese() || officialSwitchOn || isHostNativeNonEnLocale();
       window.__ag_i18n_dom_scanning_active = !suspendDomI18n;
       if (suspendDomI18n) {
         dirtyRoots.clear();
@@ -13099,7 +13930,7 @@
           } catch (e) {}
         }
         if (IS_SWARM_PLUGIN_FRAME) {
-          if (!isUiEnglish()) {
+          if (isEffectiveSimplifiedChinese() && isI18nPolishEnabled()) {
             if (swarmShieldCleanups.length === 0) {
               installSwarmDomShields();
             } else {
@@ -13120,9 +13951,13 @@
                 swarmShieldRefreshers[i]();
               } catch (e) {}
             }
+            restoreAllTranslations(document.body);
           }
+        } else if (isHostNativeSimplifiedChineseLocale()) {
+          swapMountedNativeZhNodesOnce(isI18nPolishEnabled());
+        } else {
+          restoreAllTranslations(document.body);
         }
-        restoreAllTranslations(document.body);
       } else {
         if (IS_SWARM_PLUGIN_FRAME && swarmShieldCleanups.length === 0) {
           installSwarmDomShields();

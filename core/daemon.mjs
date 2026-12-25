@@ -3058,16 +3058,134 @@ let activeConfig = {
 };
 
 function normalizeOverrideDict(rawObj) {
-  if (!rawObj || typeof rawObj !== 'object') return {};
-  const source = rawObj.exact && typeof rawObj.exact === 'object' ? rawObj.exact : rawObj;
+  if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return {};
   const clean = {};
-  for (const [k, v] of Object.entries(source)) {
-    if (k.startsWith('_')) continue;
-    if (typeof v === 'string') {
-      clean[k] = v;
+  const mergeMap = (src) => {
+    if (!src || typeof src !== 'object' || Array.isArray(src)) return;
+    for (const [k, v] of Object.entries(src)) {
+      if (!k || k.startsWith('_')) continue;
+      if (typeof v === 'string' && k.length <= 4096 && v.length <= 4096) {
+        clean[k.replace(/\0/g, '')] = v.replace(/\0/g, '');
+      }
+    }
+  };
+  const RESERVED = new Set(['terms', 'byZh', 'byOfficialZh', 'zh', 'byEn', 'exact']);
+  for (const [k, v] of Object.entries(rawObj)) {
+    if (!k || k.startsWith('_') || RESERVED.has(k)) continue;
+    if (typeof v === 'string' && k.length <= 4096 && v.length <= 4096) {
+      clean[k.replace(/\0/g, '')] = v.replace(/\0/g, '');
     }
   }
+  mergeMap(rawObj.exact);
+  mergeMap(rawObj.byEn);
   return clean;
+}
+
+const MAX_CUSTOM_I18N_PACKS = 32;
+const MAX_CUSTOM_I18N_PACK_BYTES = 512 * 1024;
+
+function getCustomI18nPacksDirSig() {
+  const packsDir = path.join(USER_DIR, 'i18n');
+  if (!fs.existsSync(packsDir)) return '0';
+  try {
+    const entries = fs
+      .readdirSync(packsDir, { withFileTypes: true })
+      .filter((d) => d.isFile() && d.name.toLowerCase().endsWith('.json') && !d.name.startsWith('.'))
+      .map((d) => d.name)
+      .sort()
+      .slice(0, MAX_CUSTOM_I18N_PACKS);
+    if (entries.length === 0) return 'empty';
+    return entries.map((name) => `${name}:${getFileMtimeSig(path.join(packsDir, name))}`).join(',');
+  } catch {
+    return 'err';
+  }
+}
+
+function parseSingleCustomI18nObject(rawObj, acc) {
+  if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return;
+  const RESERVED = new Set(['terms', 'byZh', 'byOfficialZh', 'zh', 'byEn', 'exact']);
+  const copyCleanPairs = (src, dest) => {
+    if (!src || typeof src !== 'object' || Array.isArray(src)) return;
+    for (const [k, v] of Object.entries(src)) {
+      if (!k || k.startsWith('_') || typeof v !== 'string') continue;
+      if (k.length > 4096 || v.length > 4096) continue;
+      const ck = k.replace(/\0/g, '');
+      if (!ck) continue;
+      dest[ck] = v.replace(/\0/g, '');
+    }
+  };
+  // Flat top-level string entries remain 100% backwards-compatible with legacy `{"English": "中文"}`
+  for (const [k, v] of Object.entries(rawObj)) {
+    if (!k || k.startsWith('_') || RESERVED.has(k) || typeof v !== 'string') continue;
+    if (k.length > 4096 || v.length > 4096) continue;
+    const ck = k.replace(/\0/g, '');
+    if (!ck) continue;
+    acc.byEn[ck] = v.replace(/\0/g, '');
+  }
+  copyCleanPairs(rawObj.exact, acc.byEn);
+  copyCleanPairs(rawObj.byEn, acc.byEn);
+  copyCleanPairs(rawObj.zh, acc.byZh);
+  copyCleanPairs(rawObj.byOfficialZh, acc.byZh);
+  copyCleanPairs(rawObj.byZh, acc.byZh);
+  copyCleanPairs(rawObj.terms, acc.terms);
+}
+
+function loadStructuredUserI18nSlot() {
+  const acc = {
+    terms: Object.create(null),
+    byZh: Object.create(null),
+    byEn: Object.create(null),
+    packFiles: [],
+    customEntryCount: 0
+  };
+  const packsDir = path.join(USER_DIR, 'i18n');
+  if (fs.existsSync(packsDir)) {
+    try {
+      const files = fs
+        .readdirSync(packsDir, { withFileTypes: true })
+        .filter((d) => d.isFile() && d.name.toLowerCase().endsWith('.json') && !d.name.startsWith('.'))
+        .map((d) => d.name)
+        .sort()
+        .slice(0, MAX_CUSTOM_I18N_PACKS);
+      for (const name of files) {
+        const fullPath = path.join(packsDir, name);
+        try {
+          const st = fs.statSync(fullPath);
+          if (!st.isFile() || st.size > MAX_CUSTOM_I18N_PACK_BYTES) continue;
+          const parsed = readJsonSafe(fullPath, null);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            parseSingleCustomI18nObject(parsed, acc);
+            acc.packFiles.push(name);
+          }
+        } catch {}
+      }
+    } catch {}
+  }
+  // Personal `user/i18n.override.json` always overlays last with highest priority
+  const overridePath = path.join(USER_DIR, 'i18n.override.json');
+  if (fs.existsSync(overridePath)) {
+    const parsedOverride = readJsonSafe(overridePath, null);
+    if (parsedOverride && typeof parsedOverride === 'object' && !Array.isArray(parsedOverride)) {
+      parseSingleCustomI18nObject(parsedOverride, acc);
+    }
+  }
+  acc.customEntryCount =
+    Object.keys(acc.terms).length + Object.keys(acc.byZh).length + Object.keys(acc.byEn).length;
+  return {
+    terms: Object.assign({}, acc.terms),
+    byZh: Object.assign({}, acc.byZh),
+    byEn: Object.assign({}, acc.byEn),
+    packFiles: acc.packFiles,
+    customEntryCount: acc.customEntryCount
+  };
+}
+
+function normalizeI18nPolishValue(rawVal) {
+  if (typeof rawVal === 'boolean') return rawVal;
+  if (rawVal === undefined || rawVal === null) return true;
+  const s = String(rawVal).trim().toLowerCase();
+  if (s === 'false' || s === '0' || s === 'off' || s === 'no') return false;
+  return true;
 }
 
 const HOST_CONFIG_PATH = path.join(os.homedir(), '.gemini', 'config', 'config.json');
@@ -3395,6 +3513,74 @@ function persistUiLangToUserConfig(rawUiLang, skipNewDocSync = false) {
       if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
     } catch {}
     logDaemonEvent(`persistUiLang error: ${err?.message || err}`);
+    return false;
+  }
+}
+
+function broadcastI18nPolishToTargets(rawEnabled, excludeTargetId = null) {
+  if (!activeConfig.enabled) return;
+  const wantEnabled = normalizeI18nPolishValue(rawEnabled);
+  activeConfig.i18nPolish = wantEnabled;
+  const expr = `window.__ag_set_i18n_polish_fn && window.__ag_set_i18n_polish_fn(${JSON.stringify(wantEnabled)}, false)`;
+  const tasks = [];
+  for (const [id, entry] of attachedTargets.entries()) {
+    if (!entry?.hostConfirmed) continue;
+    if (entry.updateNewDocScript) {
+      tasks.push(entry.updateNewDocScript().catch(() => {}));
+    }
+    if (!excludeTargetId || id !== excludeTargetId) {
+      if (entry.send) {
+        tasks.push(entry.send('Runtime.evaluate', { expression: expr, returnByValue: false }).catch(() => {}));
+      }
+    }
+  }
+  if (tasks.length > 0) {
+    void Promise.allSettled(tasks);
+  }
+}
+
+function persistI18nPolishToUserConfig(rawEnabled, skipNewDocSync = false) {
+  if (SAFE_MODE) return false;
+  const wantEnabled = normalizeI18nPolishValue(rawEnabled);
+  const cfgPath = path.join(USER_DIR, 'config.json');
+  const tmpPath = `${cfgPath}.tmp-${process.pid}-ip-${++cfgWriteSeq}`;
+  try {
+    fs.mkdirSync(USER_DIR, { recursive: true });
+    let currentObj = {};
+    if (fs.existsSync(cfgPath)) {
+      let parsed = null;
+      try {
+        const rawText = fs.readFileSync(cfgPath, 'utf8').replace(/^\uFEFF/, '');
+        parsed = JSON.parse(rawText);
+      } catch (parseErr) {
+        logDaemonEvent(`persistI18nPolish skipped: user/config.json unreadable (${parseErr?.message || parseErr})`);
+        return false;
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return false;
+      }
+      currentObj = parsed;
+    }
+    if (currentObj.i18nPolish === wantEnabled && 'i18nPolish' in currentObj) {
+      return true;
+    }
+    const updatedObj = Object.assign({}, currentObj, { i18nPolish: wantEnabled });
+    atomicWriteTextFileSync(tmpPath, cfgPath, `${JSON.stringify(updatedObj, null, 2)}\n`);
+    if (rebuildBundleIfNeeded({ fromUiPersist: true }) && !skipNewDocSync) {
+      const tasks = [];
+      for (const [, entry] of attachedTargets.entries()) {
+        if (entry?.hostConfirmed && entry.updateNewDocScript) {
+          tasks.push(entry.updateNewDocScript().catch(() => {}));
+        }
+      }
+      if (tasks.length > 0) void Promise.allSettled(tasks);
+    }
+    return true;
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {}
+    logDaemonEvent(`persistI18nPolish error: ${err?.message || err}`);
     return false;
   }
 }
@@ -6725,10 +6911,11 @@ function rebuildBundleIfNeeded(opts = {}) {
     path.join(os.homedir(), '.gemini', 'config', 'plugins', 'chuanban-token-analytics', 'sidecars', 'token_analytics', 'sidecar.json')
   );
   const updPreloadSig = !SAFE_MODE ? getUpdateStatusPreloadSig() : 'safe';
+  const customI18nPacksSig = !SAFE_MODE ? getCustomI18nPacksDirSig() : 'safe';
   const preserveUpdateUiDuringCommit = Boolean(RUN_ONCE && !SAFE_MODE && readActiveUpgradeLock().active);
   const sig =
     [...coreFiles, ...userFiles].map(getFileMtimeSig).join('|') +
-    `|hostTheme:${hostThemeMode || ''}|safe:${SAFE_MODE}|cleanup:${FORCE_CLEANUP ? 1 : 0}|cli:${CLI_CHANNEL || ''}|editors:${editorsState.sig}|amark:${amarkState.installed ? 1 : 0}|taSidecar:${tokenSidecarInstalled ? 1 : 0}|upd:${updPreloadSig}|keepUpd:${preserveUpdateUiDuringCommit ? 1 : 0}`;
+    `|i18nPacks:${customI18nPacksSig}|hostTheme:${hostThemeMode || ''}|safe:${SAFE_MODE}|cleanup:${FORCE_CLEANUP ? 1 : 0}|cli:${CLI_CHANNEL || ''}|editors:${editorsState.sig}|amark:${amarkState.installed ? 1 : 0}|taSidecar:${tokenSidecarInstalled ? 1 : 0}|upd:${updPreloadSig}|keepUpd:${preserveUpdateUiDuringCommit ? 1 : 0}`;
   if (sig === cachedBundleSig && cachedInjectScript) {
     return false;
   }
@@ -6745,6 +6932,7 @@ function rebuildBundleIfNeeded(opts = {}) {
   const prevActivePreset = activeConfig ? activeConfig.preset : null;
   const prevActiveDarkPreset = activeConfig ? activeConfig.darkPreset : null;
   const prevActiveI18nEnabled = activeConfig?.modules ? activeConfig.modules.i18n !== false : null;
+  const prevActiveI18nPolish = activeConfig && typeof activeConfig.i18nPolish === 'boolean' ? activeConfig.i18nPolish : null;
   const prevActiveQuotaBarEnabled = activeConfig?.modules ? activeConfig.modules.quotaBar === true : null;
   const prevActiveQuotaSmartRefresh = activeConfig ? activeConfig.quotaBarSmartRefresh === true : null;
   if (activeConfig && preset !== prevActivePreset) {
@@ -7092,6 +7280,9 @@ function rebuildBundleIfNeeded(opts = {}) {
   const quotaBarSmartRefresh = SAFE_MODE
     ? false
     : normalizeQuotaSmartRefreshValue(userCfg.quotaBarSmartRefresh ?? userCfg.modules?.quotaBarSmartRefresh);
+  const i18nPolish = SAFE_MODE
+    ? true
+    : normalizeI18nPolishValue(userCfg.i18nPolish ?? userCfg.modules?.i18nPolish);
 
   activeConfig = {
     enabled,
@@ -7099,6 +7290,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     preset,
     darkPreset,
     installedLocale,
+    i18nPolish,
     quotaBarSmartRefresh,
     metricsMode,
     contextLimit,
@@ -7158,10 +7350,11 @@ function rebuildBundleIfNeeded(opts = {}) {
   const filteredCustomCss = stripLegacyQuotaUserBlocks(rawCustomCss, 'css');
   const customCss = filteredCustomCss.text;
 
-  const userOverrideDict =
+  const i18nCustomSlot =
     installedLocale === 'none' || SAFE_MODE
-      ? {}
-      : normalizeOverrideDict(readJsonSafe(path.join(USER_DIR, 'i18n.override.json'), {}));
+      ? { terms: {}, byZh: {}, byEn: {}, packFiles: [], customEntryCount: 0 }
+      : loadStructuredUserI18nSlot();
+  const userOverrideDict = i18nCustomSlot.byEn;
   const i18nOverrideKeys = Object.keys(userOverrideDict);
 
   const mergedDict =
@@ -7200,7 +7393,9 @@ function rebuildBundleIfNeeded(opts = {}) {
     .update(
       JSON.stringify({
         installedLocale,
+        i18nPolish,
         i18nOverrideKeys,
+        i18nCustomSlot,
         metricsMode,
         tokenPricing,
         modules: hashModules,
@@ -7229,6 +7424,9 @@ function rebuildBundleIfNeeded(opts = {}) {
     }
     if (prevActiveI18nEnabled !== null && (modules.i18n !== false) !== prevActiveI18nEnabled) {
       broadcastUiLangToTargets(modules.i18n === false ? 'en' : 'target', null);
+    }
+    if (prevActiveI18nPolish !== null && i18nPolish !== prevActiveI18nPolish) {
+      broadcastI18nPolishToTargets(i18nPolish, null);
     }
     if (prevActiveQuotaBarEnabled !== null && (modules.quotaBar === true) !== prevActiveQuotaBarEnabled) {
       broadcastQuotaBarEnabledToTargets(modules.quotaBar === true, null);
@@ -7274,6 +7472,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     preset,
     darkPreset,
     installedLocale,
+    i18nPolish,
     tokenIconStyle,
     quotaBarSmartRefresh,
     cssText: pageCss,
@@ -7282,6 +7481,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     darkThemeVars,
     i18nDict: mergedDict,
     i18nOverrideKeys,
+    i18nCustomSlot,
     modules,
     installedEditors,
     amarkInstalled: amarkState.installed,
@@ -7296,6 +7496,7 @@ function rebuildBundleIfNeeded(opts = {}) {
       preset,
       darkPreset,
       installedLocale,
+      i18nPolish,
       tokenIconStyle,
       quotaBarSmartRefresh,
       contextLimit,
@@ -10459,6 +10660,123 @@ function launchSafeFileInDetectedEditor(rawPayload, endpoint = null) {
   return { ok: true, editorId, realPath, line };
 }
 
+const DEFAULT_VIBE_I18N_OVERRIDE_TEMPLATE = {
+  _comment:
+    '船板「自定义汉化优化」个人词库槽（升级永不覆盖，保存后约 2.5 秒自动热生效；亦可在 user/i18n/*.json 放入独立词包）',
+  _vibe_prompt:
+    '直接将本文件交给 AI（Vibe Coding）即可定制你的界面用词：1. terms 填全局词汇替换（一处修改全站长短句同步生效）；2. byZh 填你在界面上看到不满意的官方中文原句；3. byEn 填英文原句精确覆盖（顶层直接写 英文:中文 的传统写法也完全兼容）。注意保留原句中的 $变量$ 或 # 占位符。',
+  terms: {},
+  byZh: {},
+  byEn: {}
+};
+
+function ensureAndOpenUserCustomI18nFile() {
+  if (SAFE_MODE || RUN_ONCE) return { ok: false, reason: 'safe_or_once_mode' };
+  const overridePath = path.join(USER_DIR, 'i18n.override.json');
+  const packsDir = path.join(USER_DIR, 'i18n');
+  try {
+    fs.mkdirSync(USER_DIR, { recursive: true });
+    fs.mkdirSync(packsDir, { recursive: true });
+    let shouldSeedTemplate = !fs.existsSync(overridePath);
+    if (!shouldSeedTemplate) {
+      try {
+        const raw = fs.readFileSync(overridePath, 'utf8').replace(/^\uFEFF/, '').trim();
+        if (!raw) {
+          shouldSeedTemplate = true;
+        } else {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            const nonCommentKeys = Object.keys(parsed).filter((k) => !k.startsWith('_'));
+            if (nonCommentKeys.length === 0) {
+              shouldSeedTemplate = true;
+            }
+          }
+        }
+      } catch {
+        // User may currently have an in-progress syntax error in the file; never overwrite it!
+        shouldSeedTemplate = false;
+      }
+    }
+    if (shouldSeedTemplate) {
+      const tmpPath = `${overridePath}.tmp-${process.pid}-init`;
+      atomicWriteTextFileSync(tmpPath, overridePath, `${JSON.stringify(DEFAULT_VIBE_I18N_OVERRIDE_TEMPLATE, null, 2)}\n`);
+    }
+  } catch (err) {
+    return { ok: false, reason: err?.message || 'fs_error' };
+  }
+
+  const realPath = fs.existsSync(overridePath) ? fs.realpathSync(overridePath) : overridePath;
+  const editors = detectInstalledExternalEditors();
+  const preferredOrder = ['antigravity', 'cursor', 'vscode', 'vscode-insiders', 'windsurf', 'zed', 'trae', 'sublime'];
+  let chosen = null;
+  for (const id of preferredOrder) {
+    const ed = editors.byId.get(id);
+    if (ed && ed.execPath && fs.existsSync(ed.execPath)) {
+      chosen = ed;
+      break;
+    }
+  }
+  if (!chosen) {
+    for (const ed of editors.byId.values()) {
+      if (ed && ed.execPath && fs.existsSync(ed.execPath)) {
+        chosen = ed;
+        break;
+      }
+    }
+  }
+
+  const cleanEnv = { ...process.env };
+  delete cleanEnv.ELECTRON_RUN_AS_NODE;
+
+  if (chosen) {
+    let editorArgs;
+    if (chosen.family === 'jetbrains') editorArgs = [realPath];
+    else if (chosen.family === 'zed' || chosen.family === 'sublime') editorArgs = [realPath];
+    else editorArgs = ['--goto', `${realPath}:6:1`];
+
+    if (process.platform === 'darwin' && chosen.isMacApp) {
+      const child = spawn('/usr/bin/open', ['-a', chosen.execPath, '--args', ...editorArgs], {
+        env: cleanEnv,
+        detached: true,
+        stdio: 'ignore'
+      });
+      child.once('error', () => {});
+      child.unref();
+      return { ok: true, editorId: chosen.id, realPath };
+    }
+    if (process.platform !== 'win32' || /\.exe$/i.test(chosen.execPath)) {
+      const child = spawn(chosen.execPath, editorArgs, {
+        env: cleanEnv,
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: false
+      });
+      child.once('error', () => {});
+      child.unref();
+      return { ok: true, editorId: chosen.id, realPath };
+    }
+  }
+
+  // Fallback to OS default text editor when no external code IDE is detected
+  if (process.platform === 'darwin') {
+    const child = spawn('/usr/bin/open', ['-t', realPath], { env: cleanEnv, detached: true, stdio: 'ignore' });
+    child.once('error', () => {});
+    child.unref();
+  } else if (process.platform === 'win32') {
+    const child = spawn('notepad.exe', [realPath], {
+      env: cleanEnv,
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: false
+    });
+    child.once('error', () => {});
+    child.unref();
+  } else {
+    execFile('xdg-open', [realPath], () => {});
+  }
+  return { ok: true, editorId: 'os-default-text', realPath };
+}
+
 const PRELOAD_CM_HOOK_REV = 3;
 const CM_HOOK_CIRCUIT_BREAKER_TTL_MS = 10 * 60 * 1000;
 const cmHookUnsupportedEndpoints = new Map(); // key: `${channel}:${port}` -> { zeroHits, blockedUntil }
@@ -11463,6 +11781,8 @@ function attachTarget(target, endpoint) {
             await send('Runtime.addBinding', { name: '__agSetDarkPreset' });
             await send('Runtime.addBinding', { name: '__agSetLightPreset' });
             await send('Runtime.addBinding', { name: '__agSetUiLang' });
+            await send('Runtime.addBinding', { name: '__agSetI18nPolish' });
+            await send('Runtime.addBinding', { name: '__agOpenCustomI18n' });
             await send('Runtime.addBinding', { name: '__agSetMetricsOfficialBtnEnabled' });
             await send('Runtime.addBinding', { name: '__agSetQuotaBarEnabled' });
             await send('Runtime.addBinding', { name: '__agSetQuotaSmartRefresh' });
@@ -11742,6 +12062,29 @@ function attachTarget(target, endpoint) {
             if (persistedOk) {
               broadcastUiLangToTargets(normLang, target.id);
             }
+            return;
+          }
+          if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agSetI18nPolish') {
+            if (!hostConfirmed || target.type !== 'page' || !activeConfig.enabled) {
+              return;
+            }
+            const wantPolish = normalizeI18nPolishValue(msg.params.payload);
+            const persistedOk = SAFE_MODE ? true : persistI18nPolishToUserConfig(wantPolish, true);
+            if (persistedOk) {
+              broadcastI18nPolishToTargets(wantPolish, target.id);
+            }
+            return;
+          }
+          if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agOpenCustomI18n') {
+            if (RUN_ONCE || SAFE_MODE || !hostConfirmed || target.type !== 'page' || !activeConfig.enabled) {
+              return;
+            }
+            const now = Date.now();
+            if (now - lastOpenExternalActionAt < 350) {
+              return;
+            }
+            lastOpenExternalActionAt = now;
+            ensureAndOpenUserCustomI18nFile();
             return;
           }
           if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agSetMetricsOfficialBtnEnabled') {
