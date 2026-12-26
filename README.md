@@ -1,7 +1,7 @@
-# 船板的 Antigravity 主题、字体与汉化补丁 (v6.4.0)
+# 船板的 Antigravity 主题、字体与汉化补丁 (v6.5.0)
 
-[![Version](https://img.shields.io/badge/version-6.4.0-3D6470.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
-[![Antigravity](https://img.shields.io/badge/Antigravity-2.43.0%2B-3F6E7A.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
+[![Version](https://img.shields.io/badge/version-6.5.0-3D6470.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
+[![Antigravity](https://img.shields.io/badge/Antigravity-2.43.1%2B-3F6E7A.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0%20(22.13%2B%20Full)-339933.svg)](https://nodejs.org/)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -101,8 +101,9 @@
 
 ### 三、日常定制与排障话术
 
--   **🎨 切换风格、语言、官方圆环或微调字号**：日常切换主题与中英文可直接在「系统设置 → 外观界面」点击对应按钮；安装时若宿主未配置官方右下角上下文/额度圆环，将自动安全开启（卸载时若由本补丁开启会自动还原；若希望禁止自动开启，可在 `user/config.json` 的 `modules` 中设置 `"autoEnableContextUsageIndicator": false`）；如需修改扩展预设或字号，可让 Agent 按 `SKILL.md` 修改 `user/config.json`（如调大 `"--ag-chat-font-size"`）。
--   **🇨🇳 自定义词条覆盖**：在 `~/.gemini/antigravity/theme-patch/user/i18n.override.json` 中写入 `"英文原词": "自定义中文"`，保存后自动热生效。
+-   **🎨 切换风格、语言、官方圆环或微调字号**：日常切换主题可在「系统设置 → 外观界面」点击顶排七段按钮；在已开启官方顶部语言菜单（`2.43.1+`）的客户端上自动收拢为单一顶部语言总开关（选 `English` 即纯净全英文，选 `简体中文` 时配合下方默认开启的 **「自定义汉化优化」** 开关叠加船板精校词库，关闭即秒回官方原生中文）；安装时若宿主未配置官方右下角上下文/额度圆环，将自动安全开启（卸载时自动还原，亦可在 `user/config.json` 设 `"autoEnableContextUsageIndicator": false`）；如需微调字号可修改 `user/config.json`（如 `"--ag-chat-font-size"`）。
+-   **🎭 自定义 / 第三方 L2 子主题配置槽（`user/themes/` · 按需自动浮现）**：支持与官方 `/theme` 100% 兼容的 `.json` / `.jsonc` 主题文件（最少仅需填 `background`、`foreground`、`primary` 3 个颜色即可自动推导全套 18 项空间阴影、火漆输入框、配额卡与 `Token 统计` Sidecar 配色，并支持放入同名 `<id>.css` 实现切换 100% 零残留装卸；目录下已自动生成带 Vibe Coding 引导词的 `_template.jsonc`）。平时无自定义文件时界面保持零打扰隐身；一旦往 `~/.gemini/antigravity/theme-patch/user/themes/` 放入皮肤配置文件，「外观界面」会在 `<1s` 内自动浮现 **「自定义主题」** 单选下拉框供随时与顶排船板主主题自由切换。
+-   **🇨🇳 三模式 Vibe Coding 自定义词库槽（`user/i18n.override.json` & `user/i18n/*.json`）**：点击外观页「自定义汉化优化」右侧的 **`[编辑词库 ↗]`** 即可打开带 AI 提示词模板的 `user/i18n.override.json`（亦支持在 `user/i18n/` 放入多份独立词包），支持 **① `terms` 傻瓜式全局词汇微调**（一处修改全站长短句同步生效）、**② `byZh` 按界面任意中文句子直接改词**（官方原译或船板默认译文均可命中）、**③ `byEn` / 扁平键按英文原词精准增补**，保存后 `2.5s` 自动热生效且删改 100% 实时还原。
 -   **🔤 字体缺失或事后重新修复安装**：若首次安装跳过了字体、更换新电脑或 Windows 提示字体未注册，可在浏览器打开 [**飞书国内免代理字体下载页**](https://www.feishu.cn/wiki/V2lbwB8ykiLLXrkzY41cXjQ1nXc) 将全部字体文件下载到同一目录（无需解压），再让 Agent 运行 `node ~/.gemini/antigravity/theme-patch/install.mjs install-fonts --from "<下载目录>"` 一键补装注册。
 -   **🔍 故障定界、一键更新、社区插件只读版本提醒、回滚与卸载**：可在「系统设置 → 外观界面」底部版本行直接点击 **「立即热升级」**（或让 Agent 运行 `node install.mjs upgrade --check` / `upgrade`）事务性原地升级，亦可随时关闭 `modules.updateCheck`；社区插件可通过 `node install.mjs register-plugin`（或 `user/plugins.json`）登记轻量元数据以接入守护进程受控的 GitHub Release 只读新版本提醒（绝不自动下载或执行外部代码）；运行 `node install.mjs doctor` 与 `node install.mjs verify --safe-mode` 排查配置冲突；退回上一版本运行 `node install.mjs rollback`，彻底卸载还原运行 `node install.mjs uninstall`。
 -   **🪟 Windows 中文用户名打开「Token 统计」提示 `sidecar process failed: exit status 1` 兜底**：若在 Windows + Antigravity `2.38.0` 且系统用户目录含中文字符时遇到 Sidecar 启动失败（`sidecar.log` 报 `'TRON_RUN_AS_NODE'` 等命令截断），这属于 Antigravity 宿主启动器已知回归（连官方内置 `swarm_board` 亦会触发），并非补丁安装异常；运行 `node install.mjs doctor` 可一键确认，并直接运行 `node ~/.gemini/antigravity/theme-patch/install.mjs token-analytics` 在系统浏览器中打开完整的本地「Token 统计」面板。

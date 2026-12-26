@@ -4,6 +4,22 @@
 
 ---
 
+## [v6.5.0] - 2026-12-26
+
+> **适用版本**：Antigravity **`2.43.1+` / `2.43.0+` / `2.42.0+` / `2.41.3+` / `2.40.x` / Insiders** 及 `2.39.0+` ~ `2.34.0+`（macOS × Windows 11 × Linux · 官方多语言菜单零误解单开关融合、「自定义汉化优化」与三模式 Vibe Coding 自定义词库槽 [Fixes #110]，以及按需自动浮现的 `user/themes/` L2 第三方/自定义子主题扩展槽 [Fixes #102]，经 Claude Opus 5.5 High 多轮对抗审计与实机 UI 闭环验证）
+
+### Added, Changed & Hardened (Single Language Switch Harmony, 3-Mode Custom Dictionary Slot & L2 `user/themes/` Sub-Theme Slot)
+- **单一语言总开关与「自定义汉化优化」三模式 Vibe Coding 自定义词库槽**（Fixes [#110](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/issues/110) by `@GuyunLuke` · `core/daemon.mjs` / `src/runtime/00-bootstrap.js` / `05-settings-switcher.js` / `07-i18n-engine.js` / `scripts/sync-official-i18n.mjs`）：
+  - **顶部单一语言总开关零冲突**：检测到客户端已开启官方顶部 `#appearance-language` 语言菜单（Cohort A，通过跨版本持久锁 `ag-official-lang-ui` 记忆）时，自动隐藏补丁原有的 `[ EN | 中文 ]` 行，全界面仅保留顶部唯一语言总开关——官方选 `English` 即 100% 纯净英文绝不误留中文；仅在尚未下发官方语言菜单的灰度账号（Cohort B）保留兜底 `[ EN | 中文 ]` 切换；同步 `2.43.1` 新增词条至 `4,639` 条（零大小写冲突）；
+  - **「自定义汉化优化」内存级 `chrome.i18n` 精校叠加（默认开启）**：在简体中文状态下通过 `window.chrome.i18n.getMessage` 与 `/i18n/zh-CN.json`（`7,577` 条）内存目录映射叠加船板精校术语（单次 `.then()` 订阅门闩杜绝冷启动微任务风暴、静态词条不驱逐账本 + 动态 LRU 双层防爆、占位符缺失自动回退防吞变量），关闭开关即可免重启秒回 Google 官方原生中文译文；
+  - **三模式 Vibe Coding 自定义词库槽（`user/i18n.override.json` & `user/i18n/*.json`）**：外观页提供 **`[编辑词库 ↗]`** 一键打开带 AI 改词引导模板的个人词库，采用四层洋葱优先级（官方 `zh-CN` → 船板词库 → `user/i18n/*.json` 独立词包 → `user/i18n.override.json`），支持 **① `terms` 单趟全局词汇微调**（智能处理中英边界空格）、**② `byZh` 按当前界面任意中文句子直接替换**（同时命中船板译文与官方原译）、**③ `byEn` / 扁平英文键精准增补**，配备 JSON 语法错误 LKG 保活徽标、0 字节双拍确认与 `WeakMap` 文本/属性双向 100% 实时热还原。
+- **L2 第三方与自定义子主题扩展槽（`user/themes/*.jsonc` + 同名 `.css` 零残留装卸与按需浮现单选栏）**（Fixes [#102](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/issues/102) by `@GuyunLuke` · `core/daemon.mjs` / `src/runtime/01-theme-bridge.js` / `02-stylesheets.js` / `04-preset-state.js` / `05-settings-switcher.js` / `09-user-hooks.js` / `src/styles/03-settings-widgets.css`）：
+  - **100% 兼容官方 `/theme` JSONC 与 3→18 色全栈自动推导**：启动自动在 `user/themes/` 生成 `_template.jsonc` 模板（下划线开头文件默认忽略不占界面）；用户或社区主题仅需提供 `background`、`foreground`、`primary` 3 个核心色，即可数学自动推导全部 18 项空间阴影种子、火漆输入框、左下角配额卡、Win32 标题栏、Swarm 子帧及 `Token 统计` Sidecar 实时联动配色，并支持 `x_chuanban` 双语名称与衬线/无衬线排版声明（同一份文件可同时用于官方 `/theme` 与船板高级主题双生态）；
+  - **同名 `<id>.css` 零残留装卸与双重安全沙盒**：可选伴生 `user/themes/<id>.css` 严格锁定于 `<head>` 中 `theme.css` 之后、`user/custom.css` 之前，仅在该主题激活时挂载，切回其他主题或 `A 原版配色` 时 100% 零残留卸载；守护进程与前端 Chromium CSSOM `sheet.cssRules` 双重剥离远程 `@import`、外链 `url()` 与 `image-set()`，壁纸资源强制 `realpathSync` 目录囚笼、无脚本 SVG 校验与 SHA-256 热更新摘要，内置 41 项保留别名与原型键防碰撞及 LKG 容错保活；
+  - **默认零打扰隐身、放入配置即 `<1s` 免刷新浮现单选栏**：当 `user/themes/` 无用户主题文件时外观设置保持 0 新增行清爽界面；一旦放入自定义皮肤文件，无需刷新即在顶排 7 格下方自动浮现 **「自定义主题」** 单一下拉框与 **`[主题目录 ↗]`** 按钮（激活自定义皮肤时顶排 7 格自动全灭零误导，支持跨极性一键深浅翻转、跟随系统日夜配对及双路径一键切回船板主主题），并向 `user/custom.js` 开放 `ctx.userThemes`、`ctx.activeTheme`、`ctx.setLightPreset` 与 `ctx.setDarkPreset`。
+
+---
+
 ## [v6.4.0] - 2026-12-24
 
 > **适用版本**：Antigravity **`2.43.0+` / `2.42.0+` / `2.41.3+` / `2.40.x` / Insiders** 及 `2.39.0+` ~ `2.34.0+`（macOS × Windows 11 × Linux · 官方原生 `chrome.i18n` 汉化与「高级主题 × 官方基础主题」双层架构下的 `v6.4` 稳定里程碑版：新增社区插件轻量元数据登记与受控 GitHub Release 只读更新检查/提醒能力 [Fixes #101]，并完成 Opus 5.5 High 对抗式代码审查与双端稳定性加固）

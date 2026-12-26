@@ -1,9 +1,9 @@
 ---
 name: chuanban-antigravity-theme-patch
-description: 船板的 Antigravity 2.0 主题、字体与汉化补丁（v6.4.0 · 官方原生汉化体系下的稳定里程碑版，全面对齐 Antigravity 2.43.0+ / 2.42.0+ / 2.41.3+ / 2.40.1+ / 2.40.0+ / 2.39.0+ / 2.38.0+ / 2.37.0+ / 2.36.0+ / 2.35.x / 2.34.0+ 新架构：「船板高级主题 × 官方基础主题」双层解耦架构（自动清理宿主旧主题插件使官方 Preset 菜单仅保留内置基础主题与 /theme 自定义壁纸、高级主题激活期隔离防串色、手改官方 Preset 自动切「Antigravity 基础主题」） + 官方原生 chrome.i18n (agy.locale 7,577 条 zh-CN) 零闪烁桥接联动与 DOM TreeWalker 观察器智能休眠 + 社区插件轻量元数据登记 (user/plugins.json & register-plugin CLI) 与受控 GitHub Release 只读更新提醒 + 侧栏配额卡精准重路由至 2.43.0 新拆分的 Settings > Agent > Usage 页并在 Usage 页底部挂载「本地 Token 深度统计大盘 ↗」快捷卡片 + Electron nativeStorage 实时镜像 + 主界面与右侧栏「以影代线」内凹阴影质感 + 零 CSS `:has()` / 零 `:nth-child(of)` / 零 `:empty` 全面重构与真 O(1) 分层哨兵 PDF 预览子树隔离 + CJK/数字区间/路径约数单波浪号 `~` 零 VDOM 破坏还原 + 4,613 条零冲突兜底词典 + 分屏/支线提问(/btw)/子Agent侧栏独立实时指标胶囊）。采用「core/ 只读内核 + plugins/ Token 统计 Sidecar + user/ 永不覆盖改装层 + install.mjs CLI」，支持 Agent 一键部署与 2.5 秒热重载定制。当用户提到“安装船板 Antigravity 主题”、“升级/修复 Antigravity 汉化与字体”、“定制 Antigravity 界面样式或汉化词条”时触发。
+description: 船板的 Antigravity 2.0 主题、字体与汉化补丁（v6.5.0 · 自定义词库与 L2 子主题扩展里程碑版，全面对齐 Antigravity 2.43.1+ / 2.43.0+ / 2.42.0+ / 2.41.3+ / 2.40.1+ / 2.40.0+ / 2.39.0+ / 2.38.0+ / 2.37.0+ / 2.36.0+ / 2.35.x / 2.34.0+ 新架构：单一语言总开关防误解与「自定义汉化优化 (i18nPolish)」内存级 chrome.i18n 精校覆盖 + 三模式 Vibe Coding 自定义词库槽 (user/i18n.override.json & user/i18n/*.json：terms 全局词汇微调 / byZh 中文原句替换 / byEn 英文词条添加) + 按需自动浮现的 L2 第三方/自定义子主题扩展槽 (user/themes/*.jsonc 兼容官方 /theme 3 色自动推导 18 项空间令牌与同名 <id>.css 零残留装卸) + 「船板高级主题 × 官方基础主题」双层解耦架构 + 社区插件轻量元数据登记 (user/plugins.json & register-plugin CLI) 与受控 GitHub Release 只读更新提醒 + 侧栏配额卡精准重路由至 Settings > Agent > Usage 页及嵌入式 Token 统计卡片 + 零 CSS `:has()` 真 O(1) PDF 预览子树隔离 + 单波浪号 `~` 零 VDOM 破坏还原 + 4,639 条零冲突词典 + 分屏/支线提问(/btw)/子Agent侧栏独立实时指标胶囊）。采用「core/ 只读内核 + plugins/ Token 统计 Sidecar + user/ 永不覆盖改装层 + install.mjs CLI」，支持 Agent 一键部署与热重载定制。当用户提到“安装船板 Antigravity 主题”、“升级/修复 Antigravity 汉化与字体”、“定制 Antigravity 界面样式、第三方主题或汉化词条”时触发。
 ---
 
-# 船板的 Antigravity 主题、字体与汉化补丁（v6.4.0 · AI Agent 部署与改装契约）
+# 船板的 Antigravity 主题、字体与汉化补丁（v6.5.0 · AI Agent 部署与改装契约）
 
 > **核心摘要（致执行端 AI Agent）**：
 > - **功能边界**：纯运行时本地回环 CDP 轻量注入 + 官方原生插件协同（不改 `.asar`、不破系统签名、零第三方 npm 依赖），适配 Google Antigravity **`2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+`**：
@@ -72,7 +72,7 @@ chuanban-antigravity-theme-patch/
 │   ├── chuanban-antigravity-themes/ # Layer 1：8 套合规 PluginThemeItem 官方主题插件（18 seeds + 18 syntax + wallpapers）
 │   └── chuanban-token-analytics/    # Layer 2：零 CDP 原生右侧栏 Token Analytics UI Plugin (Sidecar)
 ├── core/                       # 【只读内核】随版本升级原子替换，Agent 严禁直接修改
-│   ├── manifest.json           # 版本号（6.4.0）、bundledPlugins 与 core/* 四件套 SHA-256 校验清单
+│   ├── manifest.json           # 版本号（6.5.0）、bundledPlugins 与 core/* 四件套 SHA-256 校验清单
 │   ├── daemon.mjs              # Node CDP 守护进程（宿主独占指纹门禁、2.33.0+~2.36.0+ M2 冷启动自动接力重启与 OS 分层启动参数/Windows 系统代理保留、双镜像低频只读更新检测与一键热升级桥接、Windows .lnk 限深更新自愈、NTFS 原子写盘退避防锁、SingletonLock/lockfile 全平台零子进程空闲短路、SQLite O(1) 增量胶囊与全量 Token 统计归因、WSL2 双轨只读读取、Swarm 子帧同步与载荷裁剪、2.5s 热重载感知）
 │   ├── runtime.js              # 浏览器端注入引擎（七段式外观主题 +「跟随系统」日夜配对开关 + `[ EN | 中文 ]` 二元语言零重刷切换 + 补丁版本行与一键热升级、#ag-font-faces 常驻字库防缺字、Windows TitleBarOverlay 零过渡污染同步、Swarm 子帧 1.5s 轮询零闪烁护盾与原版底色还原、O(1) 观察器短路、指标胶囊 260ms 悬浮意图与 rAF 合批）
 │   ├── theme.css               # 样式表（莫兰迪古典矿物默认视觉、草墨石砚无损细磨石纹无衬线浅色皮肤与幽林深色草木夜间皮肤、烟岚石青/火漆/森草绿单层合并输入框与 2.36.0 悬浮胶囊同心圆角适配、`Absolutely！` 与暖纸/深海深色预设、2.35.0+ 自绘窗口控制键高对比适配、指标胶囊与 Token 统计 `@container` 自适应面板）
@@ -80,8 +80,10 @@ chuanban-antigravity-theme-patch/
 └── user/                       # 【用户改装层】升级 100% 保留，守护进程每 2.5s 检测 mtimeMs 热重载注入
     ├── config.json             # 开关配置（enabled / channel / preset / darkPreset / contextLimit / contextLimitOverride / modules / themeVars / darkThemeVars）
     ├── custom.css              # 自定义追加 CSS（独立挂载于 #antigravity-user-custom-style）
-    ├── i18n.override.json      # 自定义词条覆盖或新增（支持扁平键值对或 "exact": { ... }，优先级高于 core/i18n.json）
-    └── custom.js               # 前端自定义 JS 钩子（支持 ctx.onCleanup(fn) 热重载自动清理）
+    ├── themes/                 # L2 自定义与第三方子主题槽（_template.jsonc 模板；放入 .json/.jsonc + 可选同名 .css 即自动浮现「自定义主题」单选栏）
+    ├── i18n/                   # 可选独立自定义词包目录（*.json，按文件名顺序叠加于船板词库之上）
+    ├── i18n.override.json      # 三模式自定义汉化词库槽（terms 全局词汇微调 / byZh 中文句替换 / byEn 或扁平英文键覆盖，最高优先级）
+    └── custom.js               # 前端自定义 JS 钩子（支持 ctx.onCleanup(fn)、ctx.userThemes、ctx.setLightPreset / setDarkPreset 等）
 ```
 
 ---
@@ -226,11 +228,18 @@ node install.mjs verify
 编写标准原生 CSS（零反斜杠转义），保存后 `2.5s` 自动挂载于最高优先级的 `<style id="antigravity-user-custom-style">`；仅针对单模式微调时请加 `body:not(.dark)` 或 `body.dark` 前缀。
 - **注意（`native` 原版配色旁路契约）**：当用户切换至 `A 原版配色`（`preset: "native"`）时，`#antigravity-user-custom-style` 会随皮肤层样式表一同设为 `disabled = true`（确保配色覆盖干净退场）。**若社区插件需要在 `native` 模式下继续保留自身 UI 控件（如设置行/开关）样式，请通过下方 `ctx.injectStyle(id, css, { persistInNative: true })` 注入独立样式表**。
 
-### 3. 覆盖或新增汉化词条（`user/i18n.override.json`）
-写入扁平键值对 `"英文原词": "自定义中文"`（或包裹在 `"exact": { ... }` 中）。得益于 `WeakMap` 原文追踪，新增、修改或删除词条后 `2.5s` 内页面已渲染文字均实时更新或还原。
+### 3. 三模式自定义汉化词库槽（`user/i18n.override.json` & `user/i18n/*.json` · `v6.5.0+`）
+配合外观页默认开启的 **「自定义汉化优化」**（`i18nPolish: true`）与 **`[编辑词库 ↗]`** 按钮，采用「官方 `zh-CN` → 船板精校词库 → `user/i18n/*.json` 词包 → `user/i18n.override.json`」四层洋葱叠加：
+- **`"terms": { "旧词汇": "新词汇" }`**：傻瓜式单趟全局词汇替换（自动处理中英混排空格，一处修改全站长短句同步生效）；
+- **`"byZh": { "界面上看到的任意中文": "你的新译文" }`**：同时匹配船板当前译文与官方原生 `zh-CN` 译文（容忍末尾标点差异）；
+- **`"byEn": { "English Source": "自定义中文" }`**（兼容顶层扁平键与 `"exact"`）：按英文原词增补或精准覆盖。所有增删改在 `2.5s` 内对已渲染文字与 `title`/`placeholder`/`aria-label` 属性 100% 实时生效或无损还原。
+
+### 3.5. L2 第三方与自定义子主题配置槽（`user/themes/*.json[c]` + 可选 `<id>.css` · `v6.5.0+`）
+- **双生态单文件兼容与 3 色自动推导**：100% 兼容官方 `/theme` JSONC 格式（含注释与尾逗号），最少仅需 `id`、`mode`（`"light"` | `"dark"`）及 `seeds` 中的 `background`、`foreground`、`primary` 3 个十六进制颜色，内核即自动数学推导全部 18 项空间阴影种子、火漆印输入框、侧栏配额卡、Win32 标题栏、Swarm 子帧与 `Token 统计` Sidecar 配色；可选 `x_chuanban` 块支持 `zhLabel` / `enLabel`、`typography.proseMode`（`"editorial-serif"` | `"native-sans"`）及 `composer` / `onyxExactOverrides` 精细覆写。
+- **同名 `<id>.css` 零残留沙盒装卸与按需 UI 浮现**：同目录可选同名 `<id>.css` 仅在该主题激活期挂载于 `#ag-user-theme-scoped-css`（位于 `theme.css` 之后、`user/custom.css` 之前，自动剥离远程 `@import` / 外链 `url()` / `image-set()`），切走或切至 `A 原版配色` 时 100% 零残留卸载。目录下无用户主题文件（仅 `_template.jsonc`）时外观页保持零新增行隐身；放入主题文件后 `<1s` 自动浮现单一 **「自定义主题」** 下拉栏，亦支持在 `user/config.json` 的 `preset` / `darkPreset` 指定或通过 `ctx.setLightPreset(id)` / `ctx.setDarkPreset(id)` 编程切换。
 
 ### 4. 前端自定义 JS 扩展（`user/custom.js`）
-在独立 `try/catch` 沙箱执行，入参 `ctx` 提供 `ctx.version`、`ctx.preset`、`ctx.config`、`ctx.modules`、`ctx.dict`、`ctx.metrics`、`ctx.syncPreset()`、`ctx.ensureMetricsPill(true)`、`ctx.injectStyle(id, css, options)`、`ctx.onAppearanceBoxReady(fn)` 与 `ctx.onCleanup(fn)`。
+在独立 `try/catch` 沙箱执行，入参 `ctx` 提供 `ctx.version`、`ctx.preset`、`ctx.darkPreset`、`ctx.activeTheme`（只读快照，含 `mode`/`activePreset`/`isUserTheme`）、`ctx.userThemes`（已加载 `user/themes/` 只读元数据列表）、`ctx.setLightPreset(id, persist)`、`ctx.setDarkPreset(id, persist)`、`ctx.config`、`ctx.modules`、`ctx.dict`、`ctx.metrics`、`ctx.syncPreset()`、`ctx.ensureMetricsPill(true)`、`ctx.injectStyle(id, css, options)`、`ctx.onAppearanceBoxReady(fn)` 与 `ctx.onCleanup(fn)`。
 - **`ctx.injectStyle(id, css, { persistInNative = true, autoCleanup = true })`**（`v6.3.18+`）：为社区插件挂载独立的 `<style id="ag-plugin-style-<id>" data-ag-plugin-style="...">` 标签并自动接入 `ctx.onCleanup` 热重载清理；默认 `persistInNative: true`（在 `A 原版配色` 下仍保持生效，解决插件控件样式丢失），显式传 `{ persistInNative: false }` 则随原版配色自动旁路。
 - **`ctx.onAppearanceBoxReady(fn)`**（`v6.3.18+`）：当「系统设置 → 外观界面」的 `[data-ag-plugin-settings-box="1"]` 容器就绪（含打开后热重载或反复关闭/重开设置页）时自动回调 `fn(box, card)` 并返回 `unsubscribe()`（热重载自动解绑），**社区插件无需再往 `document.body` 挂载全子树 `MutationObserver`**。
 - **社区插件轻量元数据登记与只读更新提醒（`v6.4.0+` · `user/plugins.json` & `ctx.pluginUpdates`）**：社区插件安装脚本可执行 `node ~/.gemini/antigravity/theme-patch/install.mjs register-plugin --id <id> --name "<名称>" --version <x.y.z> --repo <owner/repo> [--update-hint "<单行升级指令>"]`（卸载时执行 `unregister-plugin --id <id>`；亦支持直接维护单一显式真值文件 `user/plugins.json`）。无 `user/plugins.json` 时 `0` 额外开销；有登记时由守护进程在新登记 `1.5s` 防抖首查、手动点击「检查更新」（手动检查会同步清除已忽略版本标记）或 `24h` 低频周期串行读取 `https://github.com/<owner>/<repo>/releases/latest` 的 `302` 版本号（纯只读提醒、明文代码框展示自声明升级指令，绝不拉取或执行外部代码，可通过 `modules.pluginUpdateCheck: false` 单独关闭），结果同步至外观设置页及前端只读冻结快照 `ctx.pluginUpdates` / `ctx.onPluginUpdatesChange(fn)`。

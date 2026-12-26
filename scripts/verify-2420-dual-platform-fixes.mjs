@@ -463,8 +463,8 @@ if (fs.existsSync(EN_DIR)) {
   );
   assert.equal(cnReader, enReader, 'CN and EN sqlite_reader.mjs must be byte-identical');
   const enManifest = JSON.parse(fs.readFileSync(path.join(EN_DIR, 'core', 'manifest.json'), 'utf8'));
-  assert.equal(enManifest.version, '6.4.0', 'EN manifest version must be 6.4.0');
-  console.log('✓ Section 8 (EN Parity) passed: CN/EN theme.css, sqlite_reader.mjs & v6.4.0 manifest verified.');
+  assert.equal(enManifest.version, '6.5.0', 'EN manifest version must be 6.5.0');
+  console.log('✓ Section 8 (EN Parity) passed: CN/EN theme.css, sqlite_reader.mjs & v6.5.0 manifest verified.');
 }
 
 console.log('=== ALL v6.3.19 DUAL-PLATFORM 2.41.3 / 2.42.0 DRIFT CHECKS PASSED ===');
