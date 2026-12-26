@@ -22,15 +22,33 @@
 
   const ALL_CUSTOM_PRESET_NAMES = new Set(Object.values(PRESETS));
   const CUSTOM_DARK_PRESET_NAMES = new Set([DARK_PRESETS.CLAUDE_WARM, DARK_PRESETS.FOREST_NIGHT]);
+  const PRESET_USER_THEMES_SLOT =
+    typeof USER_THEMES_SLOT !== 'undefined' && USER_THEMES_SLOT
+      ? USER_THEMES_SLOT
+      : (typeof window !== 'undefined' && window.__ag_user_themes_slot) || null;
+  if (PRESET_USER_THEMES_SLOT && Array.isArray(PRESET_USER_THEMES_SLOT.themes)) {
+    for (let i = 0; i < PRESET_USER_THEMES_SLOT.themes.length; i++) {
+      const ut = PRESET_USER_THEMES_SLOT.themes[i];
+      if (!ut || !ut.id) continue;
+      if (ut.mode === 'dark') {
+        CUSTOM_DARK_PRESET_NAMES.add(ut.id);
+      } else {
+        ALL_CUSTOM_PRESET_NAMES.add(ut.id);
+      }
+    }
+  }
   window.__ag_custom_light_preset_set = ALL_CUSTOM_PRESET_NAMES;
   window.__ag_custom_dark_preset_set = CUSTOM_DARK_PRESET_NAMES;
 
   function isKnownDarkPreset(val) {
-    return (
+    if (
       val === DARK_PRESETS.CLAUDE_WARM ||
       val === DARK_PRESETS.ONYX ||
       val === DARK_PRESETS.FOREST_NIGHT
-    );
+    ) {
+      return true;
+    }
+    return Boolean(val && typeof findRegisteredChuanbanThemeEntry === 'function' && findRegisteredChuanbanThemeEntry(val, 'dark'));
   }
 
   function resolveNormalizedLightPreset(rawVal) {
@@ -38,18 +56,24 @@
     if (s === PRESETS.NATIVE || s === 'stock' || s === 'original' || s === '原版配色') {
       return PRESETS.NATIVE;
     }
-    const hit = resolveChuanbanThemeEntry(s, 'light');
-    if (hit && hit.x_chuanban?.legacyPresetId) {
-      return hit.x_chuanban.legacyPresetId;
+    const hit =
+      typeof findRegisteredChuanbanThemeEntry === 'function'
+        ? findRegisteredChuanbanThemeEntry(s, 'light')
+        : resolveChuanbanThemeEntry(s, 'light');
+    if (hit) {
+      return hit.x_chuanban?.legacyPresetId || hit.id;
     }
     return PRESETS.MORANDI;
   }
 
   function resolveNormalizedDarkPreset(rawVal) {
     const s = String(rawVal || '').trim().toLowerCase();
-    const hit = resolveChuanbanThemeEntry(s, 'dark');
-    if (hit && hit.x_chuanban?.legacyPresetId) {
-      return hit.x_chuanban.legacyPresetId;
+    const hit =
+      typeof findRegisteredChuanbanThemeEntry === 'function'
+        ? findRegisteredChuanbanThemeEntry(s, 'dark')
+        : resolveChuanbanThemeEntry(s, 'dark');
+    if (hit) {
+      return hit.x_chuanban?.legacyPresetId || hit.id;
     }
     return DARK_PRESETS.ONYX;
   }

@@ -20,6 +20,39 @@
     get bridgeState() {
       return window.__ag_v620_bridge_state || null;
     },
+    get activeTheme() {
+      const curPreset = document.documentElement?.getAttribute('data-ag-preset') || DEFAULT_PRESET;
+      const curDarkPreset = document.documentElement?.getAttribute('data-ag-dark-preset') || DEFAULT_DARK_PRESET;
+      const curMode = document.documentElement?.getAttribute('data-ag-theme-mode') === 'dark' ? 'dark' : 'light';
+      return Object.freeze({
+        mode: curMode,
+        isNative: curPreset === 'native',
+        lightPreset: curPreset,
+        darkPreset: curDarkPreset,
+        activePreset: curPreset === 'native' ? 'native' : curMode === 'dark' ? curDarkPreset : curPreset,
+        themeId: window.__ag_v620_bridge_state?.themeId || null,
+        isUserTheme: Boolean(window.__ag_v620_bridge_state?.isUserTheme)
+      });
+    },
+    get userThemes() {
+      const slot =
+        typeof USER_THEMES_SLOT !== 'undefined' && USER_THEMES_SLOT
+          ? USER_THEMES_SLOT
+          : window.__ag_user_themes_slot || null;
+      const list = Array.isArray(slot?.themes) ? slot.themes : [];
+      return Object.freeze(
+        list.map((t) =>
+          Object.freeze({
+            id: t.id,
+            label: t.label,
+            mode: t.mode,
+            zhLabel: t.x_chuanban?.zhLabel || t.label,
+            enLabel: t.x_chuanban?.enLabel || t.label,
+            hasScopedCss: Boolean(t.scopedCss)
+          })
+        )
+      );
+    },
     get pluginUpdates() {
       if (typeof window.__ag_clone_plugin_updates_snapshot === 'function') {
         return window.__ag_clone_plugin_updates_snapshot(

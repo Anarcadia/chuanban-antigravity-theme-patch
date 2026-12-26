@@ -155,6 +155,11 @@
 
   const DEFAULT_PRESET = boot.preset || 'morandi';
   const DEFAULT_DARK_PRESET = boot.darkPreset || 'onyx';
+  const USER_THEMES_SLOT =
+    boot.userThemesSlot && typeof boot.userThemesSlot === 'object'
+      ? boot.userThemesSlot
+      : { themes: [], wallpaperDataUris: {}, parseErrors: [], count: 0 };
+  window.__ag_user_themes_slot = USER_THEMES_SLOT;
   const FONT_MODE = boot.fontMode === 'native' ? 'native' : 'anthropic';
   const RAW_INSTALLED_LOCALE = String(boot.installedLocale || 'zh-CN').trim() || 'zh-CN';
   // 当前第一阶段仅实装 zh-CN 词典与无词典 none；非法预留值统一回落至 zh-CN 防按钮与词典语言错配
@@ -259,7 +264,24 @@
       i18nEditDictBtn: '编辑词库 ↗',
       i18nEditDictOpenedBtn: '已打开 ✓',
       i18nEditDictTip:
-        '打开 user/i18n.override.json（内附 Vibe Coding 改词模板，保存后约 2.5 秒自动热生效；亦可在 user/i18n/ 放入独立词包）'
+        '打开 user/i18n.override.json（内附 Vibe Coding 改词模板，保存后约 2.5 秒自动热生效；亦可在 user/i18n/ 放入独立词包）',
+      extThemesLabel: '扩展主题槽',
+      extThemesDesc: '选用更多内置配色或 user/themes/ 第三方高级子主题（兼容官方 /theme JSONC + 同名 .css 切换零残留）',
+      extThemesActiveBadge: '生效中：{name}',
+      extThemesCountBadge: '已载入 {n} 套自定义',
+      extThemesParseErrBadge: '主题 JSON 语法有误（暂保上一版）',
+      extThemesLightTopOpt: '☀ 浅色：顶排经典（{name}）',
+      extThemesDarkTopOpt: '🌙 深色：顶排经典（{name}）',
+      extThemesBuiltinLightGroup: '船板内置扩展浅色',
+      extThemesClassicLightGroup: '顶排经典浅色',
+      extThemesClassicDarkGroup: '顶排经典深色',
+      extThemesCustomLightGroup: '自定义浅色 (user/themes)',
+      extThemesCustomDarkGroup: '自定义深色 (user/themes)',
+      extThemesNoCustomDarkOpt: '（将 mode:"dark" 主题放入 user/themes 即可选用）',
+      extThemesOpenDirBtn: '主题目录 ↗',
+      extThemesOpenedDirBtn: '已打开 ✓',
+      extThemesOpenDirTip:
+        '打开 user/themes/ 目录（自动生成 _template.jsonc Vibe Coding 模板；放入 .json/.jsonc 及可选同名 .css 保存即热生效）'
     },
     ja: {
       btnLabel: '日本語',
@@ -354,7 +376,23 @@
       i18nPolishSkippedSuffix: '（変数欠落 {n} 件スキップ）',
       i18nEditDictBtn: '辞書を編集 ↗',
       i18nEditDictOpenedBtn: '開きました ✓',
-      i18nEditDictTip: 'user/i18n.override.json をエディタで開きます（保存後約 2.5 秒で自動反映）'
+      i18nEditDictTip: 'user/i18n.override.json をエディタで開きます（保存後約 2.5 秒で自動反映）',
+      extThemesLabel: '拡張テーマスロット',
+      extThemesDesc: '追加内蔵配色や user/themes/ サードパーティ高度サブテーマを選択（公式 /theme JSONC + 同名 .css ゼロ残留切替）',
+      extThemesActiveBadge: '有効中：{name}',
+      extThemesCountBadge: 'カスタム {n} 件',
+      extThemesParseErrBadge: 'テーマ JSON 構文エラー（前版維持中）',
+      extThemesLightTopOpt: '☀ ライト：上部定番（{name}）',
+      extThemesDarkTopOpt: '🌙 ダーク：上部定番（{name}）',
+      extThemesBuiltinLightGroup: '内蔵拡張ライト',
+      extThemesClassicLightGroup: '上部定番ライト',
+      extThemesClassicDarkGroup: '上部定番ダーク',
+      extThemesCustomLightGroup: 'カスタムライト (user/themes)',
+      extThemesCustomDarkGroup: 'カスタムダーク (user/themes)',
+      extThemesNoCustomDarkOpt: '（user/themes に mode:"dark" を追加すると選択可）',
+      extThemesOpenDirBtn: 'テーマフォルダ ↗',
+      extThemesOpenedDirBtn: '開きました ✓',
+      extThemesOpenDirTip: 'user/themes/ フォルダを開きます（_template.jsonc テンプレート自動生成・ホットリロード対応）'
     }
   };
   const EN_UI_STRINGS = {
@@ -366,8 +404,8 @@
       morandi: 'Morandi',
       meadow: 'Meadow Inkstone',
       forestNight: 'Forest Night',
-      pureWhite: 'Pure White',
-      vintageDeep: 'Vintage Deep',
+      pureWhite: 'Silk Mist',
+      vintageDeep: 'Dunhuang Fresco',
       warmDark: 'Warm Dark',
       onyx: 'Dark'
     },
@@ -450,7 +488,25 @@
     i18nEditDictBtn: 'Edit Dict ↗',
     i18nEditDictOpenedBtn: 'Opened ✓',
     i18nEditDictTip:
-      'Open user/i18n.override.json (includes Vibe Coding prompt guide; auto-reloads ~2.5s after save, or drop wordpacks into user/i18n/)'
+      'Open user/i18n.override.json (includes Vibe Coding prompt guide; auto-reloads ~2.5s after save, or drop wordpacks into user/i18n/)',
+    extThemesLabel: 'Extended Themes',
+    extThemesDesc:
+      'Select extra built-in palettes or user/themes/ community sub-themes (official /theme JSONC compatible + zero-residual <id>.css)',
+    extThemesActiveBadge: 'Active: {name}',
+    extThemesCountBadge: '{n} custom loaded',
+    extThemesParseErrBadge: 'Theme JSON Error (keeping last valid)',
+    extThemesLightTopOpt: '☀ Light: Top Bar ({name})',
+    extThemesDarkTopOpt: '🌙 Dark: Top Bar ({name})',
+    extThemesBuiltinLightGroup: 'Built-in Extended Light',
+    extThemesClassicLightGroup: 'Top-Bar Classic Light',
+    extThemesClassicDarkGroup: 'Top-Bar Classic Dark',
+    extThemesCustomLightGroup: 'Custom Light (user/themes)',
+    extThemesCustomDarkGroup: 'Custom Dark (user/themes)',
+    extThemesNoCustomDarkOpt: '(Drop a mode:"dark" JSONC in user/themes to select)',
+    extThemesOpenDirBtn: 'Themes Dir ↗',
+    extThemesOpenedDirBtn: 'Opened ✓',
+    extThemesOpenDirTip:
+      'Open user/themes/ folder (seeds _template.jsonc for Vibe Coding; drop .json/.jsonc + optional <id>.css for <1s hot-reload)'
   };
 
   const I18N_CUSTOM_SLOT =
@@ -645,7 +701,7 @@
   }
 
   const DEFAULT_EXCLUDE_I18N =
-    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="sidebar-agent-row-trailing"], [data-testid="sidebar-wsl-label"], [data-testid="credential-scope-display"], [data-testid="computer-app-policy-path"], [data-testid="computer-app-policy-signer"], [data-testid="configure-branches-folder-label"], [data-testid="custom-mcp-server-name"], [data-testid="custom-mcp-server-url"], [data-testid="custom-mcp-server-url-readonly"], [data-testid="custom-mcp-server-client-id"], [data-testid="custom-mcp-server-client-secret"], [data-testid="permission-upload-file-label"], [data-testid="permission-upload-file-path"], [data-testid="permission-upload-file-stem"], [data-testid="permission-upload-file-tail"], [data-testid="rc-pairing-code"], [data-testid^="rc-device-row-"], [data-testid="chat-composer-context-folder"], [data-testid="chat-composer-zipping-folder"], [data-testid="declared-permissions-arg-folder"], [data-testid="external-link-confirm-uri"], [data-testid="coordinator-settings-name"], [data-testid="mobile-plugin-view-title"], [data-testid="new-sidecar-name"], [data-testid="new-sidecar-project"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], [data-testid="side-question-tab-header-name"], [data-testid="subagent-tab-header-title"], [data-testid="branch-pill-label"], [data-testid="branch-repo-label"], [data-testid="file-title-name"], [data-testid="builtin-browser-download-dir-value"], [data-testid="webview-download-filename"], [data-testid="background-task-command"], [data-testid="ssh-host-label"], [data-testid="ssh-config-file-name"], [data-testid="custom-view-pane-title"], [data-testid="plugin-view-title-bar-title"], [data-testid="voice-picker-name"], [data-testid="voice-settings-name"], [data-testid="bottom-terminal-panel-title"], [data-testid="url-security-host"], [data-testid="csv-scroll-viewport"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-i18n-polish-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
+    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="sidebar-agent-row-trailing"], [data-testid="sidebar-wsl-label"], [data-testid="credential-scope-display"], [data-testid="computer-app-policy-path"], [data-testid="computer-app-policy-signer"], [data-testid="configure-branches-folder-label"], [data-testid="custom-mcp-server-name"], [data-testid="custom-mcp-server-url"], [data-testid="custom-mcp-server-url-readonly"], [data-testid="custom-mcp-server-client-id"], [data-testid="custom-mcp-server-client-secret"], [data-testid="permission-upload-file-label"], [data-testid="permission-upload-file-path"], [data-testid="permission-upload-file-stem"], [data-testid="permission-upload-file-tail"], [data-testid="rc-pairing-code"], [data-testid^="rc-device-row-"], [data-testid="chat-composer-context-folder"], [data-testid="chat-composer-zipping-folder"], [data-testid="declared-permissions-arg-folder"], [data-testid="external-link-confirm-uri"], [data-testid="coordinator-settings-name"], [data-testid="mobile-plugin-view-title"], [data-testid="new-sidecar-name"], [data-testid="new-sidecar-project"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], [data-testid="side-question-tab-header-name"], [data-testid="subagent-tab-header-title"], [data-testid="branch-pill-label"], [data-testid="branch-repo-label"], [data-testid="file-title-name"], [data-testid="builtin-browser-download-dir-value"], [data-testid="webview-download-filename"], [data-testid="background-task-command"], [data-testid="ssh-host-label"], [data-testid="ssh-config-file-name"], [data-testid="custom-view-pane-title"], [data-testid="plugin-view-title-bar-title"], [data-testid="voice-picker-name"], [data-testid="voice-settings-name"], [data-testid="bottom-terminal-panel-title"], [data-testid="url-security-host"], [data-testid="csv-scroll-viewport"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-i18n-polish-row="1"], [data-ag-ext-themes-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
 
   function cleanupTokenAnalyticsDom() {
     try {
@@ -938,7 +994,7 @@
         const winZeroInk =
           '--ag-ink-shadow-xs: none !important; --ag-ink-shadow-sm: none !important; --ag-ink-shadow-md: none !important; --ag-ink-shadow-prose: none !important; --ag-ink-shadow-prose-bold: none !important;';
         blocks.push(
-          `html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]), html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark), html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"], html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark, html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark { ${winZeroInk} }`
+          `html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]), html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark), html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"], html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark, html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark, html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-zero-ink-bleed="true"]:not([data-ag-preset="native"]), html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-zero-ink-bleed="true"]:not([data-ag-preset="native"]) body { ${winZeroInk} }`
         );
       }
       const nextCss = blocks.join('\n');
@@ -1080,44 +1136,58 @@
       if (!targetEl || typeof getComputedStyle !== 'function') return;
       const curPreset = document.documentElement ? document.documentElement.getAttribute('data-ag-preset') : '';
       const curDarkPreset = document.documentElement ? document.documentElement.getAttribute('data-ag-dark-preset') : '';
+      const regLightEntry =
+        curPreset && curPreset !== 'native' && typeof window.__ag_find_theme_entry_fn === 'function'
+          ? window.__ag_find_theme_entry_fn(curPreset, 'light')
+          : null;
+      const regDarkEntry =
+        curDarkPreset && curPreset !== 'native' && typeof window.__ag_find_theme_entry_fn === 'function'
+          ? window.__ag_find_theme_entry_fn(curDarkPreset, 'dark')
+          : null;
       const defaultLightBg =
         curPreset === 'native'
           ? '#FAFAFA'
-          : curPreset === 'meadow'
-            ? '#E9EDE9'
-            : curPreset === 'absolutely'
-              ? '#F7F5F0'
-              : curPreset === 'vintage-deep'
-                ? '#E3D9C8'
-                : curPreset === 'claude-desktop-purewhite'
-                  ? '#EFECE5'
-                  : '#E8E3D9';
+          : (regLightEntry && parseColorToHex6(regLightEntry.seeds?.sidebar)) ||
+            (regLightEntry && parseColorToHex6(regLightEntry.seeds?.background)) ||
+            (curPreset === 'meadow'
+              ? '#E9EDE9'
+              : curPreset === 'absolutely'
+                ? '#F7F5F0'
+                : curPreset === 'vintage-deep'
+                  ? '#E3D9C8'
+                  : curPreset === 'claude-desktop-purewhite'
+                    ? '#EFECE5'
+                    : '#E8E3D9');
       const defaultDarkBg =
         curPreset === 'native'
           ? '#18181A'
-          : curDarkPreset === 'claude-warm'
-            ? '#1B1A18'
-            : curDarkPreset === 'forest-night'
-              ? '#131614'
-              : '#101417';
+          : (regDarkEntry && parseColorToHex6(regDarkEntry.seeds?.sidebar)) ||
+            (regDarkEntry && parseColorToHex6(regDarkEntry.seeds?.background)) ||
+            (curDarkPreset === 'claude-warm'
+              ? '#1B1A18'
+              : curDarkPreset === 'forest-night'
+                ? '#131614'
+                : '#101417');
       const defaultLightFg =
         curPreset === 'native'
           ? '#0A0A0C'
-          : curPreset === 'meadow'
-            ? '#141614'
-            : curPreset === 'absolutely' || curPreset === 'claude-desktop-purewhite'
-              ? '#1F1E1D'
-              : curPreset === 'vintage-deep'
-                ? '#26221C'
-                : '#24221F';
+          : (regLightEntry && parseColorToHex6(regLightEntry.seeds?.foreground)) ||
+            (curPreset === 'meadow'
+              ? '#141614'
+              : curPreset === 'absolutely' || curPreset === 'claude-desktop-purewhite'
+                ? '#1F1E1D'
+                : curPreset === 'vintage-deep'
+                  ? '#26221C'
+                  : '#24221F');
       const defaultDarkFg =
         curPreset === 'native'
           ? '#FAFAFA'
-          : curDarkPreset === 'claude-warm'
-            ? '#F3F0E4'
-            : curDarkPreset === 'forest-night'
-              ? '#EAEFEA'
-              : '#E4E8E9';
+          : (regDarkEntry && parseColorToHex6(regDarkEntry.seeds?.foreground)) ||
+            (curDarkPreset === 'claude-warm'
+              ? '#F3F0E4'
+              : curDarkPreset === 'forest-night'
+                ? '#EAEFEA'
+                : '#E4E8E9');
       const fbBg = (customFallbacks && customFallbacks.bg) || (isDark ? defaultDarkBg : defaultLightBg);
       const fbFg = (customFallbacks && customFallbacks.fg) || (isDark ? defaultDarkFg : defaultLightFg);
       // 优先读取不参与 CSS transition 插值的自定义属性 --sidebar / --foreground，从根源避开切换瞬间 2.4%~60% 半过渡色帧（Issue #42）
@@ -1173,6 +1243,7 @@
       'ag-font-faces',
       'ag-custom-fonts',
       'ag-theme-bridge-vars',
+      'ag-user-theme-scoped-css',
       'ag-custom-fonts-dark',
       'ag-ui-widgets',
       'ag-ui-widgets-settings',
@@ -1264,7 +1335,7 @@
       window.__ag_ctx_close_bypass = false;
       window.__ag_sync_official_ctx_btn_state = null;
       window.__ag_reset_metrics_official_btn_ui = null;
-      document.querySelectorAll('[data-ag-lang-row="1"], [data-ag-i18n-polish-row="1"]').forEach((el) => el.remove());
+      document.querySelectorAll('[data-ag-lang-row="1"], [data-ag-i18n-polish-row="1"], [data-ag-ext-themes-row="1"]').forEach((el) => el.remove());
       if (typeof window.__ag_unhook_chrome_i18n === 'function') {
         try {
           window.__ag_unhook_chrome_i18n();
@@ -1929,10 +2000,19 @@
   // ============================================================================
   // 0.8 v6.2.0 Single-Source-of-Truth Theme Bridge (`bridge` ↔ `yield` Dual-Mode)
   // ============================================================================
+  const BRIDGE_USER_THEMES_SLOT =
+    typeof USER_THEMES_SLOT !== 'undefined' && USER_THEMES_SLOT
+      ? USER_THEMES_SLOT
+      : (typeof window !== 'undefined' && window.__ag_user_themes_slot) || null;
   const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.4.0","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
-  const CHUANBAN_WALLPAPER_DATA_URIS = {"assets/wallpapers/meadow-limestone-wallpaper.webp":"data:image/webp;base64,UklGRkQjAABXRUJQVlA4IDgjAABQyAOdASoACgAHPikUiUOhoSEQBAAYAoS0t3C7sI2UC//793egAT2Ae+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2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"};
+  const CHUANBAN_WALLPAPER_DATA_URIS = Object.assign(
+    {},
+    {"assets/wallpapers/meadow-limestone-wallpaper.webp":"data:image/webp;base64,UklGRkQjAABXRUJQVlA4IDgjAABQyAOdASoACgAHPikUiUOhoSEQBAAYAoS0t3C7sI2UC//793egAT2Ae+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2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"} || {},
+    (BRIDGE_USER_THEMES_SLOT && BRIDGE_USER_THEMES_SLOT.wallpaperDataUris) || {}
+  );
 
   const BRIDGE_VARS_STYLE_ID = 'ag-theme-bridge-vars';
+  const BRIDGE_SCOPED_CSS_STYLE_ID = 'ag-user-theme-scoped-css';
   const BRIDGE_WALLPAPER_ATTR = 'data-chuanban-bridge-wallpaper';
 
   const BRIDGE_SYNTAX_VAR_MAP = {
@@ -1978,6 +2058,7 @@
   ];
 
   const CHUANBAN_THEMES_BY_ID = new Map();
+  const USER_THEME_LOOKUP = Object.create(null);
   const CHUANBAN_KNOWN_PATCH_BG_HEXES = new Set();
   if (CHUANBAN_THEMES_BUNDLE && Array.isArray(CHUANBAN_THEMES_BUNDLE.themes)) {
     for (let i = 0; i < CHUANBAN_THEMES_BUNDLE.themes.length; i++) {
@@ -1987,16 +2068,36 @@
       if (t.seeds?.sidebar) CHUANBAN_KNOWN_PATCH_BG_HEXES.add(String(t.seeds.sidebar).toUpperCase());
     }
   }
+  if (BRIDGE_USER_THEMES_SLOT && Array.isArray(BRIDGE_USER_THEMES_SLOT.themes)) {
+    for (let i = 0; i < BRIDGE_USER_THEMES_SLOT.themes.length; i++) {
+      const ut = BRIDGE_USER_THEMES_SLOT.themes[i];
+      if (!ut || !ut.id || CHUANBAN_THEMES_BY_ID.has(ut.id)) continue;
+      CHUANBAN_THEMES_BY_ID.set(ut.id, ut);
+      USER_THEME_LOOKUP[String(ut.id).toLowerCase()] = ut.id;
+      if (ut.seeds?.background) CHUANBAN_KNOWN_PATCH_BG_HEXES.add(String(ut.seeds.background).toUpperCase());
+      if (ut.seeds?.sidebar) CHUANBAN_KNOWN_PATCH_BG_HEXES.add(String(ut.seeds.sidebar).toUpperCase());
+    }
+  }
 
-  function resolveChuanbanThemeEntry(rawPresetKey, mode) {
+  function findRegisteredChuanbanThemeEntry(rawPresetKey, mode) {
     const isDark = mode === 'dark';
+    const wantMode = isDark ? 'dark' : 'light';
     const lookup = CHUANBAN_THEMES_BUNDLE?.presetLookup || {};
     const key = String(rawPresetKey || '').trim().toLowerCase();
-    const mappedId = lookup[key] || rawPresetKey;
+    if (!key) return null;
+    const mappedId = lookup[key] || USER_THEME_LOOKUP[key] || rawPresetKey;
     const hit = CHUANBAN_THEMES_BY_ID.get(mappedId);
-    if (hit && hit.mode === (isDark ? 'dark' : 'light')) {
+    if (hit && hit.mode === wantMode) {
       return hit;
     }
+    return null;
+  }
+  window.__ag_find_theme_entry_fn = findRegisteredChuanbanThemeEntry;
+
+  function resolveChuanbanThemeEntry(rawPresetKey, mode) {
+    const hit = findRegisteredChuanbanThemeEntry(rawPresetKey, mode);
+    if (hit) return hit;
+    const isDark = mode === 'dark';
     const fallbackId = isDark
       ? CHUANBAN_THEMES_BUNDLE?.defaultDarkPresetId || 'chuanban-onyx-slate-dark'
       : CHUANBAN_THEMES_BUNDLE?.defaultLightPresetId || 'chuanban-morandi-light';
@@ -2155,19 +2256,69 @@
     }
 
     const comp = ext.composer || {};
-    if (comp.trayBg) rootVars['--ag-composer-tray-bg'] = comp.trayBg;
-    if (comp.trayDivider) rootVars['--ag-composer-tray-divider'] = comp.trayDivider;
-    if (comp.cardBg) rootVars['--ag-composer-card-bg'] = comp.cardBg;
-    if (comp.sealBorder) rootVars['--ag-seal-chat-border'] = comp.sealBorder;
-    if (comp.sealHoverBorder) rootVars['--ag-seal-chat-hover-border'] = comp.sealHoverBorder;
-    if (comp.sealFocusBorder) rootVars['--ag-seal-chat-focus-border'] = comp.sealFocusBorder;
-    if (comp.sealFocusShadow) rootVars['--ag-seal-chat-focus-shadow'] = comp.sealFocusShadow;
-    if (comp.sendBtnBg) rootVars['--ag-send-btn-bg'] = comp.sendBtnBg;
-    if (comp.sendBtnHoverBg) rootVars['--ag-send-btn-hover-bg'] = comp.sendBtnHoverBg;
+    if (!yieldOfficial) {
+      const effCardForComp = (isStrong && seeds.cardStrong) || seeds.card || (isDark ? '#1B2125' : '#FFFFFF');
+      const effSidebarForComp = (isStrong && seeds.sidebarStrong) || seeds.sidebar || (isDark ? '#101417' : '#E8E3D9');
+      const effFgForComp = seeds.foreground || (isDark ? '#F3F0E4' : '#1F1E1D');
+      const effPriForComp = seeds.primary || (isDark ? '#4F8F9F' : '#3D6470');
+
+      rootVars['--ag-composer-tray-bg'] =
+        comp.trayBg || `color-mix(in srgb, ${effSidebarForComp} 65%, ${effCardForComp})`;
+      rootVars['--ag-composer-tray-divider'] =
+        comp.trayDivider || `color-mix(in srgb, ${effFgForComp} 12%, transparent)`;
+      rootVars['--ag-composer-card-bg'] = comp.cardBg || effCardForComp;
+      rootVars['--ag-seal-chat-border'] =
+        comp.sealBorder || `color-mix(in srgb, ${effFgForComp} ${isDark ? '18%' : '20%'}, ${effCardForComp})`;
+      rootVars['--ag-seal-chat-hover-border'] =
+        comp.sealHoverBorder || `color-mix(in srgb, ${effPriForComp} 46%, ${effCardForComp})`;
+      rootVars['--ag-seal-chat-focus-border'] = comp.sealFocusBorder || effPriForComp;
+      rootVars['--ag-seal-chat-focus-shadow'] =
+        comp.sealFocusShadow || `0 6px 20px -4px color-mix(in srgb, ${effPriForComp} 20%, transparent)`;
+      rootVars['--ag-send-btn-bg'] = comp.sendBtnBg || effPriForComp;
+      rootVars['--ag-send-btn-hover-bg'] =
+        comp.sendBtnHoverBg || `color-mix(in srgb, ${isDark ? '#FFFFFF' : '#000000'} 14%, ${effPriForComp})`;
+
+      // Auto-harmonize Sidebar Quota Card tokens (`--ag-qb-*`) for user sub-themes & extended presets without dedicated CSS blocks
+      if (theme.isUserTheme || ext.legacyPresetId === 'vintage-deep') {
+        const effOk = seeds.success || (isDark ? '#4CC38A' : '#1A7F37');
+        const effWarn = seeds.warning || (isDark ? '#E5A93C' : '#B45309');
+        const effCrit = seeds.error || (isDark ? '#F85149' : '#CF222E');
+        rootVars['--ag-qb-card-bg'] = isDark
+          ? `color-mix(in srgb, ${effFgForComp} 4.5%, transparent)`
+          : `color-mix(in srgb, ${effCardForComp} 82%, transparent)`;
+        rootVars['--ag-qb-card-hover-bg'] = isDark
+          ? `color-mix(in srgb, ${effFgForComp} 8.5%, transparent)`
+          : `color-mix(in srgb, ${effCardForComp} 96%, transparent)`;
+        rootVars['--ag-qb-border'] = `color-mix(in srgb, ${effFgForComp} 12%, transparent)`;
+        rootVars['--ag-qb-border-hover'] = `color-mix(in srgb, ${effFgForComp} 23%, transparent)`;
+        rootVars['--ag-qb-text'] = effFgForComp;
+        rootVars['--ag-qb-muted'] = rootVars['--muted-foreground'] || `color-mix(in srgb, ${effFgForComp} 58%, transparent)`;
+        rootVars['--ag-qb-track'] = `color-mix(in srgb, ${effFgForComp} 11%, transparent)`;
+        rootVars['--ag-qb-ring-track'] = `color-mix(in srgb, ${effFgForComp} 15%, transparent)`;
+        rootVars['--ag-qb-ok'] = effOk;
+        rootVars['--ag-qb-warn'] = effWarn;
+        rootVars['--ag-qb-crit'] = effCrit;
+        rootVars['--ag-qb-tt-bg'] = effCardForComp;
+        rootVars['--ag-qb-badge-bg'] = `color-mix(in srgb, ${effPriForComp} 13%, transparent)`;
+        rootVars['--ag-qb-badge-text'] = effPriForComp;
+        rootVars['--ag-qb-pill-bg'] = `color-mix(in srgb, ${effFgForComp} 6%, transparent)`;
+        rootVars['--ag-qb-pill-hover-bg'] = `color-mix(in srgb, ${effFgForComp} 11%, transparent)`;
+        rootVars['--ag-qb-seg-active-bg'] = isDark
+          ? `color-mix(in srgb, ${effFgForComp} 15%, transparent)`
+          : effCardForComp;
+        rootVars['--ag-qb-compact-outer-ok'] = effPriForComp;
+        rootVars['--ag-qb-compact-inner-ok'] = effOk;
+        rootVars['--ag-qb-compact-warn'] = effWarn;
+        rootVars['--ag-qb-compact-crit'] = effCrit;
+        rootVars['--ag-qb-compact-track'] = `color-mix(in srgb, ${effFgForComp} 15%, transparent)`;
+        rootVars['--ag-qb-compact-hover-bg'] = `color-mix(in srgb, ${effFgForComp} 6.5%, transparent)`;
+      }
+    }
 
     const attrs = {
       'data-ag-v7-mode': yieldOfficial ? 'yield' : 'bridge',
       'data-ag-v7-theme': theme.id,
+      'data-ag-user-theme': theme.isUserTheme ? '1' : '0',
       'data-ag-prose': ext.typography?.proseMode || 'editorial-serif',
       'data-ag-flat-surface': ext.renderHints?.disableBackdropBlur ? 'true' : 'false',
       'data-ag-zero-ink-bleed': ext.renderHints?.zeroInkBleedWin32 ? 'true' : 'false'
@@ -2251,15 +2402,25 @@
   function clearChuanbanThemeBridge() {
     const styleEl = document.getElementById(BRIDGE_VARS_STYLE_ID);
     if (styleEl) styleEl.remove();
+    const scopedCssEl = document.getElementById(BRIDGE_SCOPED_CSS_STYLE_ID);
+    if (scopedCssEl) scopedCssEl.remove();
     const wpEl = document.querySelector && document.querySelector('[' + BRIDGE_WALLPAPER_ATTR + ']');
     if (wpEl) wpEl.remove();
     syncChatWallpaperBodyAttr(false);
     if (document.documentElement) {
-      for (const a of ['data-ag-v7-mode', 'data-ag-v7-theme', 'data-ag-prose', 'data-ag-flat-surface', 'data-ag-zero-ink-bleed', 'data-ag-contrast']) {
+      for (const a of [
+        'data-ag-v7-mode',
+        'data-ag-v7-theme',
+        'data-ag-user-theme',
+        'data-ag-prose',
+        'data-ag-flat-surface',
+        'data-ag-zero-ink-bleed',
+        'data-ag-contrast'
+      ]) {
         document.documentElement.removeAttribute(a);
       }
     }
-    window.__ag_v620_bridge_state = { active: false, mode: 'native', themeId: null };
+    window.__ag_v620_bridge_state = { active: false, mode: 'native', themeId: null, isUserTheme: false };
   }
   window.__ag_clear_v620_bridge = clearChuanbanThemeBridge;
 
@@ -2317,6 +2478,33 @@
       styleEl.disabled = false;
     }
 
+    // L2 Scoped Companion `<id>.css` Sandbox: active ONLY while this theme is active; zero residual on switch!
+    const scopedCssText = !yieldOfficial && typeof theme.scopedCss === 'string' ? theme.scopedCss.trim() : '';
+    let scopedCssEl = document.getElementById(BRIDGE_SCOPED_CSS_STYLE_ID);
+    if (scopedCssText && h) {
+      if (!scopedCssEl) {
+        scopedCssEl = document.createElement('style');
+        scopedCssEl.id = BRIDGE_SCOPED_CSS_STYLE_ID;
+        const userAnchor = document.getElementById('antigravity-user-custom-style');
+        if (userAnchor && userAnchor.parentNode === h) {
+          h.insertBefore(scopedCssEl, userAnchor);
+        } else {
+          h.appendChild(scopedCssEl);
+        }
+      }
+      scopedCssEl.setAttribute('data-ag-scoped-theme', theme.id);
+      if (scopedCssEl.textContent !== scopedCssText) {
+        scopedCssEl.textContent = scopedCssText;
+        window.__ag_style_rev = (window.__ag_style_rev || 0) + 1;
+      }
+      if (scopedCssEl.disabled) {
+        scopedCssEl.disabled = false;
+      }
+    } else if (scopedCssEl) {
+      scopedCssEl.remove();
+      window.__ag_style_rev = (window.__ag_style_rev || 0) + 1;
+    }
+
     const htmlEl = document.documentElement;
     if (htmlEl) {
       for (const [k, v] of Object.entries(attrs)) {
@@ -2339,6 +2527,9 @@
       active: true,
       mode: yieldOfficial ? 'yield' : 'bridge',
       themeId: theme.id,
+      themeLabel: theme.label || theme.id,
+      isUserTheme: Boolean(theme.isUserTheme),
+      hasScopedCss: Boolean(scopedCssText),
       legacyPresetId: theme.x_chuanban?.legacyPresetId || chosenKey,
       contrast
     };
@@ -4806,15 +4997,33 @@
 
   const ALL_CUSTOM_PRESET_NAMES = new Set(Object.values(PRESETS));
   const CUSTOM_DARK_PRESET_NAMES = new Set([DARK_PRESETS.CLAUDE_WARM, DARK_PRESETS.FOREST_NIGHT]);
+  const PRESET_USER_THEMES_SLOT =
+    typeof USER_THEMES_SLOT !== 'undefined' && USER_THEMES_SLOT
+      ? USER_THEMES_SLOT
+      : (typeof window !== 'undefined' && window.__ag_user_themes_slot) || null;
+  if (PRESET_USER_THEMES_SLOT && Array.isArray(PRESET_USER_THEMES_SLOT.themes)) {
+    for (let i = 0; i < PRESET_USER_THEMES_SLOT.themes.length; i++) {
+      const ut = PRESET_USER_THEMES_SLOT.themes[i];
+      if (!ut || !ut.id) continue;
+      if (ut.mode === 'dark') {
+        CUSTOM_DARK_PRESET_NAMES.add(ut.id);
+      } else {
+        ALL_CUSTOM_PRESET_NAMES.add(ut.id);
+      }
+    }
+  }
   window.__ag_custom_light_preset_set = ALL_CUSTOM_PRESET_NAMES;
   window.__ag_custom_dark_preset_set = CUSTOM_DARK_PRESET_NAMES;
 
   function isKnownDarkPreset(val) {
-    return (
+    if (
       val === DARK_PRESETS.CLAUDE_WARM ||
       val === DARK_PRESETS.ONYX ||
       val === DARK_PRESETS.FOREST_NIGHT
-    );
+    ) {
+      return true;
+    }
+    return Boolean(val && typeof findRegisteredChuanbanThemeEntry === 'function' && findRegisteredChuanbanThemeEntry(val, 'dark'));
   }
 
   function resolveNormalizedLightPreset(rawVal) {
@@ -4822,18 +5031,24 @@
     if (s === PRESETS.NATIVE || s === 'stock' || s === 'original' || s === '原版配色') {
       return PRESETS.NATIVE;
     }
-    const hit = resolveChuanbanThemeEntry(s, 'light');
-    if (hit && hit.x_chuanban?.legacyPresetId) {
-      return hit.x_chuanban.legacyPresetId;
+    const hit =
+      typeof findRegisteredChuanbanThemeEntry === 'function'
+        ? findRegisteredChuanbanThemeEntry(s, 'light')
+        : resolveChuanbanThemeEntry(s, 'light');
+    if (hit) {
+      return hit.x_chuanban?.legacyPresetId || hit.id;
     }
     return PRESETS.MORANDI;
   }
 
   function resolveNormalizedDarkPreset(rawVal) {
     const s = String(rawVal || '').trim().toLowerCase();
-    const hit = resolveChuanbanThemeEntry(s, 'dark');
-    if (hit && hit.x_chuanban?.legacyPresetId) {
-      return hit.x_chuanban.legacyPresetId;
+    const hit =
+      typeof findRegisteredChuanbanThemeEntry === 'function'
+        ? findRegisteredChuanbanThemeEntry(s, 'dark')
+        : resolveChuanbanThemeEntry(s, 'dark');
+    if (hit) {
+      return hit.x_chuanban?.legacyPresetId || hit.id;
     }
     return DARK_PRESETS.ONYX;
   }
@@ -5977,54 +6192,165 @@
       return document.documentElement.getAttribute('data-ag-theme-mode') === 'dark';
     }
 
+    function resolvePresetLocalizedLabel(uiStr, presetId, mode) {
+      if (presetId === PRESETS.NATIVE) {
+        return uiStr.advThemeBaseActiveBadge || 'Antigravity Base Theme';
+      }
+      if (mode === 'dark') {
+        if (presetId === DARK_PRESETS.CLAUDE_WARM) return uiStr.themeTooltips.warmDark;
+        if (presetId === DARK_PRESETS.FOREST_NIGHT) return uiStr.themeTooltips.forestNight;
+        if (presetId === DARK_PRESETS.ONYX) return uiStr.themeTooltips.onyx;
+      } else {
+        if (presetId === PRESETS.ABSOLUTELY) return uiStr.themeTooltips.absolutely;
+        if (presetId === PRESETS.MEADOW) return uiStr.themeTooltips.meadow;
+        if (presetId === PRESETS.CLAUDE_PUREWHITE) return uiStr.themeTooltips.pureWhite;
+        if (presetId === PRESETS.VINTAGE_DEEP) return uiStr.themeTooltips.vintageDeep;
+        if (presetId === PRESETS.MORANDI) return uiStr.themeTooltips.morandi;
+      }
+      const entry =
+        typeof findRegisteredChuanbanThemeEntry === 'function'
+          ? findRegisteredChuanbanThemeEntry(presetId, mode)
+          : null;
+      if (entry) {
+        return isUiEnglish()
+          ? entry.x_chuanban?.enLabel || entry.label || entry.id
+          : entry.x_chuanban?.zhLabel || entry.label || entry.id;
+      }
+      return mode === 'dark' ? uiStr.themeTooltips.onyx : uiStr.themeTooltips.morandi;
+    }
+
+    function isExtendedOrUserActivePreset(presetId, mode) {
+      if (!presetId || presetId === PRESETS.NATIVE) return false;
+      if (mode === 'dark') {
+        return (
+          presetId !== DARK_PRESETS.ONYX &&
+          presetId !== DARK_PRESETS.FOREST_NIGHT &&
+          presetId !== DARK_PRESETS.CLAUDE_WARM
+        );
+      }
+      return (
+        presetId !== PRESETS.MORANDI &&
+        presetId !== PRESETS.ABSOLUTELY &&
+        presetId !== PRESETS.MEADOW
+      );
+    }
+
     function formatFollowSystemDesc(uiStr, currentPreset, currentDarkPreset) {
       if (currentPreset === PRESETS.NATIVE) {
         return uiStr.followSystemNativeDesc;
       }
-      let lightName = uiStr.themeTooltips.morandi;
-      if (currentPreset === PRESETS.ABSOLUTELY) {
-        lightName = uiStr.themeTooltips.absolutely;
-      } else if (currentPreset === PRESETS.MEADOW) {
-        lightName = uiStr.themeTooltips.meadow;
-      } else if (currentPreset === PRESETS.CLAUDE_PUREWHITE) {
-        lightName = uiStr.themeTooltips.pureWhite;
-      } else if (currentPreset === PRESETS.VINTAGE_DEEP) {
-        lightName = uiStr.themeTooltips.vintageDeep;
-      }
-      const darkName =
-        currentDarkPreset === DARK_PRESETS.CLAUDE_WARM
-          ? uiStr.themeTooltips.warmDark
-          : currentDarkPreset === DARK_PRESETS.FOREST_NIGHT
-            ? uiStr.themeTooltips.forestNight
-            : uiStr.themeTooltips.onyx;
+      const lightName = resolvePresetLocalizedLabel(uiStr, currentPreset, 'light');
+      const darkName = resolvePresetLocalizedLabel(uiStr, currentDarkPreset, 'dark');
       return `${uiStr.followSystemLightPrefix}${lightName}${uiStr.followSystemPairSep}${uiStr.followSystemDarkPrefix}${darkName}`;
+    }
+
+    function populateExtThemeSelectOptions(lightSel, darkSel, uiStr, currentPreset, currentDarkPreset, userThemesList) {
+      const userLights = userThemesList.filter((t) => t && t.mode === 'light');
+      const userDarks = userThemesList.filter((t) => t && t.mode === 'dark');
+      const optSig = [
+        isUiEnglish() ? 'en' : 'zh',
+        currentPreset === PRESETS.NATIVE ? 'nat:1' : 'nat:0',
+        userLights.map((t) => `${t.id}:${t.x_chuanban?.zhLabel || t.label}:${t.x_chuanban?.enLabel || t.label}`).join(','),
+        userDarks.map((t) => `${t.id}:${t.x_chuanban?.zhLabel || t.label}:${t.x_chuanban?.enLabel || t.label}`).join(',')
+      ].join('|');
+
+      if (lightSel && lightSel.getAttribute('data-ag-opt-sig') !== optSig) {
+        lightSel.setAttribute('data-ag-opt-sig', optSig);
+        lightSel.textContent = '';
+        if (currentPreset === PRESETS.NATIVE) {
+          const natOpt = document.createElement('option');
+          natOpt.value = PRESETS.NATIVE;
+          natOpt.textContent = `☀ ${uiStr.advThemeBaseActiveBadge || 'Antigravity Base Theme'}`;
+          lightSel.appendChild(natOpt);
+        }
+        const gClassicL = document.createElement('optgroup');
+        gClassicL.label = uiStr.extThemesClassicLightGroup || 'Top-Bar Classic Light';
+        for (const pid of [PRESETS.MORANDI, PRESETS.ABSOLUTELY, PRESETS.MEADOW]) {
+          const o = document.createElement('option');
+          o.value = pid;
+          o.textContent = `☀ ${resolvePresetLocalizedLabel(uiStr, pid, 'light')}`;
+          gClassicL.appendChild(o);
+        }
+        lightSel.appendChild(gClassicL);
+
+        const gBuiltinExtL = document.createElement('optgroup');
+        gBuiltinExtL.label = uiStr.extThemesBuiltinLightGroup || 'Built-in Extended Light';
+        for (const pid of [PRESETS.CLAUDE_PUREWHITE, PRESETS.VINTAGE_DEEP]) {
+          const o = document.createElement('option');
+          o.value = pid;
+          o.textContent = `✦ ${resolvePresetLocalizedLabel(uiStr, pid, 'light')}`;
+          gBuiltinExtL.appendChild(o);
+        }
+        lightSel.appendChild(gBuiltinExtL);
+
+        if (userLights.length > 0) {
+          const gUserL = document.createElement('optgroup');
+          gUserL.label = uiStr.extThemesCustomLightGroup || 'Custom Light (user/themes)';
+          for (let i = 0; i < userLights.length; i++) {
+            const ut = userLights[i];
+            const o = document.createElement('option');
+            o.value = ut.id;
+            o.textContent = `★ ${resolvePresetLocalizedLabel(uiStr, ut.id, 'light')}`;
+            gUserL.appendChild(o);
+          }
+          lightSel.appendChild(gUserL);
+        }
+      }
+      if (lightSel && lightSel.value !== currentPreset) {
+        lightSel.value = currentPreset;
+      }
+
+      if (darkSel && darkSel.getAttribute('data-ag-opt-sig') !== optSig) {
+        darkSel.setAttribute('data-ag-opt-sig', optSig);
+        darkSel.textContent = '';
+        const gClassicD = document.createElement('optgroup');
+        gClassicD.label = uiStr.extThemesClassicDarkGroup || 'Top-Bar Classic Dark';
+        for (const pid of [DARK_PRESETS.ONYX, DARK_PRESETS.FOREST_NIGHT, DARK_PRESETS.CLAUDE_WARM]) {
+          const o = document.createElement('option');
+          o.value = pid;
+          o.textContent = `🌙 ${resolvePresetLocalizedLabel(uiStr, pid, 'dark')}`;
+          gClassicD.appendChild(o);
+        }
+        darkSel.appendChild(gClassicD);
+
+        const gUserD = document.createElement('optgroup');
+        gUserD.label = uiStr.extThemesCustomDarkGroup || 'Custom Dark (user/themes)';
+        if (userDarks.length > 0) {
+          for (let i = 0; i < userDarks.length; i++) {
+            const ut = userDarks[i];
+            const o = document.createElement('option');
+            o.value = ut.id;
+            o.textContent = `★ ${resolvePresetLocalizedLabel(uiStr, ut.id, 'dark')}`;
+            gUserD.appendChild(o);
+          }
+        } else {
+          const hintOpt = document.createElement('option');
+          hintOpt.value = '__none__';
+          hintOpt.disabled = true;
+          hintOpt.textContent = uiStr.extThemesNoCustomDarkOpt || '(Drop a mode:"dark" JSONC in user/themes)';
+          gUserD.appendChild(hintOpt);
+        }
+        darkSel.appendChild(gUserD);
+      }
+      if (darkSel && darkSel.value !== currentDarkPreset) {
+        darkSel.value = currentDarkPreset;
+      }
     }
 
     function syncAppearanceWarmNightToggle() {
       const currentPreset = document.documentElement.getAttribute('data-ag-preset') || PRESETS.MORANDI;
       const currentDarkPreset = document.documentElement.getAttribute('data-ag-dark-preset') || DEFAULT_DARK_PRESET;
       const isNativePreset = currentPreset === PRESETS.NATIVE;
-      const isWarmNight = currentDarkPreset === DARK_PRESETS.CLAUDE_WARM;
-      const isForestNight = currentDarkPreset === DARK_PRESETS.FOREST_NIGHT;
       const isDarkNow = isCurrentThemeModeDark();
 
-      // 单一真值源：7 选 1 互斥穷举，从根源上消除双高亮或全灭
+      // 单一真值源：顶排 7 格仅在精确命中对应经典槽位时点亮；激活扩展主题或 user/themes 子主题时顶排 7 格自动全灭零误导
       let activeSlot = PRESETS.MORANDI;
       if (isNativePreset) {
         activeSlot = PRESETS.NATIVE;
       } else if (isDarkNow) {
-        activeSlot = isWarmNight
-          ? DARK_PRESETS.CLAUDE_WARM
-          : isForestNight
-            ? DARK_PRESETS.FOREST_NIGHT
-            : DARK_PRESETS.ONYX;
+        activeSlot = currentDarkPreset;
       } else {
-        activeSlot =
-          currentPreset === PRESETS.ABSOLUTELY
-            ? PRESETS.ABSOLUTELY
-            : currentPreset === PRESETS.MEADOW
-              ? PRESETS.MEADOW
-              : PRESETS.MORANDI;
+        activeSlot = currentPreset;
       }
 
       const uiStr = getSelfUiStrings();
@@ -6238,6 +6564,67 @@
             sw.setAttribute('aria-label', uiStr.i18nPolishLabel);
           }
         }
+      }
+
+      const userThemesInfo = window.__ag_user_themes_slot || {};
+      const userThemesList = Array.isArray(userThemesInfo.themes) ? userThemesInfo.themes : [];
+      const userThemesParseErrors = Array.isArray(userThemesInfo.parseErrors) ? userThemesInfo.parseErrors : [];
+      const activeModeStr = isDarkNow ? 'dark' : 'light';
+      const activeEffPreset = isDarkNow ? currentDarkPreset : currentPreset;
+      const isExtActiveNow = !isNativePreset && isExtendedOrUserActivePreset(activeEffPreset, activeModeStr);
+      const extThemeRows = document.querySelectorAll('[data-ag-ext-themes-row="1"]');
+      for (let i = 0; i < extThemeRows.length; i++) {
+        const row = extThemeRows[i];
+        const lbl = row.querySelector('[data-ag-ext-themes-label="1"]');
+        if (lbl && uiStr.extThemesLabel && lbl.textContent !== uiStr.extThemesLabel) {
+          lbl.textContent = uiStr.extThemesLabel;
+        }
+        const desc = row.querySelector('[data-ag-ext-themes-desc="1"]');
+        if (desc && uiStr.extThemesDesc && desc.textContent !== uiStr.extThemesDesc) {
+          desc.textContent = uiStr.extThemesDesc;
+        }
+        const badge = row.querySelector('[data-ag-ext-themes-badge="1"]');
+        if (badge) {
+          if (userThemesParseErrors.length > 0 && uiStr.extThemesParseErrBadge) {
+            if (badge.textContent !== uiStr.extThemesParseErrBadge) {
+              badge.textContent = uiStr.extThemesParseErrBadge;
+            }
+            badge.className = 'ag-tier-badge ag-tier-badge--warn';
+            badge.setAttribute(
+              'data-ag-badge-tip',
+              userThemesParseErrors.map((e) => `${e.file}: ${e.message}`).join(' | ')
+            );
+            if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
+          } else if (isExtActiveNow && uiStr.extThemesActiveBadge) {
+            const actName = resolvePresetLocalizedLabel(uiStr, activeEffPreset, activeModeStr);
+            const wantAct = uiStr.extThemesActiveBadge.replace('{name}', actName);
+            if (badge.textContent !== wantAct) badge.textContent = wantAct;
+            badge.className = 'ag-tier-badge ag-tier-badge--active';
+            badge.removeAttribute('data-ag-badge-tip');
+            if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
+          } else if (userThemesList.length > 0 && uiStr.extThemesCountBadge) {
+            const wantCnt = uiStr.extThemesCountBadge.replace('{n}', String(userThemesList.length));
+            if (badge.textContent !== wantCnt) badge.textContent = wantCnt;
+            badge.className = 'ag-tier-badge ag-tier-badge--muted';
+            badge.removeAttribute('data-ag-badge-tip');
+            if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
+          } else {
+            badge.removeAttribute('data-ag-badge-tip');
+            if (!badge.hasAttribute('hidden')) badge.setAttribute('hidden', '');
+          }
+        }
+        const openDirBtn = row.querySelector('[data-ag-ext-themes-open-btn="1"]');
+        if (
+          openDirBtn &&
+          !openDirBtn.__ag_flash_open &&
+          uiStr.extThemesOpenDirBtn &&
+          openDirBtn.textContent !== uiStr.extThemesOpenDirBtn
+        ) {
+          openDirBtn.textContent = uiStr.extThemesOpenDirBtn;
+        }
+        const lightSel = row.querySelector('select[data-ag-ext-light-select="1"]');
+        const darkSel = row.querySelector('select[data-ag-ext-dark-select="1"]');
+        populateExtThemeSelectOptions(lightSel, darkSel, uiStr, currentPreset, currentDarkPreset, userThemesList);
       }
 
       const wantFollowDesc = formatFollowSystemDesc(uiStr, currentPreset, currentDarkPreset);
@@ -6493,20 +6880,44 @@
       });
     };
 
-    window.__ag_handle_custom_theme_btn_click = (ev, group, kind) => {
+    window.__ag_handle_custom_theme_btn_click = (ev, group, kind, explicitPolarity) => {
       if (ev) {
         ev.preventDefault();
         ev.stopPropagation();
       }
       hideThemeBtnTooltip();
-      if (!group) return;
-      const sysBtn = group.querySelector('button[data-ag-native-theme-slot="system"]');
+      const targetGroup =
+        group && group.isConnected
+          ? group
+          : document.querySelector('[data-slot="toggle-group"][data-ag-theme-toggle-group="1"]');
+      const sysBtn = targetGroup ? targetGroup.querySelector('button[data-ag-native-theme-slot="system"]') : null;
       const isFollowSystem = isThemeBtnPressed(sysBtn);
       const isDarkNow = isCurrentThemeModeDark();
 
-      if (kind === PRESETS.MORANDI || kind === PRESETS.MEADOW) {
+      if (kind === PRESETS.NATIVE) {
+        window.__ag_auto_yield_to_base_theme?.();
+        return;
+      }
+
+      const isLightTarget =
+        explicitPolarity === 'light' ||
+        kind === PRESETS.ABSOLUTELY ||
+        kind === PRESETS.MORANDI ||
+        kind === PRESETS.MEADOW ||
+        kind === PRESETS.CLAUDE_PUREWHITE ||
+        kind === PRESETS.VINTAGE_DEEP ||
+        Boolean(typeof findRegisteredChuanbanThemeEntry === 'function' && findRegisteredChuanbanThemeEntry(kind, 'light'));
+      const isDarkTarget =
+        !isLightTarget &&
+        (explicitPolarity === 'dark' ||
+          kind === DARK_PRESETS.ONYX ||
+          kind === DARK_PRESETS.CLAUDE_WARM ||
+          kind === DARK_PRESETS.FOREST_NIGHT ||
+          Boolean(typeof findRegisteredChuanbanThemeEntry === 'function' && findRegisteredChuanbanThemeEntry(kind, 'dark')));
+
+      if (isLightTarget) {
         setRuntimeLightPreset(kind, true);
-        const liveLightBtn = group.querySelector('button[data-ag-native-theme-slot="light"]');
+        const liveLightBtn = targetGroup ? targetGroup.querySelector('button[data-ag-native-theme-slot="light"]') : null;
         const sunPressed = isThemeBtnPressed(liveLightBtn);
         if (liveLightBtn && !sunPressed && !(isFollowSystem && !isDarkNow)) {
           window.__ag_internal_sun_click = true;
@@ -6516,12 +6927,12 @@
             window.__ag_internal_sun_click = false;
           }
         }
-      } else if (kind === DARK_PRESETS.CLAUDE_WARM || kind === DARK_PRESETS.FOREST_NIGHT) {
+      } else if (isDarkTarget) {
         if (document.documentElement.getAttribute('data-ag-preset') === PRESETS.NATIVE) {
           setRuntimeLightPreset(window.__ag_last_non_native_light || PRESETS.MORANDI, true);
         }
         setRuntimeDarkPreset(kind, true);
-        const liveDarkBtn = group.querySelector('button[data-ag-native-theme-slot="dark"]');
+        const liveDarkBtn = targetGroup ? targetGroup.querySelector('button[data-ag-native-theme-slot="dark"]') : null;
         const moonPressed = isThemeBtnPressed(liveDarkBtn);
         if (liveDarkBtn && !moonPressed && !(isFollowSystem && isDarkNow)) {
           window.__ag_internal_moon_click = true;
@@ -6882,6 +7293,139 @@
       const themeRow = group.closest ? group.closest('.agy-card > div') : null;
       const card = themeRow ? themeRow.parentElement : null;
       const pluginBox = ensurePluginSettingsBox(card, themeRow);
+
+      // v6.5 L2 「扩展主题槽」：解锁船板内置扩展（素绢浅雾 / 敦煌古壁）与 user/themes/ 第三方高级子主题 + 一键目录入口
+      if (pluginBox && !pluginBox.querySelector('[data-ag-ext-themes-row="1"]')) {
+        const uiStr = getSelfUiStrings();
+        const curPresetAttr = document.documentElement.getAttribute('data-ag-preset') || PRESETS.MORANDI;
+        const curDarkAttr = document.documentElement.getAttribute('data-ag-dark-preset') || DEFAULT_DARK_PRESET;
+        const utInfo = window.__ag_user_themes_slot || {};
+        const utList = Array.isArray(utInfo.themes) ? utInfo.themes : [];
+        const utErrs = Array.isArray(utInfo.parseErrors) ? utInfo.parseErrors : [];
+        const isDarkInit = isCurrentThemeModeDark();
+        const effInit = isDarkInit ? curDarkAttr : curPresetAttr;
+        const isExtInit = curPresetAttr !== PRESETS.NATIVE && isExtendedOrUserActivePreset(effInit, isDarkInit ? 'dark' : 'light');
+
+        const extRow = document.createElement('div');
+        extRow.setAttribute('data-ag-ext-themes-row', '1');
+        extRow.className =
+          themeRow.className || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
+
+        const eLeft = document.createElement('div');
+        eLeft.className = 'flex-1 flex flex-col gap-0.5 min-w-0';
+        const eHead = document.createElement('div');
+        eHead.className = 'flex items-center flex-wrap gap-1.5';
+        const eLabel = document.createElement('span');
+        eLabel.setAttribute('data-ag-ext-themes-label', '1');
+        eLabel.textContent = uiStr.extThemesLabel || '扩展主题槽';
+        eHead.appendChild(eLabel);
+
+        const eBadge = document.createElement('span');
+        eBadge.setAttribute('data-ag-ext-themes-badge', '1');
+        if (utErrs.length > 0 && uiStr.extThemesParseErrBadge) {
+          eBadge.className = 'ag-tier-badge ag-tier-badge--warn';
+          eBadge.textContent = uiStr.extThemesParseErrBadge;
+          eBadge.setAttribute('data-ag-badge-tip', utErrs.map((e) => `${e.file}: ${e.message}`).join(' | '));
+        } else if (isExtInit && uiStr.extThemesActiveBadge) {
+          eBadge.className = 'ag-tier-badge ag-tier-badge--active';
+          eBadge.textContent = uiStr.extThemesActiveBadge.replace(
+            '{name}',
+            resolvePresetLocalizedLabel(uiStr, effInit, isDarkInit ? 'dark' : 'light')
+          );
+        } else if (utList.length > 0 && uiStr.extThemesCountBadge) {
+          eBadge.className = 'ag-tier-badge ag-tier-badge--muted';
+          eBadge.textContent = uiStr.extThemesCountBadge.replace('{n}', String(utList.length));
+        } else {
+          eBadge.className = 'ag-tier-badge ag-tier-badge--muted';
+          eBadge.setAttribute('hidden', '');
+        }
+        eBadge.addEventListener('mouseenter', () => {
+          const tip = eBadge.getAttribute('data-ag-badge-tip');
+          if (tip) scheduleThemeBtnTooltip(eBadge, tip, false);
+        });
+        eBadge.addEventListener('mouseleave', hideThemeBtnTooltip);
+        eHead.appendChild(eBadge);
+
+        const eDesc = document.createElement('span');
+        eDesc.setAttribute('data-ag-ext-themes-desc', '1');
+        eDesc.textContent = uiStr.extThemesDesc || '';
+        eLeft.appendChild(eHead);
+        eLeft.appendChild(eDesc);
+
+        const eRight = document.createElement('div');
+        eRight.className = 'shrink-0 ag-ext-themes-controls';
+
+        const lightSel = document.createElement('select');
+        lightSel.setAttribute('data-ag-ext-light-select', '1');
+        lightSel.className = 'ag-ext-theme-select';
+        lightSel.setAttribute('aria-label', 'Light Extended Theme');
+        lightSel.addEventListener('change', (ev) => {
+          const nextVal = String(lightSel.value || '').trim();
+          if (!nextVal || nextVal === '__none__') return;
+          window.__ag_handle_custom_theme_btn_click?.(ev, group, nextVal, 'light');
+        });
+
+        const darkSel = document.createElement('select');
+        darkSel.setAttribute('data-ag-ext-dark-select', '1');
+        darkSel.className = 'ag-ext-theme-select';
+        darkSel.setAttribute('aria-label', 'Dark Extended Theme');
+        darkSel.addEventListener('change', (ev) => {
+          const nextVal = String(darkSel.value || '').trim();
+          if (!nextVal || nextVal === '__none__') return;
+          window.__ag_handle_custom_theme_btn_click?.(ev, group, nextVal, 'dark');
+        });
+
+        populateExtThemeSelectOptions(lightSel, darkSel, uiStr, curPresetAttr, curDarkAttr, utList);
+
+        const openDirBtn = document.createElement('button');
+        openDirBtn.type = 'button';
+        openDirBtn.setAttribute('data-ag-ext-themes-open-btn', '1');
+        openDirBtn.className = 'ag-patch-update-btn';
+        openDirBtn.textContent = uiStr.extThemesOpenDirBtn || '主题目录 ↗';
+        openDirBtn.addEventListener('mouseenter', () => {
+          const tip = getSelfUiStrings().extThemesOpenDirTip;
+          if (tip) scheduleThemeBtnTooltip(openDirBtn, tip, false);
+        });
+        openDirBtn.addEventListener('mouseleave', hideThemeBtnTooltip);
+        openDirBtn.addEventListener('focus', () => {
+          const tip = getSelfUiStrings().extThemesOpenDirTip;
+          if (tip) scheduleThemeBtnTooltip(openDirBtn, tip, false);
+        });
+        openDirBtn.addEventListener('blur', hideThemeBtnTooltip);
+        openDirBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          hideThemeBtnTooltip(false);
+          const nowTs = Date.now();
+          if (openDirBtn.__ag_last_click && nowTs - openDirBtn.__ag_last_click < 260) return;
+          openDirBtn.__ag_last_click = nowTs;
+          if (!boot.safeMode && typeof window.__agOpenUserThemesDir === 'function') {
+            try {
+              window.__agOpenUserThemesDir('open');
+              openDirBtn.__ag_flash_open = true;
+              openDirBtn.textContent = getSelfUiStrings().extThemesOpenedDirBtn || '已打开 ✓';
+              setTimeout(() => {
+                openDirBtn.__ag_flash_open = false;
+                openDirBtn.textContent = getSelfUiStrings().extThemesOpenDirBtn || '主题目录 ↗';
+              }, 1400);
+            } catch (e) {}
+          }
+        });
+
+        eRight.appendChild(lightSel);
+        eRight.appendChild(darkSel);
+        eRight.appendChild(openDirBtn);
+        extRow.appendChild(eLeft);
+        extRow.appendChild(eRight);
+
+        const extAnchor = pluginBox.firstElementChild;
+        if (extAnchor && extAnchor.parentElement === pluginBox) {
+          pluginBox.insertBefore(extRow, extAnchor);
+        } else {
+          pluginBox.appendChild(extRow);
+        }
+      }
+
       if (pluginBox && !pluginBox.querySelector('[data-ag-sys-follow-row="1"]')) {
         const uiStr = getSelfUiStrings();
         const curPresetAttr = document.documentElement.getAttribute('data-ag-preset') || PRESETS.MORANDI;
@@ -7389,6 +7933,7 @@
       }
       // Absorb any direct plugin rows on card (e.g. if 08b mounted before 05-settings-switcher)
       const straySelectors = [
+        ':scope > [data-ag-ext-themes-row="1"]',
         ':scope > [data-ag-sys-follow-row="1"]',
         ':scope > [data-ag-lang-row="1"]',
         ':scope > [data-ag-i18n-polish-row="1"]',
@@ -8617,7 +9162,7 @@
         } catch (e) {}
       }
       const APPEARANCE_SKIP_SELECTOR =
-        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
+        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-ext-themes-row="1"], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
       const scheduleAppearanceGroupScan = () => {
         if (document.hidden || typeof requestAnimationFrame !== 'function') {
           if (!window.__ag_appearance_scan_timer) {
@@ -20846,6 +21391,39 @@
     },
     get bridgeState() {
       return window.__ag_v620_bridge_state || null;
+    },
+    get activeTheme() {
+      const curPreset = document.documentElement?.getAttribute('data-ag-preset') || DEFAULT_PRESET;
+      const curDarkPreset = document.documentElement?.getAttribute('data-ag-dark-preset') || DEFAULT_DARK_PRESET;
+      const curMode = document.documentElement?.getAttribute('data-ag-theme-mode') === 'dark' ? 'dark' : 'light';
+      return Object.freeze({
+        mode: curMode,
+        isNative: curPreset === 'native',
+        lightPreset: curPreset,
+        darkPreset: curDarkPreset,
+        activePreset: curPreset === 'native' ? 'native' : curMode === 'dark' ? curDarkPreset : curPreset,
+        themeId: window.__ag_v620_bridge_state?.themeId || null,
+        isUserTheme: Boolean(window.__ag_v620_bridge_state?.isUserTheme)
+      });
+    },
+    get userThemes() {
+      const slot =
+        typeof USER_THEMES_SLOT !== 'undefined' && USER_THEMES_SLOT
+          ? USER_THEMES_SLOT
+          : window.__ag_user_themes_slot || null;
+      const list = Array.isArray(slot?.themes) ? slot.themes : [];
+      return Object.freeze(
+        list.map((t) =>
+          Object.freeze({
+            id: t.id,
+            label: t.label,
+            mode: t.mode,
+            zhLabel: t.x_chuanban?.zhLabel || t.label,
+            enLabel: t.x_chuanban?.enLabel || t.label,
+            hasScopedCss: Boolean(t.scopedCss)
+          })
+        )
+      );
     },
     get pluginUpdates() {
       if (typeof window.__ag_clone_plugin_updates_snapshot === 'function') {

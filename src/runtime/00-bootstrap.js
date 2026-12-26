@@ -155,6 +155,11 @@
 
   const DEFAULT_PRESET = boot.preset || 'morandi';
   const DEFAULT_DARK_PRESET = boot.darkPreset || 'onyx';
+  const USER_THEMES_SLOT =
+    boot.userThemesSlot && typeof boot.userThemesSlot === 'object'
+      ? boot.userThemesSlot
+      : { themes: [], wallpaperDataUris: {}, parseErrors: [], count: 0 };
+  window.__ag_user_themes_slot = USER_THEMES_SLOT;
   const FONT_MODE = boot.fontMode === 'native' ? 'native' : 'anthropic';
   const RAW_INSTALLED_LOCALE = String(boot.installedLocale || 'zh-CN').trim() || 'zh-CN';
   // 当前第一阶段仅实装 zh-CN 词典与无词典 none；非法预留值统一回落至 zh-CN 防按钮与词典语言错配
@@ -259,7 +264,24 @@
       i18nEditDictBtn: '编辑词库 ↗',
       i18nEditDictOpenedBtn: '已打开 ✓',
       i18nEditDictTip:
-        '打开 user/i18n.override.json（内附 Vibe Coding 改词模板，保存后约 2.5 秒自动热生效；亦可在 user/i18n/ 放入独立词包）'
+        '打开 user/i18n.override.json（内附 Vibe Coding 改词模板，保存后约 2.5 秒自动热生效；亦可在 user/i18n/ 放入独立词包）',
+      extThemesLabel: '扩展主题槽',
+      extThemesDesc: '选用更多内置配色或 user/themes/ 第三方高级子主题（兼容官方 /theme JSONC + 同名 .css 切换零残留）',
+      extThemesActiveBadge: '生效中：{name}',
+      extThemesCountBadge: '已载入 {n} 套自定义',
+      extThemesParseErrBadge: '主题 JSON 语法有误（暂保上一版）',
+      extThemesLightTopOpt: '☀ 浅色：顶排经典（{name}）',
+      extThemesDarkTopOpt: '🌙 深色：顶排经典（{name}）',
+      extThemesBuiltinLightGroup: '船板内置扩展浅色',
+      extThemesClassicLightGroup: '顶排经典浅色',
+      extThemesClassicDarkGroup: '顶排经典深色',
+      extThemesCustomLightGroup: '自定义浅色 (user/themes)',
+      extThemesCustomDarkGroup: '自定义深色 (user/themes)',
+      extThemesNoCustomDarkOpt: '（将 mode:"dark" 主题放入 user/themes 即可选用）',
+      extThemesOpenDirBtn: '主题目录 ↗',
+      extThemesOpenedDirBtn: '已打开 ✓',
+      extThemesOpenDirTip:
+        '打开 user/themes/ 目录（自动生成 _template.jsonc Vibe Coding 模板；放入 .json/.jsonc 及可选同名 .css 保存即热生效）'
     },
     ja: {
       btnLabel: '日本語',
@@ -354,7 +376,23 @@
       i18nPolishSkippedSuffix: '（変数欠落 {n} 件スキップ）',
       i18nEditDictBtn: '辞書を編集 ↗',
       i18nEditDictOpenedBtn: '開きました ✓',
-      i18nEditDictTip: 'user/i18n.override.json をエディタで開きます（保存後約 2.5 秒で自動反映）'
+      i18nEditDictTip: 'user/i18n.override.json をエディタで開きます（保存後約 2.5 秒で自動反映）',
+      extThemesLabel: '拡張テーマスロット',
+      extThemesDesc: '追加内蔵配色や user/themes/ サードパーティ高度サブテーマを選択（公式 /theme JSONC + 同名 .css ゼロ残留切替）',
+      extThemesActiveBadge: '有効中：{name}',
+      extThemesCountBadge: 'カスタム {n} 件',
+      extThemesParseErrBadge: 'テーマ JSON 構文エラー（前版維持中）',
+      extThemesLightTopOpt: '☀ ライト：上部定番（{name}）',
+      extThemesDarkTopOpt: '🌙 ダーク：上部定番（{name}）',
+      extThemesBuiltinLightGroup: '内蔵拡張ライト',
+      extThemesClassicLightGroup: '上部定番ライト',
+      extThemesClassicDarkGroup: '上部定番ダーク',
+      extThemesCustomLightGroup: 'カスタムライト (user/themes)',
+      extThemesCustomDarkGroup: 'カスタムダーク (user/themes)',
+      extThemesNoCustomDarkOpt: '（user/themes に mode:"dark" を追加すると選択可）',
+      extThemesOpenDirBtn: 'テーマフォルダ ↗',
+      extThemesOpenedDirBtn: '開きました ✓',
+      extThemesOpenDirTip: 'user/themes/ フォルダを開きます（_template.jsonc テンプレート自動生成・ホットリロード対応）'
     }
   };
   const EN_UI_STRINGS = {
@@ -366,8 +404,8 @@
       morandi: 'Morandi',
       meadow: 'Meadow Inkstone',
       forestNight: 'Forest Night',
-      pureWhite: 'Pure White',
-      vintageDeep: 'Vintage Deep',
+      pureWhite: 'Silk Mist',
+      vintageDeep: 'Dunhuang Fresco',
       warmDark: 'Warm Dark',
       onyx: 'Dark'
     },
@@ -450,7 +488,25 @@
     i18nEditDictBtn: 'Edit Dict ↗',
     i18nEditDictOpenedBtn: 'Opened ✓',
     i18nEditDictTip:
-      'Open user/i18n.override.json (includes Vibe Coding prompt guide; auto-reloads ~2.5s after save, or drop wordpacks into user/i18n/)'
+      'Open user/i18n.override.json (includes Vibe Coding prompt guide; auto-reloads ~2.5s after save, or drop wordpacks into user/i18n/)',
+    extThemesLabel: 'Extended Themes',
+    extThemesDesc:
+      'Select extra built-in palettes or user/themes/ community sub-themes (official /theme JSONC compatible + zero-residual <id>.css)',
+    extThemesActiveBadge: 'Active: {name}',
+    extThemesCountBadge: '{n} custom loaded',
+    extThemesParseErrBadge: 'Theme JSON Error (keeping last valid)',
+    extThemesLightTopOpt: '☀ Light: Top Bar ({name})',
+    extThemesDarkTopOpt: '🌙 Dark: Top Bar ({name})',
+    extThemesBuiltinLightGroup: 'Built-in Extended Light',
+    extThemesClassicLightGroup: 'Top-Bar Classic Light',
+    extThemesClassicDarkGroup: 'Top-Bar Classic Dark',
+    extThemesCustomLightGroup: 'Custom Light (user/themes)',
+    extThemesCustomDarkGroup: 'Custom Dark (user/themes)',
+    extThemesNoCustomDarkOpt: '(Drop a mode:"dark" JSONC in user/themes to select)',
+    extThemesOpenDirBtn: 'Themes Dir ↗',
+    extThemesOpenedDirBtn: 'Opened ✓',
+    extThemesOpenDirTip:
+      'Open user/themes/ folder (seeds _template.jsonc for Vibe Coding; drop .json/.jsonc + optional <id>.css for <1s hot-reload)'
   };
 
   const I18N_CUSTOM_SLOT =
@@ -645,7 +701,7 @@
   }
 
   const DEFAULT_EXCLUDE_I18N =
-    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="sidebar-agent-row-trailing"], [data-testid="sidebar-wsl-label"], [data-testid="credential-scope-display"], [data-testid="computer-app-policy-path"], [data-testid="computer-app-policy-signer"], [data-testid="configure-branches-folder-label"], [data-testid="custom-mcp-server-name"], [data-testid="custom-mcp-server-url"], [data-testid="custom-mcp-server-url-readonly"], [data-testid="custom-mcp-server-client-id"], [data-testid="custom-mcp-server-client-secret"], [data-testid="permission-upload-file-label"], [data-testid="permission-upload-file-path"], [data-testid="permission-upload-file-stem"], [data-testid="permission-upload-file-tail"], [data-testid="rc-pairing-code"], [data-testid^="rc-device-row-"], [data-testid="chat-composer-context-folder"], [data-testid="chat-composer-zipping-folder"], [data-testid="declared-permissions-arg-folder"], [data-testid="external-link-confirm-uri"], [data-testid="coordinator-settings-name"], [data-testid="mobile-plugin-view-title"], [data-testid="new-sidecar-name"], [data-testid="new-sidecar-project"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], [data-testid="side-question-tab-header-name"], [data-testid="subagent-tab-header-title"], [data-testid="branch-pill-label"], [data-testid="branch-repo-label"], [data-testid="file-title-name"], [data-testid="builtin-browser-download-dir-value"], [data-testid="webview-download-filename"], [data-testid="background-task-command"], [data-testid="ssh-host-label"], [data-testid="ssh-config-file-name"], [data-testid="custom-view-pane-title"], [data-testid="plugin-view-title-bar-title"], [data-testid="voice-picker-name"], [data-testid="voice-settings-name"], [data-testid="bottom-terminal-panel-title"], [data-testid="url-security-host"], [data-testid="csv-scroll-viewport"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-i18n-polish-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
+    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .view-lines, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, .code-line .line-content, .code-line .token, [class*="onyx-key"], .prose, .markdown, .group\\/file-title, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="automation-command-text"], [data-testid="dynamic-oauth-callback-uri"], [data-testid="live-browser-tab-address"], [data-testid="workspace-trust-folder"], [data-testid="computer-confirmation-agent"], [data-testid="computer-confirmation-message"], [data-testid="computer-app-policy-message"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, [data-testid^="credential-row-"] [data-testid="credential-scope-display"], [data-testid="credential-host-chips"], [data-testid="chat-credential-card-hosts"], [data-testid="chat-mention-chip"], [data-testid^="chat-mention-option-"], [data-testid="session-speaker-label"], [data-testid="session-ref-title"], [data-testid="sidebar-agent-row-summary"], [data-testid="sidebar-agent-row-provisioning-status"], [data-testid="sidebar-agent-row-trailing"], [data-testid="sidebar-wsl-label"], [data-testid="credential-scope-display"], [data-testid="computer-app-policy-path"], [data-testid="computer-app-policy-signer"], [data-testid="configure-branches-folder-label"], [data-testid="custom-mcp-server-name"], [data-testid="custom-mcp-server-url"], [data-testid="custom-mcp-server-url-readonly"], [data-testid="custom-mcp-server-client-id"], [data-testid="custom-mcp-server-client-secret"], [data-testid="permission-upload-file-label"], [data-testid="permission-upload-file-path"], [data-testid="permission-upload-file-stem"], [data-testid="permission-upload-file-tail"], [data-testid="rc-pairing-code"], [data-testid^="rc-device-row-"], [data-testid="chat-composer-context-folder"], [data-testid="chat-composer-zipping-folder"], [data-testid="declared-permissions-arg-folder"], [data-testid="external-link-confirm-uri"], [data-testid="coordinator-settings-name"], [data-testid="mobile-plugin-view-title"], [data-testid="new-sidecar-name"], [data-testid="new-sidecar-project"], [data-testid="conversation-hover-card-machine-name"], [data-testid="mobile-deployment-name"], [data-testid="breadcrumb-collapsible-label"], [data-testid="side-question-tab-header-name"], [data-testid="subagent-tab-header-title"], [data-testid="branch-pill-label"], [data-testid="branch-repo-label"], [data-testid="file-title-name"], [data-testid="builtin-browser-download-dir-value"], [data-testid="webview-download-filename"], [data-testid="background-task-command"], [data-testid="ssh-host-label"], [data-testid="ssh-config-file-name"], [data-testid="custom-view-pane-title"], [data-testid="plugin-view-title-bar-title"], [data-testid="voice-picker-name"], [data-testid="voice-settings-name"], [data-testid="bottom-terminal-panel-title"], [data-testid="url-security-host"], [data-testid="csv-scroll-viewport"], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-quota-panel-token-btn, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-i18n-polish-row="1"], [data-ag-ext-themes-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-ag-no-i18n], [data-ag-plugin-ui], [data-ag-sb-ui], [data-ag-quota-ui], #ag-sb-recent-list-wrap, #ag-sb-kebab-menu, #ag-sb-kebab-submenu, #ag-sb-delete-backdrop';
 
   function cleanupTokenAnalyticsDom() {
     try {
@@ -938,7 +994,7 @@
         const winZeroInk =
           '--ag-ink-shadow-xs: none !important; --ag-ink-shadow-sm: none !important; --ag-ink-shadow-md: none !important; --ag-ink-shadow-prose: none !important; --ag-ink-shadow-prose-bold: none !important;';
         blocks.push(
-          `html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]), html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark), html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"], html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark, html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark { ${winZeroInk} }`
+          `html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]), html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-preset="meadow"]:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark), html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"], html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.dark, html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-dark-preset="forest-night"]:not([data-ag-preset="native"]) body.theme-dark, html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-zero-ink-bleed="true"]:not([data-ag-preset="native"]), html[data-ag-os="win32"][data-ag-os="win32"]:not([data-ag-disabled])[data-ag-zero-ink-bleed="true"]:not([data-ag-preset="native"]) body { ${winZeroInk} }`
         );
       }
       const nextCss = blocks.join('\n');
@@ -1080,44 +1136,58 @@
       if (!targetEl || typeof getComputedStyle !== 'function') return;
       const curPreset = document.documentElement ? document.documentElement.getAttribute('data-ag-preset') : '';
       const curDarkPreset = document.documentElement ? document.documentElement.getAttribute('data-ag-dark-preset') : '';
+      const regLightEntry =
+        curPreset && curPreset !== 'native' && typeof window.__ag_find_theme_entry_fn === 'function'
+          ? window.__ag_find_theme_entry_fn(curPreset, 'light')
+          : null;
+      const regDarkEntry =
+        curDarkPreset && curPreset !== 'native' && typeof window.__ag_find_theme_entry_fn === 'function'
+          ? window.__ag_find_theme_entry_fn(curDarkPreset, 'dark')
+          : null;
       const defaultLightBg =
         curPreset === 'native'
           ? '#FAFAFA'
-          : curPreset === 'meadow'
-            ? '#E9EDE9'
-            : curPreset === 'absolutely'
-              ? '#F7F5F0'
-              : curPreset === 'vintage-deep'
-                ? '#E3D9C8'
-                : curPreset === 'claude-desktop-purewhite'
-                  ? '#EFECE5'
-                  : '#E8E3D9';
+          : (regLightEntry && parseColorToHex6(regLightEntry.seeds?.sidebar)) ||
+            (regLightEntry && parseColorToHex6(regLightEntry.seeds?.background)) ||
+            (curPreset === 'meadow'
+              ? '#E9EDE9'
+              : curPreset === 'absolutely'
+                ? '#F7F5F0'
+                : curPreset === 'vintage-deep'
+                  ? '#E3D9C8'
+                  : curPreset === 'claude-desktop-purewhite'
+                    ? '#EFECE5'
+                    : '#E8E3D9');
       const defaultDarkBg =
         curPreset === 'native'
           ? '#18181A'
-          : curDarkPreset === 'claude-warm'
-            ? '#1B1A18'
-            : curDarkPreset === 'forest-night'
-              ? '#131614'
-              : '#101417';
+          : (regDarkEntry && parseColorToHex6(regDarkEntry.seeds?.sidebar)) ||
+            (regDarkEntry && parseColorToHex6(regDarkEntry.seeds?.background)) ||
+            (curDarkPreset === 'claude-warm'
+              ? '#1B1A18'
+              : curDarkPreset === 'forest-night'
+                ? '#131614'
+                : '#101417');
       const defaultLightFg =
         curPreset === 'native'
           ? '#0A0A0C'
-          : curPreset === 'meadow'
-            ? '#141614'
-            : curPreset === 'absolutely' || curPreset === 'claude-desktop-purewhite'
-              ? '#1F1E1D'
-              : curPreset === 'vintage-deep'
-                ? '#26221C'
-                : '#24221F';
+          : (regLightEntry && parseColorToHex6(regLightEntry.seeds?.foreground)) ||
+            (curPreset === 'meadow'
+              ? '#141614'
+              : curPreset === 'absolutely' || curPreset === 'claude-desktop-purewhite'
+                ? '#1F1E1D'
+                : curPreset === 'vintage-deep'
+                  ? '#26221C'
+                  : '#24221F');
       const defaultDarkFg =
         curPreset === 'native'
           ? '#FAFAFA'
-          : curDarkPreset === 'claude-warm'
-            ? '#F3F0E4'
-            : curDarkPreset === 'forest-night'
-              ? '#EAEFEA'
-              : '#E4E8E9';
+          : (regDarkEntry && parseColorToHex6(regDarkEntry.seeds?.foreground)) ||
+            (curDarkPreset === 'claude-warm'
+              ? '#F3F0E4'
+              : curDarkPreset === 'forest-night'
+                ? '#EAEFEA'
+                : '#E4E8E9');
       const fbBg = (customFallbacks && customFallbacks.bg) || (isDark ? defaultDarkBg : defaultLightBg);
       const fbFg = (customFallbacks && customFallbacks.fg) || (isDark ? defaultDarkFg : defaultLightFg);
       // 优先读取不参与 CSS transition 插值的自定义属性 --sidebar / --foreground，从根源避开切换瞬间 2.4%~60% 半过渡色帧（Issue #42）
@@ -1173,6 +1243,7 @@
       'ag-font-faces',
       'ag-custom-fonts',
       'ag-theme-bridge-vars',
+      'ag-user-theme-scoped-css',
       'ag-custom-fonts-dark',
       'ag-ui-widgets',
       'ag-ui-widgets-settings',
@@ -1264,7 +1335,7 @@
       window.__ag_ctx_close_bypass = false;
       window.__ag_sync_official_ctx_btn_state = null;
       window.__ag_reset_metrics_official_btn_ui = null;
-      document.querySelectorAll('[data-ag-lang-row="1"], [data-ag-i18n-polish-row="1"]').forEach((el) => el.remove());
+      document.querySelectorAll('[data-ag-lang-row="1"], [data-ag-i18n-polish-row="1"], [data-ag-ext-themes-row="1"]').forEach((el) => el.remove());
       if (typeof window.__ag_unhook_chrome_i18n === 'function') {
         try {
           window.__ag_unhook_chrome_i18n();

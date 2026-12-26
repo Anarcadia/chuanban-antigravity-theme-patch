@@ -3296,8 +3296,681 @@ const HOST_CONFIG_PATH = path.join(os.homedir(), '.gemini', 'config', 'config.js
 let cachedHostCfgFileSig = '';
 let cachedHostThemeMode = null;
 
+// ============================================================================
+// 2.2b v6.5 L2 User & Third-Party Sub-Theme Slot (`user/themes/*.json[c]` + `<id>.css`)
+// ============================================================================
+const MAX_USER_THEMES = 32;
+const MAX_USER_THEME_JSON_BYTES = 128 * 1024;
+const MAX_USER_THEME_CSS_BYTES = 128 * 1024;
+const MAX_USER_WALLPAPER_SVG_BYTES = 512 * 1024;
+const MAX_USER_WALLPAPER_RASTER_BYTES = 2 * 1024 * 1024;
+const MAX_USER_WALLPAPER_TOTAL_BYTES = 6 * 1024 * 1024;
+
+const RESERVED_BUILTIN_THEME_KEYS = new Set([
+  'native',
+  'stock',
+  'original',
+  'default',
+  'default light',
+  'default dark',
+  '原版配色',
+  'morandi',
+  'absolutely',
+  'absolutely!',
+  'absolutely！',
+  'claude-orange',
+  'meadow',
+  'qoder',
+  'qoder-light',
+  'grass-green',
+  '草墨石砚',
+  '清野草绿',
+  'high-contrast',
+  'claude-desktop-purewhite',
+  'claude-desktop-official',
+  'claudedesktop 净白',
+  'vintage-deep',
+  'absoulutely-chuanban',
+  '复古深色',
+  'chuanban-warm-white',
+  '莫兰迪矿灰',
+  '莫兰迪宣纸矿灰',
+  '素绢浅雾',
+  '敦煌古壁',
+  'onyx',
+  'claude-warm',
+  'warm-paper-night',
+  'claude-night',
+  '暖炭',
+  'forest-night',
+  'qoder-dark',
+  'forest-dark',
+  '幽林深色',
+  '深海石青',
+  '暖纸深色',
+  'chuanban-morandi-light',
+  'chuanban-absolutely-light',
+  'chuanban-silk-mist-light',
+  'chuanban-claude-purewhite-light',
+  'chuanban-dunhuang-fresco-light',
+  'chuanban-vintage-deep-light',
+  'chuanban-meadow-light',
+  'chuanban-onyx-slate-dark',
+  'chuanban-onyx-dark',
+  'chuanban-warm-parchment-dark',
+  'chuanban-claude-warm-dark',
+  'chuanban-forest-night-dark'
+]);
+
+const ALLOWED_USER_THEME_SYNTAX_KEYS = [
+  'comment',
+  'punctuation',
+  'property',
+  'deleted',
+  'inserted',
+  'tag',
+  'constant',
+  'number',
+  'string',
+  'attrName',
+  'builtin',
+  'operator',
+  'variable',
+  'attrValue',
+  'keyword',
+  'function',
+  'className',
+  'regex'
+];
+
+const lastKnownGoodUserThemeFiles = new Map(); // absJsonPath -> normalizedThemeObj | null
+const transientEmptyUserThemeFiles = new Set(); // absJsonPath seen 0-byte once after valid LKG
+let knownUserLightThemeIdMap = new Map(); // lowerId -> canonicalId
+let knownUserDarkThemeIdMap = new Map(); // lowerId -> canonicalId
+let lastOpenUserThemesDirAt = 0;
+
+function stripJsoncToJson(rawSrc) {
+  const src = String(rawSrc || '');
+  const len = src.length;
+  let out = '';
+  let inStr = false;
+  let esc = false;
+  for (let i = 0; i < len; i++) {
+    const ch = src[i];
+    if (inStr) {
+      out += ch;
+      if (esc) {
+        esc = false;
+      } else if (ch === '\\') {
+        esc = true;
+      } else if (ch === '"') {
+        inStr = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inStr = true;
+      out += ch;
+      continue;
+    }
+    if (ch === '/' && i + 1 < len) {
+      const nxt = src[i + 1];
+      if (nxt === '/') {
+        i += 2;
+        while (i < len && src[i] !== '\n' && src[i] !== '\r') i++;
+        if (i < len) out += src[i];
+        continue;
+      }
+      if (nxt === '*') {
+        i += 2;
+        let closed = false;
+        while (i < len) {
+          if (src[i] === '*' && i + 1 < len && src[i + 1] === '/') {
+            i += 1;
+            closed = true;
+            break;
+          }
+          if (src[i] === '\n' || src[i] === '\r') out += src[i];
+          i++;
+        }
+        if (!closed) {
+          throw new SyntaxError('Unclosed /* block comment in JSONC');
+        }
+        continue;
+      }
+    }
+    out += ch;
+  }
+
+  // Second pass: strip trailing commas outside strings while preserving newlines
+  let finalOut = '';
+  inStr = false;
+  esc = false;
+  for (let i = 0; i < out.length; i++) {
+    const ch = out[i];
+    if (inStr) {
+      finalOut += ch;
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') {
+      inStr = true;
+      finalOut += ch;
+      continue;
+    }
+    if (ch === ',') {
+      let j = i + 1;
+      while (j < out.length && (out[j] === ' ' || out[j] === '\t' || out[j] === '\r' || out[j] === '\n')) {
+        j++;
+      }
+      if (j < out.length && (out[j] === '}' || out[j] === ']')) {
+        continue;
+      }
+    }
+    finalOut += ch;
+  }
+  return finalOut;
+}
+
+function normalizeOpaqueHex6(val) {
+  if (typeof val !== 'string') return null;
+  const s = val.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toUpperCase();
+  if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+    return ('#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toUpperCase();
+  }
+  return null;
+}
+
+function normalizeSafeCssColorToken(val) {
+  if (typeof val !== 'string') return null;
+  const s = val.trim();
+  if (!s || s.length > 96) return null;
+  if (/[;{}<>\\\r\n]|url\s*\(|@import|expression\s*\(/i.test(s)) return null;
+  if (/^#[0-9a-fA-F]{3,4}$/.test(s)) {
+    return (
+      '#' +
+      s
+        .slice(1)
+        .split('')
+        .map((c) => c + c)
+        .join('')
+        .toUpperCase()
+    );
+  }
+  if (/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(s)) return s.toUpperCase();
+  if (/^rgba?\(\s*[\d.%\s,/]+\)$/i.test(s)) return s;
+  if (/^hsla?\(\s*[\d.deg%\s,/]+\)$/i.test(s)) return s;
+  if (/^transparent$/i.test(s)) return 'transparent';
+  return null;
+}
+
+function normalizeSafeCssShadowToken(val) {
+  if (typeof val !== 'string') return null;
+  const s = val.trim();
+  if (!s || s.length > 180) return null;
+  if (/[;{}<>\\\r\n]|url\s*\(|@import|expression\s*\(/i.test(s)) return null;
+  return s;
+}
+
+function mixHex6Srgb(hexA, pctA, hexB) {
+  const a = normalizeOpaqueHex6(hexA) || '#000000';
+  const b = normalizeOpaqueHex6(hexB) || '#FFFFFF';
+  const ar = parseInt(a.slice(1, 3), 16);
+  const ag = parseInt(a.slice(3, 5), 16);
+  const ab = parseInt(a.slice(5, 7), 16);
+  const br = parseInt(b.slice(1, 3), 16);
+  const bg = parseInt(b.slice(3, 5), 16);
+  const bb = parseInt(b.slice(5, 7), 16);
+  const t = Math.max(0, Math.min(100, Number(pctA) || 0)) / 100;
+  const h2 = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return ('#' + h2(ar * t + br * (1 - t)) + h2(ag * t + bg * (1 - t)) + h2(ab * t + bb * (1 - t))).toUpperCase();
+}
+
+function hex6WithAlpha(hex6, alpha01) {
+  const h = normalizeOpaqueHex6(hex6) || '#000000';
+  const aByte = Math.max(0, Math.min(255, Math.round(alpha01 * 255)))
+    .toString(16)
+    .padStart(2, '0')
+    .toUpperCase();
+  return `${h}${aByte}`;
+}
+
+function hex6RelLuminance(hex6) {
+  const h = normalizeOpaqueHex6(hex6) || '#000000';
+  const chan = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)].map((v) => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * chan[0] + 0.7152 * chan[1] + 0.0722 * chan[2];
+}
+
+function pickHighContrastFgForBg(bgHex6) {
+  const lumBg = hex6RelLuminance(bgHex6);
+  const contrastWhite = (1.0 + 0.05) / (lumBg + 0.05);
+  const lumDark = hex6RelLuminance('#141618');
+  const contrastDark = (lumBg + 0.05) / (lumDark + 0.05);
+  return contrastWhite >= contrastDark ? '#FFFFFF' : '#141618';
+}
+
+function getUserThemesDirSig() {
+  const themesDir = path.join(USER_DIR, 'themes');
+  if (!fs.existsSync(themesDir)) return '0';
+  try {
+    const walkSig = (dir, prefix = '', depth = 0) => {
+      if (depth > 2) return '';
+      const entries = fs
+        .readdirSync(dir, { withFileTypes: true })
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      const parts = [];
+      for (const ent of entries) {
+        if (ent.name.startsWith('.') || ent.name.startsWith('_')) continue;
+        const full = path.join(dir, ent.name);
+        const rel = prefix ? `${prefix}/${ent.name}` : ent.name;
+        if (ent.isDirectory() && depth < 2) {
+          parts.push(`d:${rel}[${walkSig(full, rel, depth + 1)}]`);
+        } else if (ent.isFile() && /\.(json|jsonc|css|svg|webp|png|jpe?g)$/i.test(ent.name)) {
+          parts.push(`${rel}:${getFileMtimeSig(full)}`);
+        }
+      }
+      return parts.join(',');
+    };
+    return walkSig(themesDir) || 'empty';
+  } catch {
+    return 'err';
+  }
+}
+
+function resolveUserThemeWallpaperAsset(themesRealDir, themeId, surfaceKey, rawWp, parseErrors, displayFile, wpState) {
+  if (!rawWp || typeof rawWp !== 'object' || typeof rawWp.src !== 'string') return null;
+  const relSrc = rawWp.src.trim();
+  if (!relSrc || /^https?:|^data:|^file:/i.test(relSrc) || path.isAbsolute(relSrc)) {
+    parseErrors.push({ file: displayFile, message: `wallpapers.${surfaceKey}.src must be a relative path inside user/themes/` });
+    return null;
+  }
+  const ext = path.extname(relSrc).toLowerCase();
+  const mimeMap = {
+    '.svg': 'image/svg+xml',
+    '.webp': 'image/webp',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg'
+  };
+  const mime = mimeMap[ext];
+  if (!mime) {
+    parseErrors.push({ file: displayFile, message: `Unsupported wallpaper format "${ext}" (use .svg, .webp, .png, .jpg)` });
+    return null;
+  }
+  try {
+    const candidatePath = path.resolve(themesRealDir, relSrc);
+    if (!fs.existsSync(candidatePath)) {
+      parseErrors.push({ file: displayFile, message: `Wallpaper file not found: ${relSrc}` });
+      return null;
+    }
+    const realTarget = fs.realpathSync(candidatePath);
+    const relCheck = path.relative(themesRealDir, realTarget);
+    if (!relCheck || relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
+      parseErrors.push({ file: displayFile, message: `Wallpaper path escapes user/themes/: ${relSrc}` });
+      return null;
+    }
+    const st = fs.statSync(realTarget);
+    if (!st.isFile()) return null;
+    const maxBytes = ext === '.svg' ? MAX_USER_WALLPAPER_SVG_BYTES : MAX_USER_WALLPAPER_RASTER_BYTES;
+    if (st.size > maxBytes) {
+      parseErrors.push({
+        file: displayFile,
+        message: `Wallpaper ${relSrc} exceeds ${ext === '.svg' ? '512KB' : '2MB'} limit`
+      });
+      return null;
+    }
+    if (wpState.totalBytes + st.size > MAX_USER_WALLPAPER_TOTAL_BYTES) {
+      parseErrors.push({ file: displayFile, message: `Skipped wallpaper ${relSrc} (total user wallpaper budget > 6MB)` });
+      return null;
+    }
+    const buf = fs.readFileSync(realTarget);
+    if (ext === '.svg') {
+      const svgText = buf.toString('utf8');
+      if (/<script\b|<!DOCTYPE\b|<!ENTITY\b|javascript:/i.test(svgText) || !/<svg\b/i.test(svgText)) {
+        parseErrors.push({ file: displayFile, message: `Rejected unsafe or malformed SVG wallpaper: ${relSrc}` });
+        return null;
+      }
+    }
+    wpState.totalBytes += st.size;
+    const namespacedKey = `user:${themeId}:${relCheck.replace(/\\/g, '/')}`;
+    if (!wpState.wallpaperDataUris[namespacedKey]) {
+      wpState.wallpaperDataUris[namespacedKey] = `data:${mime};base64,${buf.toString('base64')}`;
+    }
+    const rawOpacity = Number(rawWp.opacity);
+    const opacity = Number.isFinite(rawOpacity) && rawOpacity > 0 && rawOpacity <= 1 ? rawOpacity : 1;
+    const rendering = rawWp.rendering === 'pixelated' ? 'pixelated' : 'auto';
+    return { src: namespacedKey, opacity, rendering };
+  } catch (err) {
+    parseErrors.push({ file: displayFile, message: `Wallpaper error (${relSrc}): ${String(err?.message || err).slice(0, 100)}` });
+    return null;
+  }
+}
+
+function readCompanionUserThemeCss(themesRealDir, stem, themeId, parseErrors) {
+  const candidates = [
+    { name: `${stem}.css`, full: path.join(themesRealDir, `${stem}.css`) },
+    ...(themeId !== stem ? [{ name: `${themeId}.css`, full: path.join(themesRealDir, `${themeId}.css`) }] : [])
+  ];
+  for (const cand of candidates) {
+    try {
+      if (!fs.existsSync(cand.full)) continue;
+      const realCss = fs.realpathSync(cand.full);
+      const relCheck = path.relative(themesRealDir, realCss);
+      if (!relCheck || relCheck.startsWith('..') || path.isAbsolute(relCheck)) continue;
+      const st = fs.statSync(realCss);
+      if (!st.isFile()) continue;
+      if (st.size > MAX_USER_THEME_CSS_BYTES) {
+        parseErrors.push({ file: `themes/${cand.name}`, message: 'Companion CSS exceeds 128KB limit' });
+        return '';
+      }
+      return fs.readFileSync(realCss, 'utf8').replace(/^\uFEFF/, '').replace(/<\/style/gi, '<\\/style');
+    } catch (err) {
+      parseErrors.push({ file: `themes/${cand.name}`, message: String(err?.message || 'css_read_failed').slice(0, 120) });
+    }
+  }
+  return '';
+}
+
+function parseAndDeriveSingleUserThemeFile(fullJsonPath, stem, displayFile, themesRealDir, seenIds, parseErrors, wpState) {
+  let rawText = '';
+  try {
+    rawText = fs.readFileSync(fullJsonPath, 'utf8').replace(/^\uFEFF/, '');
+  } catch (err) {
+    parseErrors.push({ file: displayFile, message: String(err?.message || 'read_failed').slice(0, 140) });
+    return lastKnownGoodUserThemeFiles.get(fullJsonPath) || null;
+  }
+
+  if (!rawText.trim()) {
+    const prev = lastKnownGoodUserThemeFiles.get(fullJsonPath);
+    if (prev && !transientEmptyUserThemeFiles.has(fullJsonPath)) {
+      transientEmptyUserThemeFiles.add(fullJsonPath);
+      return prev;
+    }
+    transientEmptyUserThemeFiles.delete(fullJsonPath);
+    lastKnownGoodUserThemeFiles.delete(fullJsonPath);
+    return null;
+  }
+  transientEmptyUserThemeFiles.delete(fullJsonPath);
+
+  let parsed = null;
+  try {
+    parsed = JSON.parse(stripJsoncToJson(rawText));
+  } catch (err) {
+    parseErrors.push({ file: displayFile, message: String(err?.message || 'invalid_jsonc').slice(0, 140) });
+    return lastKnownGoodUserThemeFiles.get(fullJsonPath) || null;
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    parseErrors.push({ file: displayFile, message: 'Theme root must be a JSON object {...}' });
+    return lastKnownGoodUserThemeFiles.get(fullJsonPath) || null;
+  }
+
+  const fallbackStemId = stem
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+  const rawId = typeof parsed.id === 'string' && parsed.id.trim() ? parsed.id.trim().toLowerCase() : fallbackStemId;
+  if (!rawId || !/^[a-z0-9][a-z0-9-_]{1,63}$/.test(rawId)) {
+    parseErrors.push({
+      file: displayFile,
+      message: `Invalid theme "id" (${JSON.stringify(rawId)}): use 2-64 lowercase [a-z0-9-_]`
+    });
+    return lastKnownGoodUserThemeFiles.get(fullJsonPath) || null;
+  }
+  if (RESERVED_BUILTIN_THEME_KEYS.has(rawId)) {
+    parseErrors.push({
+      file: displayFile,
+      message: `"${rawId}" is a reserved built-in preset ID; rename to e.g. "custom-${rawId}"`
+    });
+    return null;
+  }
+  if (seenIds.has(rawId)) {
+    parseErrors.push({ file: displayFile, message: `Duplicate theme id "${rawId}" (ignored duplicate file)` });
+    return null;
+  }
+
+  const mode = String(parsed.mode || 'dark').trim().toLowerCase() === 'light' ? 'light' : 'dark';
+  const isDark = mode === 'dark';
+  const rawSeeds = parsed.seeds && typeof parsed.seeds === 'object' ? parsed.seeds : {};
+
+  const bg = normalizeOpaqueHex6(rawSeeds.background);
+  const fg = normalizeOpaqueHex6(rawSeeds.foreground);
+  const primary = normalizeOpaqueHex6(rawSeeds.primary);
+  if (!bg || !fg || !primary) {
+    parseErrors.push({
+      file: displayFile,
+      message: 'Missing or invalid core hex seeds ("seeds.background", "seeds.foreground", "seeds.primary" must be #RGB or #RRGGBB)'
+    });
+    return lastKnownGoodUserThemeFiles.get(fullJsonPath) || null;
+  }
+
+  const primaryFg = normalizeOpaqueHex6(rawSeeds.primaryForeground) || pickHighContrastFgForBg(primary);
+  const codeFg = normalizeOpaqueHex6(rawSeeds.codeForeground) || mixHex6Srgb(fg, 92, bg);
+
+  const autoCard = isDark ? mixHex6Srgb('#FFFFFF', 4.5, bg) : mixHex6Srgb('#FFFFFF', 72, bg);
+  const autoCardStrong = isDark ? mixHex6Srgb('#FFFFFF', 6.8, bg) : '#FFFFFF';
+  const autoSidebar = isDark ? mixHex6Srgb('#000000', 32, bg) : mixHex6Srgb(fg, 6.5, bg);
+  const autoSidebarStrong = isDark ? mixHex6Srgb('#000000', 45, bg) : mixHex6Srgb(fg, 10.5, bg);
+
+  const seeds = {
+    background: bg,
+    foreground: fg,
+    primary,
+    primaryForeground: primaryFg,
+    codeForeground: codeFg,
+    sidebar: normalizeSafeCssColorToken(rawSeeds.sidebar) || autoSidebar,
+    card: normalizeSafeCssColorToken(rawSeeds.card) || autoCard,
+    homeGlow: normalizeSafeCssColorToken(rawSeeds.homeGlow) || '#00000000',
+    border: normalizeSafeCssColorToken(rawSeeds.border) || hex6WithAlpha(fg, isDark ? 0.14 : 0.13),
+    cardBorder: normalizeSafeCssColorToken(rawSeeds.cardBorder) || hex6WithAlpha(fg, isDark ? 0.15 : 0.14),
+    link: normalizeSafeCssColorToken(rawSeeds.link) || primary,
+    success: normalizeSafeCssColorToken(rawSeeds.success) || (isDark ? '#4CC38A' : '#1A7F37'),
+    warning: normalizeSafeCssColorToken(rawSeeds.warning) || (isDark ? '#E5A93C' : '#B45309'),
+    error: normalizeSafeCssColorToken(rawSeeds.error) || (isDark ? '#F85149' : '#CF222E'),
+    sidebarStrong: normalizeSafeCssColorToken(rawSeeds.sidebarStrong) || normalizeSafeCssColorToken(rawSeeds.sidebar) || autoSidebarStrong,
+    cardStrong: normalizeSafeCssColorToken(rawSeeds.cardStrong) || normalizeSafeCssColorToken(rawSeeds.card) || autoCardStrong,
+    borderStrong: normalizeSafeCssColorToken(rawSeeds.borderStrong) || hex6WithAlpha(fg, 0.24),
+    cardBorderStrong: normalizeSafeCssColorToken(rawSeeds.cardBorderStrong) || hex6WithAlpha(fg, 0.25)
+  };
+
+  const syntax = {};
+  if (parsed.syntax && typeof parsed.syntax === 'object') {
+    for (const sk of ALLOWED_USER_THEME_SYNTAX_KEYS) {
+      const sv = normalizeSafeCssColorToken(parsed.syntax[sk]);
+      if (sv) syntax[sk] = sv;
+    }
+  }
+
+  const rawExt = parsed.x_chuanban && typeof parsed.x_chuanban === 'object' ? parsed.x_chuanban : {};
+  const label = typeof parsed.label === 'string' && parsed.label.trim() ? parsed.label.trim().slice(0, 64) : rawId;
+  const zhLabel =
+    typeof rawExt.zhLabel === 'string' && rawExt.zhLabel.trim() ? rawExt.zhLabel.trim().slice(0, 64) : label;
+  const enLabel =
+    typeof rawExt.enLabel === 'string' && rawExt.enLabel.trim() ? rawExt.enLabel.trim().slice(0, 64) : label;
+
+  const rawProse = String(rawExt.typography?.proseMode || rawExt.proseMode || '').trim().toLowerCase();
+  const proseMode =
+    rawProse === 'native-sans' || rawProse === 'clean-sans' || rawProse === 'sans'
+      ? 'native-sans'
+      : 'editorial-serif';
+
+  const cleanComposer = {};
+  if (rawExt.composer && typeof rawExt.composer === 'object') {
+    for (const ck of [
+      'trayBg',
+      'trayDivider',
+      'cardBg',
+      'sealBorder',
+      'sealHoverBorder',
+      'sealFocusBorder',
+      'sendBtnBg',
+      'sendBtnHoverBg'
+    ]) {
+      const cv = normalizeSafeCssColorToken(rawExt.composer[ck]);
+      if (cv) cleanComposer[ck] = cv;
+    }
+    const sh = normalizeSafeCssShadowToken(rawExt.composer.sealFocusShadow);
+    if (sh) cleanComposer.sealFocusShadow = sh;
+  }
+
+  const cleanOnyxOverrides = {};
+  if (rawExt.onyxExactOverrides && typeof rawExt.onyxExactOverrides === 'object') {
+    for (const ok of [
+      'onyxFrame',
+      'onyxWell',
+      'onyxRaised',
+      'onyxSelected',
+      'onyxKey',
+      'sidebarSecondary',
+      'sidebarMuted',
+      'glass'
+    ]) {
+      const ov = normalizeSafeCssColorToken(rawExt.onyxExactOverrides[ok]);
+      if (ov) cleanOnyxOverrides[ok] = ov;
+    }
+  }
+
+  const wallpapers = {};
+  if (parsed.wallpapers && typeof parsed.wallpapers === 'object') {
+    for (const wk of ['chat', 'home']) {
+      if (parsed.wallpapers[wk]) {
+        const resolvedWp = resolveUserThemeWallpaperAsset(
+          themesRealDir,
+          rawId,
+          wk,
+          parsed.wallpapers[wk],
+          parseErrors,
+          displayFile,
+          wpState
+        );
+        if (resolvedWp) wallpapers[wk] = resolvedWp;
+      }
+    }
+  }
+
+  const inlineCss =
+    typeof rawExt.customCss === 'string' && rawExt.customCss.trim()
+      ? rawExt.customCss.replace(/<\/style/gi, '<\\/style').slice(0, MAX_USER_THEME_CSS_BYTES)
+      : '';
+  const fileCss = readCompanionUserThemeCss(themesRealDir, stem, rawId, parseErrors);
+  const combinedScopedCss = [inlineCss, fileCss].filter(Boolean).join('\n');
+
+  const themeObj = {
+    id: rawId,
+    label,
+    mode,
+    isUserTheme: true,
+    seeds,
+    syntax,
+    ...(Object.keys(wallpapers).length > 0 ? { wallpapers } : {}),
+    ...(combinedScopedCss ? { scopedCss: combinedScopedCss } : {}),
+    x_chuanban: {
+      legacyPresetId: rawId,
+      zhLabel,
+      enLabel,
+      typography: { proseMode },
+      renderHints: {
+        disableBackdropBlur: Boolean(rawExt.renderHints?.disableBackdropBlur),
+        zeroInkBleedWin32: Boolean(rawExt.renderHints?.zeroInkBleedWin32)
+      },
+      ...(Object.keys(cleanComposer).length > 0 ? { composer: cleanComposer } : {}),
+      ...(Object.keys(cleanOnyxOverrides).length > 0 ? { onyxExactOverrides: cleanOnyxOverrides } : {})
+    }
+  };
+
+  seenIds.add(rawId);
+  lastKnownGoodUserThemeFiles.set(fullJsonPath, themeObj);
+  return themeObj;
+}
+
+function loadUserThemesSlot() {
+  const themes = [];
+  const parseErrors = [];
+  const wpState = { totalBytes: 0, wallpaperDataUris: {} };
+  const activeJsonPaths = new Set();
+  const seenIds = new Set();
+  const nextLightMap = new Map();
+  const nextDarkMap = new Map();
+
+  const themesDir = path.join(USER_DIR, 'themes');
+  if (!SAFE_MODE && fs.existsSync(themesDir)) {
+    try {
+      const themesRealDir = fs.realpathSync(themesDir);
+      const files = fs
+        .readdirSync(themesRealDir, { withFileTypes: true })
+        .filter((e) => e.isFile() && !e.name.startsWith('.') && !e.name.startsWith('_') && /\.jsonc?$/i.test(e.name))
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+        .slice(0, MAX_USER_THEMES);
+
+      for (const ent of files) {
+        const fullPath = path.join(themesRealDir, ent.name);
+        try {
+          const st = fs.statSync(fullPath);
+          if (!st.isFile()) continue;
+          if (st.size > MAX_USER_THEME_JSON_BYTES) {
+            parseErrors.push({
+              file: `themes/${ent.name}`,
+              message: 'Theme JSON exceeds 128KB limit'
+            });
+            continue;
+          }
+          activeJsonPaths.add(fullPath);
+          const stem = ent.name.replace(/\.jsonc?$/i, '');
+          const loadedTheme = parseAndDeriveSingleUserThemeFile(
+            fullPath,
+            stem,
+            `themes/${ent.name}`,
+            themesRealDir,
+            seenIds,
+            parseErrors,
+            wpState
+          );
+          if (loadedTheme) {
+            themes.push(loadedTheme);
+            if (loadedTheme.mode === 'light') {
+              nextLightMap.set(loadedTheme.id.toLowerCase(), loadedTheme.id);
+            } else {
+              nextDarkMap.set(loadedTheme.id.toLowerCase(), loadedTheme.id);
+            }
+          }
+        } catch (err) {
+          parseErrors.push({
+            file: `themes/${ent.name}`,
+            message: String(err?.message || 'theme_load_failed').slice(0, 140)
+          });
+        }
+      }
+    } catch {}
+  }
+
+  for (const cachedPath of [...lastKnownGoodUserThemeFiles.keys()]) {
+    if (!activeJsonPaths.has(cachedPath)) {
+      lastKnownGoodUserThemeFiles.delete(cachedPath);
+      transientEmptyUserThemeFiles.delete(cachedPath);
+    }
+  }
+
+  knownUserLightThemeIdMap = nextLightMap;
+  knownUserDarkThemeIdMap = nextDarkMap;
+
+  return {
+    themes,
+    wallpaperDataUris: wpState.wallpaperDataUris,
+    parseErrors,
+    count: themes.length
+  };
+}
+
 function isValidDarkPresetName(val) {
-  return val === 'claude-warm' || val === 'onyx' || val === 'forest-night';
+  const s = String(val || '').trim().toLowerCase();
+  return s === 'claude-warm' || s === 'onyx' || s === 'forest-night' || knownUserDarkThemeIdMap.has(s);
 }
 
 function normalizeDarkPresetValue(rawVal) {
@@ -3307,6 +3980,9 @@ function normalizeDarkPresetValue(rawVal) {
   }
   if (s === 'forest-night' || s === 'qoder-dark' || s === 'forest-dark' || s === '幽林深色') {
     return 'forest-night';
+  }
+  if (knownUserDarkThemeIdMap.has(s)) {
+    return knownUserDarkThemeIdMap.get(s);
   }
   return 'onyx';
 }
@@ -3327,11 +4003,19 @@ function normalizeLightPresetValue(rawVal) {
   ) {
     return 'meadow';
   }
-  if (s === 'claude-desktop-purewhite' || s === 'claude-desktop-official' || s === 'claudedesktop 净白') {
+  if (
+    s === 'claude-desktop-purewhite' ||
+    s === 'claude-desktop-official' ||
+    s === 'claudedesktop 净白' ||
+    s === '素绢浅雾'
+  ) {
     return 'claude-desktop-purewhite';
   }
-  if (s === 'vintage-deep' || s === 'absoulutely-chuanban' || s === '复古深色') {
+  if (s === 'vintage-deep' || s === 'absoulutely-chuanban' || s === '复古深色' || s === '敦煌古壁') {
     return 'vintage-deep';
+  }
+  if (knownUserLightThemeIdMap.has(s)) {
+    return knownUserLightThemeIdMap.get(s);
   }
   return 'morandi';
 }
@@ -7016,14 +7700,20 @@ function rebuildBundleIfNeeded(opts = {}) {
   );
   const updPreloadSig = !SAFE_MODE ? getUpdateStatusPreloadSig() : 'safe';
   const customI18nPacksSig = !SAFE_MODE ? getCustomI18nPacksDirSig() : 'safe';
+  const userThemesSig = !SAFE_MODE ? getUserThemesDirSig() : 'safe';
   const preserveUpdateUiDuringCommit = Boolean(RUN_ONCE && !SAFE_MODE && readActiveUpgradeLock().active);
   const prevPatchVersion = cachedPatchVersion;
   const sig =
     [...coreFiles, ...userFiles].map(getFileMtimeSig).join('|') +
-    `|i18nPacks:${customI18nPacksSig}|hostTheme:${hostThemeMode || ''}|safe:${SAFE_MODE}|cleanup:${FORCE_CLEANUP ? 1 : 0}|cli:${CLI_CHANNEL || ''}|editors:${editorsState.sig}|amark:${amarkState.installed ? 1 : 0}|taSidecar:${tokenSidecarInstalled ? 1 : 0}|upd:${updPreloadSig}|keepUpd:${preserveUpdateUiDuringCommit ? 1 : 0}`;
+    `|i18nPacks:${customI18nPacksSig}|userThemes:${userThemesSig}|hostTheme:${hostThemeMode || ''}|safe:${SAFE_MODE}|cleanup:${FORCE_CLEANUP ? 1 : 0}|cli:${CLI_CHANNEL || ''}|editors:${editorsState.sig}|amark:${amarkState.installed ? 1 : 0}|taSidecar:${tokenSidecarInstalled ? 1 : 0}|upd:${updPreloadSig}|keepUpd:${preserveUpdateUiDuringCommit ? 1 : 0}`;
   if (sig === cachedBundleSig && cachedInjectScript) {
     return false;
   }
+
+  // Load `user/themes/` BEFORE normalizing `preset` & `darkPreset` so cold boot recognizes custom theme IDs!
+  const userThemesSlot = SAFE_MODE
+    ? { themes: [], wallpaperDataUris: {}, parseErrors: [], count: 0 }
+    : loadUserThemesSlot();
 
   const userCfg = SAFE_MODE ? {} : readJsonSafe(path.join(USER_DIR, 'config.json'), {});
   const enabled = FORCE_CLEANUP ? false : SAFE_MODE ? true : userCfg.enabled !== false;
@@ -7155,7 +7845,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     !normalizedSelectors.excludeI18n.includes('sidebar-agent-row-')
   ) {
     normalizedSelectors.excludeI18n +=
-      ', [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="doc-row-title"], [data-ag-sys-follow-row="1"]';
+      ', [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="doc-row-title"], [data-ag-sys-follow-row="1"], [data-ag-ext-themes-row="1"]';
   }
   if (
     typeof normalizedSelectors.excludeI18n === 'string' &&
@@ -7512,6 +8202,11 @@ function rebuildBundleIfNeeded(opts = {}) {
         i18nPolish,
         i18nOverrideKeys,
         i18nCustomSlot,
+        userThemesSlot: {
+          themes: userThemesSlot.themes,
+          parseErrors: userThemesSlot.parseErrors,
+          wallpaperKeys: Object.keys(userThemesSlot.wallpaperDataUris)
+        },
         metricsMode,
         tokenPricing,
         modules: hashModules,
@@ -7598,6 +8293,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     i18nDict: mergedDict,
     i18nOverrideKeys,
     i18nCustomSlot,
+    userThemesSlot,
     modules,
     installedEditors,
     amarkInstalled: amarkState.installed,
@@ -7634,6 +8330,12 @@ function rebuildBundleIfNeeded(opts = {}) {
     cssText: iframeCss,
     installedEditors: [],
     updateStatus: null,
+    userThemesSlot: {
+      themes: userThemesSlot.themes,
+      wallpaperDataUris: {},
+      parseErrors: [],
+      count: userThemesSlot.count
+    },
     modules: iframeModules,
     config: Object.assign({}, bootPayload.config, { modules: iframeModules })
   });
@@ -7641,7 +8343,7 @@ function rebuildBundleIfNeeded(opts = {}) {
     '})(__AG_BOOT_PAYLOAD__);',
     () => `})(${JSON.stringify(iframePayload)});`
   );
-  if (transientEmptyCustomI18nFiles.size > 0) {
+  if (transientEmptyCustomI18nFiles.size > 0 || transientEmptyUserThemeFiles.size > 0) {
     // Force the next daemon poll tick to re-enter `rebuildBundleIfNeeded` so an intentional 0-byte
     // empty file clears LKG on tick 2 (instead of getting stuck forever behind unchanged `mtime:0`!).
     cachedBundleSig = '__pending_empty_i18n_confirm__';
@@ -10805,6 +11507,96 @@ function findTargetEditLineInJson(filePath) {
   }
 }
 
+const DEFAULT_VIBE_USER_THEME_TEMPLATE_JSONC = `// ============================================================================
+// Chuanban v6.5 Extended Sub-Theme Template (100% compatible with official /theme JSONC!)
+//
+// How to create your own theme (or Vibe-Code one with AI in 10 seconds):
+//   1. Duplicate & rename this file WITHOUT the leading "_" (e.g. "my-paper-light.jsonc").
+//      (Files starting with "_" are templates and ignored by the loader.)
+//   2. Tell any AI: "Based on _template.jsonc, create a warm/cool light or dark theme JSON
+//      for me and save it in this folder."
+//   3. Save -> hot-reloads in <1s! Select it under Settings > Appearance > Extended Themes.
+//   4. Optional L2 sandbox CSS: drop a matching "my-paper-light.css" beside it;
+//      it activates ONLY while that theme is selected and unloads with zero residual!
+// ============================================================================
+{
+  "id": "my-sample-light",
+  "label": "My Sample Light",
+  "mode": "light", // "light" or "dark"
+  "seeds": {
+    // Only 3 core hex colors are required! Chuanban auto-derives all 18 spatial & composer tokens:
+    "background": "#F7F6F2",
+    "foreground": "#1F2328",
+    "primary": "#3B6E8C"
+    // Optional official extended seeds:
+    // "sidebar": "#ECEAE3",
+    // "card": "#FFFFFF",
+    // "border": "#1F232822",
+    // "cardBorder": "#1F232824",
+    // "link": "#2F6585",
+    // "success": "#1A7F37",
+    // "warning": "#B45309",
+    // "error": "#CF222E"
+  },
+  "syntax": {
+    // Optional 18 Prism syntax tokens (comment, keyword, string, function, etc.)
+  },
+  "x_chuanban": {
+    // Optional progressive hints (safely ignored by official Antigravity /theme):
+    "zhLabel": "我的示例浅色",
+    "enLabel": "My Sample Light",
+    "typography": {
+      "proseMode": "editorial-serif" // "editorial-serif" (Anthropic Serif) or "native-sans" (modern sans)
+    }
+  }
+}
+`;
+
+function ensureAndOpenUserThemesDir() {
+  if (SAFE_MODE || RUN_ONCE) return { ok: false, reason: 'safe_or_once_mode' };
+  const themesDir = path.join(USER_DIR, 'themes');
+  const assetsDir = path.join(themesDir, 'assets');
+  const templatePath = path.join(themesDir, '_template.jsonc');
+  try {
+    fs.mkdirSync(themesDir, { recursive: true });
+    fs.mkdirSync(assetsDir, { recursive: true });
+    if (!fs.existsSync(templatePath)) {
+      const tmpPath = `${templatePath}.tmp-${process.pid}-init`;
+      atomicWriteTextFileSync(tmpPath, templatePath, DEFAULT_VIBE_USER_THEME_TEMPLATE_JSONC);
+    }
+  } catch (err) {
+    return { ok: false, reason: err?.message || 'fs_error' };
+  }
+
+  const realDir = fs.existsSync(themesDir) ? fs.realpathSync(themesDir) : themesDir;
+  const cleanEnv = { ...process.env };
+  delete cleanEnv.ELECTRON_RUN_AS_NODE;
+
+  try {
+    if (process.platform === 'darwin') {
+      const child = spawn('/usr/bin/open', [realDir], { env: cleanEnv, detached: true, stdio: 'ignore' });
+      child.once('error', () => {});
+      child.unref();
+    } else if (process.platform === 'win32') {
+      const child = spawn('explorer.exe', [realDir], {
+        env: cleanEnv,
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: false
+      });
+      child.once('error', () => {});
+      child.unref();
+    } else {
+      const child = spawn('xdg-open', [realDir], { env: cleanEnv, detached: true, stdio: 'ignore' });
+      child.once('error', () => {});
+      child.unref();
+    }
+    return { ok: true, realDir };
+  } catch (err) {
+    return { ok: false, reason: err?.message || 'open_failed' };
+  }
+}
+
 function ensureAndOpenUserCustomI18nFile() {
   if (SAFE_MODE || RUN_ONCE) return { ok: false, reason: 'safe_or_once_mode' };
   const overridePath = path.join(USER_DIR, 'i18n.override.json');
@@ -11928,6 +12720,7 @@ function attachTarget(target, endpoint) {
             await send('Runtime.addBinding', { name: '__agSetUiLang' });
             await send('Runtime.addBinding', { name: '__agSetI18nPolish' });
             await send('Runtime.addBinding', { name: '__agOpenCustomI18n' });
+            await send('Runtime.addBinding', { name: '__agOpenUserThemesDir' });
             await send('Runtime.addBinding', { name: '__agSetMetricsOfficialBtnEnabled' });
             await send('Runtime.addBinding', { name: '__agSetQuotaBarEnabled' });
             await send('Runtime.addBinding', { name: '__agSetQuotaSmartRefresh' });
@@ -12230,6 +13023,18 @@ function attachTarget(target, endpoint) {
             }
             lastOpenCustomI18nAt = now;
             ensureAndOpenUserCustomI18nFile();
+            return;
+          }
+          if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agOpenUserThemesDir') {
+            if (RUN_ONCE || SAFE_MODE || !hostConfirmed || target.type !== 'page' || !activeConfig.enabled) {
+              return;
+            }
+            const now = Date.now();
+            if (now - lastOpenUserThemesDirAt < 250) {
+              return;
+            }
+            lastOpenUserThemesDirAt = now;
+            ensureAndOpenUserThemesDir();
             return;
           }
           if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agSetMetricsOfficialBtnEnabled') {

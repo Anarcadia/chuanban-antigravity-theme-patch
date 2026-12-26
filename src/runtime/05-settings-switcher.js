@@ -381,54 +381,165 @@
       return document.documentElement.getAttribute('data-ag-theme-mode') === 'dark';
     }
 
+    function resolvePresetLocalizedLabel(uiStr, presetId, mode) {
+      if (presetId === PRESETS.NATIVE) {
+        return uiStr.advThemeBaseActiveBadge || 'Antigravity Base Theme';
+      }
+      if (mode === 'dark') {
+        if (presetId === DARK_PRESETS.CLAUDE_WARM) return uiStr.themeTooltips.warmDark;
+        if (presetId === DARK_PRESETS.FOREST_NIGHT) return uiStr.themeTooltips.forestNight;
+        if (presetId === DARK_PRESETS.ONYX) return uiStr.themeTooltips.onyx;
+      } else {
+        if (presetId === PRESETS.ABSOLUTELY) return uiStr.themeTooltips.absolutely;
+        if (presetId === PRESETS.MEADOW) return uiStr.themeTooltips.meadow;
+        if (presetId === PRESETS.CLAUDE_PUREWHITE) return uiStr.themeTooltips.pureWhite;
+        if (presetId === PRESETS.VINTAGE_DEEP) return uiStr.themeTooltips.vintageDeep;
+        if (presetId === PRESETS.MORANDI) return uiStr.themeTooltips.morandi;
+      }
+      const entry =
+        typeof findRegisteredChuanbanThemeEntry === 'function'
+          ? findRegisteredChuanbanThemeEntry(presetId, mode)
+          : null;
+      if (entry) {
+        return isUiEnglish()
+          ? entry.x_chuanban?.enLabel || entry.label || entry.id
+          : entry.x_chuanban?.zhLabel || entry.label || entry.id;
+      }
+      return mode === 'dark' ? uiStr.themeTooltips.onyx : uiStr.themeTooltips.morandi;
+    }
+
+    function isExtendedOrUserActivePreset(presetId, mode) {
+      if (!presetId || presetId === PRESETS.NATIVE) return false;
+      if (mode === 'dark') {
+        return (
+          presetId !== DARK_PRESETS.ONYX &&
+          presetId !== DARK_PRESETS.FOREST_NIGHT &&
+          presetId !== DARK_PRESETS.CLAUDE_WARM
+        );
+      }
+      return (
+        presetId !== PRESETS.MORANDI &&
+        presetId !== PRESETS.ABSOLUTELY &&
+        presetId !== PRESETS.MEADOW
+      );
+    }
+
     function formatFollowSystemDesc(uiStr, currentPreset, currentDarkPreset) {
       if (currentPreset === PRESETS.NATIVE) {
         return uiStr.followSystemNativeDesc;
       }
-      let lightName = uiStr.themeTooltips.morandi;
-      if (currentPreset === PRESETS.ABSOLUTELY) {
-        lightName = uiStr.themeTooltips.absolutely;
-      } else if (currentPreset === PRESETS.MEADOW) {
-        lightName = uiStr.themeTooltips.meadow;
-      } else if (currentPreset === PRESETS.CLAUDE_PUREWHITE) {
-        lightName = uiStr.themeTooltips.pureWhite;
-      } else if (currentPreset === PRESETS.VINTAGE_DEEP) {
-        lightName = uiStr.themeTooltips.vintageDeep;
-      }
-      const darkName =
-        currentDarkPreset === DARK_PRESETS.CLAUDE_WARM
-          ? uiStr.themeTooltips.warmDark
-          : currentDarkPreset === DARK_PRESETS.FOREST_NIGHT
-            ? uiStr.themeTooltips.forestNight
-            : uiStr.themeTooltips.onyx;
+      const lightName = resolvePresetLocalizedLabel(uiStr, currentPreset, 'light');
+      const darkName = resolvePresetLocalizedLabel(uiStr, currentDarkPreset, 'dark');
       return `${uiStr.followSystemLightPrefix}${lightName}${uiStr.followSystemPairSep}${uiStr.followSystemDarkPrefix}${darkName}`;
+    }
+
+    function populateExtThemeSelectOptions(lightSel, darkSel, uiStr, currentPreset, currentDarkPreset, userThemesList) {
+      const userLights = userThemesList.filter((t) => t && t.mode === 'light');
+      const userDarks = userThemesList.filter((t) => t && t.mode === 'dark');
+      const optSig = [
+        isUiEnglish() ? 'en' : 'zh',
+        currentPreset === PRESETS.NATIVE ? 'nat:1' : 'nat:0',
+        userLights.map((t) => `${t.id}:${t.x_chuanban?.zhLabel || t.label}:${t.x_chuanban?.enLabel || t.label}`).join(','),
+        userDarks.map((t) => `${t.id}:${t.x_chuanban?.zhLabel || t.label}:${t.x_chuanban?.enLabel || t.label}`).join(',')
+      ].join('|');
+
+      if (lightSel && lightSel.getAttribute('data-ag-opt-sig') !== optSig) {
+        lightSel.setAttribute('data-ag-opt-sig', optSig);
+        lightSel.textContent = '';
+        if (currentPreset === PRESETS.NATIVE) {
+          const natOpt = document.createElement('option');
+          natOpt.value = PRESETS.NATIVE;
+          natOpt.textContent = `☀ ${uiStr.advThemeBaseActiveBadge || 'Antigravity Base Theme'}`;
+          lightSel.appendChild(natOpt);
+        }
+        const gClassicL = document.createElement('optgroup');
+        gClassicL.label = uiStr.extThemesClassicLightGroup || 'Top-Bar Classic Light';
+        for (const pid of [PRESETS.MORANDI, PRESETS.ABSOLUTELY, PRESETS.MEADOW]) {
+          const o = document.createElement('option');
+          o.value = pid;
+          o.textContent = `☀ ${resolvePresetLocalizedLabel(uiStr, pid, 'light')}`;
+          gClassicL.appendChild(o);
+        }
+        lightSel.appendChild(gClassicL);
+
+        const gBuiltinExtL = document.createElement('optgroup');
+        gBuiltinExtL.label = uiStr.extThemesBuiltinLightGroup || 'Built-in Extended Light';
+        for (const pid of [PRESETS.CLAUDE_PUREWHITE, PRESETS.VINTAGE_DEEP]) {
+          const o = document.createElement('option');
+          o.value = pid;
+          o.textContent = `✦ ${resolvePresetLocalizedLabel(uiStr, pid, 'light')}`;
+          gBuiltinExtL.appendChild(o);
+        }
+        lightSel.appendChild(gBuiltinExtL);
+
+        if (userLights.length > 0) {
+          const gUserL = document.createElement('optgroup');
+          gUserL.label = uiStr.extThemesCustomLightGroup || 'Custom Light (user/themes)';
+          for (let i = 0; i < userLights.length; i++) {
+            const ut = userLights[i];
+            const o = document.createElement('option');
+            o.value = ut.id;
+            o.textContent = `★ ${resolvePresetLocalizedLabel(uiStr, ut.id, 'light')}`;
+            gUserL.appendChild(o);
+          }
+          lightSel.appendChild(gUserL);
+        }
+      }
+      if (lightSel && lightSel.value !== currentPreset) {
+        lightSel.value = currentPreset;
+      }
+
+      if (darkSel && darkSel.getAttribute('data-ag-opt-sig') !== optSig) {
+        darkSel.setAttribute('data-ag-opt-sig', optSig);
+        darkSel.textContent = '';
+        const gClassicD = document.createElement('optgroup');
+        gClassicD.label = uiStr.extThemesClassicDarkGroup || 'Top-Bar Classic Dark';
+        for (const pid of [DARK_PRESETS.ONYX, DARK_PRESETS.FOREST_NIGHT, DARK_PRESETS.CLAUDE_WARM]) {
+          const o = document.createElement('option');
+          o.value = pid;
+          o.textContent = `🌙 ${resolvePresetLocalizedLabel(uiStr, pid, 'dark')}`;
+          gClassicD.appendChild(o);
+        }
+        darkSel.appendChild(gClassicD);
+
+        const gUserD = document.createElement('optgroup');
+        gUserD.label = uiStr.extThemesCustomDarkGroup || 'Custom Dark (user/themes)';
+        if (userDarks.length > 0) {
+          for (let i = 0; i < userDarks.length; i++) {
+            const ut = userDarks[i];
+            const o = document.createElement('option');
+            o.value = ut.id;
+            o.textContent = `★ ${resolvePresetLocalizedLabel(uiStr, ut.id, 'dark')}`;
+            gUserD.appendChild(o);
+          }
+        } else {
+          const hintOpt = document.createElement('option');
+          hintOpt.value = '__none__';
+          hintOpt.disabled = true;
+          hintOpt.textContent = uiStr.extThemesNoCustomDarkOpt || '(Drop a mode:"dark" JSONC in user/themes)';
+          gUserD.appendChild(hintOpt);
+        }
+        darkSel.appendChild(gUserD);
+      }
+      if (darkSel && darkSel.value !== currentDarkPreset) {
+        darkSel.value = currentDarkPreset;
+      }
     }
 
     function syncAppearanceWarmNightToggle() {
       const currentPreset = document.documentElement.getAttribute('data-ag-preset') || PRESETS.MORANDI;
       const currentDarkPreset = document.documentElement.getAttribute('data-ag-dark-preset') || DEFAULT_DARK_PRESET;
       const isNativePreset = currentPreset === PRESETS.NATIVE;
-      const isWarmNight = currentDarkPreset === DARK_PRESETS.CLAUDE_WARM;
-      const isForestNight = currentDarkPreset === DARK_PRESETS.FOREST_NIGHT;
       const isDarkNow = isCurrentThemeModeDark();
 
-      // 单一真值源：7 选 1 互斥穷举，从根源上消除双高亮或全灭
+      // 单一真值源：顶排 7 格仅在精确命中对应经典槽位时点亮；激活扩展主题或 user/themes 子主题时顶排 7 格自动全灭零误导
       let activeSlot = PRESETS.MORANDI;
       if (isNativePreset) {
         activeSlot = PRESETS.NATIVE;
       } else if (isDarkNow) {
-        activeSlot = isWarmNight
-          ? DARK_PRESETS.CLAUDE_WARM
-          : isForestNight
-            ? DARK_PRESETS.FOREST_NIGHT
-            : DARK_PRESETS.ONYX;
+        activeSlot = currentDarkPreset;
       } else {
-        activeSlot =
-          currentPreset === PRESETS.ABSOLUTELY
-            ? PRESETS.ABSOLUTELY
-            : currentPreset === PRESETS.MEADOW
-              ? PRESETS.MEADOW
-              : PRESETS.MORANDI;
+        activeSlot = currentPreset;
       }
 
       const uiStr = getSelfUiStrings();
@@ -642,6 +753,67 @@
             sw.setAttribute('aria-label', uiStr.i18nPolishLabel);
           }
         }
+      }
+
+      const userThemesInfo = window.__ag_user_themes_slot || {};
+      const userThemesList = Array.isArray(userThemesInfo.themes) ? userThemesInfo.themes : [];
+      const userThemesParseErrors = Array.isArray(userThemesInfo.parseErrors) ? userThemesInfo.parseErrors : [];
+      const activeModeStr = isDarkNow ? 'dark' : 'light';
+      const activeEffPreset = isDarkNow ? currentDarkPreset : currentPreset;
+      const isExtActiveNow = !isNativePreset && isExtendedOrUserActivePreset(activeEffPreset, activeModeStr);
+      const extThemeRows = document.querySelectorAll('[data-ag-ext-themes-row="1"]');
+      for (let i = 0; i < extThemeRows.length; i++) {
+        const row = extThemeRows[i];
+        const lbl = row.querySelector('[data-ag-ext-themes-label="1"]');
+        if (lbl && uiStr.extThemesLabel && lbl.textContent !== uiStr.extThemesLabel) {
+          lbl.textContent = uiStr.extThemesLabel;
+        }
+        const desc = row.querySelector('[data-ag-ext-themes-desc="1"]');
+        if (desc && uiStr.extThemesDesc && desc.textContent !== uiStr.extThemesDesc) {
+          desc.textContent = uiStr.extThemesDesc;
+        }
+        const badge = row.querySelector('[data-ag-ext-themes-badge="1"]');
+        if (badge) {
+          if (userThemesParseErrors.length > 0 && uiStr.extThemesParseErrBadge) {
+            if (badge.textContent !== uiStr.extThemesParseErrBadge) {
+              badge.textContent = uiStr.extThemesParseErrBadge;
+            }
+            badge.className = 'ag-tier-badge ag-tier-badge--warn';
+            badge.setAttribute(
+              'data-ag-badge-tip',
+              userThemesParseErrors.map((e) => `${e.file}: ${e.message}`).join(' | ')
+            );
+            if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
+          } else if (isExtActiveNow && uiStr.extThemesActiveBadge) {
+            const actName = resolvePresetLocalizedLabel(uiStr, activeEffPreset, activeModeStr);
+            const wantAct = uiStr.extThemesActiveBadge.replace('{name}', actName);
+            if (badge.textContent !== wantAct) badge.textContent = wantAct;
+            badge.className = 'ag-tier-badge ag-tier-badge--active';
+            badge.removeAttribute('data-ag-badge-tip');
+            if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
+          } else if (userThemesList.length > 0 && uiStr.extThemesCountBadge) {
+            const wantCnt = uiStr.extThemesCountBadge.replace('{n}', String(userThemesList.length));
+            if (badge.textContent !== wantCnt) badge.textContent = wantCnt;
+            badge.className = 'ag-tier-badge ag-tier-badge--muted';
+            badge.removeAttribute('data-ag-badge-tip');
+            if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
+          } else {
+            badge.removeAttribute('data-ag-badge-tip');
+            if (!badge.hasAttribute('hidden')) badge.setAttribute('hidden', '');
+          }
+        }
+        const openDirBtn = row.querySelector('[data-ag-ext-themes-open-btn="1"]');
+        if (
+          openDirBtn &&
+          !openDirBtn.__ag_flash_open &&
+          uiStr.extThemesOpenDirBtn &&
+          openDirBtn.textContent !== uiStr.extThemesOpenDirBtn
+        ) {
+          openDirBtn.textContent = uiStr.extThemesOpenDirBtn;
+        }
+        const lightSel = row.querySelector('select[data-ag-ext-light-select="1"]');
+        const darkSel = row.querySelector('select[data-ag-ext-dark-select="1"]');
+        populateExtThemeSelectOptions(lightSel, darkSel, uiStr, currentPreset, currentDarkPreset, userThemesList);
       }
 
       const wantFollowDesc = formatFollowSystemDesc(uiStr, currentPreset, currentDarkPreset);
@@ -897,20 +1069,44 @@
       });
     };
 
-    window.__ag_handle_custom_theme_btn_click = (ev, group, kind) => {
+    window.__ag_handle_custom_theme_btn_click = (ev, group, kind, explicitPolarity) => {
       if (ev) {
         ev.preventDefault();
         ev.stopPropagation();
       }
       hideThemeBtnTooltip();
-      if (!group) return;
-      const sysBtn = group.querySelector('button[data-ag-native-theme-slot="system"]');
+      const targetGroup =
+        group && group.isConnected
+          ? group
+          : document.querySelector('[data-slot="toggle-group"][data-ag-theme-toggle-group="1"]');
+      const sysBtn = targetGroup ? targetGroup.querySelector('button[data-ag-native-theme-slot="system"]') : null;
       const isFollowSystem = isThemeBtnPressed(sysBtn);
       const isDarkNow = isCurrentThemeModeDark();
 
-      if (kind === PRESETS.MORANDI || kind === PRESETS.MEADOW) {
+      if (kind === PRESETS.NATIVE) {
+        window.__ag_auto_yield_to_base_theme?.();
+        return;
+      }
+
+      const isLightTarget =
+        explicitPolarity === 'light' ||
+        kind === PRESETS.ABSOLUTELY ||
+        kind === PRESETS.MORANDI ||
+        kind === PRESETS.MEADOW ||
+        kind === PRESETS.CLAUDE_PUREWHITE ||
+        kind === PRESETS.VINTAGE_DEEP ||
+        Boolean(typeof findRegisteredChuanbanThemeEntry === 'function' && findRegisteredChuanbanThemeEntry(kind, 'light'));
+      const isDarkTarget =
+        !isLightTarget &&
+        (explicitPolarity === 'dark' ||
+          kind === DARK_PRESETS.ONYX ||
+          kind === DARK_PRESETS.CLAUDE_WARM ||
+          kind === DARK_PRESETS.FOREST_NIGHT ||
+          Boolean(typeof findRegisteredChuanbanThemeEntry === 'function' && findRegisteredChuanbanThemeEntry(kind, 'dark')));
+
+      if (isLightTarget) {
         setRuntimeLightPreset(kind, true);
-        const liveLightBtn = group.querySelector('button[data-ag-native-theme-slot="light"]');
+        const liveLightBtn = targetGroup ? targetGroup.querySelector('button[data-ag-native-theme-slot="light"]') : null;
         const sunPressed = isThemeBtnPressed(liveLightBtn);
         if (liveLightBtn && !sunPressed && !(isFollowSystem && !isDarkNow)) {
           window.__ag_internal_sun_click = true;
@@ -920,12 +1116,12 @@
             window.__ag_internal_sun_click = false;
           }
         }
-      } else if (kind === DARK_PRESETS.CLAUDE_WARM || kind === DARK_PRESETS.FOREST_NIGHT) {
+      } else if (isDarkTarget) {
         if (document.documentElement.getAttribute('data-ag-preset') === PRESETS.NATIVE) {
           setRuntimeLightPreset(window.__ag_last_non_native_light || PRESETS.MORANDI, true);
         }
         setRuntimeDarkPreset(kind, true);
-        const liveDarkBtn = group.querySelector('button[data-ag-native-theme-slot="dark"]');
+        const liveDarkBtn = targetGroup ? targetGroup.querySelector('button[data-ag-native-theme-slot="dark"]') : null;
         const moonPressed = isThemeBtnPressed(liveDarkBtn);
         if (liveDarkBtn && !moonPressed && !(isFollowSystem && isDarkNow)) {
           window.__ag_internal_moon_click = true;
@@ -1286,6 +1482,139 @@
       const themeRow = group.closest ? group.closest('.agy-card > div') : null;
       const card = themeRow ? themeRow.parentElement : null;
       const pluginBox = ensurePluginSettingsBox(card, themeRow);
+
+      // v6.5 L2 「扩展主题槽」：解锁船板内置扩展（素绢浅雾 / 敦煌古壁）与 user/themes/ 第三方高级子主题 + 一键目录入口
+      if (pluginBox && !pluginBox.querySelector('[data-ag-ext-themes-row="1"]')) {
+        const uiStr = getSelfUiStrings();
+        const curPresetAttr = document.documentElement.getAttribute('data-ag-preset') || PRESETS.MORANDI;
+        const curDarkAttr = document.documentElement.getAttribute('data-ag-dark-preset') || DEFAULT_DARK_PRESET;
+        const utInfo = window.__ag_user_themes_slot || {};
+        const utList = Array.isArray(utInfo.themes) ? utInfo.themes : [];
+        const utErrs = Array.isArray(utInfo.parseErrors) ? utInfo.parseErrors : [];
+        const isDarkInit = isCurrentThemeModeDark();
+        const effInit = isDarkInit ? curDarkAttr : curPresetAttr;
+        const isExtInit = curPresetAttr !== PRESETS.NATIVE && isExtendedOrUserActivePreset(effInit, isDarkInit ? 'dark' : 'light');
+
+        const extRow = document.createElement('div');
+        extRow.setAttribute('data-ag-ext-themes-row', '1');
+        extRow.className =
+          themeRow.className || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
+
+        const eLeft = document.createElement('div');
+        eLeft.className = 'flex-1 flex flex-col gap-0.5 min-w-0';
+        const eHead = document.createElement('div');
+        eHead.className = 'flex items-center flex-wrap gap-1.5';
+        const eLabel = document.createElement('span');
+        eLabel.setAttribute('data-ag-ext-themes-label', '1');
+        eLabel.textContent = uiStr.extThemesLabel || '扩展主题槽';
+        eHead.appendChild(eLabel);
+
+        const eBadge = document.createElement('span');
+        eBadge.setAttribute('data-ag-ext-themes-badge', '1');
+        if (utErrs.length > 0 && uiStr.extThemesParseErrBadge) {
+          eBadge.className = 'ag-tier-badge ag-tier-badge--warn';
+          eBadge.textContent = uiStr.extThemesParseErrBadge;
+          eBadge.setAttribute('data-ag-badge-tip', utErrs.map((e) => `${e.file}: ${e.message}`).join(' | '));
+        } else if (isExtInit && uiStr.extThemesActiveBadge) {
+          eBadge.className = 'ag-tier-badge ag-tier-badge--active';
+          eBadge.textContent = uiStr.extThemesActiveBadge.replace(
+            '{name}',
+            resolvePresetLocalizedLabel(uiStr, effInit, isDarkInit ? 'dark' : 'light')
+          );
+        } else if (utList.length > 0 && uiStr.extThemesCountBadge) {
+          eBadge.className = 'ag-tier-badge ag-tier-badge--muted';
+          eBadge.textContent = uiStr.extThemesCountBadge.replace('{n}', String(utList.length));
+        } else {
+          eBadge.className = 'ag-tier-badge ag-tier-badge--muted';
+          eBadge.setAttribute('hidden', '');
+        }
+        eBadge.addEventListener('mouseenter', () => {
+          const tip = eBadge.getAttribute('data-ag-badge-tip');
+          if (tip) scheduleThemeBtnTooltip(eBadge, tip, false);
+        });
+        eBadge.addEventListener('mouseleave', hideThemeBtnTooltip);
+        eHead.appendChild(eBadge);
+
+        const eDesc = document.createElement('span');
+        eDesc.setAttribute('data-ag-ext-themes-desc', '1');
+        eDesc.textContent = uiStr.extThemesDesc || '';
+        eLeft.appendChild(eHead);
+        eLeft.appendChild(eDesc);
+
+        const eRight = document.createElement('div');
+        eRight.className = 'shrink-0 ag-ext-themes-controls';
+
+        const lightSel = document.createElement('select');
+        lightSel.setAttribute('data-ag-ext-light-select', '1');
+        lightSel.className = 'ag-ext-theme-select';
+        lightSel.setAttribute('aria-label', 'Light Extended Theme');
+        lightSel.addEventListener('change', (ev) => {
+          const nextVal = String(lightSel.value || '').trim();
+          if (!nextVal || nextVal === '__none__') return;
+          window.__ag_handle_custom_theme_btn_click?.(ev, group, nextVal, 'light');
+        });
+
+        const darkSel = document.createElement('select');
+        darkSel.setAttribute('data-ag-ext-dark-select', '1');
+        darkSel.className = 'ag-ext-theme-select';
+        darkSel.setAttribute('aria-label', 'Dark Extended Theme');
+        darkSel.addEventListener('change', (ev) => {
+          const nextVal = String(darkSel.value || '').trim();
+          if (!nextVal || nextVal === '__none__') return;
+          window.__ag_handle_custom_theme_btn_click?.(ev, group, nextVal, 'dark');
+        });
+
+        populateExtThemeSelectOptions(lightSel, darkSel, uiStr, curPresetAttr, curDarkAttr, utList);
+
+        const openDirBtn = document.createElement('button');
+        openDirBtn.type = 'button';
+        openDirBtn.setAttribute('data-ag-ext-themes-open-btn', '1');
+        openDirBtn.className = 'ag-patch-update-btn';
+        openDirBtn.textContent = uiStr.extThemesOpenDirBtn || '主题目录 ↗';
+        openDirBtn.addEventListener('mouseenter', () => {
+          const tip = getSelfUiStrings().extThemesOpenDirTip;
+          if (tip) scheduleThemeBtnTooltip(openDirBtn, tip, false);
+        });
+        openDirBtn.addEventListener('mouseleave', hideThemeBtnTooltip);
+        openDirBtn.addEventListener('focus', () => {
+          const tip = getSelfUiStrings().extThemesOpenDirTip;
+          if (tip) scheduleThemeBtnTooltip(openDirBtn, tip, false);
+        });
+        openDirBtn.addEventListener('blur', hideThemeBtnTooltip);
+        openDirBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          hideThemeBtnTooltip(false);
+          const nowTs = Date.now();
+          if (openDirBtn.__ag_last_click && nowTs - openDirBtn.__ag_last_click < 260) return;
+          openDirBtn.__ag_last_click = nowTs;
+          if (!boot.safeMode && typeof window.__agOpenUserThemesDir === 'function') {
+            try {
+              window.__agOpenUserThemesDir('open');
+              openDirBtn.__ag_flash_open = true;
+              openDirBtn.textContent = getSelfUiStrings().extThemesOpenedDirBtn || '已打开 ✓';
+              setTimeout(() => {
+                openDirBtn.__ag_flash_open = false;
+                openDirBtn.textContent = getSelfUiStrings().extThemesOpenDirBtn || '主题目录 ↗';
+              }, 1400);
+            } catch (e) {}
+          }
+        });
+
+        eRight.appendChild(lightSel);
+        eRight.appendChild(darkSel);
+        eRight.appendChild(openDirBtn);
+        extRow.appendChild(eLeft);
+        extRow.appendChild(eRight);
+
+        const extAnchor = pluginBox.firstElementChild;
+        if (extAnchor && extAnchor.parentElement === pluginBox) {
+          pluginBox.insertBefore(extRow, extAnchor);
+        } else {
+          pluginBox.appendChild(extRow);
+        }
+      }
+
       if (pluginBox && !pluginBox.querySelector('[data-ag-sys-follow-row="1"]')) {
         const uiStr = getSelfUiStrings();
         const curPresetAttr = document.documentElement.getAttribute('data-ag-preset') || PRESETS.MORANDI;
@@ -1793,6 +2122,7 @@
       }
       // Absorb any direct plugin rows on card (e.g. if 08b mounted before 05-settings-switcher)
       const straySelectors = [
+        ':scope > [data-ag-ext-themes-row="1"]',
         ':scope > [data-ag-sys-follow-row="1"]',
         ':scope > [data-ag-lang-row="1"]',
         ':scope > [data-ag-i18n-polish-row="1"]',
@@ -3021,7 +3351,7 @@
         } catch (e) {}
       }
       const APPEARANCE_SKIP_SELECTOR =
-        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
+        '[data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown, pre, code, .monaco-editor, .monaco-diff-editor, .view-lines, .code-line, .xterm, .pdf-sdk-root, .pdf-viewer, .pdfViewer, .pdf-viewport, .page-container, .textLayer, .annotationLayer, .canvasWrapper, [data-page-number], canvas, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], [data-ag-ext-themes-row="1"], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], [data-ag-token-icon-row="1"], [data-ag-metrics-official-btn-row="1"], [data-ag-quota-enable-row="1"], [data-ag-patch-update-row="1"], [data-ag-patch-update-drawer="1"], [data-ag-plugin-update-row="1"], [data-ag-update-nav-dot="1"], [data-ag-adv-theme-badge="1"], [data-ag-adv-theme-desc="1"], [data-ag-base-theme-banner="1"], [data-ag-usage-token-card="1"], [data-testid="conversation-list-sidebar"], [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid^="sidebar-agent-row-"]';
       const scheduleAppearanceGroupScan = () => {
         if (document.hidden || typeof requestAnimationFrame !== 'function') {
           if (!window.__ag_appearance_scan_timer) {

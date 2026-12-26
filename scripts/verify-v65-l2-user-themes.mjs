@@ -1,0 +1,673 @@
+#!/usr/bin/env node
+/**
+ * v6.5 L2 Extended & Third-Party Sub-Themes (`user/themes/*.json[c]` + `<id>.css`) Torture Suite
+ *
+ * Verifies:
+ *  1. Daemon `user/themes/` JSONC parser (line/block comments, URLs inside strings, trailing commas),
+ *     3-seed -> 18-seed mathematical auto-derivation, `_template.jsonc` seeding & underscore skip,
+ *     companion `<id>.css` loading, SVG/raster wallpaper confinement (rejecting `<script>` SVG & `../` escape),
+ *     CSS-token injection rejection, reserved built-in ID protection, LKG syntax error cache,
+ *     0-byte 2-tick empty file confirmation, and dynamic `normalizeLightPresetValue` / `normalizeDarkPresetValue`.
+ *  2. Browser runtime L2 bridge:
+ *     - Full 18-seed + composer (`--ag-composer-*`, `--ag-seal-*`) + quota card (`--ag-qb-*`) auto-derivation;
+ *     - `data-ag-prose="native-sans"` vs `"editorial-serif"` typography hint;
+ *     - Companion `#ag-user-theme-scoped-css` zero-residual lifecycle (mounts ONLY for active theme,
+ *       unmounts immediately on switching to another preset or `[A]` `native` or `enabled: false`);
+ *     - Sidecar `ag-sidecar-theme-request` handshake broadcasting custom theme identity & tokens;
+ *     - Appearance Settings `[data-ag-ext-themes-row="1"]` unlocking built-in `素绢浅雾` / `敦煌古壁` + custom
+ *       light/dark sub-themes while cleanly extinguishing all 7 top-bar pills when an extended theme is active.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const CN_ROOT = path.resolve(__dirname, '..');
+
+const cnDaemon = fs.readFileSync(path.join(CN_ROOT, 'core', 'daemon.mjs'), 'utf8');
+const cnRuntime = fs.readFileSync(path.join(CN_ROOT, 'core', 'runtime.js'), 'utf8');
+
+// ---------------------------------------------------------------------------
+// 1. Daemon L2 `user/themes/` Loader, JSONC, Auto-Derivation & Sandbox Checks
+// ---------------------------------------------------------------------------
+let loadedUserThemesSlotForRuntime = null;
+{
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-v65-user-themes-'));
+  try {
+    const userDir = path.join(tmpDir, 'user');
+    const themesDir = path.join(userDir, 'themes');
+    fs.mkdirSync(userDir, { recursive: true });
+
+    const s1 = cnDaemon.indexOf('const MAX_USER_THEMES =');
+    const e1 = cnDaemon.indexOf('\nfunction broadcastPresetToTargets(', s1);
+    assert.ok(s1 > 0 && e1 > s1, 'Could not locate user/themes loader block in core/daemon.mjs');
+    const loaderCode = cnDaemon.slice(s1, e1);
+
+    const s2 = cnDaemon.indexOf('const DEFAULT_VIBE_USER_THEME_TEMPLATE_JSONC =');
+    const e2 = cnDaemon.indexOf('\nfunction ensureAndOpenUserCustomI18nFile(', s2);
+    assert.ok(s2 > 0 && e2 > s2, 'Could not locate ensureAndOpenUserThemesDir in core/daemon.mjs');
+    const openerCode = cnDaemon.slice(s2, e2);
+
+    let spawnedOpen = null;
+    const sandbox = {
+      fs,
+      path,
+      process: { platform: 'darwin', pid: 88888, env: {} },
+      USER_DIR: userDir,
+      SAFE_MODE: false,
+      RUN_ONCE: false,
+      getFileMtimeSig: (p) => {
+        try {
+          const st = fs.statSync(p);
+          return `${st.mtimeMs}:${st.size}`;
+        } catch {
+          return '0:0';
+        }
+      },
+      atomicWriteTextFileSync: (_tmp, target, content) => fs.writeFileSync(target, content, 'utf8'),
+      spawn: (cmd, args) => {
+        spawnedOpen = { cmd, args };
+        return { once: () => {}, unref: () => {} };
+      }
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(`${loaderCode}\n${openerCode}`, sandbox);
+
+    // 1a. Seed `_template.jsonc` & verify underscore files are ignored by active loader
+    const openRes = sandbox.ensureAndOpenUserThemesDir();
+    assert.equal(openRes.ok, true);
+    assert.ok(spawnedOpen);
+    const tplPath = path.join(themesDir, '_template.jsonc');
+    assert.ok(fs.existsSync(tplPath), '_template.jsonc must be seeded automatically');
+    const emptySlot = sandbox.loadUserThemesSlot();
+    assert.equal(emptySlot.count, 0, '_template.jsonc must NOT pollute active theme list');
+    assert.equal(emptySlot.parseErrors.length, 0);
+
+    // 1b. Minimal 3-seed JSONC (with comments, URL in string, trailing commas) + companion `.css` + valid SVG wallpaper
+    const validSvgPath = path.join(themesDir, 'assets', 'grid.svg');
+    fs.writeFileSync(
+      validSvgPath,
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#f5f5f5"/></svg>'
+    );
+
+    const quietJsoncPath = path.join(themesDir, 'quiet-light.jsonc');
+    const quietCssPath = path.join(themesDir, 'quiet-light.css');
+    fs.writeFileSync(
+      quietJsoncPath,
+      `// Quiet Light community theme — https://github.com/GuyunLuke/antigravity-quiet-light-theme
+      {
+        /* Core metadata */
+        "id": "quiet-light",
+        "label": "Quiet Light (https://example.com // keep url)",
+        "mode": "light",
+        "seeds": {
+          "background": "#F5F5F5",
+          "foreground": "#333333",
+          "primary": "#4B69C6",
+        },
+        "wallpapers": {
+          "chat": { "src": "assets/grid.svg", "opacity": 0.5, },
+        },
+        "x_chuanban": {
+          "zhLabel": "静谧浅色",
+          "enLabel": "Quiet Light",
+          "typography": { "proseMode": "sans" },
+        },
+      }`
+    );
+    fs.writeFileSync(quietCssPath, '.quiet-light-marker { --quiet-test: 1; }');
+
+    // Dark custom theme + companion `.css`
+    const nordPath = path.join(themesDir, 'nord-night.json');
+    const nordCssPath = path.join(themesDir, 'nord-night.css');
+    fs.writeFileSync(
+      nordPath,
+      JSON.stringify({
+        id: 'nord-night',
+        label: 'Nord Night',
+        mode: 'dark',
+        seeds: {
+          background: '#2E3440',
+          foreground: '#ECEFF4',
+          primary: '#88C0D0',
+          // Malicious CSS injection attempt in optional seed MUST be rejected & auto-derived safely!
+          border: '#ECEFF422; } body { display: none'
+        },
+        x_chuanban: {
+          zhLabel: '北欧夜色',
+          enLabel: 'Nord Night'
+        }
+      })
+    );
+    fs.writeFileSync(nordCssPath, '.nord-night-marker { --nord-test: 1; }');
+
+    const slot1 = sandbox.loadUserThemesSlot();
+    assert.equal(slot1.parseErrors.length, 0);
+    assert.equal(slot1.count, 2);
+
+    const ql = slot1.themes.find((t) => t.id === 'quiet-light');
+    const nn = slot1.themes.find((t) => t.id === 'nord-night');
+    assert.ok(ql && nn);
+    assert.ok(ql.label.includes('https://example.com // keep url'), 'JSONC stripper must never corrupt // inside strings!');
+    assert.equal(ql.seeds.primaryForeground, '#FFFFFF', 'Dark blue primary must auto-pick white primaryForeground');
+    assert.match(ql.seeds.sidebar, /^#[0-9A-F]{6}$/, 'Missing sidebar seed must be mathematically auto-derived');
+    assert.match(ql.seeds.card, /^#[0-9A-F]{6}$/, 'Missing card seed must be mathematically auto-derived');
+    assert.equal(ql.x_chuanban.typography.proseMode, 'native-sans', '"sans" proseMode must normalize to "native-sans"');
+    assert.ok(ql.scopedCss.includes('--quiet-test: 1'), 'Companion quiet-light.css must attach to theme.scopedCss');
+    assert.ok(ql.wallpapers?.chat?.src && slot1.wallpaperDataUris[ql.wallpapers.chat.src]?.startsWith('data:image/svg+xml;base64,'));
+    assert.ok(!nn.seeds.border.includes('display: none'), 'CSS injection in color seed must be rejected and replaced by safe derived border!');
+
+    // Dynamic preset normalizers recognize both custom themes!
+    assert.equal(sandbox.normalizeLightPresetValue('Quiet-Light'), 'quiet-light');
+    assert.equal(sandbox.normalizeDarkPresetValue('NORD-NIGHT'), 'nord-night');
+    assert.equal(sandbox.isValidDarkPresetName('nord-night'), true);
+    assert.equal(sandbox.normalizeLightPresetValue('素绢浅雾'), 'claude-desktop-purewhite');
+    assert.equal(sandbox.normalizeLightPresetValue('敦煌古壁'), 'vintage-deep');
+
+    loadedUserThemesSlotForRuntime = JSON.parse(JSON.stringify(slot1));
+
+    // 1c. Security & validation guards: reserved ID, `<script>` SVG, and `../` path escape
+    const badReserved = path.join(themesDir, 'bad-reserved.json');
+    fs.writeFileSync(
+      badReserved,
+      JSON.stringify({
+        id: 'meadow',
+        mode: 'light',
+        seeds: { background: '#FFFFFF', foreground: '#000000', primary: '#336699' }
+      })
+    );
+    const evilSvg = path.join(themesDir, 'assets', 'evil.svg');
+    fs.writeFileSync(evilSvg, '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+    const outsidePng = path.join(userDir, 'outside.png');
+    fs.writeFileSync(outsidePng, 'fake');
+    const secTest = path.join(themesDir, 'sec-test.json');
+    fs.writeFileSync(
+      secTest,
+      JSON.stringify({
+        id: 'sec-test',
+        mode: 'light',
+        seeds: { background: '#FFFFFF', foreground: '#111111', primary: '#225588' },
+        wallpapers: {
+          chat: { src: 'assets/evil.svg' },
+          home: { src: '../outside.png' }
+        }
+      })
+    );
+    const secSlot = sandbox.loadUserThemesSlot();
+    assert.ok(secSlot.parseErrors.some((e) => e.file === 'themes/bad-reserved.json' && e.message.includes('reserved')));
+    assert.ok(secSlot.parseErrors.some((e) => e.message.includes('unsafe or malformed SVG')));
+    assert.ok(secSlot.parseErrors.some((e) => e.message.includes('escapes user/themes/')));
+    fs.unlinkSync(badReserved);
+    fs.unlinkSync(secTest);
+
+    // 1d. LKG JSONC syntax error + 0-byte 2-tick empty file guard
+    fs.writeFileSync(quietJsoncPath, '{ "id": "quiet-light", broken json ');
+    const brokenSlot = sandbox.loadUserThemesSlot();
+    assert.equal(brokenSlot.parseErrors.length, 1);
+    assert.ok(
+      brokenSlot.themes.some((t) => t.id === 'quiet-light'),
+      'Mid-edit JSONC syntax error MUST hold Last-Known-Good user theme without flicker!'
+    );
+
+    fs.writeFileSync(quietJsoncPath, '');
+    const zeroTick1 = sandbox.loadUserThemesSlot();
+    assert.ok(zeroTick1.themes.some((t) => t.id === 'quiet-light'), '1st 0-byte poll must hold LKG');
+    const zeroTick2 = sandbox.loadUserThemesSlot();
+    assert.ok(!zeroTick2.themes.some((t) => t.id === 'quiet-light'), '2nd consecutive 0-byte poll must clear LKG');
+    assert.equal(sandbox.normalizeLightPresetValue('quiet-light'), 'morandi', 'Removed custom light preset must gracefully fall back to morandi');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+  console.log('✓ 1. Daemon L2 user/themes JSONC loader, 3->18 seed derivation, SVG/path sandbox, CSS-token guard & LKG verified.');
+}
+
+// ---------------------------------------------------------------------------
+// 2. Frontend L2 Bridge, Zero-Residual Scoped `<id>.css`, Sidecar & Settings UI
+// ---------------------------------------------------------------------------
+{
+  const docElAttrs = new Map();
+  const headStyles = new Map();
+  const msgListeners = [];
+
+  function makeEl(tag) {
+    const attrs = new Map();
+    const el = {
+      tagName: String(tag).toUpperCase(),
+      nodeType: 1,
+      id: '',
+      value: '',
+      disabled: false,
+      textContent: '',
+      innerHTML: '',
+      className: '',
+      style: {
+        _props: new Map(),
+        setProperty(k, v) {
+          this._props.set(k, String(v));
+        },
+        getPropertyValue(k) {
+          return this._props.get(k) || '';
+        },
+        removeProperty(k) {
+          this._props.delete(k);
+        },
+        get length() {
+          return this._props.size;
+        }
+      },
+      children: [],
+      get firstElementChild() {
+        return this.children.find((c) => c && c.nodeType === 1) || null;
+      },
+      contains(other) {
+        let cur = other;
+        while (cur) {
+          if (cur === el) return true;
+          cur = cur.parentNode;
+        }
+        return false;
+      },
+      parentNode: null,
+      parentElement: null,
+      isConnected: true,
+      listeners: new Map(),
+      classList: {
+        _set: new Set(),
+        contains(c) {
+          return this._set.has(c);
+        },
+        add(c) {
+          this._set.add(c);
+        },
+        remove(c) {
+          this._set.delete(c);
+        }
+      },
+      setAttribute(k, v) {
+        if (k === 'id') el.id = String(v);
+        attrs.set(k, String(v));
+      },
+      getAttribute(k) {
+        if (k === 'id') return el.id || null;
+        return attrs.has(k) ? attrs.get(k) : null;
+      },
+      removeAttribute(k) {
+        attrs.delete(k);
+      },
+      hasAttribute(k) {
+        return attrs.has(k);
+      },
+      appendChild(c) {
+        c.parentNode = el;
+        c.parentElement = el;
+        el.children.push(c);
+        if (el === mockHead && c.id) headStyles.set(c.id, c);
+        if (el.tagName === 'SELECT' && !el.value && c.tagName === 'OPTION') el.value = c.value;
+        return c;
+      },
+      prepend(c) {
+        c.parentNode = el;
+        c.parentElement = el;
+        el.children.unshift(c);
+        return c;
+      },
+      insertBefore(c, ref) {
+        c.parentNode = el;
+        c.parentElement = el;
+        const idx = el.children.indexOf(ref);
+        if (idx >= 0) el.children.splice(idx, 0, c);
+        else el.children.push(c);
+        if (el === mockHead && c.id) headStyles.set(c.id, c);
+        return c;
+      },
+      remove() {
+        if (el.id && headStyles.get(el.id) === el) headStyles.delete(el.id);
+        if (el.parentElement) {
+          const idx = el.parentElement.children.indexOf(el);
+          if (idx >= 0) el.parentElement.children.splice(idx, 1);
+        }
+      },
+      addEventListener(type, fn) {
+        if (!el.listeners.has(type)) el.listeners.set(type, []);
+        el.listeners.get(type).push(fn);
+      },
+      removeEventListener() {},
+      matches(sel) {
+        if (!sel) return false;
+        if (sel.includes('[data-ag-plugin-settings-box="1"]') && attrs.get('data-ag-plugin-settings-box') === '1') return true;
+        if (sel.includes('[data-ag-ext-themes-row="1"]') && attrs.get('data-ag-ext-themes-row') === '1') return true;
+        if (sel.includes('[data-ag-theme-toggle-group="1"]') && attrs.get('data-ag-theme-toggle-group') === '1') return true;
+        if (sel.includes('[data-chuanban-bridge-wallpaper]') && attrs.has('data-chuanban-bridge-wallpaper')) return true;
+        return false;
+      },
+      closest(sel) {
+        let cur = el;
+        while (cur) {
+          if (sel === '.agy-card > div' && cur.parentElement && cur.parentElement.className.includes('agy-card')) return cur;
+          if (sel === '.agy-card' && cur.className.includes('agy-card')) return cur;
+          if (cur.matches && cur.matches(sel)) return cur;
+          cur = cur.parentElement;
+        }
+        return null;
+      },
+      querySelector(sel) {
+        return this.querySelectorAll(sel)[0] || null;
+      },
+      querySelectorAll(sel) {
+        const out = [];
+        const matchSimple = (node) => {
+          if (node.nodeType !== 1) return false;
+          if (sel.startsWith(':scope > ')) {
+            const sub = sel.slice(9).trim();
+            return node.parentElement === el && matchAttr(node, sub);
+          }
+          return sel.split(',').some((part) => matchAttr(node, part.trim()));
+        };
+        const matchAttr = (node, s) => {
+          if (/^[a-z][a-z0-9-]*$/i.test(s)) {
+            return node.tagName.toLowerCase() === s.toLowerCase();
+          }
+          if (s === 'svg path') {
+            return node.tagName === 'PATH' && node.parentElement && node.parentElement.tagName === 'SVG';
+          }
+          if (s.startsWith('[data-slot="toggle-group"]:not(')) {
+            if (node.getAttribute('data-slot') !== 'toggle-group') return false;
+            if (s.includes('="0"')) return node.getAttribute('data-ag-theme-toggle-group') !== '0';
+            return !node.hasAttribute('data-ag-theme-toggle-group');
+          }
+          const mMulti = s.match(/^([a-z]+)?(\[[a-z0-9_-]+(?:="[^"]*")?\])+$/i);
+          if (mMulti) {
+            if (mMulti[1] && node.tagName.toLowerCase() !== mMulti[1].toLowerCase()) return false;
+            const attrRe = /\[([a-z0-9_-]+)(?:="([^"]*)")?\]/gi;
+            let am;
+            while ((am = attrRe.exec(s)) !== null) {
+              if (!node.hasAttribute(am[1])) return false;
+              if (am[2] !== undefined && node.getAttribute(am[1]) !== am[2]) return false;
+            }
+            return true;
+          }
+          return false;
+        };
+        const walk = (p) => {
+          for (const ch of p.children || []) {
+            if (matchSimple(ch)) out.push(ch);
+            walk(ch);
+          }
+        };
+        walk(el);
+        return out;
+      }
+    };
+    return el;
+  }
+
+  const mockHead = makeEl('HEAD');
+  const mockBody = makeEl('BODY');
+  mockBody.setAttribute('data-agy-theme', '1');
+  const mockDocEl = makeEl('HTML');
+  mockDocEl.setAttribute('lang', 'zh-CN');
+  Object.defineProperty(mockDocEl, 'lang', {
+    get: () => mockDocEl.getAttribute('lang') || 'zh-CN',
+    set: (v) => mockDocEl.setAttribute('lang', v)
+  });
+
+  // Build simulated Settings > Appearance card with 3 native theme buttons (System, Light, Dark)
+  const card = makeEl('DIV');
+  card.className = 'agy-card';
+  const themeRow = makeEl('DIV');
+  themeRow.className = 'py-2 px-3 flex justify-between items-center';
+  const leftTitle = makeEl('DIV');
+  leftTitle.appendChild(makeEl('DIV'));
+  const toggleGroup = makeEl('DIV');
+  toggleGroup.setAttribute('data-slot', 'toggle-group');
+
+  const mkNativeBtn = (aria, pressed) => {
+    const b = makeEl('BUTTON');
+    b.setAttribute('aria-label', aria);
+    b.setAttribute('aria-pressed', String(pressed));
+    if (pressed) b.setAttribute('data-pressed', '');
+    const svg = makeEl('SVG');
+    b.appendChild(svg);
+    b.click = () => {
+      if (aria === 'Dark') {
+        mockBody.classList.add('dark');
+        mockDocEl.setAttribute('data-theme', 'dark');
+        btnLight.setAttribute('aria-pressed', 'false');
+        btnLight.removeAttribute('data-pressed');
+        btnDark.setAttribute('aria-pressed', 'true');
+        btnDark.setAttribute('data-pressed', '');
+      } else if (aria === 'Light') {
+        mockBody.classList.remove('dark');
+        mockDocEl.setAttribute('data-theme', 'light');
+        btnDark.setAttribute('aria-pressed', 'false');
+        btnDark.removeAttribute('data-pressed');
+        btnLight.setAttribute('aria-pressed', 'true');
+        btnLight.setAttribute('data-pressed', '');
+      }
+      mockWin.__ag_sync_preset_fn?.();
+    };
+    return b;
+  };
+  const btnSys = mkNativeBtn('System', false);
+  const btnLight = mkNativeBtn('Light', true);
+  const btnDark = mkNativeBtn('Dark', false);
+  toggleGroup.appendChild(btnSys);
+  toggleGroup.appendChild(btnLight);
+  toggleGroup.appendChild(btnDark);
+  themeRow.appendChild(leftTitle);
+  themeRow.appendChild(toggleGroup);
+  card.appendChild(themeRow);
+  mockBody.appendChild(card);
+
+  const mockDoc = {
+    documentElement: mockDocEl,
+    head: mockHead,
+    body: mockBody,
+    hidden: false,
+    scripts: [],
+    getElementById: (id) => headStyles.get(id) || (id === 'appearance-language' ? { id } : null),
+    getElementsByTagName: (t) => (t === 'head' ? [mockHead] : []),
+    createElement: (t) => makeEl(t),
+    createElementNS: (_ns, t) => makeEl(t),
+    createTextNode: (txt) => ({ nodeType: 3, nodeValue: String(txt) }),
+    createTreeWalker: () => ({ nextNode: () => null }),
+    querySelector: (s) => mockBody.querySelector(s) || mockHead.querySelector(s),
+    querySelectorAll: (s) => [...mockHead.querySelectorAll(s), ...mockBody.querySelectorAll(s)],
+    addEventListener: () => {},
+    removeEventListener: () => {}
+  };
+
+  let openedThemesDirCount = 0;
+  const persistedPresets = {};
+  const lsMap = new Map();
+
+  const mockWin = {
+    __APP_CONFIG__: { productName: 'antigravity', appVersion: '2.43.1' },
+    location: { protocol: 'http:', origin: 'http://127.0.0.1:57095', pathname: '/c/1', href: 'http://127.0.0.1:57095/c/1', search: '' },
+    history: { pushState() {}, replaceState() {}, state: null },
+    navigator: { userAgent: 'Macintosh', platform: 'MacIntel', language: 'zh-CN' },
+    fetch: async () => ({ ok: false, status: 404, json: async () => null }),
+    __agSetLightPreset: (v) => {
+      persistedPresets.light = v;
+    },
+    __agSetDarkPreset: (v) => {
+      persistedPresets.dark = v;
+    },
+    __agOpenUserThemesDir: () => {
+      openedThemesDirCount += 1;
+    },
+    addEventListener: (type, fn) => {
+      if (type === 'message') msgListeners.push(fn);
+    },
+    removeEventListener: () => {},
+    requestAnimationFrame: (cb) => {
+      cb();
+      return 1;
+    },
+    cancelAnimationFrame: () => {},
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    getComputedStyle: () => ({
+      getPropertyValue: (k) => (k === '--background' ? '#F5F5F5' : k === '--primary' ? '#4B69C6' : '')
+    }),
+    matchMedia: () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }),
+    MutationObserver: class {
+      observe() {}
+      disconnect() {}
+    }
+  };
+  mockWin.window = mockWin;
+  mockWin.top = mockWin;
+  mockWin.document = mockDoc;
+
+  const ctx = vm.createContext({
+    window: mockWin,
+    document: mockDoc,
+    location: mockWin.location,
+    history: mockWin.history,
+    navigator: mockWin.navigator,
+    fetch: mockWin.fetch,
+    MutationObserver: mockWin.MutationObserver,
+    NodeFilter: { SHOW_ELEMENT: 1, SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2, FILTER_SKIP: 3 },
+    Element: function () {},
+    HTMLElement: function () {},
+    Storage: {
+      prototype: {
+        getItem: (k) => (lsMap.has(k) ? lsMap.get(k) : null),
+        setItem: (k, v) => lsMap.set(k, String(v)),
+        removeItem: (k) => lsMap.delete(k)
+      }
+    },
+    localStorage: {},
+    Promise,
+    Set,
+    Map,
+    WeakMap,
+    WeakSet,
+    Object,
+    Array,
+    String,
+    Number,
+    Boolean,
+    RegExp,
+    JSON,
+    Math,
+    Date,
+    URL,
+    performance,
+    CustomEvent: globalThis.CustomEvent || class CustomEvent {},
+    console,
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    queueMicrotask,
+    requestAnimationFrame: mockWin.requestAnimationFrame,
+    cancelAnimationFrame: () => {},
+    getComputedStyle: mockWin.getComputedStyle
+  });
+
+  const bootScript = cnRuntime.replace(
+    '})(__AG_BOOT_PAYLOAD__);',
+    () =>
+      `})(${JSON.stringify({
+        version: 'v6.5-l2-themes-test',
+        enabled: true,
+        preset: 'quiet-light',
+        darkPreset: 'nord-night',
+        installedLocale: 'zh-CN',
+        i18nPolish: true,
+        i18nDict: {},
+        userThemesSlot: loadedUserThemesSlotForRuntime,
+        modules: { i18n: false, quotaBar: false, tokenAnalytics: true }
+      })});`
+  );
+  vm.runInContext(bootScript, ctx);
+
+  // 2a. Verify cold-boot into `quiet-light` user theme + derived tokens + scoped CSS + wallpaper + ctx inspection!
+  assert.equal(mockDocEl.getAttribute('data-ag-preset'), 'quiet-light');
+  assert.equal(mockDocEl.getAttribute('data-ag-dark-preset'), 'nord-night');
+  assert.equal(mockDocEl.getAttribute('data-ag-user-theme'), '1');
+  assert.equal(mockDocEl.getAttribute('data-ag-prose'), 'native-sans');
+
+  const bridgeStyle = headStyles.get('ag-theme-bridge-vars');
+  assert.ok(bridgeStyle && bridgeStyle.textContent.includes('--background: #F5F5F5 !important;'));
+  assert.ok(bridgeStyle.textContent.includes('--ag-composer-tray-bg:'), 'Composer tokens must be auto-derived');
+  assert.ok(bridgeStyle.textContent.includes('--ag-qb-compact-outer-ok: #4B69C6 !important;'), 'Quota card tokens must be auto-harmonized');
+
+  const scopedStyle = headStyles.get('ag-user-theme-scoped-css');
+  assert.ok(scopedStyle, 'Companion quiet-light.css MUST mount into #ag-user-theme-scoped-css');
+  assert.equal(scopedStyle.getAttribute('data-ag-scoped-theme'), 'quiet-light');
+  assert.ok(scopedStyle.textContent.includes('--quiet-test: 1'));
+
+  const wpHost = mockBody.querySelector('[data-chuanban-bridge-wallpaper]');
+  assert.ok(wpHost && wpHost.innerHTML.includes('data:image/svg+xml;base64,'), 'User SVG wallpaper must mount cleanly');
+
+  assert.equal(mockWin.__AG_PATCH_CTX__.userThemes.length, 2);
+  assert.equal(mockWin.__AG_PATCH_CTX__.activeTheme.activePreset, 'quiet-light');
+  assert.equal(mockWin.__AG_PATCH_CTX__.activeTheme.isUserTheme, true);
+
+  // 2b. Verify Sidecar `ag-sidecar-theme-request` handshake broadcasts `quiet-light`!
+  let sidecarReply = null;
+  for (const fn of msgListeners) {
+    fn({
+      data: { type: 'ag-sidecar-theme-request' },
+      source: { postMessage: (msg) => { sidecarReply = msg; } }
+    });
+  }
+  assert.ok(sidecarReply && sidecarReply.type === 'ag-sidecar-theme');
+  assert.equal(sidecarReply.payload.theme, 'quiet-light');
+  assert.equal(sidecarReply.payload.cssVariables['--primary'], '#4B69C6');
+
+  // 2c. Mount Appearance Settings UI & verify Extended Themes Row + Top 7-Pill zero-false-highlight!
+  mockWin.__ag_ensure_warm_night_btn_fn?.(mockBody);
+  mockWin.__ag_sync_warm_night_btn_fn?.();
+
+  assert.equal(toggleGroup.getAttribute('data-ag-active-slot'), 'quiet-light');
+  for (const attr of ['data-ag-morandi-btn', 'data-ag-meadow-btn', 'data-ag-forest-night-btn', 'data-ag-warm-night-btn']) {
+    const b = toggleGroup.querySelector(`button[${attr}="1"]`);
+    assert.equal(b?.getAttribute('aria-pressed'), 'false', `${attr} must NOT falsely light up when quiet-light is active!`);
+  }
+
+  const extRow = mockBody.querySelector('[data-ag-ext-themes-row="1"]');
+  assert.ok(extRow, 'Extended Themes row must mount inside [data-ag-plugin-settings-box="1"]');
+  const extBadge = extRow.querySelector('[data-ag-ext-themes-badge="1"]');
+  assert.equal(extBadge?.textContent, '生效中：静谧浅色');
+  const followDesc = mockBody.querySelector('[data-ag-sys-follow-desc="1"]');
+  assert.equal(followDesc?.textContent, '浅色：静谧浅色 · 深色：北欧夜色');
+
+  // Click `[主题目录 ↗]` button -> triggers `__agOpenUserThemesDir`
+  const openBtn = extRow.querySelector('[data-ag-ext-themes-open-btn="1"]');
+  for (const fn of openBtn.listeners.get('click') || []) fn({ preventDefault() {}, stopPropagation() {} });
+  assert.equal(openedThemesDirCount, 1);
+
+  // 2d. Switch to built-in extended `claude-desktop-purewhite` (`素绢浅雾`) via dropdown -> `quiet-light.css` MUST unload with ZERO residual!
+  const lightSel = extRow.querySelector('select[data-ag-ext-light-select="1"]');
+  lightSel.value = 'claude-desktop-purewhite';
+  for (const fn of lightSel.listeners.get('change') || []) fn({ preventDefault() {}, stopPropagation() {} });
+  assert.equal(mockDocEl.getAttribute('data-ag-preset'), 'claude-desktop-purewhite');
+  assert.equal(headStyles.get('ag-user-theme-scoped-css'), undefined, 'Switching away from quiet-light MUST remove #ag-user-theme-scoped-css immediately!');
+
+  // 2e. Switch to dark custom theme `nord-night` via dark dropdown -> flips to dark mode & mounts `nord-night.css`!
+  const darkSel = extRow.querySelector('select[data-ag-ext-dark-select="1"]');
+  darkSel.value = 'nord-night';
+  for (const fn of darkSel.listeners.get('change') || []) fn({ preventDefault() {}, stopPropagation() {} });
+  assert.equal(mockDocEl.getAttribute('data-ag-theme-mode'), 'dark');
+  assert.equal(headStyles.get('ag-user-theme-scoped-css')?.getAttribute('data-ag-scoped-theme'), 'nord-night');
+  assert.ok(headStyles.get('ag-user-theme-scoped-css')?.textContent.includes('--nord-test: 1'));
+
+  // 2f. Switch to `[A]` (`native` Base Theme) -> unloads BOTH `#ag-theme-bridge-vars` AND `#ag-user-theme-scoped-css`!
+  mockWin.__ag_auto_yield_to_base_theme();
+  assert.equal(mockDocEl.getAttribute('data-ag-preset'), 'native');
+  assert.equal(headStyles.get('ag-theme-bridge-vars'), undefined);
+  assert.equal(headStyles.get('ag-user-theme-scoped-css'), undefined);
+
+  console.log('✓ 2. Frontend L2 bridge, zero-residual <id>.css lifecycle, Sidecar broadcast, 7-pill harmony & Extended Themes UI verified.');
+}
+
+console.log('\n🎉 ALL v6.5 L2 EXTENDED & THIRD-PARTY SUB-THEME CHECKS PASSED!');
