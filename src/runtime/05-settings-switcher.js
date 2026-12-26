@@ -417,6 +417,246 @@
       return `${uiStr.followSystemLightPrefix}${lightName}${uiStr.followSystemPairSep}${uiStr.followSystemDarkPrefix}${darkName}`;
     }
 
+    function isUserCustomThemeId(presetId) {
+      if (!presetId || presetId === PRESETS.NATIVE) return false;
+      const slot = window.__ag_user_themes_slot;
+      const list = slot && Array.isArray(slot.themes) ? slot.themes : [];
+      for (let i = 0; i < list.length; i++) {
+        if (list[i] && list[i].id === presetId) return true;
+      }
+      return false;
+    }
+
+    if (!window.__ag_last_builtin_light) {
+      try {
+        const svL = Storage.prototype.getItem.call(localStorage, 'theme-last-builtin-light');
+        if (svL && svL !== PRESETS.NATIVE && !isUserCustomThemeId(svL)) {
+          const normL = resolveNormalizedLightPreset(svL);
+          if (normL && normL !== PRESETS.NATIVE && !isUserCustomThemeId(normL)) {
+            window.__ag_last_builtin_light = normL;
+          }
+        }
+      } catch (e) {}
+    }
+    if (!window.__ag_last_builtin_dark) {
+      try {
+        const svD = Storage.prototype.getItem.call(localStorage, 'theme-last-builtin-dark');
+        if (svD && !isUserCustomThemeId(svD)) {
+          const normD = resolveNormalizedDarkPreset(svD);
+          if (normD && !isUserCustomThemeId(normD)) {
+            window.__ag_last_builtin_dark = normD;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function populateUserThemeSingleSelect(userSel, uiStr, activeEffPreset, isNativePreset, userThemesList) {
+      if (!userSel) return;
+      const userLights = userThemesList.filter((t) => t && t.mode !== 'dark');
+      const userDarks = userThemesList.filter((t) => t && t.mode === 'dark');
+      const ordered = [...userLights, ...userDarks];
+      const optSig = [
+        isUiEnglish() ? 'en' : 'zh',
+        uiStr.extThemesOffOpt || '',
+        ordered
+          .map((t) => `${t.id}:${t.mode}:${t.x_chuanban?.zhLabel || t.label}:${t.x_chuanban?.enLabel || t.label}`)
+          .join(',')
+      ].join('|');
+
+      if (userSel.getAttribute('data-ag-opt-sig') !== optSig) {
+        userSel.setAttribute('data-ag-opt-sig', optSig);
+        userSel.textContent = '';
+
+        const offOpt = document.createElement('option');
+        offOpt.value = '__builtin__';
+        offOpt.textContent = uiStr.extThemesOffOpt || 'Off (Use main theme above)';
+        userSel.appendChild(offOpt);
+
+        for (let i = 0; i < ordered.length; i++) {
+          const ut = ordered[i];
+          const isDarkUt = ut.mode === 'dark';
+          const o = document.createElement('option');
+          o.value = ut.id;
+          o.textContent = `${isDarkUt ? '🌙' : '☀'} ${resolvePresetLocalizedLabel(uiStr, ut.id, isDarkUt ? 'dark' : 'light')}`;
+          userSel.appendChild(o);
+        }
+      }
+
+      userSel.disabled = ordered.length === 0;
+      const wantVal =
+        !isNativePreset && ordered.some((t) => t.id === activeEffPreset) ? activeEffPreset : '__builtin__';
+      if (userSel.value !== wantVal) {
+        userSel.value = wantVal;
+      }
+    }
+
+    window.__ag_handle_user_theme_select_change = (ev, userSel, group) => {
+      if (!userSel) return;
+      const nextVal = String(userSel.value || '').trim();
+      if (!nextVal) return;
+      if (nextVal === '__builtin__') {
+        const curL = document.documentElement.getAttribute('data-ag-preset') || PRESETS.MORANDI;
+        const curD = document.documentElement.getAttribute('data-ag-dark-preset') || DEFAULT_DARK_PRESET;
+        const fbLightRaw = window.__ag_last_builtin_light;
+        const fbLight =
+          fbLightRaw && fbLightRaw !== PRESETS.NATIVE && !isUserCustomThemeId(fbLightRaw)
+            ? fbLightRaw
+            : PRESETS.MORANDI;
+        const fbDarkRaw = window.__ag_last_builtin_dark;
+        const fbDark =
+          fbDarkRaw && !isUserCustomThemeId(fbDarkRaw) ? fbDarkRaw : DARK_PRESETS.ONYX;
+        if (isUserCustomThemeId(curL)) {
+          setRuntimeLightPreset(fbLight, true);
+        }
+        if (isUserCustomThemeId(curD)) {
+          setRuntimeDarkPreset(fbDark, true);
+        }
+        requestAnimationFrame(() => {
+          if (typeof window.__ag_sync_warm_night_btn_fn === 'function') {
+            window.__ag_sync_warm_night_btn_fn();
+          }
+        });
+        return;
+      }
+      const slot = window.__ag_user_themes_slot;
+      const list = slot && Array.isArray(slot.themes) ? slot.themes : [];
+      const hit = list.find((t) => t && t.id === nextVal);
+      if (!hit) return;
+      const liveGroup =
+        group && group.isConnected
+          ? group
+          : userSel.closest?.('.agy-card')?.querySelector('[data-slot="toggle-group"][data-ag-theme-toggle-group="1"]');
+      window.__ag_handle_custom_theme_btn_click?.(
+        ev,
+        liveGroup,
+        hit.id,
+        hit.mode === 'dark' ? 'dark' : 'light',
+        false
+      );
+    };
+
+    function mountUserThemesSlotRowIfNeeded(pluginBox, themeRow, group) {
+      if (!pluginBox) return;
+      const slotInfo = window.__ag_user_themes_slot || {};
+      const utList = Array.isArray(slotInfo.themes) ? slotInfo.themes : [];
+      const utErrs = Array.isArray(slotInfo.parseErrors) ? slotInfo.parseErrors : [];
+      if (utList.length === 0 && utErrs.length === 0) {
+        pluginBox.querySelectorAll('[data-ag-ext-themes-row="1"]').forEach((el) => el.remove());
+        return;
+      }
+      if (pluginBox.querySelector('[data-ag-ext-themes-row="1"]')) return;
+
+      const uiStr = getSelfUiStrings();
+      const curPresetAttr = document.documentElement.getAttribute('data-ag-preset') || PRESETS.MORANDI;
+      const curDarkAttr = document.documentElement.getAttribute('data-ag-dark-preset') || DEFAULT_DARK_PRESET;
+      const isNativeInit = curPresetAttr === PRESETS.NATIVE;
+      const isDarkInit = isCurrentThemeModeDark();
+      const effInit = isDarkInit ? curDarkAttr : curPresetAttr;
+      const isCustomActiveInit = !isNativeInit && utList.some((t) => t && t.id === effInit);
+
+      const extRow = document.createElement('div');
+      extRow.setAttribute('data-ag-ext-themes-row', '1');
+      extRow.className =
+        (themeRow && themeRow.className) || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
+
+      const eLeft = document.createElement('div');
+      eLeft.className = 'flex-1 flex flex-col gap-0.5';
+      const eHead = document.createElement('div');
+      eHead.className = 'flex items-center gap-1.5 flex-wrap';
+      const eLabel = document.createElement('span');
+      eLabel.setAttribute('data-ag-ext-themes-label', '1');
+      eLabel.textContent = uiStr.extThemesLabel || '自定义主题';
+      eHead.appendChild(eLabel);
+
+      const eBadge = document.createElement('span');
+      eBadge.setAttribute('data-ag-ext-themes-badge', '1');
+      if (utErrs.length > 0 && uiStr.extThemesParseErrBadge) {
+        eBadge.className = 'ag-tier-badge ag-tier-badge--warn';
+        eBadge.textContent = uiStr.extThemesParseErrBadge;
+        eBadge.setAttribute('data-ag-badge-tip', utErrs.map((e) => `${e.file}: ${e.message}`).join(' | '));
+      } else if (isCustomActiveInit && uiStr.extThemesActiveBadge) {
+        eBadge.className = 'ag-tier-badge ag-tier-badge--active';
+        eBadge.textContent = uiStr.extThemesActiveBadge;
+      } else if (utList.length > 0 && uiStr.extThemesCountBadge) {
+        eBadge.className = 'ag-tier-badge ag-tier-badge--muted';
+        eBadge.textContent = uiStr.extThemesCountBadge.replace('{n}', () => String(utList.length));
+      } else {
+        eBadge.className = 'ag-tier-badge ag-tier-badge--muted';
+        eBadge.setAttribute('hidden', '');
+      }
+      eBadge.addEventListener('mouseenter', () => {
+        const tip = eBadge.getAttribute('data-ag-badge-tip');
+        if (tip) scheduleThemeBtnTooltip(eBadge, tip, false);
+      });
+      eBadge.addEventListener('mouseleave', hideThemeBtnTooltip);
+      eHead.appendChild(eBadge);
+
+      const eDesc = document.createElement('span');
+      eDesc.setAttribute('data-ag-ext-themes-desc', '1');
+      eDesc.textContent = uiStr.extThemesDesc || '';
+      eLeft.appendChild(eHead);
+      eLeft.appendChild(eDesc);
+
+      const eRight = document.createElement('div');
+      eRight.className = 'shrink-0 ag-ext-themes-controls';
+
+      const userSel = document.createElement('select');
+      userSel.setAttribute('data-ag-user-theme-select', '1');
+      userSel.className = 'ag-ext-theme-select';
+      userSel.setAttribute('aria-label', uiStr.extThemesLabel || 'Custom Theme');
+      userSel.addEventListener('change', (ev) => {
+        window.__ag_handle_user_theme_select_change?.(ev, userSel, group);
+      });
+      populateUserThemeSingleSelect(userSel, uiStr, effInit, isNativeInit, utList);
+
+      const openDirBtn = document.createElement('button');
+      openDirBtn.type = 'button';
+      openDirBtn.setAttribute('data-ag-ext-themes-open-btn', '1');
+      openDirBtn.className = 'ag-patch-update-btn';
+      openDirBtn.textContent = uiStr.extThemesOpenDirBtn || '主题目录 ↗';
+      openDirBtn.addEventListener('mouseenter', () => {
+        const tip = getSelfUiStrings().extThemesOpenDirTip;
+        if (tip) scheduleThemeBtnTooltip(openDirBtn, tip, false);
+      });
+      openDirBtn.addEventListener('mouseleave', hideThemeBtnTooltip);
+      openDirBtn.addEventListener('focus', () => {
+        const tip = getSelfUiStrings().extThemesOpenDirTip;
+        if (tip) scheduleThemeBtnTooltip(openDirBtn, tip, false);
+      });
+      openDirBtn.addEventListener('blur', hideThemeBtnTooltip);
+      openDirBtn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        hideThemeBtnTooltip(false);
+        const nowTs = Date.now();
+        if (openDirBtn.__ag_last_click && nowTs - openDirBtn.__ag_last_click < 260) return;
+        openDirBtn.__ag_last_click = nowTs;
+        if (!boot.safeMode && typeof window.__agOpenUserThemesDir === 'function') {
+          try {
+            window.__agOpenUserThemesDir('open');
+            openDirBtn.__ag_flash_open = true;
+            openDirBtn.textContent = getSelfUiStrings().extThemesOpenedDirBtn || '已打开 ✓';
+            setTimeout(() => {
+              openDirBtn.__ag_flash_open = false;
+              openDirBtn.textContent = getSelfUiStrings().extThemesOpenDirBtn || '主题目录 ↗';
+            }, 1400);
+          } catch (e) {}
+        }
+      });
+
+      eRight.appendChild(userSel);
+      eRight.appendChild(openDirBtn);
+      extRow.appendChild(eLeft);
+      extRow.appendChild(eRight);
+
+      const extAnchor = pluginBox.firstElementChild;
+      if (extAnchor && extAnchor.parentElement === pluginBox) {
+        pluginBox.insertBefore(extRow, extAnchor);
+      } else {
+        pluginBox.appendChild(extRow);
+      }
+    }
+
     function syncAppearanceWarmNightToggle() {
       const currentPreset = document.documentElement.getAttribute('data-ag-preset') || PRESETS.MORANDI;
       const currentDarkPreset = document.documentElement.getAttribute('data-ag-dark-preset') || DEFAULT_DARK_PRESET;
@@ -646,8 +886,94 @@
         }
       }
 
-      // Pure backend config slot (`user/themes/`): clean up any legacy prototype `[data-ag-ext-themes-row="1"]` from live DOM
-      document.querySelectorAll('[data-ag-ext-themes-row="1"]').forEach((el) => el.remove());
+      if (currentPreset !== PRESETS.NATIVE && !isUserCustomThemeId(currentPreset)) {
+        if (window.__ag_last_builtin_light !== currentPreset) {
+          window.__ag_last_builtin_light = currentPreset;
+          try {
+            Storage.prototype.setItem.call(localStorage, 'theme-last-builtin-light', currentPreset);
+          } catch (e) {}
+        }
+      }
+      if (!isUserCustomThemeId(currentDarkPreset)) {
+        if (window.__ag_last_builtin_dark !== currentDarkPreset) {
+          window.__ag_last_builtin_dark = currentDarkPreset;
+          try {
+            Storage.prototype.setItem.call(localStorage, 'theme-last-builtin-dark', currentDarkPreset);
+          } catch (e) {}
+        }
+      }
+
+      const userThemesInfo = window.__ag_user_themes_slot || {};
+      const userThemesList = Array.isArray(userThemesInfo.themes) ? userThemesInfo.themes : [];
+      const userThemesParseErrors = Array.isArray(userThemesInfo.parseErrors) ? userThemesInfo.parseErrors : [];
+      const hasUserThemes = userThemesList.length > 0 || userThemesParseErrors.length > 0;
+      if (!hasUserThemes) {
+        document.querySelectorAll('[data-ag-ext-themes-row="1"]').forEach((el) => el.remove());
+      } else {
+        for (let i = 0; i < groups.length; i++) {
+          const g = groups[i];
+          const tRow = g.closest ? g.closest('.agy-card > div') : null;
+          const crd = tRow ? tRow.parentElement : null;
+          const pBox = crd ? crd.querySelector('[data-ag-plugin-settings-box="1"]') : null;
+          if (pBox && !pBox.querySelector('[data-ag-ext-themes-row="1"]')) {
+            mountUserThemesSlotRowIfNeeded(pBox, tRow, g);
+          }
+        }
+        const activeEffPreset = isDarkNow ? currentDarkPreset : currentPreset;
+        const isUserCustomActiveNow =
+          !isNativePreset && userThemesList.some((t) => t && t.id === activeEffPreset);
+        const extThemeRows = document.querySelectorAll('[data-ag-ext-themes-row="1"]');
+        for (let i = 0; i < extThemeRows.length; i++) {
+          const row = extThemeRows[i];
+          const lbl = row.querySelector('[data-ag-ext-themes-label="1"]');
+          if (lbl && uiStr.extThemesLabel && lbl.textContent !== uiStr.extThemesLabel) {
+            lbl.textContent = uiStr.extThemesLabel;
+          }
+          const desc = row.querySelector('[data-ag-ext-themes-desc="1"]');
+          if (desc && uiStr.extThemesDesc && desc.textContent !== uiStr.extThemesDesc) {
+            desc.textContent = uiStr.extThemesDesc;
+          }
+          const badge = row.querySelector('[data-ag-ext-themes-badge="1"]');
+          if (badge) {
+            if (userThemesParseErrors.length > 0 && uiStr.extThemesParseErrBadge) {
+              if (badge.textContent !== uiStr.extThemesParseErrBadge) {
+                badge.textContent = uiStr.extThemesParseErrBadge;
+              }
+              badge.className = 'ag-tier-badge ag-tier-badge--warn';
+              badge.setAttribute(
+                'data-ag-badge-tip',
+                userThemesParseErrors.map((e) => `${e.file}: ${e.message}`).join(' | ')
+              );
+              if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
+            } else if (isUserCustomActiveNow && uiStr.extThemesActiveBadge) {
+              if (badge.textContent !== uiStr.extThemesActiveBadge) {
+                badge.textContent = uiStr.extThemesActiveBadge;
+              }
+              badge.className = 'ag-tier-badge ag-tier-badge--active';
+              badge.removeAttribute('data-ag-badge-tip');
+              if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
+            } else if (userThemesList.length > 0 && uiStr.extThemesCountBadge) {
+              const wantCnt = uiStr.extThemesCountBadge.replace('{n}', () => String(userThemesList.length));
+              if (badge.textContent !== wantCnt) badge.textContent = wantCnt;
+              badge.className = 'ag-tier-badge ag-tier-badge--muted';
+              badge.removeAttribute('data-ag-badge-tip');
+              if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
+            } else {
+              badge.removeAttribute('data-ag-badge-tip');
+              if (!badge.hasAttribute('hidden')) badge.setAttribute('hidden', '');
+            }
+          }
+          const userSel = row.querySelector('[data-ag-user-theme-select="1"]');
+          if (userSel && uiStr.extThemesLabel && userSel.getAttribute('aria-label') !== uiStr.extThemesLabel) {
+            userSel.setAttribute('aria-label', uiStr.extThemesLabel);
+          }
+          populateUserThemeSingleSelect(userSel, uiStr, activeEffPreset, isNativePreset, userThemesList);
+          const openBtn = row.querySelector('[data-ag-ext-themes-open-btn="1"]');
+          if (openBtn && !openBtn.__ag_flash_open && uiStr.extThemesOpenDirBtn && openBtn.textContent !== uiStr.extThemesOpenDirBtn) {
+            openBtn.textContent = uiStr.extThemesOpenDirBtn;
+          }
+        }
+      }
 
       const wantFollowDesc = formatFollowSystemDesc(uiStr, currentPreset, currentDarkPreset);
       const sysFollowRows = document.querySelectorAll('[data-ag-sys-follow-row="1"]');
@@ -1320,7 +1646,7 @@
       const card = themeRow ? themeRow.parentElement : null;
       const pluginBox = ensurePluginSettingsBox(card, themeRow);
       if (pluginBox) {
-        pluginBox.querySelectorAll('[data-ag-ext-themes-row="1"]').forEach((el) => el.remove());
+        mountUserThemesSlotRowIfNeeded(pluginBox, themeRow, group);
       }
       if (pluginBox && !pluginBox.querySelector('[data-ag-sys-follow-row="1"]')) {
         const uiStr = getSelfUiStrings();

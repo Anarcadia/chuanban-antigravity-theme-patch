@@ -264,7 +264,17 @@
       i18nEditDictBtn: '编辑词库 ↗',
       i18nEditDictOpenedBtn: '已打开 ✓',
       i18nEditDictTip:
-        '打开 user/i18n.override.json（内附 Vibe Coding 改词模板，保存后约 2.5 秒自动热生效；亦可在 user/i18n/ 放入独立词包）'
+        '打开 user/i18n.override.json（内附 Vibe Coding 改词模板，保存后约 2.5 秒自动热生效；亦可在 user/i18n/ 放入独立词包）',
+      extThemesLabel: '自定义主题',
+      extThemesDesc: '已识别 user/themes/ 自定义皮肤配置，可随时与上方船板主主题自由切换（同名 .css 切换零残留）',
+      extThemesActiveBadge: '生效中',
+      extThemesCountBadge: '已载入 {n} 套',
+      extThemesParseErrBadge: '主题 JSON 语法有误（暂保上一版）',
+      extThemesOffOpt: '未启用（使用上方主主题）',
+      extThemesOpenDirBtn: '主题目录 ↗',
+      extThemesOpenedDirBtn: '已打开 ✓',
+      extThemesOpenDirTip:
+        '打开 user/themes/ 目录（含 _template.jsonc Vibe Coding 模板；放入 .json/.jsonc 及可选同名 .css 保存即热生效）'
     },
     ja: {
       btnLabel: '日本語',
@@ -359,7 +369,17 @@
       i18nPolishSkippedSuffix: '（変数欠落 {n} 件スキップ）',
       i18nEditDictBtn: '辞書を編集 ↗',
       i18nEditDictOpenedBtn: '開きました ✓',
-      i18nEditDictTip: 'user/i18n.override.json をエディタで開きます（保存後約 2.5 秒で自動反映）'
+      i18nEditDictTip: 'user/i18n.override.json をエディタで開きます（保存後約 2.5 秒で自動反映）',
+      extThemesLabel: 'カスタムテーマ',
+      extThemesDesc: 'user/themes/ のカスタムテーマ設定を検出（上部のメインテーマと自由に切替・同名 .css ゼロ残留）',
+      extThemesActiveBadge: '有効中',
+      extThemesCountBadge: '{n} 件読込済',
+      extThemesParseErrBadge: 'テーマ JSON 構文エラー（前版維持中）',
+      extThemesOffOpt: 'オフ（上部のメインテーマを使用）',
+      extThemesOpenDirBtn: 'テーマフォルダ ↗',
+      extThemesOpenedDirBtn: '開きました ✓',
+      extThemesOpenDirTip:
+        'user/themes/ フォルダを開きます（_template.jsonc テンプレート同梱；.json/.jsonc と同名 .css 保存で即時反映）'
     }
   };
   const EN_UI_STRINGS = {
@@ -455,7 +475,17 @@
     i18nEditDictBtn: 'Edit Dict ↗',
     i18nEditDictOpenedBtn: 'Opened ✓',
     i18nEditDictTip:
-      'Open user/i18n.override.json (includes Vibe Coding prompt guide; auto-reloads ~2.5s after save, or drop wordpacks into user/i18n/)'
+      'Open user/i18n.override.json (includes Vibe Coding prompt guide; auto-reloads ~2.5s after save, or drop wordpacks into user/i18n/)',
+    extThemesLabel: 'Custom Theme',
+    extThemesDesc: 'Detected custom theme configs in user/themes/; switch freely with main themes above (zero-residual .css)',
+    extThemesActiveBadge: 'Active',
+    extThemesCountBadge: '{n} loaded',
+    extThemesParseErrBadge: 'Theme JSON Syntax Error (keeping last valid)',
+    extThemesOffOpt: 'Off (Use main theme above)',
+    extThemesOpenDirBtn: 'Themes Dir ↗',
+    extThemesOpenedDirBtn: 'Opened ✓',
+    extThemesOpenDirTip:
+      'Open user/themes/ folder (includes _template.jsonc Vibe Coding template; drop .json/.jsonc + optional matching .css to hot-reload)'
   };
 
   const I18N_CUSTOM_SLOT =

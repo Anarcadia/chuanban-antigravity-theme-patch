@@ -692,16 +692,33 @@ let loadedUserThemesSlotForRuntime = null;
   assert.equal(sidecarReply.payload.theme, 'quiet-light');
   assert.equal(sidecarReply.payload.cssVariables['--primary'], '#4B69C6');
 
-  // 2c. Mount Appearance Settings UI: MUST keep clean zero-extra-row UI (`[data-ag-ext-themes-row="1"]` absent!),
-  // while cleanly extinguishing all 7 top-bar pills and showing custom theme names in Follow System subtitle!
+  // 2c. Option 2 On-Demand Custom Theme Row (`[data-ag-ext-themes-row="1"]`):
+  //     Surfaces ONLY when `user/themes/` has custom files, with ONE single clean `<select>` (`__builtin__` + user themes only),
+  //     extinguishes all 7 top-bar pills when a custom theme is active, and shows custom theme names in Follow System subtitle!
   mockWin.__ag_ensure_warm_night_btn_fn?.(mockBody);
   mockWin.__ag_sync_warm_night_btn_fn?.();
 
-  assert.equal(
-    mockBody.querySelector('[data-ag-ext-themes-row="1"]'),
-    null,
-    'Pure backend config slot MUST NOT clutter Appearance Settings with an extra Extended Themes UI row!'
+  const extRow = mockBody.querySelector('[data-ag-ext-themes-row="1"]');
+  assert.ok(extRow, 'Option 2: Custom Theme row MUST surface when user/themes/ has valid custom files!');
+  const userSel = extRow.querySelector('[data-ag-user-theme-select="1"]');
+  assert.ok(userSel, 'Option 2: Single clean <select data-ag-user-theme-select="1"> must be mounted');
+  assert.equal(extRow.querySelector('[data-ag-ext-dark-select="1"]'), null, 'Legacy dual dark select must NOT exist');
+  const selValues = userSel.children.map((o) => o.value);
+  assert.deepEqual(
+    selValues,
+    ['__builtin__', 'quiet-light', 'nord-night'],
+    'Single select must contain ONLY __builtin__ + user custom files (no duplicated built-in presets!)'
   );
+  assert.equal(userSel.value, 'quiet-light');
+  assert.equal(extRow.querySelector('[data-ag-ext-themes-badge="1"]')?.textContent, '生效中');
+
+  const openDirBtn = extRow.querySelector('[data-ag-ext-themes-open-btn="1"]');
+  assert.ok(openDirBtn);
+  for (const fn of openDirBtn.listeners.get('click') || []) {
+    fn({ preventDefault() {}, stopPropagation() {} });
+  }
+  assert.equal(openedThemesDirCount, 1, 'Clicking [主题目录 ↗] must invoke __agOpenUserThemesDir');
+
   assert.equal(toggleGroup.getAttribute('data-ag-active-slot'), 'quiet-light');
   for (const attr of ['data-ag-morandi-btn', 'data-ag-meadow-btn', 'data-ag-forest-night-btn', 'data-ag-warm-night-btn']) {
     const b = toggleGroup.querySelector(`button[${attr}="1"]`);
@@ -710,26 +727,48 @@ let loadedUserThemesSlotForRuntime = null;
   const followDesc = mockBody.querySelector('[data-ag-sys-follow-desc="1"]');
   assert.equal(followDesc?.textContent, '浅色：静谧浅色 · 深色：北欧夜色');
 
-  // 2d. Switch to another preset via `ctx.setLightPreset` (or clicking any top-bar classic pill) -> `quiet-light.css` MUST unload with ZERO residual!
-  mockWin.__AG_PATCH_CTX__.setLightPreset('morandi', true);
+  // 2d. Switch to `__builtin__` ("未启用（使用上方主主题）") via the single `<select>` -> reverts to built-in Chuanban main theme,
+  //     re-lights top-bar `MO`, updates badge to `已载入 2 套`, and unmounts `quiet-light.css` with ZERO residual!
+  userSel.value = '__builtin__';
+  for (const fn of userSel.listeners.get('change') || []) {
+    fn({ preventDefault() {}, stopPropagation() {} });
+  }
   assert.equal(mockDocEl.getAttribute('data-ag-preset'), 'morandi');
+  assert.equal(mockDocEl.getAttribute('data-ag-dark-preset'), 'onyx');
   assert.equal(toggleGroup.getAttribute('data-ag-active-slot'), 'morandi');
+  assert.equal(userSel.value, '__builtin__');
+  assert.equal(extRow.querySelector('[data-ag-ext-themes-badge="1"]')?.textContent, '已载入 2 套');
   assert.equal(headStyles.get('ag-user-theme-scoped-css'), undefined, 'Switching away from quiet-light MUST remove #ag-user-theme-scoped-css immediately!');
 
-  // 2e. Switch to dark custom theme `nord-night` (`__ag_handle_custom_theme_btn_click` / `ctx.setDarkPreset`) -> flips to dark mode & mounts `nord-night.css`!
-  mockWin.__ag_handle_custom_theme_btn_click(null, toggleGroup, 'nord-night', 'dark');
+  // 2e. Select dark custom theme `nord-night` via the single `<select>` -> flips host to dark mode, extinguishes 7 top pills & mounts `nord-night.css`!
+  userSel.value = 'nord-night';
+  for (const fn of userSel.listeners.get('change') || []) {
+    fn({ preventDefault() {}, stopPropagation() {} });
+  }
   assert.equal(mockDocEl.getAttribute('data-ag-theme-mode'), 'dark');
   assert.equal(toggleGroup.getAttribute('data-ag-active-slot'), 'nord-night');
+  assert.equal(userSel.value, 'nord-night');
+  assert.equal(extRow.querySelector('[data-ag-ext-themes-badge="1"]')?.textContent, '生效中');
   assert.equal(headStyles.get('ag-user-theme-scoped-css')?.getAttribute('data-ag-scoped-theme'), 'nord-night');
   assert.ok(headStyles.get('ag-user-theme-scoped-css')?.textContent.includes('--nord-test: 1'));
 
-  // 2f. Switch to `[A]` (`native` Base Theme) -> unloads BOTH `#ag-theme-bridge-vars` AND `#ag-user-theme-scoped-css`!
+  // 2f. Switch to `[A]` (`native` Base Theme) -> unloads BOTH `#ag-theme-bridge-vars` AND `#ag-user-theme-scoped-css`, and select shows `__builtin__`!
   mockWin.__ag_auto_yield_to_base_theme();
   assert.equal(mockDocEl.getAttribute('data-ag-preset'), 'native');
+  assert.equal(userSel.value, '__builtin__');
   assert.equal(headStyles.get('ag-theme-bridge-vars'), undefined);
   assert.equal(headStyles.get('ag-user-theme-scoped-css'), undefined);
 
-  console.log('✓ 2. Pure backend L2 config slot, zero extra Settings UI row, zero-residual <id>.css lifecycle, Sidecar broadcast & 7-pill harmony verified.');
+  // 2g. Zero-presence default check: when `user/themes/` has 0 custom files (only `_template.jsonc`), the row dynamically vanishes!
+  mockWin.__ag_user_themes_slot = { themes: [], parseErrors: [], count: 0 };
+  mockWin.__ag_sync_warm_night_btn_fn?.();
+  assert.equal(
+    mockBody.querySelector('[data-ag-ext-themes-row="1"]'),
+    null,
+    'Option 2: Custom Theme row MUST vanish completely when user/themes/ has zero user theme files!'
+  );
+
+  console.log('✓ 2. Option 2 on-demand single Custom Theme selector, zero-presence default, zero-residual <id>.css lifecycle, Sidecar broadcast & 7-pill harmony verified.');
 }
 
 console.log('\n🎉 ALL v6.5 L2 EXTENDED & THIRD-PARTY SUB-THEME CHECKS PASSED!');

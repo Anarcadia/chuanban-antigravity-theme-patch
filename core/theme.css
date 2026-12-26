@@ -1812,6 +1812,56 @@ html[data-ag-preset="native"] .ag-patch-update-cmd-box {
   margin-top: 2px;
 }
 
+/* v6.5 L2 On-Demand Custom Sub-Themes Slot (`[data-ag-ext-themes-row="1"]` — Option 2: hidden until user/themes has files) */
+[data-ag-ext-themes-row="1"] [data-ag-ext-themes-desc="1"] {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: var(--muted-foreground, var(--secondary-foreground));
+}
+
+.ag-ext-themes-controls {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.ag-ext-theme-select {
+  appearance: auto;
+  height: 26px;
+  max-width: 210px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--card-border, var(--border));
+  background-color: var(--onyx-raised, var(--card));
+  color: var(--foreground);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 24px;
+  cursor: pointer;
+  outline: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.ag-ext-theme-select:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+}
+
+.ag-ext-theme-select:focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.ag-ext-theme-select:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
 /* __AG_CORE_WIDGETS_CSS_START__ */
 /* ============================================================================
  * Chuanban v6.2.0 — 04-metrics-and-ctxmenu.css
