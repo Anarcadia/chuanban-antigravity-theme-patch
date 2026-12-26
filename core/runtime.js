@@ -2500,6 +2500,45 @@
       scopedCssEl.setAttribute('data-ag-scoped-theme', theme.id);
       if (scopedCssEl.textContent !== scopedCssText) {
         scopedCssEl.textContent = scopedCssText;
+        // Post-parse Chromium CSSOM scrubber (`Opus R2 D3`): browser-normalized `cssRules` defeats `\75rl`, `@\69mport`, `image-set`, and quote tricks!
+        try {
+          const scrubRuleList = (ruleList) => {
+            if (!ruleList) return;
+            for (let ri = ruleList.length - 1; ri >= 0; ri--) {
+              const r = ruleList[ri];
+              if (!r) continue;
+              if (r.type === 3 || /^@import\b/i.test(String(r.cssText || ''))) {
+                try {
+                  (r.parentRule || r.parentStyleSheet)?.deleteRule(ri);
+                } catch (e) {}
+                continue;
+              }
+              if (r.cssRules && r.cssRules.length > 0) {
+                scrubRuleList(r.cssRules);
+              }
+              if (r.style && typeof r.style.length === 'number') {
+                const propsToRemove = [];
+                for (let pi = 0; pi < r.style.length; pi++) {
+                  const pName = r.style[pi];
+                  const pVal = String(r.style.getPropertyValue(pName) || '');
+                  if (/image-set\s*\(/i.test(pVal)) {
+                    propsToRemove.push(pName);
+                  } else if (/url\s*\(/i.test(pVal)) {
+                    const urls = pVal.match(/url\(\s*(['"]?)([^)'"]*)\1\s*\)/gi) || [];
+                    const hasNonDataImg = urls.some((u) => !/^url\(\s*['"]?\s*data:image\//i.test(u));
+                    if (hasNonDataImg || urls.length === 0) propsToRemove.push(pName);
+                  }
+                }
+                for (let k = 0; k < propsToRemove.length; k++) {
+                  r.style.removeProperty(propsToRemove[k]);
+                }
+              }
+            }
+          };
+          if (scopedCssEl.sheet && scopedCssEl.sheet.cssRules) {
+            scrubRuleList(scopedCssEl.sheet.cssRules);
+          }
+        } catch (e) {}
         window.__ag_style_rev = (window.__ag_style_rev || 0) + 1;
       }
       if (scopedCssEl.disabled) {

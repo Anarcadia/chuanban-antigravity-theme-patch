@@ -3597,7 +3597,7 @@ function getUserThemesDirSig() {
         const rel = prefix ? `${prefix}/${ent.name}` : ent.name;
         if (ent.isDirectory() && depth < 2) {
           parts.push(`d:${rel}[${walkSig(full, rel, depth + 1)}]`);
-        } else if (ent.isFile() && /\.(json|jsonc|css|svg|webp|png|jpe?g)$/i.test(ent.name)) {
+        } else if ((ent.isFile() || ent.isSymbolicLink()) && /\.(json|jsonc|css|svg|webp|png|jpe?g)$/i.test(ent.name)) {
           parts.push(`${rel}:${getFileMtimeSig(full)}`);
         }
       }
