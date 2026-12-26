@@ -80,20 +80,36 @@
     }
   }
 
+  function getLiveUserThemesSlot() {
+    return (typeof window !== 'undefined' && window.__ag_user_themes_slot) || BRIDGE_USER_THEMES_SLOT || null;
+  }
+
   function findRegisteredChuanbanThemeEntry(rawPresetKey, mode) {
     const isDark = mode === 'dark';
     const wantMode = isDark ? 'dark' : 'light';
     const lookup = CHUANBAN_THEMES_BUNDLE?.presetLookup || {};
     const key = String(rawPresetKey || '').trim().toLowerCase();
     if (!key) return null;
-    const mappedId = Object.prototype.hasOwnProperty.call(lookup, key)
-      ? lookup[key]
-      : Object.prototype.hasOwnProperty.call(USER_THEME_LOOKUP, key)
-        ? USER_THEME_LOOKUP[key]
-        : rawPresetKey;
-    const hit = CHUANBAN_THEMES_BY_ID.get(mappedId);
-    if (hit && hit.mode === wantMode) {
-      return hit;
+    if (Object.prototype.hasOwnProperty.call(lookup, key)) {
+      const builtinHit = CHUANBAN_THEMES_BY_ID.get(lookup[key]);
+      if (builtinHit && builtinHit.mode === wantMode) return builtinHit;
+    }
+    const directBuiltin = CHUANBAN_THEMES_BY_ID.get(rawPresetKey);
+    if (directBuiltin && directBuiltin.mode === wantMode && !directBuiltin.isUserTheme) {
+      return directBuiltin;
+    }
+    // Always consult live `window.__ag_user_themes_slot` dynamically so hot-reloads while Appearance
+    // Settings is open never miss newly added themes or retain stale deleted themes across closures.
+    const liveSlot = getLiveUserThemesSlot();
+    const liveThemes = liveSlot && Array.isArray(liveSlot.themes) ? liveSlot.themes : [];
+    for (let i = 0; i < liveThemes.length; i++) {
+      const ut = liveThemes[i];
+      if (!ut || !ut.id || ut.mode !== wantMode) continue;
+      if (ut.id === rawPresetKey || String(ut.id).toLowerCase() === key) {
+        if (ut.seeds?.background) CHUANBAN_KNOWN_PATCH_BG_HEXES.add(String(ut.seeds.background).toUpperCase());
+        if (ut.seeds?.sidebar) CHUANBAN_KNOWN_PATCH_BG_HEXES.add(String(ut.seeds.sidebar).toUpperCase());
+        return ut;
+      }
     }
     return null;
   }
@@ -366,7 +382,10 @@
     if (IS_SWARM_PLUGIN_FRAME || !document.body) return;
     const existing = document.querySelector('[' + BRIDGE_WALLPAPER_ATTR + ']');
     const wp = !isNative && !yieldOfficial && theme?.wallpapers?.chat ? theme.wallpapers.chat : null;
-    const dataUri = wp ? CHUANBAN_WALLPAPER_DATA_URIS[wp.src] : null;
+    const liveWpMap = getLiveUserThemesSlot()?.wallpaperDataUris;
+    const dataUri = wp
+      ? (liveWpMap && liveWpMap[wp.src]) || CHUANBAN_WALLPAPER_DATA_URIS[wp.src] || null
+      : null;
 
     if (!wp || !dataUri || hasActiveWcvBrowserHole()) {
       if (existing) existing.remove();

@@ -767,8 +767,48 @@ let loadedUserThemesSlotForRuntime = null;
     null,
     'Option 2: Custom Theme row MUST vanish completely when user/themes/ has zero user theme files!'
   );
+  assert.equal(
+    mockWin.__ag_find_theme_entry_fn('quiet-light', 'light'),
+    null,
+    'Removed user theme MUST no longer resolve in findRegisteredChuanbanThemeEntry!'
+  );
 
-  console.log('✓ 2. Option 2 on-demand single Custom Theme selector, zero-presence default, zero-residual <id>.css lifecycle, Sidecar broadcast & 7-pill harmony verified.');
+  // 2h. Open-Settings Hot-Reload Closure Race Check: adding a brand-new unseen theme ID while Settings is ALREADY open
+  //     (before any new runtime IIFE runs) MUST immediately render exact localized option labels (never fallback "莫兰迪色"/"深色")!
+  mockWin.__ag_user_themes_slot = {
+    themes: [
+      {
+        id: 'celadon-live-hot',
+        label: 'Celadon Live Hot',
+        mode: 'light',
+        isUserTheme: true,
+        seeds: { background: '#EEF4F1', foreground: '#1C2B27', primary: '#2F7D6D' },
+        x_chuanban: { zhLabel: '秘色青瓷（热注入）', enLabel: 'Celadon Live Hot' }
+      },
+      {
+        id: 'amethyst-live-hot',
+        label: 'Amethyst Live Hot',
+        mode: 'dark',
+        isUserTheme: true,
+        seeds: { background: '#171324', foreground: '#EDE9FE', primary: '#A855F7' },
+        x_chuanban: { zhLabel: '霓虹紫晶（热注入）', enLabel: 'Amethyst Live Hot' }
+      }
+    ],
+    parseErrors: [],
+    count: 2
+  };
+  mockWin.__ag_sync_warm_night_btn_fn?.();
+  const hotRow = mockBody.querySelector('[data-ag-ext-themes-row="1"]');
+  assert.ok(hotRow, 'Hot-injected themes must re-mount Custom Theme row immediately while Settings is open');
+  const hotSel = hotRow.querySelector('[data-ag-user-theme-select="1"]');
+  assert.deepEqual(
+    hotSel.children.map((o) => o.textContent),
+    ['未启用（使用上方主主题）', '☀ 秘色青瓷（热注入）', '🌙 霓虹紫晶（热注入）'],
+    'Open-panel hot-reload MUST render exact custom theme zhLabels and never fallback to 莫兰迪色/深色!'
+  );
+  assert.equal(mockWin.__ag_find_theme_entry_fn('celadon-live-hot', 'light')?.id, 'celadon-live-hot');
+
+  console.log('✓ 2. Option 2 on-demand single Custom Theme selector, open-panel hot-reload label accuracy, zero-presence default, zero-residual <id>.css lifecycle & Sidecar broadcast verified.');
 }
 
 console.log('\n🎉 ALL v6.5 L2 EXTENDED & THIRD-PARTY SUB-THEME CHECKS PASSED!');

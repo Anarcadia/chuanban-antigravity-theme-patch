@@ -455,36 +455,50 @@
       const userLights = userThemesList.filter((t) => t && t.mode !== 'dark');
       const userDarks = userThemesList.filter((t) => t && t.mode === 'dark');
       const ordered = [...userLights, ...userDarks];
+      const useEn = isUiEnglish();
+      const offLabel = uiStr.extThemesOffOpt || 'Off (Use main theme above)';
+      const renderedOptions = ordered.map((ut) => {
+        const isDarkUt = ut.mode === 'dark';
+        const displayName = useEn
+          ? ut.x_chuanban?.enLabel || ut.label || ut.id
+          : ut.x_chuanban?.zhLabel || ut.label || ut.id;
+        return {
+          value: ut.id,
+          text: `${isDarkUt ? '🌙' : '☀'} ${displayName}`
+        };
+      });
       const optSig = [
-        isUiEnglish() ? 'en' : 'zh',
-        uiStr.extThemesOffOpt || '',
-        ordered
-          .map((t) => `${t.id}:${t.mode}:${t.x_chuanban?.zhLabel || t.label}:${t.x_chuanban?.enLabel || t.label}`)
-          .join(',')
-      ].join('|');
+        useEn ? 'en' : 'zh',
+        offLabel,
+        renderedOptions.map((item) => `${item.value}=${item.text}`).join('|')
+      ].join('||');
 
-      if (userSel.getAttribute('data-ag-opt-sig') !== optSig) {
+      if (
+        userSel.getAttribute('data-ag-opt-sig') !== optSig ||
+        userSel.children.length !== renderedOptions.length + 1
+      ) {
         userSel.setAttribute('data-ag-opt-sig', optSig);
         userSel.textContent = '';
 
         const offOpt = document.createElement('option');
         offOpt.value = '__builtin__';
-        offOpt.textContent = uiStr.extThemesOffOpt || 'Off (Use main theme above)';
+        offOpt.textContent = offLabel;
         userSel.appendChild(offOpt);
 
-        for (let i = 0; i < ordered.length; i++) {
-          const ut = ordered[i];
-          const isDarkUt = ut.mode === 'dark';
+        for (let i = 0; i < renderedOptions.length; i++) {
+          const item = renderedOptions[i];
           const o = document.createElement('option');
-          o.value = ut.id;
-          o.textContent = `${isDarkUt ? '🌙' : '☀'} ${resolvePresetLocalizedLabel(uiStr, ut.id, isDarkUt ? 'dark' : 'light')}`;
+          o.value = item.value;
+          o.textContent = item.text;
           userSel.appendChild(o);
         }
       }
 
-      userSel.disabled = ordered.length === 0;
+      userSel.disabled = renderedOptions.length === 0;
       const wantVal =
-        !isNativePreset && ordered.some((t) => t.id === activeEffPreset) ? activeEffPreset : '__builtin__';
+        !isNativePreset && renderedOptions.some((item) => item.value === activeEffPreset)
+          ? activeEffPreset
+          : '__builtin__';
       if (userSel.value !== wantVal) {
         userSel.value = wantVal;
       }
