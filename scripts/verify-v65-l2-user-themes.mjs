@@ -47,7 +47,7 @@ let loadedUserThemesSlotForRuntime = null;
     assert.ok(s1 > 0 && e1 > s1, 'Could not locate user/themes loader block in core/daemon.mjs');
     const loaderCode = cnDaemon.slice(s1, e1);
 
-    const s2 = cnDaemon.indexOf('const DEFAULT_VIBE_USER_THEME_TEMPLATE_JSONC =');
+    const s2 = cnDaemon.indexOf('function ensureAndOpenUserThemesDir(');
     const e2 = cnDaemon.indexOf('\nfunction ensureAndOpenUserCustomI18nFile(', s2);
     assert.ok(s2 > 0 && e2 > s2, 'Could not locate ensureAndOpenUserThemesDir in core/daemon.mjs');
     const openerCode = cnDaemon.slice(s2, e2);
@@ -692,40 +692,34 @@ let loadedUserThemesSlotForRuntime = null;
   assert.equal(sidecarReply.payload.theme, 'quiet-light');
   assert.equal(sidecarReply.payload.cssVariables['--primary'], '#4B69C6');
 
-  // 2c. Mount Appearance Settings UI & verify Extended Themes Row + Top 7-Pill zero-false-highlight!
+  // 2c. Mount Appearance Settings UI: MUST keep clean zero-extra-row UI (`[data-ag-ext-themes-row="1"]` absent!),
+  // while cleanly extinguishing all 7 top-bar pills and showing custom theme names in Follow System subtitle!
   mockWin.__ag_ensure_warm_night_btn_fn?.(mockBody);
   mockWin.__ag_sync_warm_night_btn_fn?.();
 
+  assert.equal(
+    mockBody.querySelector('[data-ag-ext-themes-row="1"]'),
+    null,
+    'Pure backend config slot MUST NOT clutter Appearance Settings with an extra Extended Themes UI row!'
+  );
   assert.equal(toggleGroup.getAttribute('data-ag-active-slot'), 'quiet-light');
   for (const attr of ['data-ag-morandi-btn', 'data-ag-meadow-btn', 'data-ag-forest-night-btn', 'data-ag-warm-night-btn']) {
     const b = toggleGroup.querySelector(`button[${attr}="1"]`);
     assert.equal(b?.getAttribute('aria-pressed'), 'false', `${attr} must NOT falsely light up when quiet-light is active!`);
   }
-
-  const extRow = mockBody.querySelector('[data-ag-ext-themes-row="1"]');
-  assert.ok(extRow, 'Extended Themes row must mount inside [data-ag-plugin-settings-box="1"]');
-  const extBadge = extRow.querySelector('[data-ag-ext-themes-badge="1"]');
-  assert.equal(extBadge?.textContent, '生效中：静谧浅色');
   const followDesc = mockBody.querySelector('[data-ag-sys-follow-desc="1"]');
   assert.equal(followDesc?.textContent, '浅色：静谧浅色 · 深色：北欧夜色');
 
-  // Click `[主题目录 ↗]` button -> triggers `__agOpenUserThemesDir`
-  const openBtn = extRow.querySelector('[data-ag-ext-themes-open-btn="1"]');
-  for (const fn of openBtn.listeners.get('click') || []) fn({ preventDefault() {}, stopPropagation() {} });
-  assert.equal(openedThemesDirCount, 1);
-
-  // 2d. Switch to built-in extended `claude-desktop-purewhite` (`素绢浅雾`) via dropdown -> `quiet-light.css` MUST unload with ZERO residual!
-  const lightSel = extRow.querySelector('select[data-ag-ext-light-select="1"]');
-  lightSel.value = 'claude-desktop-purewhite';
-  for (const fn of lightSel.listeners.get('change') || []) fn({ preventDefault() {}, stopPropagation() {} });
-  assert.equal(mockDocEl.getAttribute('data-ag-preset'), 'claude-desktop-purewhite');
+  // 2d. Switch to another preset via `ctx.setLightPreset` (or clicking any top-bar classic pill) -> `quiet-light.css` MUST unload with ZERO residual!
+  mockWin.__AG_PATCH_CTX__.setLightPreset('morandi', true);
+  assert.equal(mockDocEl.getAttribute('data-ag-preset'), 'morandi');
+  assert.equal(toggleGroup.getAttribute('data-ag-active-slot'), 'morandi');
   assert.equal(headStyles.get('ag-user-theme-scoped-css'), undefined, 'Switching away from quiet-light MUST remove #ag-user-theme-scoped-css immediately!');
 
-  // 2e. Switch to dark custom theme `nord-night` via dark dropdown -> flips to dark mode & mounts `nord-night.css`!
-  const darkSel = extRow.querySelector('select[data-ag-ext-dark-select="1"]');
-  darkSel.value = 'nord-night';
-  for (const fn of darkSel.listeners.get('change') || []) fn({ preventDefault() {}, stopPropagation() {} });
+  // 2e. Switch to dark custom theme `nord-night` (`__ag_handle_custom_theme_btn_click` / `ctx.setDarkPreset`) -> flips to dark mode & mounts `nord-night.css`!
+  mockWin.__ag_handle_custom_theme_btn_click(null, toggleGroup, 'nord-night', 'dark');
   assert.equal(mockDocEl.getAttribute('data-ag-theme-mode'), 'dark');
+  assert.equal(toggleGroup.getAttribute('data-ag-active-slot'), 'nord-night');
   assert.equal(headStyles.get('ag-user-theme-scoped-css')?.getAttribute('data-ag-scoped-theme'), 'nord-night');
   assert.ok(headStyles.get('ag-user-theme-scoped-css')?.textContent.includes('--nord-test: 1'));
 
@@ -735,7 +729,7 @@ let loadedUserThemesSlotForRuntime = null;
   assert.equal(headStyles.get('ag-theme-bridge-vars'), undefined);
   assert.equal(headStyles.get('ag-user-theme-scoped-css'), undefined);
 
-  console.log('✓ 2. Frontend L2 bridge, zero-residual <id>.css lifecycle, Sidecar broadcast, 7-pill harmony & Extended Themes UI verified.');
+  console.log('✓ 2. Pure backend L2 config slot, zero extra Settings UI row, zero-residual <id>.css lifecycle, Sidecar broadcast & 7-pill harmony verified.');
 }
 
 console.log('\n🎉 ALL v6.5 L2 EXTENDED & THIRD-PARTY SUB-THEME CHECKS PASSED!');

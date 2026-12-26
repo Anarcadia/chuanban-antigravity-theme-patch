@@ -3952,7 +3952,74 @@ function parseAndDeriveSingleUserThemeFile(fullJsonPath, stem, displayFile, them
   return themeObj;
 }
 
+const DEFAULT_VIBE_USER_THEME_TEMPLATE_JSONC = `// ============================================================================
+// 船板 v6.5 后台自定义/第三方子主题配置槽模板 (100% 兼容官方 /theme JSONC 格式)
+// Chuanban v6.5 Backend Custom Sub-Theme Config Slot (Official /theme JSONC compatible)
+//
+// 使用方式（或直接将本文件拖给 AI Vibe Coding 一句话生成）：
+//   1. 将本文件复制并重命名为不带开头下划线 "_" 的文件名（例如 "my-paper-light.jsonc"）；
+//      （以 "_" 开头的文件仅作说明模板，不会被后台加载。）
+//   2. 打开上一级目录的 user/config.json，将 "preset"（浅色）或 "darkPreset"（深色）
+//      的值改为你的主题 "id"（例如 "preset": "my-sample-light"），保存后约 1 秒自动热生效！
+//      （社区插件亦可在 user/custom.js 中调用 ctx.setLightPreset("id") / ctx.setDarkPreset("id") 切换。）
+//   3. 随时点击外观设置面板顶排任意经典图标，即可一键切回船板内置主主题。
+//   4. 可选 L2 同名附加样式：在同目录放入同名 "my-paper-light.css"，仅在该主题激活时自动挂载，
+//      切回其他主题或官方原版时 100% 零残留自动卸载。
+// ============================================================================
+{
+  "id": "my-sample-light",
+  "label": "My Sample Light",
+  "mode": "light", // "light" 或 "dark"
+  "seeds": {
+    // 最少只需填这 3 个核心色！船板引擎会自动推导侧栏凹陷层、浮动卡片、火漆输入框与配额卡全套配色：
+    "background": "#F7F6F2",
+    "foreground": "#1F2328",
+    "primary": "#3B6E8C"
+    // 可选官方扩展种子色（不填则自动数学推导）：
+    // "sidebar": "#ECEAE3",
+    // "card": "#FFFFFF",
+    // "border": "#1F232822",
+    // "cardBorder": "#1F232824",
+    // "link": "#2F6585",
+    // "success": "#1A7F37",
+    // "warning": "#B45309",
+    // "error": "#CF222E"
+  },
+  "syntax": {
+    // 可选 18 项代码语法高亮色 (comment, keyword, string, function 等)
+  },
+  "x_chuanban": {
+    // 可选船板增强项（官方 /theme 原生插件会安全忽略此块，同一份文件可双生态通用）：
+    "zhLabel": "我的示例浅色",
+    "enLabel": "My Sample Light",
+    "typography": {
+      "proseMode": "editorial-serif" // "editorial-serif" (衬线阅读体) 或 "native-sans" (现代无衬线体)
+    }
+  }
+}
+`;
+
+let userThemesScaffoldSeeded = false;
+
+function ensureUserThemesSlotScaffoldOnce() {
+  if (userThemesScaffoldSeeded || SAFE_MODE || RUN_ONCE) return;
+  userThemesScaffoldSeeded = true;
+  try {
+    if (!fs.existsSync(USER_DIR)) return;
+    const themesDir = path.join(USER_DIR, 'themes');
+    const assetsDir = path.join(themesDir, 'assets');
+    const templatePath = path.join(themesDir, '_template.jsonc');
+    fs.mkdirSync(themesDir, { recursive: true });
+    fs.mkdirSync(assetsDir, { recursive: true });
+    if (!fs.existsSync(templatePath)) {
+      const tmpPath = `${templatePath}.tmp-${process.pid}-init`;
+      atomicWriteTextFileSync(tmpPath, templatePath, DEFAULT_VIBE_USER_THEME_TEMPLATE_JSONC);
+    }
+  } catch {}
+}
+
 function loadUserThemesSlot() {
+  ensureUserThemesSlotScaffoldOnce();
   const themes = [];
   const parseErrors = [];
   const wpState = { totalBytes: 0, wallpaperDataUris: {}, wallpaperDigests: {} };
@@ -11586,51 +11653,6 @@ function findTargetEditLineInJson(filePath) {
     return 1;
   }
 }
-
-const DEFAULT_VIBE_USER_THEME_TEMPLATE_JSONC = `// ============================================================================
-// Chuanban v6.5 Extended Sub-Theme Template (100% compatible with official /theme JSONC!)
-//
-// How to create your own theme (or Vibe-Code one with AI in 10 seconds):
-//   1. Duplicate & rename this file WITHOUT the leading "_" (e.g. "my-paper-light.jsonc").
-//      (Files starting with "_" are templates and ignored by the loader.)
-//   2. Tell any AI: "Based on _template.jsonc, create a warm/cool light or dark theme JSON
-//      for me and save it in this folder."
-//   3. Save -> hot-reloads in <1s! Select it under Settings > Appearance > Extended Themes.
-//   4. Optional L2 sandbox CSS: drop a matching "my-paper-light.css" beside it;
-//      it activates ONLY while that theme is selected and unloads with zero residual!
-// ============================================================================
-{
-  "id": "my-sample-light",
-  "label": "My Sample Light",
-  "mode": "light", // "light" or "dark"
-  "seeds": {
-    // Only 3 core hex colors are required! Chuanban auto-derives all 18 spatial & composer tokens:
-    "background": "#F7F6F2",
-    "foreground": "#1F2328",
-    "primary": "#3B6E8C"
-    // Optional official extended seeds:
-    // "sidebar": "#ECEAE3",
-    // "card": "#FFFFFF",
-    // "border": "#1F232822",
-    // "cardBorder": "#1F232824",
-    // "link": "#2F6585",
-    // "success": "#1A7F37",
-    // "warning": "#B45309",
-    // "error": "#CF222E"
-  },
-  "syntax": {
-    // Optional 18 Prism syntax tokens (comment, keyword, string, function, etc.)
-  },
-  "x_chuanban": {
-    // Optional progressive hints (safely ignored by official Antigravity /theme):
-    "zhLabel": "我的示例浅色",
-    "enLabel": "My Sample Light",
-    "typography": {
-      "proseMode": "editorial-serif" // "editorial-serif" (Anthropic Serif) or "native-sans" (modern sans)
-    }
-  }
-}
-`;
 
 function ensureAndOpenUserThemesDir() {
   if (SAFE_MODE || RUN_ONCE) return { ok: false, reason: 'safe_or_once_mode' };

@@ -53,6 +53,16 @@
         )
       );
     },
+    setLightPreset(nextPreset, persist = true) {
+      if (typeof window.__ag_set_light_preset_fn === 'function') {
+        window.__ag_set_light_preset_fn(nextPreset, persist !== false);
+      }
+    },
+    setDarkPreset(nextPreset, persist = true) {
+      if (typeof window.__ag_set_dark_preset_fn === 'function') {
+        window.__ag_set_dark_preset_fn(nextPreset, persist !== false);
+      }
+    },
     get pluginUpdates() {
       if (typeof window.__ag_clone_plugin_updates_snapshot === 'function') {
         return window.__ag_clone_plugin_updates_snapshot(
