@@ -18,6 +18,7 @@
  *       light/dark sub-themes while cleanly extinguishing all 7 top-bar pills when an extended theme is active.
  */
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -55,6 +56,7 @@ let loadedUserThemesSlotForRuntime = null;
     const sandbox = {
       fs,
       path,
+      crypto,
       process: { platform: 'darwin', pid: 88888, env: {} },
       USER_DIR: userDir,
       SAFE_MODE: false,
@@ -118,7 +120,10 @@ let loadedUserThemesSlotForRuntime = null;
         },
       }`
     );
-    fs.writeFileSync(quietCssPath, '.quiet-light-marker { --quiet-test: 1; }');
+    fs.writeFileSync(
+      quietCssPath,
+      '/* url(https://comment-kept.example/ok) */\n@import url("https://evil.example/leak.css");\n.quiet-light-marker { --quiet-test: 1; background: url(https://evil.example/pixel.png); --ok-icon: url("data:image/svg+xml;utf8,<svg/>"); }'
+    );
 
     // Dark custom theme + companion `.css`
     const nordPath = path.join(themesDir, 'nord-night.json');
@@ -169,14 +174,27 @@ let loadedUserThemesSlotForRuntime = null;
 
     loadedUserThemesSlotForRuntime = JSON.parse(JSON.stringify(slot1));
 
-    // 1c. Security & validation guards: reserved ID, `<script>` SVG, and `../` path escape
+    // 1c. Security & validation guards: reserved alias (`deep-slate` / `constructor`), `<script>` SVG, `../` path escape, `/*` shadow injection & remote CSS exfiltration strip (`Opus D1/D3/D6`)
+    assert.ok(!ql.scopedCss.includes('@import'), 'Opus D3: @import must be stripped from companion CSS');
+    assert.ok(!ql.scopedCss.includes('https://evil.example/pixel.png'), 'Opus D3: remote url() must be stripped from companion CSS');
+    assert.ok(ql.scopedCss.includes('data:image/svg+xml'), 'Opus D3: inline data:image/ url() must be preserved in companion CSS');
+
     const badReserved = path.join(themesDir, 'bad-reserved.json');
     fs.writeFileSync(
       badReserved,
       JSON.stringify({
-        id: 'meadow',
+        id: 'deep-slate',
+        mode: 'dark',
+        seeds: { background: '#111111', foreground: '#EEEEEE', primary: '#336699' }
+      })
+    );
+    const badProto = path.join(themesDir, 'bad-proto.json');
+    fs.writeFileSync(
+      badProto,
+      JSON.stringify({
+        id: 'constructor',
         mode: 'light',
-        seeds: { background: '#FFFFFF', foreground: '#000000', primary: '#336699' }
+        seeds: { background: '#FFFFFF', foreground: '#111111', primary: '#336699' }
       })
     );
     const evilSvg = path.join(themesDir, 'assets', 'evil.svg');
@@ -190,6 +208,9 @@ let loadedUserThemesSlotForRuntime = null;
         id: 'sec-test',
         mode: 'light',
         seeds: { background: '#FFFFFF', foreground: '#111111', primary: '#225588' },
+        x_chuanban: {
+          composer: { sealFocusShadow: '0 0 2px red /* unclosed comment injection' }
+        },
         wallpapers: {
           chat: { src: 'assets/evil.svg' },
           home: { src: '../outside.png' }
@@ -197,20 +218,36 @@ let loadedUserThemesSlotForRuntime = null;
       })
     );
     const secSlot = sandbox.loadUserThemesSlot();
-    assert.ok(secSlot.parseErrors.some((e) => e.file === 'themes/bad-reserved.json' && e.message.includes('reserved')));
+    assert.ok(secSlot.parseErrors.some((e) => e.file === 'themes/bad-reserved.json' && e.message.includes('reserved')), 'Opus D1: alias deep-slate must be reserved');
+    assert.ok(secSlot.parseErrors.some((e) => e.file === 'themes/bad-proto.json' && e.message.includes('reserved')), 'Opus D1: prototype key constructor must be reserved');
     assert.ok(secSlot.parseErrors.some((e) => e.message.includes('unsafe or malformed SVG')));
     assert.ok(secSlot.parseErrors.some((e) => e.message.includes('escapes user/themes/')));
+    const secTheme = secSlot.themes.find((t) => t.id === 'sec-test');
+    assert.equal(secTheme?.x_chuanban?.composer?.sealFocusShadow, undefined, 'Opus D6: /* inside shadow token must be rejected');
     fs.unlinkSync(badReserved);
+    fs.unlinkSync(badProto);
     fs.unlinkSync(secTest);
 
-    // 1d. LKG JSONC syntax error + 0-byte 2-tick empty file guard
+    // 1d. LKG JSONC syntax error + Opus B2 (LKG duplicate ID dedup) + Opus B3 (LKG wallpaper retention) + 0-byte 2-tick empty file guard
+    const dupCopyPath = path.join(themesDir, 'zz-quiet-copy.json');
+    fs.writeFileSync(
+      dupCopyPath,
+      JSON.stringify({
+        id: 'quiet-light',
+        mode: 'light',
+        seeds: { background: '#EFEFEF', foreground: '#222222', primary: '#4B69C6' }
+      })
+    );
     fs.writeFileSync(quietJsoncPath, '{ "id": "quiet-light", broken json ');
     const brokenSlot = sandbox.loadUserThemesSlot();
-    assert.equal(brokenSlot.parseErrors.length, 1);
+    const quietMatches = brokenSlot.themes.filter((t) => t.id === 'quiet-light');
+    assert.equal(quietMatches.length, 1, 'Opus B2: LKG fallback MUST register seenIds and prevent duplicate id entries!');
+    const wpSrcKey = quietMatches[0].wallpapers?.chat?.src;
     assert.ok(
-      brokenSlot.themes.some((t) => t.id === 'quiet-light'),
-      'Mid-edit JSONC syntax error MUST hold Last-Known-Good user theme without flicker!'
+      wpSrcKey && brokenSlot.wallpaperDataUris[wpSrcKey]?.startsWith('data:image/svg+xml;base64,'),
+      'Opus B3: LKG fallback MUST preserve wallpaperDataUris without wallpaper blink/loss!'
     );
+    fs.unlinkSync(dupCopyPath);
 
     fs.writeFileSync(quietJsoncPath, '');
     const zeroTick1 = sandbox.loadUserThemesSlot();
@@ -262,6 +299,16 @@ let loadedUserThemesSlotForRuntime = null;
       get firstElementChild() {
         return this.children.find((c) => c && c.nodeType === 1) || null;
       },
+      get nextElementSibling() {
+        if (!this.parentElement) return null;
+        const sibs = this.parentElement.children;
+        const idx = sibs.indexOf(this);
+        if (idx < 0) return null;
+        for (let i = idx + 1; i < sibs.length; i++) {
+          if (sibs[i] && sibs[i].nodeType === 1) return sibs[i];
+        }
+        return null;
+      },
       contains(other) {
         let cur = other;
         while (cur) {
@@ -301,6 +348,10 @@ let loadedUserThemesSlotForRuntime = null;
         return attrs.has(k);
       },
       appendChild(c) {
+        if (c.parentElement) {
+          const prevIdx = c.parentElement.children.indexOf(c);
+          if (prevIdx >= 0) c.parentElement.children.splice(prevIdx, 1);
+        }
         c.parentNode = el;
         c.parentElement = el;
         el.children.push(c);
@@ -580,6 +631,7 @@ let loadedUserThemesSlotForRuntime = null;
         enabled: true,
         preset: 'quiet-light',
         darkPreset: 'nord-night',
+        cssText: 'body { --test-theme-css: 1; }',
         installedLocale: 'zh-CN',
         i18nPolish: true,
         i18nDict: {},
@@ -604,6 +656,22 @@ let loadedUserThemesSlotForRuntime = null;
   assert.ok(scopedStyle, 'Companion quiet-light.css MUST mount into #ag-user-theme-scoped-css');
   assert.equal(scopedStyle.getAttribute('data-ag-scoped-theme'), 'quiet-light');
   assert.ok(scopedStyle.textContent.includes('--quiet-test: 1'));
+
+  // Opus B1 Cascade Order Check: even after a late host <style> triggers `ensureStylesAtEndOfHead` on hot-reload,
+  // `#ag-user-theme-scoped-css` MUST remain AFTER `#ag-theme-bridge-vars` AND AFTER `#ag-custom-fonts` (`theme.css`)!
+  const lateHostStyle = makeEl('STYLE');
+  lateHostStyle.id = 'late-host-injected-style';
+  mockHead.appendChild(lateHostStyle);
+  vm.runInContext(bootScript, ctx);
+  const headIdsOrder = mockHead.children.map((c) => c.id);
+  const idxBridge = headIdsOrder.indexOf('ag-theme-bridge-vars');
+  const idxThemeCss = headIdsOrder.indexOf('ag-custom-fonts');
+  const idxScoped = headIdsOrder.indexOf('ag-user-theme-scoped-css');
+  assert.ok(idxBridge >= 0 && idxThemeCss > idxBridge, `Expected bridge-vars before ag-custom-fonts, got: ${headIdsOrder.join(',')}`);
+  assert.ok(
+    idxScoped > idxThemeCss && idxScoped > idxBridge,
+    `Opus B1: #ag-user-theme-scoped-css MUST follow #ag-custom-fonts (theme.css) in <head> DOM order! Got: ${headIdsOrder.join(',')}`
+  );
 
   const wpHost = mockBody.querySelector('[data-chuanban-bridge-wallpaper]');
   assert.ok(wpHost && wpHost.innerHTML.includes('data:image/svg+xml;base64,'), 'User SVG wallpaper must mount cleanly');

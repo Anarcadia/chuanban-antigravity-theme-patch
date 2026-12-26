@@ -86,7 +86,11 @@
     const lookup = CHUANBAN_THEMES_BUNDLE?.presetLookup || {};
     const key = String(rawPresetKey || '').trim().toLowerCase();
     if (!key) return null;
-    const mappedId = lookup[key] || USER_THEME_LOOKUP[key] || rawPresetKey;
+    const mappedId = Object.prototype.hasOwnProperty.call(lookup, key)
+      ? lookup[key]
+      : Object.prototype.hasOwnProperty.call(USER_THEME_LOOKUP, key)
+        ? USER_THEME_LOOKUP[key]
+        : rawPresetKey;
     const hit = CHUANBAN_THEMES_BY_ID.get(mappedId);
     if (hit && hit.mode === wantMode) {
       return hit;
@@ -486,7 +490,8 @@
       if (!scopedCssEl) {
         scopedCssEl = document.createElement('style');
         scopedCssEl.id = BRIDGE_SCOPED_CSS_STYLE_ID;
-        const userAnchor = document.getElementById('antigravity-user-custom-style');
+        const userAnchor =
+          document.getElementById('ag-user-theme-vars') || document.getElementById('antigravity-user-custom-style');
         if (userAnchor && userAnchor.parentNode === h) {
           h.insertBefore(scopedCssEl, userAnchor);
         } else {

@@ -20,23 +20,10 @@
     FOREST_NIGHT: 'forest-night'
   };
 
+  // Keep legacy host `theme-preset-light/dark` sanitizer strictly scoped to built-in legacy v5.x IDs
+  // so user theme IDs (which may share an id/label with an official `/theme` plugin in `[A]` Base Mode) are never swallowed (`Opus D7`).
   const ALL_CUSTOM_PRESET_NAMES = new Set(Object.values(PRESETS));
   const CUSTOM_DARK_PRESET_NAMES = new Set([DARK_PRESETS.CLAUDE_WARM, DARK_PRESETS.FOREST_NIGHT]);
-  const PRESET_USER_THEMES_SLOT =
-    typeof USER_THEMES_SLOT !== 'undefined' && USER_THEMES_SLOT
-      ? USER_THEMES_SLOT
-      : (typeof window !== 'undefined' && window.__ag_user_themes_slot) || null;
-  if (PRESET_USER_THEMES_SLOT && Array.isArray(PRESET_USER_THEMES_SLOT.themes)) {
-    for (let i = 0; i < PRESET_USER_THEMES_SLOT.themes.length; i++) {
-      const ut = PRESET_USER_THEMES_SLOT.themes[i];
-      if (!ut || !ut.id) continue;
-      if (ut.mode === 'dark') {
-        CUSTOM_DARK_PRESET_NAMES.add(ut.id);
-      } else {
-        ALL_CUSTOM_PRESET_NAMES.add(ut.id);
-      }
-    }
-  }
   window.__ag_custom_light_preset_set = ALL_CUSTOM_PRESET_NAMES;
   window.__ag_custom_dark_preset_set = CUSTOM_DARK_PRESET_NAMES;
 

@@ -891,6 +891,7 @@
     'ag-ui-widgets',
     'ag-ui-widgets-settings',
     'ag-ui-widgets-ctxmenu',
+    'ag-user-theme-scoped-css',
     'ag-user-theme-vars',
     'antigravity-user-custom-style'
   ];

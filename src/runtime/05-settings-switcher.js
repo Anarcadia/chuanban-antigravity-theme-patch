@@ -786,13 +786,13 @@
             if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
           } else if (isExtActiveNow && uiStr.extThemesActiveBadge) {
             const actName = resolvePresetLocalizedLabel(uiStr, activeEffPreset, activeModeStr);
-            const wantAct = uiStr.extThemesActiveBadge.replace('{name}', actName);
+            const wantAct = uiStr.extThemesActiveBadge.replace('{name}', () => actName);
             if (badge.textContent !== wantAct) badge.textContent = wantAct;
             badge.className = 'ag-tier-badge ag-tier-badge--active';
             badge.removeAttribute('data-ag-badge-tip');
             if (badge.hasAttribute('hidden')) badge.removeAttribute('hidden');
           } else if (userThemesList.length > 0 && uiStr.extThemesCountBadge) {
-            const wantCnt = uiStr.extThemesCountBadge.replace('{n}', String(userThemesList.length));
+            const wantCnt = uiStr.extThemesCountBadge.replace('{n}', () => String(userThemesList.length));
             if (badge.textContent !== wantCnt) badge.textContent = wantCnt;
             badge.className = 'ag-tier-badge ag-tier-badge--muted';
             badge.removeAttribute('data-ag-badge-tip');
@@ -1069,7 +1069,7 @@
       });
     };
 
-    window.__ag_handle_custom_theme_btn_click = (ev, group, kind, explicitPolarity) => {
+    window.__ag_handle_custom_theme_btn_click = (ev, group, kind, explicitPolarity, keepFollowSystem = false) => {
       if (ev) {
         ev.preventDefault();
         ev.stopPropagation();
@@ -1106,14 +1106,16 @@
 
       if (isLightTarget) {
         setRuntimeLightPreset(kind, true);
-        const liveLightBtn = targetGroup ? targetGroup.querySelector('button[data-ag-native-theme-slot="light"]') : null;
-        const sunPressed = isThemeBtnPressed(liveLightBtn);
-        if (liveLightBtn && !sunPressed && !(isFollowSystem && !isDarkNow)) {
-          window.__ag_internal_sun_click = true;
-          try {
-            liveLightBtn.click();
-          } finally {
-            window.__ag_internal_sun_click = false;
+        if (!(keepFollowSystem && isFollowSystem)) {
+          const liveLightBtn = targetGroup ? targetGroup.querySelector('button[data-ag-native-theme-slot="light"]') : null;
+          const sunPressed = isThemeBtnPressed(liveLightBtn);
+          if (liveLightBtn && !sunPressed && !(isFollowSystem && !isDarkNow)) {
+            window.__ag_internal_sun_click = true;
+            try {
+              liveLightBtn.click();
+            } finally {
+              window.__ag_internal_sun_click = false;
+            }
           }
         }
       } else if (isDarkTarget) {
@@ -1121,14 +1123,16 @@
           setRuntimeLightPreset(window.__ag_last_non_native_light || PRESETS.MORANDI, true);
         }
         setRuntimeDarkPreset(kind, true);
-        const liveDarkBtn = targetGroup ? targetGroup.querySelector('button[data-ag-native-theme-slot="dark"]') : null;
-        const moonPressed = isThemeBtnPressed(liveDarkBtn);
-        if (liveDarkBtn && !moonPressed && !(isFollowSystem && isDarkNow)) {
-          window.__ag_internal_moon_click = true;
-          try {
-            liveDarkBtn.click();
-          } finally {
-            window.__ag_internal_moon_click = false;
+        if (!(keepFollowSystem && isFollowSystem)) {
+          const liveDarkBtn = targetGroup ? targetGroup.querySelector('button[data-ag-native-theme-slot="dark"]') : null;
+          const moonPressed = isThemeBtnPressed(liveDarkBtn);
+          if (liveDarkBtn && !moonPressed && !(isFollowSystem && isDarkNow)) {
+            window.__ag_internal_moon_click = true;
+            try {
+              liveDarkBtn.click();
+            } finally {
+              window.__ag_internal_moon_click = false;
+            }
           }
         }
       }
@@ -1519,11 +1523,11 @@
           eBadge.className = 'ag-tier-badge ag-tier-badge--active';
           eBadge.textContent = uiStr.extThemesActiveBadge.replace(
             '{name}',
-            resolvePresetLocalizedLabel(uiStr, effInit, isDarkInit ? 'dark' : 'light')
+            () => resolvePresetLocalizedLabel(uiStr, effInit, isDarkInit ? 'dark' : 'light')
           );
         } else if (utList.length > 0 && uiStr.extThemesCountBadge) {
           eBadge.className = 'ag-tier-badge ag-tier-badge--muted';
-          eBadge.textContent = uiStr.extThemesCountBadge.replace('{n}', String(utList.length));
+          eBadge.textContent = uiStr.extThemesCountBadge.replace('{n}', () => String(utList.length));
         } else {
           eBadge.className = 'ag-tier-badge ag-tier-badge--muted';
           eBadge.setAttribute('hidden', '');
@@ -1551,7 +1555,7 @@
         lightSel.addEventListener('change', (ev) => {
           const nextVal = String(lightSel.value || '').trim();
           if (!nextVal || nextVal === '__none__') return;
-          window.__ag_handle_custom_theme_btn_click?.(ev, group, nextVal, 'light');
+          window.__ag_handle_custom_theme_btn_click?.(ev, group, nextVal, 'light', true);
         });
 
         const darkSel = document.createElement('select');
@@ -1561,7 +1565,7 @@
         darkSel.addEventListener('change', (ev) => {
           const nextVal = String(darkSel.value || '').trim();
           if (!nextVal || nextVal === '__none__') return;
-          window.__ag_handle_custom_theme_btn_click?.(ev, group, nextVal, 'dark');
+          window.__ag_handle_custom_theme_btn_click?.(ev, group, nextVal, 'dark', true);
         });
 
         populateExtThemeSelectOptions(lightSel, darkSel, uiStr, curPresetAttr, curDarkAttr, utList);
