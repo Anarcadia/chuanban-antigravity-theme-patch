@@ -4,6 +4,21 @@
 
 ---
 
+## [v6.5.1] - 2026-12-29
+
+> **适用版本**：Antigravity **`2.43.1+` / `2.43.0+` / `2.42.0+` / `2.41.3+` / `2.40.x` / Insiders** 及 `2.39.0+` ~ `2.34.0+`（macOS × Windows 11 × Linux · Windows 非 ASCII/中文路径「在浏览器中打开」Unicode 修复 [Fixes #112]、原生简体中文下模型选择器 `Orchestrator` 与用量限额 `Weekly limit` / `5h limit` 定点微创汉化兜底 [Fixes #111]、模型菜单 `Orchestrator` 官方三原色纯矢量图标像素级补齐，经 Claude Opus 5.5 High 独立对抗审计加固与实机验收闭环）
+
+### Fixed & Enhanced (Win32 Unicode Browser Launch, Native-Zh Targeted Micro-Polish & Orchestrator 3-Color Vector Icon)
+- **Windows 本地含中文等非 ASCII 路径右键「在浏览器中打开」静默失效修复**（Fixes [#112](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/issues/112) by `@dafeiyu201008` · 中英双仓 `core/daemon.mjs`）：
+  - **根治 `url.dll` ANSI 解码乱码**：淘汰对非 ASCII `file:///` 百分号编码按本地 ANSI 代码页（如 ACP 936）错误解码的旧式 `rundll32.exe url.dll,FileProtocolHandler` 调用；对含中文/日韩文/特殊符号路径改用子进程私有环境变量 `$env:__AG_OPEN_TARGET` 配合 Windows PowerShell 原生 Unicode `Invoke-Item -LiteralPath`（彻底免疫方括号 `[]` 通配符展开与元字符注入，剥离 `\\?\` 长路径前缀，配备 `15s` 超时保护且不带 `-ExecutionPolicy Bypass` 避免企业 EDR 误报），同时为纯 ASCII 英文路径保留 `rundll32.exe` 零冷启动延迟快路径及预览扩展名白名单（`.html`/`.htm`/`.pdf`/`.svg`）二次校验。
+- **原生简体中文下的模型菜单 `Orchestrator` 与用量限额 `Weekly limit` / `5h limit` 定点微创汉化兜底**（Fixes [#111](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/issues/111) by `@GuyunLuke` · `src/runtime/00-bootstrap.js` / `07-i18n-engine.js` / `src/i18n/base-zh-CN.json`）：
+  - **窄域白名单微创叠加（主聊天区严格 0 观察回调开销）**：针对宿主在原生简体中文下未接入 `chrome.i18n.getMessage` 的硬编码模型名与后端动态下发配额桶标签，在保持全局 DOM 扫描休眠（冷启动 `#root` 与编辑器补全框双向祖先/子孙硬隔离，流式输出 `0` 回调开销）的前提下，仅对模型选择器（底部触发胶囊 + 弹出菜单）与用量配额区（`[data-testid="models-quota-section"]` 及菜单浮层）执行微任务零闪烁汉化——自动将 `Orchestrator` → `编排器`、`Gemini Models` → `Gemini 模型`、`Claude and GPT models` → `Claude 与 GPT 模型`、`Weekly limit(s)` → `每周限额`、`5h limit` → `5 小时限额` 全部补齐（词库扩充至 `4,646` 条零大小写冲突），并完整支持 `user/i18n.override.json` 个人词典覆盖；
+  - **严格遵循「自定义汉化优化」开关边界**：开启「自定义汉化优化」时实时汉化；关闭开关时观察器立即停用并将已挂载的模型菜单与用量卡片毫秒级无损还原为 Google 官方原貌（不干涉官方原生是否翻译），同时彻底清除 `data-ag-model-key` 内部标记杜绝胶囊切换模型残留。
+- **模型选择菜单 `Orchestrator` 官方三原色纯矢量图标像素级对齐补齐**（中英双仓共享 · `src/runtime/03-host-guards.js`）：
+  - **1:1 纯矢量复刻与自适应同层对齐**：内置 `1.1 KB` 纯矢量 SVG 复刻官网 `orchestrator.svg` 三原色三圆交叠图标（顶部 Google/Gemini 四色柔光球 + `#D97757` Claude 陶土橙月牙 + `#10A37F` GPT 翠绿月牙），校准紧凑视口（`viewBox="1.5 1.35 21 21"`）与 `display: block` 消除行高基线下沉偏移，通过 `getComputedStyle`（免疫弹出菜单 `scale` 入场动画缩水）与 LCA 最近公共祖先同层定位，1:1 匹配相邻 `Gemini` / `Claude` 模型图标的精确布局尺寸与槽位；若未来客户端原生渲染了 `Orchestrator` 图标则自动退让零重影，热升级与卸载 100% 零 DOM 残留。
+
+---
+
 ## [v6.5.0] - 2026-12-26
 
 > **适用版本**：Antigravity **`2.43.1+` / `2.43.0+` / `2.42.0+` / `2.41.3+` / `2.40.x` / Insiders** 及 `2.39.0+` ~ `2.34.0+`（macOS × Windows 11 × Linux · 官方多语言菜单零误解单开关融合、「自定义汉化优化」与三模式 Vibe Coding 自定义词库槽 [Fixes #110]，以及按需自动浮现的 `user/themes/` L2 第三方/自定义子主题扩展槽 [Fixes #102]，经 Claude Opus 5.5 High 多轮对抗审计与实机 UI 闭环验证）

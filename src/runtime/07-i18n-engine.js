@@ -7,6 +7,12 @@
     } catch (e) {}
     window.__ag_i18n_observer = null;
   }
+  if (typeof window.__ag_i18n_targeted_cleanup === 'function') {
+    try {
+      window.__ag_i18n_targeted_cleanup();
+    } catch (e) {}
+    window.__ag_i18n_targeted_cleanup = null;
+  }
 
   const DICT = Object.assign(Object.create(null), boot.i18nDict || {});
   window.__ag_i18n_dict = DICT;
@@ -1073,7 +1079,7 @@
       const offExact = staticOfficialEnToZh[s];
       if (typeof offExact === 'string') return offExact;
       const c0Off = s.charCodeAt(0);
-      if (c0Off >= 65 && c0Off <= 90) {
+      if ((c0Off >= 65 && c0Off <= 90) || (c0Off >= 48 && c0Off <= 57)) {
         const offCi = staticOfficialEnToZhCi.get(s.toLowerCase());
         if (typeof offCi === 'string') return offCi;
       }
@@ -1088,7 +1094,7 @@
       if (sNorm !== s && typeof DICT[sNorm] === 'string') return DICT[sNorm];
       if (DICT_APOS.has(sNorm)) return DICT_APOS.get(sNorm);
       const c0 = sNorm.charCodeAt(0);
-      if (c0 < 65 || c0 > 90) return undefined;
+      if (!((c0 >= 65 && c0 <= 90) || (c0 >= 48 && c0 <= 57))) return undefined;
       return DICT_CI.get(sNorm.toLowerCase());
     }
 
@@ -1096,7 +1102,7 @@
     const sNorm = s.indexOf('\u2019') !== -1 || s.indexOf('\u2018') !== -1 ? s.replace(RE_CURLY_APOS, "'") : s;
     const low = sNorm.toLowerCase();
     const c0 = sNorm.charCodeAt(0);
-    const isCapitalized = c0 >= 65 && c0 <= 90;
+    const isCapitalized = (c0 >= 65 && c0 <= 90) || (c0 >= 48 && c0 <= 57);
 
     if (polishedZhById && Object.prototype.hasOwnProperty.call(staticEnToPolished, s)) {
       return staticEnToPolished[s];
@@ -1306,7 +1312,20 @@
       yr: '年',
       yrs: '年'
     };
-    const UNIT_MAP_SHORT = { s: '秒', m: '分钟', h: '小时', d: '天', w: '周', mo: '个月', y: '年', yr: '年' };
+    const UNIT_MAP_SHORT = {
+      s: '秒',
+      m: '分钟',
+      h: '小时',
+      hr: '小时',
+      hrs: '小时',
+      hour: '小时',
+      hours: '小时',
+      d: '天',
+      w: '周',
+      mo: '个月',
+      y: '年',
+      yr: '年'
+    };
     const NAMED_PERIOD_MAP = { weekly: '每周', daily: '每日', monthly: '每月' };
     const MONTH_SHORT_MAP = {
       jan: 1,
@@ -1329,9 +1348,9 @@
     ]);
 
     const RE_PCT_LEFT = /^(<?\d+(?:\.\d+)?)%\s*left$/i;
-    const RE_WINDOW_LIMIT_COMBINED = /^(\d+)\s*([smhd])\s+limit,\s*resets in\s+(.+)$/i;
-    const RE_WINDOW_LIMIT = /^(\d+)\s*([smhd])\s+limit$/i;
-    const RE_NAMED_LIMIT_RESETS = /^(Weekly|Daily|Monthly)\s+limit,\s*resets in\s+(.+)$/i;
+    const RE_WINDOW_LIMIT_COMBINED = /^(\d+)(?:\s*|-)([smhd]|hrs?|hours?)\s+limits?,\s*resets in\s+(.+)$/i;
+    const RE_WINDOW_LIMIT = /^(\d+)(?:\s*|-)([smhd]|hrs?|hours?)\s+limits?$/i;
+    const RE_NAMED_LIMIT_RESETS = /^(Weekly|Daily|Monthly)\s+limits?,\s*resets in\s+(.+)$/i;
     const RE_RESETS_IN = /^Resets in\s+(.+)$/i;
     const RE_SEARCH_GOOGLE = /^Search Google for "(.+)"$/;
     const RE_UPDATED_AT =
@@ -2798,6 +2817,10 @@
       const origRaw = rec && rec.lastVal === currentVal ? rec.origRaw : currentVal;
 
       const nextVal = computeTextTranslation(origRaw, node.parentElement, node);
+      const parentEl = node.parentElement;
+      const isOrchTranslated = Boolean(
+        nextVal !== null && /^Orchestrator(?:\s*\([^)]+\))?$/i.test(origRaw.trim())
+      );
       if (nextVal !== null) {
         origTextMap.set(node, { origRaw, lastVal: nextVal, ver: activeVer });
         if (node.nodeValue !== nextVal) {
@@ -2806,6 +2829,24 @@
       } else if (rec && rec.lastVal === currentVal) {
         node.nodeValue = origRaw;
         origTextMap.delete(node);
+      }
+      if (parentEl && parentEl.setAttribute && parentEl.removeAttribute) {
+        if (isOrchTranslated) {
+          const trimmedNext = nextVal.trim();
+          const changedMark =
+            parentEl.getAttribute('data-ag-model-key') !== 'orchestrator' ||
+            parentEl.getAttribute('data-ag-model-key-val') !== trimmedNext;
+          parentEl.setAttribute('data-ag-model-key', 'orchestrator');
+          parentEl.setAttribute('data-ag-model-key-val', trimmedNext);
+          if (changedMark && typeof window.__ag_sync_orchestrator_icons === 'function') {
+            try {
+              window.__ag_sync_orchestrator_icons();
+            } catch (e) {}
+          }
+        } else if (parentEl.hasAttribute && parentEl.hasAttribute('data-ag-model-key')) {
+          parentEl.removeAttribute('data-ag-model-key');
+          parentEl.removeAttribute('data-ag-model-key-val');
+        }
       }
     }
 
@@ -4203,10 +4244,309 @@
             lastVal: nextNodeVal,
             ver: getActiveI18nRenderVer()
           });
+          if (
+            tNode.parentElement &&
+            tNode.parentElement.setAttribute &&
+            /^Orchestrator(?:\s*\([^)]+\))?$/i.test(hostBaseTrim)
+          ) {
+            tNode.parentElement.setAttribute('data-ag-model-key', 'orchestrator');
+            tNode.parentElement.setAttribute('data-ag-model-key-val', desiredTrimmed);
+          }
         } else {
           origTextMap.delete(tNode);
+          if (
+            tNode.parentElement &&
+            tNode.parentElement.hasAttribute &&
+            tNode.parentElement.hasAttribute('data-ag-model-key')
+          ) {
+            tNode.parentElement.removeAttribute('data-ag-model-key');
+            tNode.parentElement.removeAttribute('data-ag-model-key-val');
+          }
         }
       }
+    }
+
+    // =========================================================================
+    // 原生简体中文下的定点微创汉化兜底（Issue #111 模型菜单 Orchestrator & 用量限额漏翻补齐）
+    // 严格遵守：
+    //  1. 仅在 suspendDomI18n + 简体中文 + 开启「自定义汉化优化」(polishOn) 时启用；关闭时完全退回官方原貌。
+    //  2. 主聊天区 ([data-testid="conversation-view"])、编辑器、终端、PDF 区 0 监听、0 回调，不破坏 v6.5 零扫描性能。
+    //  3. 仅接管模型选择器（底部胶囊 + 弹出菜单/子菜单）与用量配额视图（弹出浮层 + 设置页用量区），支持 user/i18n.override.json。
+    // =========================================================================
+    const TARGETED_POLISH_TRIGGER_SEL =
+      '[data-testid="model-selector-trigger"], [data-testid="models-quota-section"], .settings-modal-container [data-testid*="quota"], .settings-modal-container [data-testid*="usage"]';
+    const TARGETED_POLISH_PORTAL_SEL =
+      '[data-radix-popper-content-wrapper], [data-radix-menu-content], [data-select-popup], [role="menu"], [role="listbox"]';
+    const TARGETED_POLISH_HEAVY_DESC_SEL =
+      '#root, #app, .monaco-workbench, .agy-home, [data-testid="conversation-view"], [id="antigravity.agentSidePanelInputBox"], [data-markdown-root], .monaco-editor, .monaco-diff-editor, .xterm, .pdf-sdk-root';
+    const TARGETED_POLISH_HEAVY_ANC_SEL =
+      '[data-testid="conversation-view"], [data-markdown-root], .monaco-editor, .monaco-diff-editor, .xterm, .pdf-sdk-root, [data-mention-menu]';
+    const TARGETED_APP_ROOT_TAG_OR_ID_RE = /^(?:root|app|workbench)$/i;
+
+    let targetedBodyPortalObs = null;
+    let targetedSubtreeObs = null;
+    let targetedObservedSet = new WeakSet();
+    let targetedShallowPortalSet = new WeakSet();
+    let targetedInteractionBound = false;
+    let targetedSyncRafId = null;
+    const targetedDirtySet = new Set();
+    let targetedMicrotaskQueued = false;
+
+    function flushTargetedDirtyNodes() {
+      targetedMicrotaskQueued = false;
+      if (!window.__ag_i18n_targeted_polish_active) {
+        targetedDirtySet.clear();
+        return;
+      }
+      if (targetedDirtySet.size === 0) return;
+      const nodes = Array.from(targetedDirtySet);
+      targetedDirtySet.clear();
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        if (!n || !n.isConnected) continue;
+        const probeEl = n.nodeType === 3 ? n.parentElement : n;
+        if (probeEl && (isPdfSubtree(probeEl) || (probeEl.closest && probeEl.closest(TARGETED_POLISH_HEAVY_ANC_SEL)))) {
+          continue;
+        }
+        try {
+          scanAndTranslate(n);
+        } catch (e) {}
+      }
+    }
+
+    function enqueueTargetedDirtyNode(node) {
+      if (!node) return;
+      targetedDirtySet.add(node);
+      if (!targetedMicrotaskQueued) {
+        targetedMicrotaskQueued = true;
+        if (typeof queueMicrotask === 'function') {
+          queueMicrotask(flushTargetedDirtyNodes);
+        } else {
+          Promise.resolve().then(flushTargetedDirtyNodes);
+        }
+      }
+    }
+
+    function isAppWorkbenchRootEl(el) {
+      if (!el || el.nodeType !== 1) return false;
+      const id = (el.getAttribute && el.getAttribute('id')) || '';
+      if (id && TARGETED_APP_ROOT_TAG_OR_ID_RE.test(id)) return true;
+      if (el.classList && el.classList.contains('monaco-workbench')) return true;
+      if (el.tagName === 'MAIN') return true;
+      return false;
+    }
+
+    function isIsolatedTargetedSurface(el) {
+      if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement) return false;
+      if (isAppWorkbenchRootEl(el) || isPdfSubtree(el)) return false;
+      if (el.matches && el.matches(TARGETED_POLISH_TRIGGER_SEL)) {
+        if (el.closest && el.closest(TARGETED_POLISH_HEAVY_ANC_SEL)) return false;
+        return true;
+      }
+      if (el.matches && el.matches(TARGETED_POLISH_PORTAL_SEL)) {
+        if (el.closest && el.closest(TARGETED_POLISH_HEAVY_ANC_SEL)) return false;
+        if (el.querySelector && el.querySelector(TARGETED_POLISH_HEAVY_DESC_SEL)) return false;
+        return true;
+      }
+      return false;
+    }
+
+    function observeAndScanTargetedSurface(el) {
+      if (!el || el.nodeType !== 1 || !el.isConnected) return;
+      if (!isIsolatedTargetedSurface(el)) return;
+      if (targetedObservedSet.has(el)) return;
+      if (targetedSubtreeObs) {
+        targetedObservedSet.add(el);
+        try {
+          targetedSubtreeObs.observe(el, I18N_OBS_OPTS);
+        } catch (e) {}
+      }
+      try {
+        scanAndTranslate(el);
+      } catch (e) {}
+    }
+
+    function inspectCandidateForTargetedPolish(rootEl) {
+      if (!rootEl || rootEl.nodeType !== 1 || !rootEl.isConnected || isPdfSubtree(rootEl)) return;
+      if (isIsolatedTargetedSurface(rootEl)) {
+        observeAndScanTargetedSurface(rootEl);
+        return;
+      }
+      // 若是直接挂在 body 下的非主应用顶层 Portal 包装层（如 <div data-floating-ui-portal>），
+      // 仅用 { childList: true, subtree: false } 浅观察 1 层直接子元素挂载，严禁对未知空壳挂 subtree: true！
+      if (
+        rootEl.parentElement === document.body &&
+        !isAppWorkbenchRootEl(rootEl) &&
+        rootEl.tagName !== 'SCRIPT' &&
+        rootEl.tagName !== 'STYLE' &&
+        rootEl.tagName !== 'LINK' &&
+        !(rootEl.querySelector && rootEl.querySelector(TARGETED_POLISH_HEAVY_DESC_SEL)) &&
+        targetedBodyPortalObs &&
+        !targetedShallowPortalSet.has(rootEl)
+      ) {
+        targetedShallowPortalSet.add(rootEl);
+        try {
+          targetedBodyPortalObs.observe(rootEl, { childList: true, subtree: false });
+        } catch (e) {}
+      }
+      if (!rootEl.querySelectorAll) return;
+      const triggers = rootEl.querySelectorAll(TARGETED_POLISH_TRIGGER_SEL) || [];
+      for (let i = 0; i < triggers.length; i++) {
+        observeAndScanTargetedSurface(triggers[i]);
+      }
+      const portals = rootEl.querySelectorAll(TARGETED_POLISH_PORTAL_SEL) || [];
+      for (let i = 0; i < portals.length; i++) {
+        observeAndScanTargetedSurface(portals[i]);
+      }
+    }
+
+    function syncMountedTargetedSurfacesNow() {
+      if (!document.body || !window.__ag_i18n_targeted_polish_active) return;
+      if (typeof document.body.querySelectorAll !== 'function') return;
+      const triggers = document.body.querySelectorAll(TARGETED_POLISH_TRIGGER_SEL) || [];
+      for (let i = 0; i < triggers.length; i++) {
+        observeAndScanTargetedSurface(triggers[i]);
+      }
+      const portals = document.body.querySelectorAll(TARGETED_POLISH_PORTAL_SEL) || [];
+      for (let i = 0; i < portals.length; i++) {
+        observeAndScanTargetedSurface(portals[i]);
+      }
+    }
+
+    function onTargetedUserInteraction() {
+      if (!window.__ag_i18n_targeted_polish_active || targetedSyncRafId !== null) return;
+      const sched = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
+      targetedSyncRafId = sched(() => {
+        targetedSyncRafId = null;
+        syncMountedTargetedSurfacesNow();
+      });
+    }
+
+    function stopTargetedPolishOverlay() {
+      window.__ag_i18n_targeted_polish_active = false;
+      targetedDirtySet.clear();
+      if (targetedSyncRafId !== null) {
+        try {
+          if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(targetedSyncRafId);
+          else clearTimeout(targetedSyncRafId);
+        } catch (e) {}
+        targetedSyncRafId = null;
+      }
+      if (targetedBodyPortalObs) {
+        try {
+          targetedBodyPortalObs.disconnect();
+        } catch (e) {}
+        targetedBodyPortalObs = null;
+      }
+      if (targetedSubtreeObs) {
+        try {
+          targetedSubtreeObs.disconnect();
+        } catch (e) {}
+        targetedSubtreeObs = null;
+      }
+      targetedObservedSet = new WeakSet();
+      targetedShallowPortalSet = new WeakSet();
+      if (targetedInteractionBound && typeof document !== 'undefined') {
+        try {
+          document.removeEventListener('pointerdown', onTargetedUserInteraction, true);
+          document.removeEventListener('click', onTargetedUserInteraction, true);
+        } catch (e) {}
+        targetedInteractionBound = false;
+      }
+    }
+
+    function startTargetedPolishOverlay() {
+      if (!document.body || typeof MutationObserver === 'undefined') return;
+      window.__ag_i18n_targeted_polish_active = true;
+      if (!targetedSubtreeObs) {
+        targetedSubtreeObs = new MutationObserver((mutations) => {
+          if (!window.__ag_i18n_targeted_polish_active) return;
+          const activeVer = typeof getActiveI18nRenderVer === 'function' ? getActiveI18nRenderVer() : PATCH_VERSION;
+          const batchSafeSet = new Set();
+          for (let i = 0; i < mutations.length; i++) {
+            const m = mutations[i];
+            if (m.type === 'characterData') {
+              const t = m.target;
+              if (!t) continue;
+              const rec = origTextMap.get(t);
+              if (rec && rec.lastVal === t.nodeValue && rec.ver === activeVer) continue;
+              if (t.parentElement && !isPdfSubtree(t.parentElement) && !isExcludedElement(t.parentElement, batchSafeSet)) {
+                enqueueTargetedDirtyNode(t);
+              }
+            } else if (m.type === 'attributes') {
+              const el = m.target;
+              const attr = m.attributeName;
+              if (!el || el.nodeType !== 1 || !attr) continue;
+              if (attr !== 'title' && attr !== 'placeholder' && attr !== 'aria-label') continue;
+              if (isPdfSubtree(el)) continue;
+              const origDataAttr = 'data-ag-orig-' + attr;
+              if (
+                el['__ag_attr_ver_' + attr] === activeVer &&
+                el.getAttribute(origDataAttr + '-last') === el.getAttribute(attr)
+              ) {
+                continue;
+              }
+              if (canTranslateElementAttrs(el, batchSafeSet)) {
+                try {
+                  translateSingleAttr(el, attr, origDataAttr, resolveAttrTranslation);
+                } catch (e) {}
+              }
+            } else if (m.type === 'childList' && m.addedNodes.length > 0) {
+              if (m.target && m.target.nodeType === 1 && isPdfSubtree(m.target)) continue;
+              for (let j = 0; j < m.addedNodes.length; j++) {
+                const n = m.addedNodes[j];
+                if (!n) continue;
+                if (n.nodeType === 1) {
+                  if (isPdfSubtree(n)) continue;
+                  enqueueTargetedDirtyNode(n);
+                } else if (n.nodeType === 3) {
+                  if (n.parentElement && isPdfSubtree(n.parentElement)) continue;
+                  enqueueTargetedDirtyNode(n);
+                }
+              }
+            }
+          }
+        });
+      }
+      if (!targetedBodyPortalObs) {
+        targetedBodyPortalObs = new MutationObserver((mutations) => {
+          if (!window.__ag_i18n_targeted_polish_active) return;
+          for (let i = 0; i < mutations.length; i++) {
+            const m = mutations[i];
+            if (m.type !== 'childList' || !m.addedNodes) continue;
+            for (let j = 0; j < m.addedNodes.length; j++) {
+              const n = m.addedNodes[j];
+              if (n && n.nodeType === 1) {
+                inspectCandidateForTargetedPolish(n);
+              }
+            }
+          }
+        });
+        try {
+          targetedBodyPortalObs.observe(document.body, { childList: true, subtree: false });
+        } catch (e) {}
+      }
+      if (!targetedInteractionBound && typeof document !== 'undefined') {
+        try {
+          document.addEventListener('pointerdown', onTargetedUserInteraction, true);
+          document.addEventListener('click', onTargetedUserInteraction, true);
+          targetedInteractionBound = true;
+        } catch (e) {}
+      }
+      syncMountedTargetedSurfacesNow();
+    }
+
+    window.__ag_i18n_targeted_cleanup = stopTargetedPolishOverlay;
+    if (Array.isArray(window.__ag_cleanup_fns)) {
+      window.__ag_cleanup_fns.push(() => {
+        stopTargetedPolishOverlay();
+        if (document.body && document.body.querySelectorAll) {
+          document.body.querySelectorAll('[data-ag-model-key="orchestrator"], [data-ag-model-key-val]').forEach((el) => {
+            el.removeAttribute('data-ag-model-key');
+            el.removeAttribute('data-ag-model-key-val');
+          });
+        }
+      });
     }
 
     let lastAppliedDomI18nSig = '';
@@ -4274,7 +4614,11 @@
           }
         } else if (stateChanged) {
           if (isHostNativeSimplifiedChineseLocale()) {
-            reconcileMountedCatalogDomOnce(polishOn ? 'polished-zh' : 'official-zh');
+            if (polishedZhById) {
+              reconcileMountedCatalogDomOnce(polishOn ? 'polished-zh' : 'official-zh');
+            } else if (!polishOn) {
+              restoreAllTranslations(document.body);
+            }
           } else {
             restoreAllTranslations(document.body);
             if (!isHostNativeNonEnLocale() && polishedZhById) {
@@ -4282,7 +4626,16 @@
             }
           }
         }
+        const shouldRunTargetedNativePolish = Boolean(
+          !IS_SWARM_PLUGIN_FRAME && zhSimp && polishOn && isHostNativeSimplifiedChineseLocale()
+        );
+        if (shouldRunTargetedNativePolish) {
+          startTargetedPolishOverlay();
+        } else {
+          stopTargetedPolishOverlay();
+        }
       } else {
+        stopTargetedPolishOverlay();
         if (IS_SWARM_PLUGIN_FRAME) {
           if (polishOn) {
             if (swarmShieldCleanups.length === 0) {

@@ -891,6 +891,13 @@
         }
         delete el.__ag_attr_ver;
       }
+      if (root.querySelectorAll) {
+        const modelKeyEls = root.querySelectorAll('[data-ag-model-key], [data-ag-model-key-val]') || [];
+        for (let i = 0; i < modelKeyEls.length; i++) {
+          modelKeyEls[i].removeAttribute('data-ag-model-key');
+          modelKeyEls[i].removeAttribute('data-ag-model-key-val');
+        }
+      }
     } catch (e) {}
   }
 

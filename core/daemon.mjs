@@ -868,7 +868,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261226-v6.5.0';
+const BASE_VERSION = '20261229-v6.5.1';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedIframeInjectScript = '';
@@ -11547,10 +11547,35 @@ function resolveSafeBrowserPreviewFileUrl(rawPayload, endpoint = null) {
   return { ok: true, realPath, safeFileUrl };
 }
 
-function launchSafeFileUrlInDefaultBrowser(safeFileUrl) {
+function launchSafeFileUrlInDefaultBrowser(safeFileUrl, realPath = '') {
   if (!safeFileUrl || typeof safeFileUrl !== 'string') return;
   if (process.platform === 'win32') {
-    execFile('rundll32.exe', ['url.dll,FileProtocolHandler', safeFileUrl], { windowsHide: true }, () => {});
+    let winTarget = typeof realPath === 'string' && realPath.trim() ? realPath.trim() : '';
+    if (!winTarget && safeFileUrl.startsWith('file://')) {
+      try {
+        winTarget = fileURLToPath(safeFileUrl);
+      } catch {}
+    }
+    if (!winTarget || /[\0\r\n]/.test(winTarget)) return;
+    winTarget = winTarget.replace(/^\\\\\?\\UNC\\/i, '\\\\').replace(/^\\\\\?\\/, '');
+    if (!BROWSER_PREVIEW_EXT_WHITELIST_RE.test(path.win32.extname(winTarget))) return;
+    const isPureAscii = /^[\x20-\x7e]+$/.test(winTarget) && /^[\x20-\x7e]+$/.test(safeFileUrl);
+    if (isPureAscii && safeFileUrl.startsWith('file://')) {
+      execFile('rundll32.exe', ['url.dll,FileProtocolHandler', safeFileUrl], { windowsHide: true, timeout: 15000 }, () => {});
+      return;
+    }
+    const cleanEnv = { ...process.env };
+    delete cleanEnv.ELECTRON_RUN_AS_NODE;
+    cleanEnv.__AG_OPEN_TARGET = winTarget;
+    const psExe = process.env.SystemRoot
+      ? path.win32.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+      : 'powershell.exe';
+    execFile(
+      psExe,
+      ['-NoProfile', '-NonInteractive', '-Command', 'Invoke-Item -LiteralPath $env:__AG_OPEN_TARGET'],
+      { windowsHide: true, timeout: 15000, env: cleanEnv },
+      () => {}
+    );
   } else if (process.platform === 'darwin') {
     execFile('open', [safeFileUrl], () => {});
   } else {
@@ -13236,7 +13261,7 @@ function attachTarget(target, endpoint) {
             if (msg.params.name === '__agOpenInBrowser') {
               const resolved = resolveSafeBrowserPreviewFileUrl(msg.params.payload, endpoint);
               if (resolved.ok) {
-                launchSafeFileUrlInDefaultBrowser(resolved.safeFileUrl);
+                launchSafeFileUrlInDefaultBrowser(resolved.safeFileUrl, resolved.realPath);
               }
             } else if (msg.params.name === '__agOpenInAmark') {
               preloadSafeFileInAmark(msg.params.payload, endpoint);

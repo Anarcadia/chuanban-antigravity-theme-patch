@@ -891,6 +891,13 @@
         }
         delete el.__ag_attr_ver;
       }
+      if (root.querySelectorAll) {
+        const modelKeyEls = root.querySelectorAll('[data-ag-model-key], [data-ag-model-key-val]') || [];
+        for (let i = 0; i < modelKeyEls.length; i++) {
+          modelKeyEls[i].removeAttribute('data-ag-model-key');
+          modelKeyEls[i].removeAttribute('data-ag-model-key-val');
+        }
+      }
     } catch (e) {}
   }
 
@@ -1983,7 +1990,7 @@
     typeof USER_THEMES_SLOT !== 'undefined' && USER_THEMES_SLOT
       ? USER_THEMES_SLOT
       : (typeof window !== 'undefined' && window.__ag_user_themes_slot) || null;
-  const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.5.0","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
+  const CHUANBAN_THEMES_BUNDLE = {"schemaVersion":2,"pluginName":"chuanban-antigravity-themes","pluginVersion":"6.5.1","defaultLightPresetId":"chuanban-morandi-light","defaultDarkPresetId":"chuanban-onyx-slate-dark","warmNightPresetId":"chuanban-claude-warm-dark","presetLookup":{"absolutely":"chuanban-absolutely-light","absolutely!":"chuanban-absolutely-light","absolutely！":"chuanban-absolutely-light","absoulutely-chuanban":"chuanban-vintage-deep-light","chuanban-absolutely-light":"chuanban-absolutely-light","chuanban-claude-purewhite-light":"chuanban-claude-purewhite-light","chuanban-claude-warm-dark":"chuanban-claude-warm-dark","chuanban-forest-night-dark":"chuanban-forest-night-dark","chuanban-meadow-light":"chuanban-meadow-light","chuanban-morandi-light":"chuanban-morandi-light","chuanban-onyx-slate-dark":"chuanban-onyx-slate-dark","chuanban-vintage-deep-light":"chuanban-vintage-deep-light","chuanban-warm-white":"chuanban-morandi-light","claude-desktop-official":"chuanban-claude-purewhite-light","claude-desktop-purewhite":"chuanban-claude-purewhite-light","claude-orange":"chuanban-absolutely-light","claude-warm":"chuanban-claude-warm-dark","claudedesktop 净白":"chuanban-claude-purewhite-light","deep-slate":"chuanban-onyx-slate-dark","forest-night":"chuanban-forest-night-dark","grass-green":"chuanban-meadow-light","high-contrast":"chuanban-morandi-light","meadow":"chuanban-meadow-light","morandi":"chuanban-morandi-light","onyx":"chuanban-onyx-slate-dark","qoder":"chuanban-meadow-light","qoder-dark":"chuanban-forest-night-dark","qoder-light":"chuanban-meadow-light","vintage-deep":"chuanban-vintage-deep-light","warm-night":"chuanban-claude-warm-dark","复古深色":"chuanban-vintage-deep-light","幽林深色":"chuanban-forest-night-dark","敦煌古壁":"chuanban-vintage-deep-light","暖岩矿彩":"chuanban-claude-warm-dark","暖纸深色":"chuanban-claude-warm-dark","深海石青":"chuanban-onyx-slate-dark","清野草绿":"chuanban-meadow-light","素绢浅雾":"chuanban-claude-purewhite-light","草墨石砚":"chuanban-meadow-light","莫兰迪宣纸矿灰":"chuanban-morandi-light","莫兰迪矿灰":"chuanban-morandi-light"},"themes":[{"id":"chuanban-morandi-light","label":"Chuanban Morandi Mineral","mode":"light","seeds":{"background":"#F4F1EA","foreground":"#24221F","primary":"#C86D51","primaryForeground":"#FAF8F3","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E8E3D9","card":"#FAF8F3","homeGlow":"#3F6E7A0D","border":"#36312B3D","cardBorder":"#36312B38","sidebarStrong":"#DFD9CD","cardStrong":"#FCFBF7","borderStrong":"#36312B59","cardBorderStrong":"#36312B52"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"morandi","aliases":["high-contrast","chuanban-warm-white","莫兰迪矿灰","莫兰迪宣纸矿灰"],"zhLabel":"莫兰迪矿灰","enLabel":"Morandi Mineral","shortBadge":"MO","order":10,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#E4E6E4","trayDivider":"rgba(61, 100, 112, 0.16)","cardBg":"#FAF8F3","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.16)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#DDD7CA","onyxWell":"#E8E3D9","onyxRaised":"#FAF8F3","onyxSelected":"#DAD3C6","onyxKey":"#FAF8F3","sidebarSecondary":"#DAD3C6","sidebarMuted":"#E1DCD1","glass":"#F7F4ED"}}},{"id":"chuanban-absolutely-light","label":"Chuanban Absolutely!","mode":"light","seeds":{"background":"#FCFCFB","foreground":"#1F1E1D","primary":"#D97757","primaryForeground":"#FFFFFF","codeForeground":"#262422","link":"#B85B3C","success":"#15803D","warning":"#B45309","error":"#DC2626","sidebar":"#F7F5F0","card":"#FFFFFF","homeGlow":"#00000000","border":"#00000061","cardBorder":"#00000059","sidebarStrong":"#EFECE5","cardStrong":"#FFFFFF","borderStrong":"#00000073","cardBorderStrong":"#0000006B"},"syntax":{"comment":"#847C73","punctuation":"#6A645D","property":"#7B4E6E","deleted":"#C63A32","inserted":"#1D6F42","tag":"#A64229","constant":"#8B5424","number":"#8B5424","string":"#1D6F42","attrName":"#2F6B5D","builtin":"#2F6B5D","operator":"#7A5A3A","variable":"#9B5E1F","attrValue":"#2B647A","keyword":"#2B647A","function":"#B85134","className":"#9E3F26","regex":"#8B5424"},"x_chuanban":{"legacyPresetId":"absolutely","aliases":["claude-orange","absolutely!","absolutely！"],"zhLabel":"Absolutely!","enLabel":"Absolutely!","shortBadge":"✳️","order":20,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#F7EFE6","trayDivider":"rgba(166, 66, 41, 0.16)","cardBg":"#FFFFFF","sealBorder":"#DFAC98","sealHoverBorder":"#CC876E","sealFocusBorder":"#A64229","sealFocusShadow":"0 6px 20px -4px rgba(166, 66, 41, 0.15)","sendBtnBg":"#D97757","sendBtnHoverBg":"#C86646"},"onyxExactOverrides":{"onyxFrame":"#ECE9E1","onyxWell":"#F7F5F0","onyxRaised":"#FFFFFF","onyxSelected":"#ECE9E1","onyxKey":"#FFFFFF","sidebarSecondary":"#ECE9E1","sidebarMuted":"#F2EFE7","glass":"#F9F7F2"}}},{"id":"chuanban-claude-purewhite-light","label":"Chuanban Silk Mist","mode":"light","seeds":{"background":"#F8F6F1","foreground":"#262421","primary":"#C86D51","primaryForeground":"#FCFBF8","codeForeground":"#2A2824","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#EFECE5","card":"#FCFBF8","homeGlow":"#3F6E7A0A","border":"#36312B26","cardBorder":"#36312B24","sidebarStrong":"#E6E2D9","cardStrong":"#FFFFFF","borderStrong":"#36312B42","cardBorderStrong":"#36312B3D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"claude-desktop-purewhite","aliases":["claude-desktop-official","claudedesktop 净白","素绢浅雾"],"zhLabel":"素绢浅雾","enLabel":"Silk Mist","shortBadge":"PW","order":30,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#ECE8DF","trayDivider":"rgba(61, 100, 112, 0.14)","cardBg":"#FCFBF8","sealBorder":"#A3B5BA","sealHoverBorder":"#78949D","sealFocusBorder":"#3D6470","sealFocusShadow":"0 6px 20px -4px rgba(61, 100, 112, 0.15)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#E3DED4","onyxWell":"#EFECE5","onyxRaised":"#FCFBF8","onyxSelected":"#E2DDD3","onyxKey":"#FCFBF8","sidebarSecondary":"#E2DDD3","sidebarMuted":"#E9E5DC","glass":"#FCFBF8"}}},{"id":"chuanban-vintage-deep-light","label":"Chuanban Dunhuang Fresco","mode":"light","seeds":{"background":"#EFE8DC","foreground":"#28241F","primary":"#C2664A","primaryForeground":"#FAF6EE","codeForeground":"#312C25","link":"#3F6E7A","success":"#2B5E53","warning":"#9A6B28","error":"#B84A3E","sidebar":"#E3D9C8","card":"#F6F0E6","homeGlow":"#3F6E7A0D","border":"#3C302033","cardBorder":"#3C302033","sidebarStrong":"#D9CCB8","cardStrong":"#FAF5EC","borderStrong":"#3C302052","cardBorderStrong":"#3C30204D"},"syntax":{"comment":"#857E73","punctuation":"#6E685E","property":"#6E5679","deleted":"#B84A3E","inserted":"#2B5E53","tag":"#655070","constant":"#6E5679","number":"#8A6228","string":"#2B5E53","attrName":"#386B5F","builtin":"#386B5F","operator":"#7D5E3C","variable":"#9A6B28","attrValue":"#3F6E7A","keyword":"#3F6E7A","function":"#B3583D","className":"#9E4A32","regex":"#8A6228"},"x_chuanban":{"legacyPresetId":"vintage-deep","aliases":["absoulutely-chuanban","复古深色","敦煌古壁"],"zhLabel":"敦煌古壁","enLabel":"Dunhuang Fresco","shortBadge":"VD","order":40,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#DCE0DC","trayDivider":"rgba(56, 93, 104, 0.18)","cardBg":"#F6F0E6","sealBorder":"#98ACB1","sealHoverBorder":"#6F8B93","sealFocusBorder":"#385D68","sealFocusShadow":"0 6px 20px -4px rgba(56, 93, 104, 0.18)","sendBtnBg":"#3D6470","sendBtnHoverBg":"#2E4F59"},"onyxExactOverrides":{"onyxFrame":"#D6C9B6","onyxWell":"#E3D9C8","onyxRaised":"#F6F0E6","onyxSelected":"#D6C9B6","onyxKey":"#F6F0E6","sidebarSecondary":"#D6C9B6","sidebarMuted":"#DCD1BF","glass":"#F6F0E6"}}},{"id":"chuanban-meadow-light","label":"Chuanban Meadow Inkstone","mode":"light","seeds":{"background":"#FAFBF9","foreground":"#141614","primary":"#386B4B","primaryForeground":"#FDFDFD","codeForeground":"#1C211D","link":"#337044","success":"#4E9E60","warning":"#C98A2C","error":"#D64843","sidebar":"#E9EDE9","card":"#FFFFFF","homeGlow":"#00000000","border":"#D6DDD6","cardBorder":"#D8E0D8","sidebarStrong":"#DFE5DF","cardStrong":"#FFFFFF","borderStrong":"#B7C4B7","cardBorderStrong":"#BCC8BC"},"syntax":{"comment":"#838C84","punctuation":"#5E665F","property":"#2B629E","deleted":"#C9423D","inserted":"#357A42","tag":"#256847","constant":"#685094","number":"#9C5A25","string":"#357A42","attrName":"#2B6E57","builtin":"#2B6E57","operator":"#526155","variable":"#2A5C43","attrValue":"#2E6B7E","keyword":"#256847","function":"#2B629E","className":"#8F5B24","regex":"#8A5A28"},"wallpapers":{"home":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.72},"chat":{"src":"assets/wallpapers/meadow-limestone-wallpaper.webp","rendering":"auto","opacity":0.92}},"x_chuanban":{"legacyPresetId":"meadow","aliases":["qoder","qoder-light","grass-green","草墨石砚","清野草绿"],"zhLabel":"草墨石砚","enLabel":"Meadow Inkstone","shortBadge":"🌱","order":50,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true,"tileFallbackAsset":"assets/meadow-limestone-tile.webp"},"composer":{"trayBg":"#F5F8F5","trayDivider":"#E5ECE5","cardBg":"#FFFFFF","sealBorder":"#D6DFD6","sealHoverBorder":"#9CC298","sealFocusBorder":"#386B4B","sealFocusShadow":"0 0 0 3px rgba(128, 199, 118, 0.20)","sendBtnBg":"#386B4B","sendBtnHoverBg":"#2D593D"},"onyxExactOverrides":{"onyxFrame":"#DCE2DC","onyxWell":"#E9EDE9","onyxRaised":"#FFFFFF","onyxSelected":"#D5E2D5","onyxKey":"#FFFFFF","sidebarSecondary":"#D5E2D5","sidebarMuted":"#DFE6DF","glass":"#FFFFFF"}}},{"id":"chuanban-onyx-slate-dark","label":"Chuanban Deep Mineral Slate","mode":"dark","seeds":{"background":"#15191C","foreground":"#E4E8E9","primary":"#4C7C89","primaryForeground":"#F5F8F9","codeForeground":"#DCE2E4","link":"#86B0BC","success":"#8EC0AF","warning":"#D6B475","error":"#D97368","sidebar":"#101417","card":"#1B2125","homeGlow":"#6E9AA61A","border":"#DCE6E918","cardBorder":"#DCE6E91C","sidebarStrong":"#0C0F12","cardStrong":"#20272C","borderStrong":"#DCE6E92E","cardBorderStrong":"#DCE6E933"},"syntax":{"comment":"#7D8B90","punctuation":"#95A3A8","property":"#BEA9CA","deleted":"#E08075","inserted":"#93C4B0","tag":"#B49EC0","constant":"#BEA9CA","number":"#DFBE82","string":"#93C4B0","attrName":"#85B8A6","builtin":"#85B8A6","operator":"#C7B293","variable":"#DFBE82","attrValue":"#8EB6C2","keyword":"#8EB6C2","function":"#E59B82","className":"#E08567","regex":"#CFA063"},"x_chuanban":{"legacyPresetId":"onyx","aliases":["deep-slate","深海石青"],"zhLabel":"深海石青","enLabel":"Deep Mineral Slate","shortBadge":"🌙","order":60,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#141A1E","trayDivider":"rgba(115, 156, 168, 0.20)","cardBg":"#1B2125","sealBorder":"#344950","sealHoverBorder":"#4B6A74","sealFocusBorder":"#739CA8","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.56)","sendBtnBg":"#4C7C89","sendBtnHoverBg":"#5B8C9A"},"onyxExactOverrides":{"onyxFrame":"#101417","onyxWell":"#13181B","onyxRaised":"#1C2226","onyxSelected":"#252E34","onyxKey":"#2C363D","sidebarSecondary":"rgba(220, 230, 233, 0.085)","sidebarMuted":"rgba(220, 230, 233, 0.05)","glass":"#191F23"}}},{"id":"chuanban-claude-warm-dark","label":"Chuanban Warm Parchment Night","mode":"dark","seeds":{"background":"#242320","foreground":"#F3F0E4","primary":"#D97757","primaryForeground":"#FFFBF2","codeForeground":"#EDE9D9","link":"#DFA07E","success":"#93AE78","warning":"#DFAF5F","error":"#E0735C","sidebar":"#1B1A18","card":"#2B2A26","homeGlow":"#D977571A","border":"#F3F0E417","cardBorder":"#F3F0E41A","sidebarStrong":"#151412","cardStrong":"#32302B","borderStrong":"#F3F0E42E","cardBorderStrong":"#F3F0E433"},"syntax":{"comment":"#8E8979","punctuation":"#A8A292","property":"#C8B0D2","deleted":"#E08075","inserted":"#9FC49A","tag":"#C2A8CE","constant":"#C8B0D2","number":"#E4C083","string":"#9FC49A","attrName":"#8EC0AF","builtin":"#8EC0AF","operator":"#CBB697","variable":"#E4C083","attrValue":"#9BC0CA","keyword":"#9BC0CA","function":"#E89B80","className":"#E28668","regex":"#D4A366"},"x_chuanban":{"legacyPresetId":"claude-warm","aliases":["warm-night","暖纸深色","暖岩矿彩"],"zhLabel":"暖纸深色","enLabel":"Warm Parchment Night","shortBadge":"📖","order":70,"typography":{"proseMode":"editorial-serif","monoFont":"Anthropic Mono"},"composer":{"trayBg":"#1B1A18","trayDivider":"rgba(217, 119, 87, 0.22)","cardBg":"#2B2A26","sealBorder":"#6E4436","sealHoverBorder":"#965944","sealFocusBorder":"#D97757","sealFocusShadow":"0 16px 36px -10px rgba(0, 0, 0, 0.60)","sendBtnBg":"#D97757","sendBtnHoverBg":"#E08A6B"},"onyxExactOverrides":{"onyxFrame":"#1B1A18","onyxWell":"#201F1C","onyxRaised":"#2B2A26","onyxSelected":"#37342E","onyxKey":"#403D36","sidebarSecondary":"rgba(243, 240, 228, 0.08)","sidebarMuted":"rgba(243, 240, 228, 0.05)","glass":"#282724"}}},{"id":"chuanban-forest-night-dark","label":"Chuanban Forest Night","mode":"dark","seeds":{"background":"#181B18","foreground":"#EAEFEA","primary":"#469155","primaryForeground":"#F7FBF7","codeForeground":"#E4EBE4","link":"#7AD482","success":"#73CD94","warning":"#E5A93C","error":"#EC625E","sidebar":"#131614","card":"#202420","homeGlow":"#00000000","border":"#2D342E","cardBorder":"#2F3730","sidebarStrong":"#0E110F","cardStrong":"#252B25","borderStrong":"#404B42","cardBorderStrong":"#455247"},"syntax":{"comment":"#768277","punctuation":"#94A195","property":"#8AC2F7","deleted":"#F0807C","inserted":"#9BE6B3","tag":"#80D488","constant":"#C5A8F0","number":"#E5B976","string":"#9BE6B3","attrName":"#82CFA8","builtin":"#82CFA8","operator":"#A8B8AA","variable":"#B2E2BE","attrValue":"#7AD6BA","keyword":"#80D488","function":"#7EB8F7","className":"#E5B976","regex":"#D9AD6B"},"x_chuanban":{"legacyPresetId":"forest-night","aliases":["qoder-dark","幽林深色"],"zhLabel":"幽林深色","enLabel":"Forest Night","shortBadge":"🌲","order":80,"typography":{"proseMode":"native-sans","monoFont":"Anthropic Mono"},"renderHints":{"disableBackdropBlur":true,"zeroInkBleedWin32":true},"composer":{"trayBg":"#191D1A","trayDivider":"#2A322B","cardBg":"#202420","sealBorder":"#333D35","sealHoverBorder":"#4B6650","sealFocusBorder":"#5CB870","sealFocusShadow":"0 0 0 3px rgba(92, 184, 112, 0.18)","sendBtnBg":"#469155","sendBtnHoverBg":"#54A364"},"onyxExactOverrides":{"onyxFrame":"#131614","onyxWell":"#171A17","onyxRaised":"#232824","onyxSelected":"#2B382D","onyxKey":"#313E33","sidebarSecondary":"#243026","sidebarMuted":"#1C231D","glass":"#202420"}}}]};
   const CHUANBAN_WALLPAPER_DATA_URIS = Object.assign(
     {},
     {"assets/wallpapers/meadow-limestone-wallpaper.webp":"data:image/webp;base64,UklGRkQjAABXRUJQVlA4IDgjAABQyAOdASoACgAHPikUiUOhoSEQBAAYAoS0t3C7sI2UC//793egAT2Ae+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77VgAA/v/4sWf5gBdwMBkgAAAAAs8DAZIAAAAAAGKIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAKcQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAAAAWohYhYhYhYhYhYhYhYhYLCIWIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAsRCxCxCxCxCxCxCxCxCwIAAAAAFA3iYbxMN4mG8TDeJhvEw3iYbxMN4mG8BAAAAAAHyIWIWIWIWIWIWIWIWIWBAAAAAAP0QsQsQsQsQsQsQsQsQsCAAAAAAAAAAAAArG4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6BAAAAAAAAAAAABaiFiFiFiFiFiFiFiFiFgsIhYhYhYhYhYhYhYhYhYEAAAAAAAAAAAACxELELELELELELELELELAgAAAAAUDeJhvEw3iYbxMN4mG8TDeJhvEw3iYbwEAAAAAAfIhYhYhYhYhYhYhYhYhYEAAAAAA/RCxCxCxCxCxCxCxCxCwIAAAAAAAAAAAACsbj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfoEAAAAAAAAAAAAFqIWIWIWIWIWIWIWIWIWCwiFiFiFiFiFiFiFiFiFgQAAAAAAAAAAAALEQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAAAAWohYhYhYhYhYhYhYhYhYLCIWIWIWIWIWIWIWIWIWBAAAAAAAAAAAAAsRCxCxCxCxCxCxCxCxCwIAAAAAFA3iYbxMN4mG8TDeJhvEw3iYbxMN4mG8BAAAAAAHyIWIWIWIWIWIWIWIWIWBAAAAAAP0QsQsQsQsQsQsQsQsQsCAAAAAAAAAAAAArG4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6mm4/U03H6BAAAAAAAAAAAABaiFiFiFiFiFiFiFiFiFgsIhYhYhYhYhYhYhYhYhYEAAAAAAAAAAAACxELELELELELELELELELAgAAAAAUDeJhvEw3iYbxMN4mG8TDeJhvEw3iYbwEAAAAAAfIhYhYhYhYhYhYhYhYhYEAAAAAA/RCxCxCxCxCxCxCxCxCwIAAAAAAAAAAAACsbj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfqabj9TTcfoEAAAAAAAAAAAAFqIWIWIWIWIWIWIWIWIWCwiFiFiFiFiFiFiFiFiFgQAAAAAAAAAAAALEQsQsQsQsQsQsQsQsQsCAAAAABQN4mG8TDeJhvEw3iYbxMN4mG8TDeJhvAQAAAAAB8iFiFiFiFiFiFiFiFiFgQAAAAAD9ELELELELELELELELELAgAAAAAAAAAAAAKxuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+ppuP1NNx+gQAAAAAAAAAA"} || {},
@@ -4301,6 +4308,668 @@
       },
       true
     );
+  }
+
+  // ============================================================================
+  // 2d. Orchestrator 官方三原色纯矢量图标补齐守卫（双仓共享 · 原生缺位自动对齐补齐，原生自带自动退让）
+  // 几何与色值 1:1 复刻自 Antigravity 官方 orchestrator.svg（顶部 Google/Gemini 四色柔光球 + #D97757 Claude 橙 + #10A37F GPT 绿）
+  // ============================================================================
+  if (typeof window.__ag_orch_icon_cleanup === 'function') {
+    try {
+      window.__ag_orch_icon_cleanup();
+    } catch (e) {}
+    window.__ag_orch_icon_cleanup = null;
+  }
+
+  if (!IS_SWARM_PLUGIN_FRAME && ENABLED && typeof document !== 'undefined') {
+    const ORCHESTRATOR_ICON_DATA_URI =
+      "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='24'%20height='24'%20viewBox='1.5%201.35%2021%2021'%20fill='none'%3E%3Cdefs%3E%3CradialGradient%20id='g1'%20cx='22%25'%20cy='18%25'%20r='78%25'%3E%3Cstop%20offset='0%25'%20stop-color='%23FB443D'/%3E%3Cstop%20offset='38%25'%20stop-color='%23E9C21F'%20stop-opacity='0.72'/%3E%3Cstop%20offset='100%25'%20stop-color='%233689E9'%20stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient%20id='g2'%20cx='30%25'%20cy='92%25'%20r='65%25'%3E%3Cstop%20offset='0%25'%20stop-color='%231CB377'/%3E%3Cstop%20offset='55%25'%20stop-color='%2370CE50'%20stop-opacity='0.45'/%3E%3Cstop%20offset='100%25'%20stop-color='%233689E9'%20stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient%20id='gb'%20x1='15%25'%20y1='10%25'%20x2='88%25'%20y2='85%25'%3E%3Cstop%20offset='0%25'%20stop-color='%23E94E58'/%3E%3Cstop%20offset='48%25'%20stop-color='%233689E9'/%3E%3Cstop%20offset='100%25'%20stop-color='%233587FF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle%20cx='12'%20cy='8'%20r='5.5'%20fill='url(%23gb)'/%3E%3Ccircle%20cx='12'%20cy='8'%20r='5.5'%20fill='url(%23g2)'/%3E%3Ccircle%20cx='12'%20cy='8'%20r='5.5'%20fill='url(%23g1)'/%3E%3Cpath%20d='M13.498%2014.838A5.5%205.5%200%201%201%205.349%2010.181A7%207%200%200%200%2013.498%2014.838Z'%20fill='%23D97757'/%3E%3Cpath%20d='M18.651%2010.181A5.5%205.5%200%201%201%2013.172%2019.717A7%207%200%200%200%2014.969%2014.339A7%207%200%200%200%2018.651%2010.181Z'%20fill='%2310A37F'/%3E%3C/svg%3E";
+
+    const MODEL_MENU_CONTAINER_SEL =
+      '[role="menu"], [role="listbox"], [data-radix-menu-content], [data-select-popup], [data-radix-popper-content-wrapper]';
+    const MODEL_ROW_ITEM_SEL = '[role="menuitemradio"], [role="menuitem"], [role="option"]';
+    const ORCH_HEAVY_ANC_SEL =
+      '[data-testid="conversation-view"], [data-markdown-root], .monaco-editor, .monaco-diff-editor, .xterm, .pdf-sdk-root, [data-mention-menu]';
+    const ORCH_HEAVY_DESC_SEL =
+      '#root, #app, .monaco-workbench, .agy-home, [data-testid="conversation-view"], [id="antigravity.agentSidePanelInputBox"], [data-markdown-root], .monaco-editor, .monaco-diff-editor, .xterm, .pdf-sdk-root';
+    const ORCH_APP_ROOT_ID_RE = /^(?:root|app|workbench)$/i;
+    const KNOWN_PEER_MODEL_RE = /\b(Gemini|Claude|GPT)\b/i;
+    const ORCH_TITLE_EXACT_RE = /^(?:Orchestrator|编排器)(?:\s*\([^)]+\))?$/i;
+    const ORCH_SETTINGS_EXCLUDE_RE = /(?:Settings|设置)/i;
+
+    let orchPortalObs = null;
+    let orchSubtreeObs = null;
+    let orchObservedRoots = new WeakSet();
+    let orchShallowPortalSet = new WeakSet();
+    let orchRafId = null;
+    let cachedTriggerBrandSpec = null;
+    const ORCH_SUBTREE_OBS_OPTS = {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['data-ag-model-key', 'aria-checked', 'data-state']
+    };
+
+    function isNodePreceding(a, b) {
+      if (!a || !b || a === b) return false;
+      if (typeof a.compareDocumentPosition === 'function') {
+        return Boolean(a.compareDocumentPosition(b) & 4); // DOCUMENT_POSITION_FOLLOWING
+      }
+      return false;
+    }
+
+    function isBrokenRasterImg(el) {
+      if (!el || el.nodeType !== 1 || !el.tagName || el.tagName.toUpperCase() !== 'IMG') return false;
+      const src = (el.getAttribute('src') || '').trim();
+      if (!src) return false;
+      if (/\.svg(?:[?#]|$)/i.test(src) || /^data:image\/svg\+xml/i.test(src)) return false;
+      return Boolean(el.complete && typeof el.naturalWidth === 'number' && el.naturalWidth === 0);
+    }
+
+    function isVisiblyHealthyNativeIcon(el) {
+      if (!el || el.nodeType !== 1) return false;
+      if (el.getAttribute('data-ag-orch-icon') === '1' || el.getAttribute('data-ag-orch-hidden-broken') === '1') {
+        return false;
+      }
+      const tag = el.tagName.toUpperCase();
+      if (tag === 'IMG') {
+        const src = (el.getAttribute('src') || '').trim();
+        if (!src) return false;
+        if (isBrokenRasterImg(el)) {
+          return false;
+        }
+        return true;
+      }
+      if (tag === 'SVG') {
+        if (el.querySelector && !el.querySelector('path, circle, rect, polygon, polyline, line, ellipse, image, use')) {
+          return false;
+        }
+        return true;
+      }
+      return false;
+    }
+
+    function hasValidOrchestratorModelKey(el) {
+      if (!el || !el.getAttribute || el.getAttribute('data-ag-model-key') !== 'orchestrator') return false;
+      const expected = el.getAttribute('data-ag-model-key-val');
+      const curTxt = (el.textContent || '').trim();
+      if (expected && curTxt !== expected) {
+        if (el.removeAttribute) {
+          el.removeAttribute('data-ag-model-key');
+          el.removeAttribute('data-ag-model-key-val');
+        }
+        return false;
+      }
+      return Boolean(curTxt);
+    }
+
+    function findPrimaryTextElement(rowEl, matchFn) {
+      if (!rowEl || rowEl.nodeType !== 1) return null;
+      if (rowEl.querySelector) {
+        const marked = rowEl.querySelector('[data-ag-model-key="orchestrator"]');
+        if (marked && hasValidOrchestratorModelKey(marked) && matchFn((marked.textContent || '').trim(), marked)) {
+          return marked;
+        }
+      }
+      if (typeof document.createTreeWalker === 'function') {
+        const w = document.createTreeWalker(rowEl, 4 /* NodeFilter.SHOW_TEXT */);
+        while (w.nextNode()) {
+          const tn = w.currentNode;
+          const t = (tn.nodeValue || '').trim();
+          if (!t) continue;
+          const p = tn.parentElement || rowEl;
+          if (matchFn(t, p)) return p;
+        }
+      }
+      return null;
+    }
+
+    function findOrchestratorTitleEl(rowEl) {
+      if (!rowEl || rowEl.nodeType !== 1) return null;
+      const fullTxt = (rowEl.textContent || '').trim();
+      if (!fullTxt || ORCH_SETTINGS_EXCLUDE_RE.test(fullTxt)) return null;
+      return findPrimaryTextElement(rowEl, (t, el) => {
+        if (hasValidOrchestratorModelKey(el)) return true;
+        return ORCH_TITLE_EXACT_RE.test(t);
+      });
+    }
+
+    function findPeerModelTitleEl(rowEl) {
+      if (!rowEl || rowEl.nodeType !== 1) return null;
+      if (findOrchestratorTitleEl(rowEl)) return null;
+      return findPrimaryTextElement(rowEl, (t) => KNOWN_PEER_MODEL_RE.test(t));
+    }
+
+    function collectLeadingGraphics(rowEl, titleEl) {
+      const list = [];
+      if (!rowEl || !titleEl || !rowEl.querySelectorAll) return list;
+      const candidates = rowEl.querySelectorAll('img, svg');
+      for (let i = 0; i < candidates.length; i++) {
+        const g = candidates[i];
+        if (g.getAttribute('data-ag-orch-icon') === '1') continue;
+        if (titleEl.contains(g) && g !== titleEl) {
+          if (isNodePreceding(g, titleEl.firstChild || titleEl)) {
+            list.push(g);
+          }
+          continue;
+        }
+        if (isNodePreceding(g, titleEl)) {
+          list.push(g);
+        }
+      }
+      return list;
+    }
+
+    function isRowChecked(rowEl) {
+      if (!rowEl || !rowEl.getAttribute) return false;
+      return (
+        rowEl.getAttribute('aria-checked') === 'true' ||
+        rowEl.getAttribute('aria-selected') === 'true' ||
+        rowEl.getAttribute('data-state') === 'checked'
+      );
+    }
+
+    function extractBrandIconSpecFromPeer(peerRow, peerTitleEl) {
+      const graphics = collectLeadingGraphics(peerRow, peerTitleEl).filter(isVisiblyHealthyNativeIcon);
+      if (graphics.length === 0) return null;
+      // 紧邻模型标题左侧的图标即为品牌图标（若最左侧另有单选对勾 indicator，它排在 index 0，品牌图标排在末尾）
+      const refIcon = graphics[graphics.length - 1];
+      const uncheckedLeadingCount = !isRowChecked(peerRow) ? graphics.length : null;
+      let widthPx = 0;
+      let heightPx = 0;
+      let cs = null;
+      if (typeof window.getComputedStyle === 'function') {
+        try {
+          cs = window.getComputedStyle(refIcon);
+          const cw = parseFloat((cs && cs.width) || '');
+          const ch = parseFloat((cs && cs.height) || '');
+          // getComputedStyle 不受弹出菜单入场动画 transform: scale(0.95) 影响，返回真实布局 CSS 像素
+          if (cw >= 10 && cw <= 32) widthPx = Math.round(cw * 100) / 100;
+          if (ch >= 10 && ch <= 32) heightPx = Math.round(ch * 100) / 100;
+        } catch (e) {}
+      }
+      if (!widthPx || !heightPx) {
+        const attrW = parseFloat(refIcon.getAttribute('width') || '');
+        const attrH = parseFloat(refIcon.getAttribute('height') || '');
+        if (!widthPx && attrW >= 10 && attrW <= 32) widthPx = attrW;
+        if (!heightPx && attrH >= 10 && attrH <= 32) heightPx = attrH;
+      }
+      const rawIconClass = (refIcon.getAttribute('class') || '').trim();
+      const parentSlot = refIcon.parentElement;
+      const hasDedicatedSlot = Boolean(
+        parentSlot &&
+          parentSlot !== peerRow &&
+          !parentSlot.contains(peerTitleEl) &&
+          parentSlot.children.length === 1 &&
+          !(parentSlot.textContent || '').trim()
+      );
+      let marginRight = '';
+      if (!hasDedicatedSlot && cs) {
+        if (cs.marginInlineEnd && cs.marginInlineEnd !== '0px') {
+          marginRight = cs.marginInlineEnd;
+        } else if (cs.marginRight && cs.marginRight !== '0px') {
+          marginRight = cs.marginRight;
+        }
+      }
+      let stepsUpFromTitleToLca = 1;
+      {
+        const iconAncestors = new Set();
+        let a = refIcon;
+        while (a) {
+          iconAncestors.add(a);
+          if (a === peerRow) break;
+          a = a.parentElement;
+        }
+        let curT = peerTitleEl;
+        let steps = 0;
+        while (curT && !iconAncestors.has(curT)) {
+          curT = curT.parentElement;
+          steps++;
+        }
+        if (steps >= 1 && steps <= 6) {
+          stepsUpFromTitleToLca = steps;
+        }
+      }
+      return {
+        widthPx: widthPx || (rawIconClass ? 0 : 16),
+        heightPx: heightPx || (rawIconClass ? 0 : 16),
+        iconClass: rawIconClass,
+        hasDedicatedSlot,
+        slotTag: hasDedicatedSlot ? parentSlot.tagName.toLowerCase() : 'span',
+        slotClass: hasDedicatedSlot ? (parentSlot.getAttribute('class') || '').trim() : '',
+        marginRight,
+        uncheckedLeadingCount,
+        stepsUpFromTitleToLca
+      };
+    }
+
+    function createOrchestratorIconImg(spec, fillExistingSlot = false) {
+      const img = document.createElement('img');
+      img.setAttribute('data-ag-orch-icon', '1');
+      img.setAttribute('alt', '');
+      img.setAttribute('aria-hidden', 'true');
+      img.setAttribute('decoding', 'async');
+      img.src = ORCHESTRATOR_ICON_DATA_URI;
+      if (spec && spec.iconClass) {
+        img.className = spec.iconClass;
+      }
+      if (spec && spec.widthPx > 0) {
+        img.style.width = `${spec.widthPx}px`;
+      } else if (fillExistingSlot) {
+        img.style.width = '100%';
+      } else if (!spec || !spec.iconClass) {
+        img.style.width = '16px';
+      }
+      if (spec && spec.heightPx > 0) {
+        img.style.height = `${spec.heightPx}px`;
+      } else if (fillExistingSlot) {
+        img.style.height = '100%';
+      } else if (!spec || !spec.iconClass) {
+        img.style.height = '16px';
+      }
+      img.style.flexShrink = '0';
+      // 必须使用 block 而非 inline-block，彻底消除继承菜单 line-height 产生的行盒基线(strut)下沉 3px 偏移
+      img.style.display = 'block';
+      img.style.alignSelf = 'center';
+      img.style.objectFit = 'contain';
+      if (spec && !spec.hasDedicatedSlot && !fillExistingSlot && spec.marginRight) {
+        img.style.marginInlineEnd = spec.marginRight;
+      }
+      return img;
+    }
+
+    function findDirectChildBranch(ancestor, target) {
+      let cur = target;
+      while (cur && cur.parentElement && cur.parentElement !== ancestor) {
+        cur = cur.parentElement;
+      }
+      return cur && cur.parentElement === ancestor ? cur : null;
+    }
+
+    function findTitleRowFlexParent(rowEl, titleEl, peerSpec) {
+      if (peerSpec && peerSpec.stepsUpFromTitleToLca >= 1) {
+        let cur = titleEl;
+        let steps = 0;
+        while (cur && cur !== rowEl && cur.parentElement && steps < peerSpec.stepsUpFromTitleToLca - 1) {
+          cur = cur.parentElement;
+          steps++;
+        }
+        if (cur && cur !== rowEl && cur.parentElement) {
+          const p = cur.parentElement;
+          const pClass = (p.getAttribute && p.getAttribute('class')) || '';
+          if (!/\bflex-col\b|\bgrid-rows\b/.test(pClass)) {
+            return { container: p, beforeBranch: cur };
+          }
+        }
+      }
+      let cur = titleEl;
+      while (cur && cur !== rowEl && cur.parentElement) {
+        const p = cur.parentElement;
+        // 如果父容器是竖排包裹了标题 + 副标题（如 flex-col）或内联基线文字组（items-baseline），继续向上找横排行容器
+        const pClass = (p.getAttribute && p.getAttribute('class')) || '';
+        const isInnerTextWrap = /\bflex-col\b|\bgrid-rows\b|\bitems-baseline\b/.test(pClass);
+        if (!isInnerTextWrap) {
+          return { container: p, beforeBranch: cur };
+        }
+        cur = p;
+      }
+      const branch = findDirectChildBranch(rowEl, titleEl);
+      return { container: rowEl, beforeBranch: branch };
+    }
+
+    function ensureOrchestratorIconOnRow(orchRow, orchTitleEl, peerSpec, uncheckedPeer) {
+      if (!orchRow || !orchTitleEl) return;
+      if (orchRow.querySelector && orchRow.querySelector('[data-ag-orch-icon="1"]')) return;
+
+      const allLeading = collectLeadingGraphics(orchRow, orchTitleEl);
+      const healthyLeading = allLeading.filter(isVisiblyHealthyNativeIcon);
+      const brokenImgs = allLeading.filter(isBrokenRasterImg);
+
+      // 计算该行若自带单选选中勾时应占用的非品牌前缀图标数（通常未选中 0 个、选中且带左侧 radio check 时 1 个）
+      let expectedCheckIcons = 0;
+      if (isRowChecked(orchRow) && peerSpec && peerSpec.uncheckedLeadingCount === 1) {
+        // 未选中兄弟行有 1 个图形（即品牌图标，说明未选中无 check svg）；
+        // 检查当前菜单是否有选中兄弟行拥有 2 个图形，若是则左侧多出的 1 个是选中对勾
+        if (healthyLeading.length >= 2) {
+          return; // 既有对勾又有原生品牌图标 -> 自动退让
+        }
+        if (healthyLeading.length === 1) {
+          const g0 = healthyLeading[0];
+          const p0 = g0.parentElement;
+          const looksLikeCheckIndicator = Boolean(
+            (p0 && p0.hasAttribute && (p0.hasAttribute('data-state') || /indicator/i.test(p0.className || ''))) ||
+              (g0.tagName.toUpperCase() === 'SVG' &&
+                !g0.querySelector('circle, image, linearGradient, radialGradient') &&
+                g0.querySelectorAll('path, polyline').length === 1)
+          );
+          if (!looksLikeCheckIndicator) {
+            return; // 这 1 个图标本身就是原生品牌图标 -> 自动退让
+          }
+          expectedCheckIcons = 1;
+        }
+      } else if (healthyLeading.length > expectedCheckIcons) {
+        return; // 原生已渲染正常可见的品牌图标 -> 自动退让
+      }
+
+      const iconImg = createOrchestratorIconImg(peerSpec);
+
+      // 形态 B：存在加载失败的 0 宽高原生 <img>，原位隐藏并替换
+      if (brokenImgs.length > 0) {
+        const broken = brokenImgs[brokenImgs.length - 1];
+        if (!iconImg.className && broken.className) {
+          iconImg.className = broken.className;
+        }
+        broken.setAttribute('data-ag-orch-hidden-broken', '1');
+        broken.style.display = 'none';
+        if (broken.parentNode) {
+          broken.parentNode.insertBefore(iconImg, broken.nextSibling);
+          return;
+        }
+      }
+
+      const { container, beforeBranch } = findTitleRowFlexParent(orchRow, orchTitleEl, peerSpec);
+      if (!container) return;
+
+      // 形态 A：仅当兄弟模型行明确具有专用品牌图标槽位且当前前驱空节点类名与之一致时才复用空槽，杜绝误塞进 radio 对勾槽
+      const prevSib = beforeBranch ? beforeBranch.previousElementSibling : null;
+      if (
+        prevSib &&
+        peerSpec &&
+        peerSpec.hasDedicatedSlot &&
+        (!peerSpec.slotClass || prevSib.className === peerSpec.slotClass) &&
+        prevSib.children.length === 0 &&
+        !(prevSib.textContent || '').trim() &&
+        !(
+          uncheckedPeer &&
+          prevSib === container.firstElementChild &&
+          uncheckedPeer.firstElementChild &&
+          uncheckedPeer.firstElementChild.children.length === 0 &&
+          !(uncheckedPeer.firstElementChild.textContent || '').trim()
+        )
+      ) {
+        const slotImg = createOrchestratorIconImg(peerSpec, true);
+        slotImg.style.margin = 'auto';
+        if (prevSib.style && !prevSib.style.display) {
+          prevSib.setAttribute('data-ag-orch-filled-slot', '1');
+          prevSib.style.display = 'inline-flex';
+          prevSib.style.alignItems = 'center';
+          prevSib.style.justifyContent = 'center';
+        }
+        prevSib.appendChild(slotImg);
+        return;
+      }
+
+      // 形态 C：原生直接省略了品牌图标节点，按兄弟模型行规格复刻槽位或直接前置插入
+      if (peerSpec && peerSpec.hasDedicatedSlot) {
+        const slot = document.createElement(peerSpec.slotTag || 'span');
+        slot.setAttribute('data-ag-orch-icon-slot', '1');
+        slot.setAttribute('aria-hidden', 'true');
+        if (peerSpec.slotClass) {
+          slot.className = peerSpec.slotClass;
+        } else {
+          slot.style.display = 'inline-flex';
+          slot.style.alignItems = 'center';
+          slot.style.justifyContent = 'center';
+          slot.style.flexShrink = '0';
+        }
+        slot.appendChild(iconImg);
+        container.insertBefore(slot, beforeBranch || container.firstChild);
+      } else {
+        if (!peerSpec || (!peerSpec.slotClass && !peerSpec.iconClass && !peerSpec.marginRight)) {
+          iconImg.style.marginInlineEnd = '6px';
+        }
+        container.insertBefore(iconImg, beforeBranch || container.firstChild);
+      }
+    }
+
+    function syncModelMenuContainer(menuEl) {
+      if (!menuEl || menuEl.nodeType !== 1 || !menuEl.isConnected || !menuEl.querySelectorAll) return;
+      if (menuEl.querySelector('[data-testid="conversation-view"]')) return;
+
+      let rows = Array.from(menuEl.querySelectorAll(MODEL_ROW_ITEM_SEL));
+      if (rows.length === 0) {
+        rows = Array.from(menuEl.querySelectorAll('button'));
+      }
+      if (rows.length === 0) return;
+
+      let peerSpec = null;
+      let uncheckedPeerRow = null;
+      const orchEntries = [];
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const orchTitle = findOrchestratorTitleEl(r);
+        if (orchTitle) {
+          orchEntries.push({ row: r, titleEl: orchTitle });
+          continue;
+        }
+        const peerTitle = findPeerModelTitleEl(r);
+        if (peerTitle) {
+          const spec = extractBrandIconSpecFromPeer(r, peerTitle);
+          if (spec) {
+            if (!isRowChecked(r)) {
+              peerSpec = spec;
+              uncheckedPeerRow = r;
+            } else if (!peerSpec) {
+              peerSpec = spec;
+            }
+          }
+        }
+      }
+
+      if (orchEntries.length === 0) return;
+      const isConfirmedModelMenu = Boolean(
+        peerSpec ||
+          (menuEl.matches && menuEl.matches('[data-testid*="model-selector"], [data-testid*="orchestrator"]')) ||
+          menuEl.querySelector('[data-testid*="model-selector"], [data-testid*="orchestrator"]')
+      );
+      if (!isConfirmedModelMenu) return;
+
+      for (let i = 0; i < orchEntries.length; i++) {
+        ensureOrchestratorIconOnRow(orchEntries[i].row, orchEntries[i].titleEl, peerSpec, uncheckedPeerRow);
+      }
+    }
+
+    function syncModelSelectorTriggers() {
+      if (!document.body || !document.body.querySelectorAll) return;
+      const triggers = document.body.querySelectorAll('[data-testid="model-selector-trigger"]');
+      for (let i = 0; i < triggers.length; i++) {
+        const trig = triggers[i];
+        const orchTitle = findOrchestratorTitleEl(trig);
+        if (!orchTitle) {
+          // 当前选中的是其他模型（如 Gemini / Claude）：顺手采样宿主是否在胶囊左侧展示品牌图标，并清理旧的 Orchestrator 补齐图标
+          const staleSlot = trig.querySelector('[data-ag-orch-icon-slot="1"]');
+          if (staleSlot) staleSlot.remove();
+          const staleImg = trig.querySelector('[data-ag-orch-icon="1"]');
+          if (staleImg) staleImg.remove();
+          const peerTitle = findPeerModelTitleEl(trig);
+          if (peerTitle) {
+            const spec = extractBrandIconSpecFromPeer(trig, peerTitle);
+            if (spec) cachedTriggerBrandSpec = spec;
+          }
+          continue;
+        }
+        // 当前胶囊选中的是 Orchestrator：若宿主胶囊对其他模型本来有左侧品牌图标（或胶囊内有裂图），则同步补齐
+        const leading = collectLeadingGraphics(trig, orchTitle);
+        const hasBroken = leading.some(isBrokenRasterImg);
+        if (cachedTriggerBrandSpec || hasBroken) {
+          ensureOrchestratorIconOnRow(trig, orchTitle, cachedTriggerBrandSpec, null);
+        }
+      }
+    }
+
+    function isAppShellRootForOrch(el) {
+      if (!el || el.nodeType !== 1) return false;
+      const id = (el.getAttribute && el.getAttribute('id')) || '';
+      if (id && ORCH_APP_ROOT_ID_RE.test(id)) return true;
+      if (el.classList && el.classList.contains('monaco-workbench')) return true;
+      if (el.tagName === 'MAIN') return true;
+      return false;
+    }
+
+    function isEligibleModelMenuSurface(el) {
+      if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement) return false;
+      if (isAppShellRootForOrch(el)) return false;
+      if (el.closest && el.closest(ORCH_HEAVY_ANC_SEL)) return false;
+      if (el.querySelector && el.querySelector(ORCH_HEAVY_DESC_SEL)) return false;
+      return true;
+    }
+
+    function observeMenuRootForOrchIcon(el) {
+      if (!el || el.nodeType !== 1 || !el.isConnected) return;
+      if (!isEligibleModelMenuSurface(el)) return;
+      if (orchSubtreeObs && !orchObservedRoots.has(el)) {
+        orchObservedRoots.add(el);
+        try {
+          orchSubtreeObs.observe(el, ORCH_SUBTREE_OBS_OPTS);
+        } catch (e) {}
+      }
+      syncModelMenuContainer(el);
+    }
+
+    function inspectPortalNodeForOrchIcon(n) {
+      if (!n || n.nodeType !== 1 || !n.isConnected || isAppShellRootForOrch(n)) return;
+      if (n.closest && n.closest(ORCH_HEAVY_ANC_SEL)) return;
+      if (n.matches && n.matches(MODEL_MENU_CONTAINER_SEL) && isEligibleModelMenuSurface(n)) {
+        observeMenuRootForOrchIcon(n);
+        return;
+      }
+      if (
+        n.parentElement === document.body &&
+        n.tagName !== 'SCRIPT' &&
+        n.tagName !== 'STYLE' &&
+        n.tagName !== 'LINK' &&
+        !(n.querySelector && n.querySelector(ORCH_HEAVY_DESC_SEL)) &&
+        orchPortalObs &&
+        !orchShallowPortalSet.has(n)
+      ) {
+        orchShallowPortalSet.add(n);
+        try {
+          orchPortalObs.observe(n, { childList: true, subtree: false });
+        } catch (e) {}
+      }
+      if (n.querySelectorAll) {
+        const subMenus = n.querySelectorAll(MODEL_MENU_CONTAINER_SEL) || [];
+        for (let k = 0; k < subMenus.length; k++) {
+          observeMenuRootForOrchIcon(subMenus[k]);
+        }
+      }
+    }
+
+    function scanAllModelSurfacesForOrchIcon() {
+      if (!document.body || typeof document.body.querySelectorAll !== 'function') return;
+      syncModelSelectorTriggers();
+      const menus = document.body.querySelectorAll(MODEL_MENU_CONTAINER_SEL) || [];
+      for (let i = 0; i < menus.length; i++) {
+        observeMenuRootForOrchIcon(menus[i]);
+      }
+      const triggers = document.body.querySelectorAll('[data-testid="model-selector-trigger"]') || [];
+      for (let i = 0; i < triggers.length; i++) {
+        const trig = triggers[i];
+        if (trig.closest && trig.closest(ORCH_HEAVY_ANC_SEL)) continue;
+        if (orchSubtreeObs && !orchObservedRoots.has(trig)) {
+          orchObservedRoots.add(trig);
+          try {
+            orchSubtreeObs.observe(trig, ORCH_SUBTREE_OBS_OPTS);
+          } catch (e) {}
+        }
+      }
+    }
+
+    function scheduleOrchIconScan() {
+      if (orchRafId !== null) return;
+      const sched = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
+      orchRafId = sched(() => {
+        orchRafId = null;
+        scanAllModelSurfacesForOrchIcon();
+      });
+    }
+
+    function teardownOrchestratorIconGuard() {
+      if (orchRafId !== null) {
+        try {
+          if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(orchRafId);
+          else clearTimeout(orchRafId);
+        } catch (e) {}
+        orchRafId = null;
+      }
+      if (orchPortalObs) {
+        try {
+          orchPortalObs.disconnect();
+        } catch (e) {}
+        orchPortalObs = null;
+      }
+      if (orchSubtreeObs) {
+        try {
+          orchSubtreeObs.disconnect();
+        } catch (e) {}
+        orchSubtreeObs = null;
+      }
+      orchObservedRoots = new WeakSet();
+      orchShallowPortalSet = new WeakSet();
+      try {
+        document.removeEventListener('pointerdown', scheduleOrchIconScan, true);
+        document.removeEventListener('click', scheduleOrchIconScan, true);
+      } catch (e) {}
+      if (document.body && document.body.querySelectorAll) {
+        document.body.querySelectorAll('[data-ag-orch-icon-slot="1"]').forEach((el) => el.remove());
+        document.body.querySelectorAll('[data-ag-orch-icon="1"]').forEach((el) => el.remove());
+        document.body.querySelectorAll('[data-ag-orch-filled-slot="1"]').forEach((el) => {
+          el.removeAttribute('data-ag-orch-filled-slot');
+          el.style.removeProperty('display');
+          el.style.removeProperty('align-items');
+          el.style.removeProperty('justify-content');
+        });
+        document.body.querySelectorAll('[data-ag-orch-hidden-broken="1"]').forEach((el) => {
+          el.removeAttribute('data-ag-orch-hidden-broken');
+          el.style.removeProperty('display');
+        });
+      }
+    }
+
+    function startOrchestratorIconGuard() {
+      if (!document.body || typeof MutationObserver === 'undefined') return;
+      if (!orchSubtreeObs) {
+        orchSubtreeObs = new MutationObserver(() => {
+          scheduleOrchIconScan();
+        });
+      }
+      if (!orchPortalObs) {
+        orchPortalObs = new MutationObserver((mutations) => {
+          for (let i = 0; i < mutations.length; i++) {
+            const m = mutations[i];
+            if (m.type !== 'childList' || !m.addedNodes) continue;
+            for (let j = 0; j < m.addedNodes.length; j++) {
+              const n = m.addedNodes[j];
+              if (n && n.nodeType === 1) {
+                inspectPortalNodeForOrchIcon(n);
+              }
+            }
+          }
+        });
+        try {
+          orchPortalObs.observe(document.body, { childList: true, subtree: false });
+        } catch (e) {}
+      }
+      try {
+        document.addEventListener('pointerdown', scheduleOrchIconScan, true);
+        document.addEventListener('click', scheduleOrchIconScan, true);
+      } catch (e) {}
+      scanAllModelSurfacesForOrchIcon();
+    }
+
+    window.__ag_orch_icon_cleanup = teardownOrchestratorIconGuard;
+    window.__ag_sync_orchestrator_icons = scanAllModelSurfacesForOrchIcon;
+    if (Array.isArray(window.__ag_cleanup_fns)) {
+      window.__ag_cleanup_fns.push(teardownOrchestratorIconGuard);
+    }
+
+    if (document.body) {
+      startOrchestratorIconGuard();
+    } else if (typeof window.addEventListener === 'function') {
+      window.addEventListener('DOMContentLoaded', startOrchestratorIconGuard, { once: true });
+    }
   }
 
 
@@ -11154,6 +11823,12 @@
     } catch (e) {}
     window.__ag_i18n_observer = null;
   }
+  if (typeof window.__ag_i18n_targeted_cleanup === 'function') {
+    try {
+      window.__ag_i18n_targeted_cleanup();
+    } catch (e) {}
+    window.__ag_i18n_targeted_cleanup = null;
+  }
 
   const DICT = Object.assign(Object.create(null), boot.i18nDict || {});
   window.__ag_i18n_dict = DICT;
@@ -12220,7 +12895,7 @@
       const offExact = staticOfficialEnToZh[s];
       if (typeof offExact === 'string') return offExact;
       const c0Off = s.charCodeAt(0);
-      if (c0Off >= 65 && c0Off <= 90) {
+      if ((c0Off >= 65 && c0Off <= 90) || (c0Off >= 48 && c0Off <= 57)) {
         const offCi = staticOfficialEnToZhCi.get(s.toLowerCase());
         if (typeof offCi === 'string') return offCi;
       }
@@ -12235,7 +12910,7 @@
       if (sNorm !== s && typeof DICT[sNorm] === 'string') return DICT[sNorm];
       if (DICT_APOS.has(sNorm)) return DICT_APOS.get(sNorm);
       const c0 = sNorm.charCodeAt(0);
-      if (c0 < 65 || c0 > 90) return undefined;
+      if (!((c0 >= 65 && c0 <= 90) || (c0 >= 48 && c0 <= 57))) return undefined;
       return DICT_CI.get(sNorm.toLowerCase());
     }
 
@@ -12243,7 +12918,7 @@
     const sNorm = s.indexOf('\u2019') !== -1 || s.indexOf('\u2018') !== -1 ? s.replace(RE_CURLY_APOS, "'") : s;
     const low = sNorm.toLowerCase();
     const c0 = sNorm.charCodeAt(0);
-    const isCapitalized = c0 >= 65 && c0 <= 90;
+    const isCapitalized = (c0 >= 65 && c0 <= 90) || (c0 >= 48 && c0 <= 57);
 
     if (polishedZhById && Object.prototype.hasOwnProperty.call(staticEnToPolished, s)) {
       return staticEnToPolished[s];
@@ -12453,7 +13128,20 @@
       yr: '年',
       yrs: '年'
     };
-    const UNIT_MAP_SHORT = { s: '秒', m: '分钟', h: '小时', d: '天', w: '周', mo: '个月', y: '年', yr: '年' };
+    const UNIT_MAP_SHORT = {
+      s: '秒',
+      m: '分钟',
+      h: '小时',
+      hr: '小时',
+      hrs: '小时',
+      hour: '小时',
+      hours: '小时',
+      d: '天',
+      w: '周',
+      mo: '个月',
+      y: '年',
+      yr: '年'
+    };
     const NAMED_PERIOD_MAP = { weekly: '每周', daily: '每日', monthly: '每月' };
     const MONTH_SHORT_MAP = {
       jan: 1,
@@ -12476,9 +13164,9 @@
     ]);
 
     const RE_PCT_LEFT = /^(<?\d+(?:\.\d+)?)%\s*left$/i;
-    const RE_WINDOW_LIMIT_COMBINED = /^(\d+)\s*([smhd])\s+limit,\s*resets in\s+(.+)$/i;
-    const RE_WINDOW_LIMIT = /^(\d+)\s*([smhd])\s+limit$/i;
-    const RE_NAMED_LIMIT_RESETS = /^(Weekly|Daily|Monthly)\s+limit,\s*resets in\s+(.+)$/i;
+    const RE_WINDOW_LIMIT_COMBINED = /^(\d+)(?:\s*|-)([smhd]|hrs?|hours?)\s+limits?,\s*resets in\s+(.+)$/i;
+    const RE_WINDOW_LIMIT = /^(\d+)(?:\s*|-)([smhd]|hrs?|hours?)\s+limits?$/i;
+    const RE_NAMED_LIMIT_RESETS = /^(Weekly|Daily|Monthly)\s+limits?,\s*resets in\s+(.+)$/i;
     const RE_RESETS_IN = /^Resets in\s+(.+)$/i;
     const RE_SEARCH_GOOGLE = /^Search Google for "(.+)"$/;
     const RE_UPDATED_AT =
@@ -13945,6 +14633,10 @@
       const origRaw = rec && rec.lastVal === currentVal ? rec.origRaw : currentVal;
 
       const nextVal = computeTextTranslation(origRaw, node.parentElement, node);
+      const parentEl = node.parentElement;
+      const isOrchTranslated = Boolean(
+        nextVal !== null && /^Orchestrator(?:\s*\([^)]+\))?$/i.test(origRaw.trim())
+      );
       if (nextVal !== null) {
         origTextMap.set(node, { origRaw, lastVal: nextVal, ver: activeVer });
         if (node.nodeValue !== nextVal) {
@@ -13953,6 +14645,24 @@
       } else if (rec && rec.lastVal === currentVal) {
         node.nodeValue = origRaw;
         origTextMap.delete(node);
+      }
+      if (parentEl && parentEl.setAttribute && parentEl.removeAttribute) {
+        if (isOrchTranslated) {
+          const trimmedNext = nextVal.trim();
+          const changedMark =
+            parentEl.getAttribute('data-ag-model-key') !== 'orchestrator' ||
+            parentEl.getAttribute('data-ag-model-key-val') !== trimmedNext;
+          parentEl.setAttribute('data-ag-model-key', 'orchestrator');
+          parentEl.setAttribute('data-ag-model-key-val', trimmedNext);
+          if (changedMark && typeof window.__ag_sync_orchestrator_icons === 'function') {
+            try {
+              window.__ag_sync_orchestrator_icons();
+            } catch (e) {}
+          }
+        } else if (parentEl.hasAttribute && parentEl.hasAttribute('data-ag-model-key')) {
+          parentEl.removeAttribute('data-ag-model-key');
+          parentEl.removeAttribute('data-ag-model-key-val');
+        }
       }
     }
 
@@ -15350,10 +16060,309 @@
             lastVal: nextNodeVal,
             ver: getActiveI18nRenderVer()
           });
+          if (
+            tNode.parentElement &&
+            tNode.parentElement.setAttribute &&
+            /^Orchestrator(?:\s*\([^)]+\))?$/i.test(hostBaseTrim)
+          ) {
+            tNode.parentElement.setAttribute('data-ag-model-key', 'orchestrator');
+            tNode.parentElement.setAttribute('data-ag-model-key-val', desiredTrimmed);
+          }
         } else {
           origTextMap.delete(tNode);
+          if (
+            tNode.parentElement &&
+            tNode.parentElement.hasAttribute &&
+            tNode.parentElement.hasAttribute('data-ag-model-key')
+          ) {
+            tNode.parentElement.removeAttribute('data-ag-model-key');
+            tNode.parentElement.removeAttribute('data-ag-model-key-val');
+          }
         }
       }
+    }
+
+    // =========================================================================
+    // 原生简体中文下的定点微创汉化兜底（Issue #111 模型菜单 Orchestrator & 用量限额漏翻补齐）
+    // 严格遵守：
+    //  1. 仅在 suspendDomI18n + 简体中文 + 开启「自定义汉化优化」(polishOn) 时启用；关闭时完全退回官方原貌。
+    //  2. 主聊天区 ([data-testid="conversation-view"])、编辑器、终端、PDF 区 0 监听、0 回调，不破坏 v6.5 零扫描性能。
+    //  3. 仅接管模型选择器（底部胶囊 + 弹出菜单/子菜单）与用量配额视图（弹出浮层 + 设置页用量区），支持 user/i18n.override.json。
+    // =========================================================================
+    const TARGETED_POLISH_TRIGGER_SEL =
+      '[data-testid="model-selector-trigger"], [data-testid="models-quota-section"], .settings-modal-container [data-testid*="quota"], .settings-modal-container [data-testid*="usage"]';
+    const TARGETED_POLISH_PORTAL_SEL =
+      '[data-radix-popper-content-wrapper], [data-radix-menu-content], [data-select-popup], [role="menu"], [role="listbox"]';
+    const TARGETED_POLISH_HEAVY_DESC_SEL =
+      '#root, #app, .monaco-workbench, .agy-home, [data-testid="conversation-view"], [id="antigravity.agentSidePanelInputBox"], [data-markdown-root], .monaco-editor, .monaco-diff-editor, .xterm, .pdf-sdk-root';
+    const TARGETED_POLISH_HEAVY_ANC_SEL =
+      '[data-testid="conversation-view"], [data-markdown-root], .monaco-editor, .monaco-diff-editor, .xterm, .pdf-sdk-root, [data-mention-menu]';
+    const TARGETED_APP_ROOT_TAG_OR_ID_RE = /^(?:root|app|workbench)$/i;
+
+    let targetedBodyPortalObs = null;
+    let targetedSubtreeObs = null;
+    let targetedObservedSet = new WeakSet();
+    let targetedShallowPortalSet = new WeakSet();
+    let targetedInteractionBound = false;
+    let targetedSyncRafId = null;
+    const targetedDirtySet = new Set();
+    let targetedMicrotaskQueued = false;
+
+    function flushTargetedDirtyNodes() {
+      targetedMicrotaskQueued = false;
+      if (!window.__ag_i18n_targeted_polish_active) {
+        targetedDirtySet.clear();
+        return;
+      }
+      if (targetedDirtySet.size === 0) return;
+      const nodes = Array.from(targetedDirtySet);
+      targetedDirtySet.clear();
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        if (!n || !n.isConnected) continue;
+        const probeEl = n.nodeType === 3 ? n.parentElement : n;
+        if (probeEl && (isPdfSubtree(probeEl) || (probeEl.closest && probeEl.closest(TARGETED_POLISH_HEAVY_ANC_SEL)))) {
+          continue;
+        }
+        try {
+          scanAndTranslate(n);
+        } catch (e) {}
+      }
+    }
+
+    function enqueueTargetedDirtyNode(node) {
+      if (!node) return;
+      targetedDirtySet.add(node);
+      if (!targetedMicrotaskQueued) {
+        targetedMicrotaskQueued = true;
+        if (typeof queueMicrotask === 'function') {
+          queueMicrotask(flushTargetedDirtyNodes);
+        } else {
+          Promise.resolve().then(flushTargetedDirtyNodes);
+        }
+      }
+    }
+
+    function isAppWorkbenchRootEl(el) {
+      if (!el || el.nodeType !== 1) return false;
+      const id = (el.getAttribute && el.getAttribute('id')) || '';
+      if (id && TARGETED_APP_ROOT_TAG_OR_ID_RE.test(id)) return true;
+      if (el.classList && el.classList.contains('monaco-workbench')) return true;
+      if (el.tagName === 'MAIN') return true;
+      return false;
+    }
+
+    function isIsolatedTargetedSurface(el) {
+      if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement) return false;
+      if (isAppWorkbenchRootEl(el) || isPdfSubtree(el)) return false;
+      if (el.matches && el.matches(TARGETED_POLISH_TRIGGER_SEL)) {
+        if (el.closest && el.closest(TARGETED_POLISH_HEAVY_ANC_SEL)) return false;
+        return true;
+      }
+      if (el.matches && el.matches(TARGETED_POLISH_PORTAL_SEL)) {
+        if (el.closest && el.closest(TARGETED_POLISH_HEAVY_ANC_SEL)) return false;
+        if (el.querySelector && el.querySelector(TARGETED_POLISH_HEAVY_DESC_SEL)) return false;
+        return true;
+      }
+      return false;
+    }
+
+    function observeAndScanTargetedSurface(el) {
+      if (!el || el.nodeType !== 1 || !el.isConnected) return;
+      if (!isIsolatedTargetedSurface(el)) return;
+      if (targetedObservedSet.has(el)) return;
+      if (targetedSubtreeObs) {
+        targetedObservedSet.add(el);
+        try {
+          targetedSubtreeObs.observe(el, I18N_OBS_OPTS);
+        } catch (e) {}
+      }
+      try {
+        scanAndTranslate(el);
+      } catch (e) {}
+    }
+
+    function inspectCandidateForTargetedPolish(rootEl) {
+      if (!rootEl || rootEl.nodeType !== 1 || !rootEl.isConnected || isPdfSubtree(rootEl)) return;
+      if (isIsolatedTargetedSurface(rootEl)) {
+        observeAndScanTargetedSurface(rootEl);
+        return;
+      }
+      // 若是直接挂在 body 下的非主应用顶层 Portal 包装层（如 <div data-floating-ui-portal>），
+      // 仅用 { childList: true, subtree: false } 浅观察 1 层直接子元素挂载，严禁对未知空壳挂 subtree: true！
+      if (
+        rootEl.parentElement === document.body &&
+        !isAppWorkbenchRootEl(rootEl) &&
+        rootEl.tagName !== 'SCRIPT' &&
+        rootEl.tagName !== 'STYLE' &&
+        rootEl.tagName !== 'LINK' &&
+        !(rootEl.querySelector && rootEl.querySelector(TARGETED_POLISH_HEAVY_DESC_SEL)) &&
+        targetedBodyPortalObs &&
+        !targetedShallowPortalSet.has(rootEl)
+      ) {
+        targetedShallowPortalSet.add(rootEl);
+        try {
+          targetedBodyPortalObs.observe(rootEl, { childList: true, subtree: false });
+        } catch (e) {}
+      }
+      if (!rootEl.querySelectorAll) return;
+      const triggers = rootEl.querySelectorAll(TARGETED_POLISH_TRIGGER_SEL) || [];
+      for (let i = 0; i < triggers.length; i++) {
+        observeAndScanTargetedSurface(triggers[i]);
+      }
+      const portals = rootEl.querySelectorAll(TARGETED_POLISH_PORTAL_SEL) || [];
+      for (let i = 0; i < portals.length; i++) {
+        observeAndScanTargetedSurface(portals[i]);
+      }
+    }
+
+    function syncMountedTargetedSurfacesNow() {
+      if (!document.body || !window.__ag_i18n_targeted_polish_active) return;
+      if (typeof document.body.querySelectorAll !== 'function') return;
+      const triggers = document.body.querySelectorAll(TARGETED_POLISH_TRIGGER_SEL) || [];
+      for (let i = 0; i < triggers.length; i++) {
+        observeAndScanTargetedSurface(triggers[i]);
+      }
+      const portals = document.body.querySelectorAll(TARGETED_POLISH_PORTAL_SEL) || [];
+      for (let i = 0; i < portals.length; i++) {
+        observeAndScanTargetedSurface(portals[i]);
+      }
+    }
+
+    function onTargetedUserInteraction() {
+      if (!window.__ag_i18n_targeted_polish_active || targetedSyncRafId !== null) return;
+      const sched = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
+      targetedSyncRafId = sched(() => {
+        targetedSyncRafId = null;
+        syncMountedTargetedSurfacesNow();
+      });
+    }
+
+    function stopTargetedPolishOverlay() {
+      window.__ag_i18n_targeted_polish_active = false;
+      targetedDirtySet.clear();
+      if (targetedSyncRafId !== null) {
+        try {
+          if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(targetedSyncRafId);
+          else clearTimeout(targetedSyncRafId);
+        } catch (e) {}
+        targetedSyncRafId = null;
+      }
+      if (targetedBodyPortalObs) {
+        try {
+          targetedBodyPortalObs.disconnect();
+        } catch (e) {}
+        targetedBodyPortalObs = null;
+      }
+      if (targetedSubtreeObs) {
+        try {
+          targetedSubtreeObs.disconnect();
+        } catch (e) {}
+        targetedSubtreeObs = null;
+      }
+      targetedObservedSet = new WeakSet();
+      targetedShallowPortalSet = new WeakSet();
+      if (targetedInteractionBound && typeof document !== 'undefined') {
+        try {
+          document.removeEventListener('pointerdown', onTargetedUserInteraction, true);
+          document.removeEventListener('click', onTargetedUserInteraction, true);
+        } catch (e) {}
+        targetedInteractionBound = false;
+      }
+    }
+
+    function startTargetedPolishOverlay() {
+      if (!document.body || typeof MutationObserver === 'undefined') return;
+      window.__ag_i18n_targeted_polish_active = true;
+      if (!targetedSubtreeObs) {
+        targetedSubtreeObs = new MutationObserver((mutations) => {
+          if (!window.__ag_i18n_targeted_polish_active) return;
+          const activeVer = typeof getActiveI18nRenderVer === 'function' ? getActiveI18nRenderVer() : PATCH_VERSION;
+          const batchSafeSet = new Set();
+          for (let i = 0; i < mutations.length; i++) {
+            const m = mutations[i];
+            if (m.type === 'characterData') {
+              const t = m.target;
+              if (!t) continue;
+              const rec = origTextMap.get(t);
+              if (rec && rec.lastVal === t.nodeValue && rec.ver === activeVer) continue;
+              if (t.parentElement && !isPdfSubtree(t.parentElement) && !isExcludedElement(t.parentElement, batchSafeSet)) {
+                enqueueTargetedDirtyNode(t);
+              }
+            } else if (m.type === 'attributes') {
+              const el = m.target;
+              const attr = m.attributeName;
+              if (!el || el.nodeType !== 1 || !attr) continue;
+              if (attr !== 'title' && attr !== 'placeholder' && attr !== 'aria-label') continue;
+              if (isPdfSubtree(el)) continue;
+              const origDataAttr = 'data-ag-orig-' + attr;
+              if (
+                el['__ag_attr_ver_' + attr] === activeVer &&
+                el.getAttribute(origDataAttr + '-last') === el.getAttribute(attr)
+              ) {
+                continue;
+              }
+              if (canTranslateElementAttrs(el, batchSafeSet)) {
+                try {
+                  translateSingleAttr(el, attr, origDataAttr, resolveAttrTranslation);
+                } catch (e) {}
+              }
+            } else if (m.type === 'childList' && m.addedNodes.length > 0) {
+              if (m.target && m.target.nodeType === 1 && isPdfSubtree(m.target)) continue;
+              for (let j = 0; j < m.addedNodes.length; j++) {
+                const n = m.addedNodes[j];
+                if (!n) continue;
+                if (n.nodeType === 1) {
+                  if (isPdfSubtree(n)) continue;
+                  enqueueTargetedDirtyNode(n);
+                } else if (n.nodeType === 3) {
+                  if (n.parentElement && isPdfSubtree(n.parentElement)) continue;
+                  enqueueTargetedDirtyNode(n);
+                }
+              }
+            }
+          }
+        });
+      }
+      if (!targetedBodyPortalObs) {
+        targetedBodyPortalObs = new MutationObserver((mutations) => {
+          if (!window.__ag_i18n_targeted_polish_active) return;
+          for (let i = 0; i < mutations.length; i++) {
+            const m = mutations[i];
+            if (m.type !== 'childList' || !m.addedNodes) continue;
+            for (let j = 0; j < m.addedNodes.length; j++) {
+              const n = m.addedNodes[j];
+              if (n && n.nodeType === 1) {
+                inspectCandidateForTargetedPolish(n);
+              }
+            }
+          }
+        });
+        try {
+          targetedBodyPortalObs.observe(document.body, { childList: true, subtree: false });
+        } catch (e) {}
+      }
+      if (!targetedInteractionBound && typeof document !== 'undefined') {
+        try {
+          document.addEventListener('pointerdown', onTargetedUserInteraction, true);
+          document.addEventListener('click', onTargetedUserInteraction, true);
+          targetedInteractionBound = true;
+        } catch (e) {}
+      }
+      syncMountedTargetedSurfacesNow();
+    }
+
+    window.__ag_i18n_targeted_cleanup = stopTargetedPolishOverlay;
+    if (Array.isArray(window.__ag_cleanup_fns)) {
+      window.__ag_cleanup_fns.push(() => {
+        stopTargetedPolishOverlay();
+        if (document.body && document.body.querySelectorAll) {
+          document.body.querySelectorAll('[data-ag-model-key="orchestrator"], [data-ag-model-key-val]').forEach((el) => {
+            el.removeAttribute('data-ag-model-key');
+            el.removeAttribute('data-ag-model-key-val');
+          });
+        }
+      });
     }
 
     let lastAppliedDomI18nSig = '';
@@ -15421,7 +16430,11 @@
           }
         } else if (stateChanged) {
           if (isHostNativeSimplifiedChineseLocale()) {
-            reconcileMountedCatalogDomOnce(polishOn ? 'polished-zh' : 'official-zh');
+            if (polishedZhById) {
+              reconcileMountedCatalogDomOnce(polishOn ? 'polished-zh' : 'official-zh');
+            } else if (!polishOn) {
+              restoreAllTranslations(document.body);
+            }
           } else {
             restoreAllTranslations(document.body);
             if (!isHostNativeNonEnLocale() && polishedZhById) {
@@ -15429,7 +16442,16 @@
             }
           }
         }
+        const shouldRunTargetedNativePolish = Boolean(
+          !IS_SWARM_PLUGIN_FRAME && zhSimp && polishOn && isHostNativeSimplifiedChineseLocale()
+        );
+        if (shouldRunTargetedNativePolish) {
+          startTargetedPolishOverlay();
+        } else {
+          stopTargetedPolishOverlay();
+        }
       } else {
+        stopTargetedPolishOverlay();
         if (IS_SWARM_PLUGIN_FRAME) {
           if (polishOn) {
             if (swarmShieldCleanups.length === 0) {

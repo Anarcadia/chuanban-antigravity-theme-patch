@@ -523,3 +523,665 @@
     );
   }
 
+  // ============================================================================
+  // 2d. Orchestrator 官方三原色纯矢量图标补齐守卫（双仓共享 · 原生缺位自动对齐补齐，原生自带自动退让）
+  // 几何与色值 1:1 复刻自 Antigravity 官方 orchestrator.svg（顶部 Google/Gemini 四色柔光球 + #D97757 Claude 橙 + #10A37F GPT 绿）
+  // ============================================================================
+  if (typeof window.__ag_orch_icon_cleanup === 'function') {
+    try {
+      window.__ag_orch_icon_cleanup();
+    } catch (e) {}
+    window.__ag_orch_icon_cleanup = null;
+  }
+
+  if (!IS_SWARM_PLUGIN_FRAME && ENABLED && typeof document !== 'undefined') {
+    const ORCHESTRATOR_ICON_DATA_URI =
+      "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='24'%20height='24'%20viewBox='1.5%201.35%2021%2021'%20fill='none'%3E%3Cdefs%3E%3CradialGradient%20id='g1'%20cx='22%25'%20cy='18%25'%20r='78%25'%3E%3Cstop%20offset='0%25'%20stop-color='%23FB443D'/%3E%3Cstop%20offset='38%25'%20stop-color='%23E9C21F'%20stop-opacity='0.72'/%3E%3Cstop%20offset='100%25'%20stop-color='%233689E9'%20stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient%20id='g2'%20cx='30%25'%20cy='92%25'%20r='65%25'%3E%3Cstop%20offset='0%25'%20stop-color='%231CB377'/%3E%3Cstop%20offset='55%25'%20stop-color='%2370CE50'%20stop-opacity='0.45'/%3E%3Cstop%20offset='100%25'%20stop-color='%233689E9'%20stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient%20id='gb'%20x1='15%25'%20y1='10%25'%20x2='88%25'%20y2='85%25'%3E%3Cstop%20offset='0%25'%20stop-color='%23E94E58'/%3E%3Cstop%20offset='48%25'%20stop-color='%233689E9'/%3E%3Cstop%20offset='100%25'%20stop-color='%233587FF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle%20cx='12'%20cy='8'%20r='5.5'%20fill='url(%23gb)'/%3E%3Ccircle%20cx='12'%20cy='8'%20r='5.5'%20fill='url(%23g2)'/%3E%3Ccircle%20cx='12'%20cy='8'%20r='5.5'%20fill='url(%23g1)'/%3E%3Cpath%20d='M13.498%2014.838A5.5%205.5%200%201%201%205.349%2010.181A7%207%200%200%200%2013.498%2014.838Z'%20fill='%23D97757'/%3E%3Cpath%20d='M18.651%2010.181A5.5%205.5%200%201%201%2013.172%2019.717A7%207%200%200%200%2014.969%2014.339A7%207%200%200%200%2018.651%2010.181Z'%20fill='%2310A37F'/%3E%3C/svg%3E";
+
+    const MODEL_MENU_CONTAINER_SEL =
+      '[role="menu"], [role="listbox"], [data-radix-menu-content], [data-select-popup], [data-radix-popper-content-wrapper]';
+    const MODEL_ROW_ITEM_SEL = '[role="menuitemradio"], [role="menuitem"], [role="option"]';
+    const ORCH_HEAVY_ANC_SEL =
+      '[data-testid="conversation-view"], [data-markdown-root], .monaco-editor, .monaco-diff-editor, .xterm, .pdf-sdk-root, [data-mention-menu]';
+    const ORCH_HEAVY_DESC_SEL =
+      '#root, #app, .monaco-workbench, .agy-home, [data-testid="conversation-view"], [id="antigravity.agentSidePanelInputBox"], [data-markdown-root], .monaco-editor, .monaco-diff-editor, .xterm, .pdf-sdk-root';
+    const ORCH_APP_ROOT_ID_RE = /^(?:root|app|workbench)$/i;
+    const KNOWN_PEER_MODEL_RE = /\b(Gemini|Claude|GPT)\b/i;
+    const ORCH_TITLE_EXACT_RE = /^(?:Orchestrator|编排器)(?:\s*\([^)]+\))?$/i;
+    const ORCH_SETTINGS_EXCLUDE_RE = /(?:Settings|设置)/i;
+
+    let orchPortalObs = null;
+    let orchSubtreeObs = null;
+    let orchObservedRoots = new WeakSet();
+    let orchShallowPortalSet = new WeakSet();
+    let orchRafId = null;
+    let cachedTriggerBrandSpec = null;
+    const ORCH_SUBTREE_OBS_OPTS = {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['data-ag-model-key', 'aria-checked', 'data-state']
+    };
+
+    function isNodePreceding(a, b) {
+      if (!a || !b || a === b) return false;
+      if (typeof a.compareDocumentPosition === 'function') {
+        return Boolean(a.compareDocumentPosition(b) & 4); // DOCUMENT_POSITION_FOLLOWING
+      }
+      return false;
+    }
+
+    function isBrokenRasterImg(el) {
+      if (!el || el.nodeType !== 1 || !el.tagName || el.tagName.toUpperCase() !== 'IMG') return false;
+      const src = (el.getAttribute('src') || '').trim();
+      if (!src) return false;
+      if (/\.svg(?:[?#]|$)/i.test(src) || /^data:image\/svg\+xml/i.test(src)) return false;
+      return Boolean(el.complete && typeof el.naturalWidth === 'number' && el.naturalWidth === 0);
+    }
+
+    function isVisiblyHealthyNativeIcon(el) {
+      if (!el || el.nodeType !== 1) return false;
+      if (el.getAttribute('data-ag-orch-icon') === '1' || el.getAttribute('data-ag-orch-hidden-broken') === '1') {
+        return false;
+      }
+      const tag = el.tagName.toUpperCase();
+      if (tag === 'IMG') {
+        const src = (el.getAttribute('src') || '').trim();
+        if (!src) return false;
+        if (isBrokenRasterImg(el)) {
+          return false;
+        }
+        return true;
+      }
+      if (tag === 'SVG') {
+        if (el.querySelector && !el.querySelector('path, circle, rect, polygon, polyline, line, ellipse, image, use')) {
+          return false;
+        }
+        return true;
+      }
+      return false;
+    }
+
+    function hasValidOrchestratorModelKey(el) {
+      if (!el || !el.getAttribute || el.getAttribute('data-ag-model-key') !== 'orchestrator') return false;
+      const expected = el.getAttribute('data-ag-model-key-val');
+      const curTxt = (el.textContent || '').trim();
+      if (expected && curTxt !== expected) {
+        if (el.removeAttribute) {
+          el.removeAttribute('data-ag-model-key');
+          el.removeAttribute('data-ag-model-key-val');
+        }
+        return false;
+      }
+      return Boolean(curTxt);
+    }
+
+    function findPrimaryTextElement(rowEl, matchFn) {
+      if (!rowEl || rowEl.nodeType !== 1) return null;
+      if (rowEl.querySelector) {
+        const marked = rowEl.querySelector('[data-ag-model-key="orchestrator"]');
+        if (marked && hasValidOrchestratorModelKey(marked) && matchFn((marked.textContent || '').trim(), marked)) {
+          return marked;
+        }
+      }
+      if (typeof document.createTreeWalker === 'function') {
+        const w = document.createTreeWalker(rowEl, 4 /* NodeFilter.SHOW_TEXT */);
+        while (w.nextNode()) {
+          const tn = w.currentNode;
+          const t = (tn.nodeValue || '').trim();
+          if (!t) continue;
+          const p = tn.parentElement || rowEl;
+          if (matchFn(t, p)) return p;
+        }
+      }
+      return null;
+    }
+
+    function findOrchestratorTitleEl(rowEl) {
+      if (!rowEl || rowEl.nodeType !== 1) return null;
+      const fullTxt = (rowEl.textContent || '').trim();
+      if (!fullTxt || ORCH_SETTINGS_EXCLUDE_RE.test(fullTxt)) return null;
+      return findPrimaryTextElement(rowEl, (t, el) => {
+        if (hasValidOrchestratorModelKey(el)) return true;
+        return ORCH_TITLE_EXACT_RE.test(t);
+      });
+    }
+
+    function findPeerModelTitleEl(rowEl) {
+      if (!rowEl || rowEl.nodeType !== 1) return null;
+      if (findOrchestratorTitleEl(rowEl)) return null;
+      return findPrimaryTextElement(rowEl, (t) => KNOWN_PEER_MODEL_RE.test(t));
+    }
+
+    function collectLeadingGraphics(rowEl, titleEl) {
+      const list = [];
+      if (!rowEl || !titleEl || !rowEl.querySelectorAll) return list;
+      const candidates = rowEl.querySelectorAll('img, svg');
+      for (let i = 0; i < candidates.length; i++) {
+        const g = candidates[i];
+        if (g.getAttribute('data-ag-orch-icon') === '1') continue;
+        if (titleEl.contains(g) && g !== titleEl) {
+          if (isNodePreceding(g, titleEl.firstChild || titleEl)) {
+            list.push(g);
+          }
+          continue;
+        }
+        if (isNodePreceding(g, titleEl)) {
+          list.push(g);
+        }
+      }
+      return list;
+    }
+
+    function isRowChecked(rowEl) {
+      if (!rowEl || !rowEl.getAttribute) return false;
+      return (
+        rowEl.getAttribute('aria-checked') === 'true' ||
+        rowEl.getAttribute('aria-selected') === 'true' ||
+        rowEl.getAttribute('data-state') === 'checked'
+      );
+    }
+
+    function extractBrandIconSpecFromPeer(peerRow, peerTitleEl) {
+      const graphics = collectLeadingGraphics(peerRow, peerTitleEl).filter(isVisiblyHealthyNativeIcon);
+      if (graphics.length === 0) return null;
+      // 紧邻模型标题左侧的图标即为品牌图标（若最左侧另有单选对勾 indicator，它排在 index 0，品牌图标排在末尾）
+      const refIcon = graphics[graphics.length - 1];
+      const uncheckedLeadingCount = !isRowChecked(peerRow) ? graphics.length : null;
+      let widthPx = 0;
+      let heightPx = 0;
+      let cs = null;
+      if (typeof window.getComputedStyle === 'function') {
+        try {
+          cs = window.getComputedStyle(refIcon);
+          const cw = parseFloat((cs && cs.width) || '');
+          const ch = parseFloat((cs && cs.height) || '');
+          // getComputedStyle 不受弹出菜单入场动画 transform: scale(0.95) 影响，返回真实布局 CSS 像素
+          if (cw >= 10 && cw <= 32) widthPx = Math.round(cw * 100) / 100;
+          if (ch >= 10 && ch <= 32) heightPx = Math.round(ch * 100) / 100;
+        } catch (e) {}
+      }
+      if (!widthPx || !heightPx) {
+        const attrW = parseFloat(refIcon.getAttribute('width') || '');
+        const attrH = parseFloat(refIcon.getAttribute('height') || '');
+        if (!widthPx && attrW >= 10 && attrW <= 32) widthPx = attrW;
+        if (!heightPx && attrH >= 10 && attrH <= 32) heightPx = attrH;
+      }
+      const rawIconClass = (refIcon.getAttribute('class') || '').trim();
+      const parentSlot = refIcon.parentElement;
+      const hasDedicatedSlot = Boolean(
+        parentSlot &&
+          parentSlot !== peerRow &&
+          !parentSlot.contains(peerTitleEl) &&
+          parentSlot.children.length === 1 &&
+          !(parentSlot.textContent || '').trim()
+      );
+      let marginRight = '';
+      if (!hasDedicatedSlot && cs) {
+        if (cs.marginInlineEnd && cs.marginInlineEnd !== '0px') {
+          marginRight = cs.marginInlineEnd;
+        } else if (cs.marginRight && cs.marginRight !== '0px') {
+          marginRight = cs.marginRight;
+        }
+      }
+      let stepsUpFromTitleToLca = 1;
+      {
+        const iconAncestors = new Set();
+        let a = refIcon;
+        while (a) {
+          iconAncestors.add(a);
+          if (a === peerRow) break;
+          a = a.parentElement;
+        }
+        let curT = peerTitleEl;
+        let steps = 0;
+        while (curT && !iconAncestors.has(curT)) {
+          curT = curT.parentElement;
+          steps++;
+        }
+        if (steps >= 1 && steps <= 6) {
+          stepsUpFromTitleToLca = steps;
+        }
+      }
+      return {
+        widthPx: widthPx || (rawIconClass ? 0 : 16),
+        heightPx: heightPx || (rawIconClass ? 0 : 16),
+        iconClass: rawIconClass,
+        hasDedicatedSlot,
+        slotTag: hasDedicatedSlot ? parentSlot.tagName.toLowerCase() : 'span',
+        slotClass: hasDedicatedSlot ? (parentSlot.getAttribute('class') || '').trim() : '',
+        marginRight,
+        uncheckedLeadingCount,
+        stepsUpFromTitleToLca
+      };
+    }
+
+    function createOrchestratorIconImg(spec, fillExistingSlot = false) {
+      const img = document.createElement('img');
+      img.setAttribute('data-ag-orch-icon', '1');
+      img.setAttribute('alt', '');
+      img.setAttribute('aria-hidden', 'true');
+      img.setAttribute('decoding', 'async');
+      img.src = ORCHESTRATOR_ICON_DATA_URI;
+      if (spec && spec.iconClass) {
+        img.className = spec.iconClass;
+      }
+      if (spec && spec.widthPx > 0) {
+        img.style.width = `${spec.widthPx}px`;
+      } else if (fillExistingSlot) {
+        img.style.width = '100%';
+      } else if (!spec || !spec.iconClass) {
+        img.style.width = '16px';
+      }
+      if (spec && spec.heightPx > 0) {
+        img.style.height = `${spec.heightPx}px`;
+      } else if (fillExistingSlot) {
+        img.style.height = '100%';
+      } else if (!spec || !spec.iconClass) {
+        img.style.height = '16px';
+      }
+      img.style.flexShrink = '0';
+      // 必须使用 block 而非 inline-block，彻底消除继承菜单 line-height 产生的行盒基线(strut)下沉 3px 偏移
+      img.style.display = 'block';
+      img.style.alignSelf = 'center';
+      img.style.objectFit = 'contain';
+      if (spec && !spec.hasDedicatedSlot && !fillExistingSlot && spec.marginRight) {
+        img.style.marginInlineEnd = spec.marginRight;
+      }
+      return img;
+    }
+
+    function findDirectChildBranch(ancestor, target) {
+      let cur = target;
+      while (cur && cur.parentElement && cur.parentElement !== ancestor) {
+        cur = cur.parentElement;
+      }
+      return cur && cur.parentElement === ancestor ? cur : null;
+    }
+
+    function findTitleRowFlexParent(rowEl, titleEl, peerSpec) {
+      if (peerSpec && peerSpec.stepsUpFromTitleToLca >= 1) {
+        let cur = titleEl;
+        let steps = 0;
+        while (cur && cur !== rowEl && cur.parentElement && steps < peerSpec.stepsUpFromTitleToLca - 1) {
+          cur = cur.parentElement;
+          steps++;
+        }
+        if (cur && cur !== rowEl && cur.parentElement) {
+          const p = cur.parentElement;
+          const pClass = (p.getAttribute && p.getAttribute('class')) || '';
+          if (!/\bflex-col\b|\bgrid-rows\b/.test(pClass)) {
+            return { container: p, beforeBranch: cur };
+          }
+        }
+      }
+      let cur = titleEl;
+      while (cur && cur !== rowEl && cur.parentElement) {
+        const p = cur.parentElement;
+        // 如果父容器是竖排包裹了标题 + 副标题（如 flex-col）或内联基线文字组（items-baseline），继续向上找横排行容器
+        const pClass = (p.getAttribute && p.getAttribute('class')) || '';
+        const isInnerTextWrap = /\bflex-col\b|\bgrid-rows\b|\bitems-baseline\b/.test(pClass);
+        if (!isInnerTextWrap) {
+          return { container: p, beforeBranch: cur };
+        }
+        cur = p;
+      }
+      const branch = findDirectChildBranch(rowEl, titleEl);
+      return { container: rowEl, beforeBranch: branch };
+    }
+
+    function ensureOrchestratorIconOnRow(orchRow, orchTitleEl, peerSpec, uncheckedPeer) {
+      if (!orchRow || !orchTitleEl) return;
+      if (orchRow.querySelector && orchRow.querySelector('[data-ag-orch-icon="1"]')) return;
+
+      const allLeading = collectLeadingGraphics(orchRow, orchTitleEl);
+      const healthyLeading = allLeading.filter(isVisiblyHealthyNativeIcon);
+      const brokenImgs = allLeading.filter(isBrokenRasterImg);
+
+      // 计算该行若自带单选选中勾时应占用的非品牌前缀图标数（通常未选中 0 个、选中且带左侧 radio check 时 1 个）
+      let expectedCheckIcons = 0;
+      if (isRowChecked(orchRow) && peerSpec && peerSpec.uncheckedLeadingCount === 1) {
+        // 未选中兄弟行有 1 个图形（即品牌图标，说明未选中无 check svg）；
+        // 检查当前菜单是否有选中兄弟行拥有 2 个图形，若是则左侧多出的 1 个是选中对勾
+        if (healthyLeading.length >= 2) {
+          return; // 既有对勾又有原生品牌图标 -> 自动退让
+        }
+        if (healthyLeading.length === 1) {
+          const g0 = healthyLeading[0];
+          const p0 = g0.parentElement;
+          const looksLikeCheckIndicator = Boolean(
+            (p0 && p0.hasAttribute && (p0.hasAttribute('data-state') || /indicator/i.test(p0.className || ''))) ||
+              (g0.tagName.toUpperCase() === 'SVG' &&
+                !g0.querySelector('circle, image, linearGradient, radialGradient') &&
+                g0.querySelectorAll('path, polyline').length === 1)
+          );
+          if (!looksLikeCheckIndicator) {
+            return; // 这 1 个图标本身就是原生品牌图标 -> 自动退让
+          }
+          expectedCheckIcons = 1;
+        }
+      } else if (healthyLeading.length > expectedCheckIcons) {
+        return; // 原生已渲染正常可见的品牌图标 -> 自动退让
+      }
+
+      const iconImg = createOrchestratorIconImg(peerSpec);
+
+      // 形态 B：存在加载失败的 0 宽高原生 <img>，原位隐藏并替换
+      if (brokenImgs.length > 0) {
+        const broken = brokenImgs[brokenImgs.length - 1];
+        if (!iconImg.className && broken.className) {
+          iconImg.className = broken.className;
+        }
+        broken.setAttribute('data-ag-orch-hidden-broken', '1');
+        broken.style.display = 'none';
+        if (broken.parentNode) {
+          broken.parentNode.insertBefore(iconImg, broken.nextSibling);
+          return;
+        }
+      }
+
+      const { container, beforeBranch } = findTitleRowFlexParent(orchRow, orchTitleEl, peerSpec);
+      if (!container) return;
+
+      // 形态 A：仅当兄弟模型行明确具有专用品牌图标槽位且当前前驱空节点类名与之一致时才复用空槽，杜绝误塞进 radio 对勾槽
+      const prevSib = beforeBranch ? beforeBranch.previousElementSibling : null;
+      if (
+        prevSib &&
+        peerSpec &&
+        peerSpec.hasDedicatedSlot &&
+        (!peerSpec.slotClass || prevSib.className === peerSpec.slotClass) &&
+        prevSib.children.length === 0 &&
+        !(prevSib.textContent || '').trim() &&
+        !(
+          uncheckedPeer &&
+          prevSib === container.firstElementChild &&
+          uncheckedPeer.firstElementChild &&
+          uncheckedPeer.firstElementChild.children.length === 0 &&
+          !(uncheckedPeer.firstElementChild.textContent || '').trim()
+        )
+      ) {
+        const slotImg = createOrchestratorIconImg(peerSpec, true);
+        slotImg.style.margin = 'auto';
+        if (prevSib.style && !prevSib.style.display) {
+          prevSib.setAttribute('data-ag-orch-filled-slot', '1');
+          prevSib.style.display = 'inline-flex';
+          prevSib.style.alignItems = 'center';
+          prevSib.style.justifyContent = 'center';
+        }
+        prevSib.appendChild(slotImg);
+        return;
+      }
+
+      // 形态 C：原生直接省略了品牌图标节点，按兄弟模型行规格复刻槽位或直接前置插入
+      if (peerSpec && peerSpec.hasDedicatedSlot) {
+        const slot = document.createElement(peerSpec.slotTag || 'span');
+        slot.setAttribute('data-ag-orch-icon-slot', '1');
+        slot.setAttribute('aria-hidden', 'true');
+        if (peerSpec.slotClass) {
+          slot.className = peerSpec.slotClass;
+        } else {
+          slot.style.display = 'inline-flex';
+          slot.style.alignItems = 'center';
+          slot.style.justifyContent = 'center';
+          slot.style.flexShrink = '0';
+        }
+        slot.appendChild(iconImg);
+        container.insertBefore(slot, beforeBranch || container.firstChild);
+      } else {
+        if (!peerSpec || (!peerSpec.slotClass && !peerSpec.iconClass && !peerSpec.marginRight)) {
+          iconImg.style.marginInlineEnd = '6px';
+        }
+        container.insertBefore(iconImg, beforeBranch || container.firstChild);
+      }
+    }
+
+    function syncModelMenuContainer(menuEl) {
+      if (!menuEl || menuEl.nodeType !== 1 || !menuEl.isConnected || !menuEl.querySelectorAll) return;
+      if (menuEl.querySelector('[data-testid="conversation-view"]')) return;
+
+      let rows = Array.from(menuEl.querySelectorAll(MODEL_ROW_ITEM_SEL));
+      if (rows.length === 0) {
+        rows = Array.from(menuEl.querySelectorAll('button'));
+      }
+      if (rows.length === 0) return;
+
+      let peerSpec = null;
+      let uncheckedPeerRow = null;
+      const orchEntries = [];
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const orchTitle = findOrchestratorTitleEl(r);
+        if (orchTitle) {
+          orchEntries.push({ row: r, titleEl: orchTitle });
+          continue;
+        }
+        const peerTitle = findPeerModelTitleEl(r);
+        if (peerTitle) {
+          const spec = extractBrandIconSpecFromPeer(r, peerTitle);
+          if (spec) {
+            if (!isRowChecked(r)) {
+              peerSpec = spec;
+              uncheckedPeerRow = r;
+            } else if (!peerSpec) {
+              peerSpec = spec;
+            }
+          }
+        }
+      }
+
+      if (orchEntries.length === 0) return;
+      const isConfirmedModelMenu = Boolean(
+        peerSpec ||
+          (menuEl.matches && menuEl.matches('[data-testid*="model-selector"], [data-testid*="orchestrator"]')) ||
+          menuEl.querySelector('[data-testid*="model-selector"], [data-testid*="orchestrator"]')
+      );
+      if (!isConfirmedModelMenu) return;
+
+      for (let i = 0; i < orchEntries.length; i++) {
+        ensureOrchestratorIconOnRow(orchEntries[i].row, orchEntries[i].titleEl, peerSpec, uncheckedPeerRow);
+      }
+    }
+
+    function syncModelSelectorTriggers() {
+      if (!document.body || !document.body.querySelectorAll) return;
+      const triggers = document.body.querySelectorAll('[data-testid="model-selector-trigger"]');
+      for (let i = 0; i < triggers.length; i++) {
+        const trig = triggers[i];
+        const orchTitle = findOrchestratorTitleEl(trig);
+        if (!orchTitle) {
+          // 当前选中的是其他模型（如 Gemini / Claude）：顺手采样宿主是否在胶囊左侧展示品牌图标，并清理旧的 Orchestrator 补齐图标
+          const staleSlot = trig.querySelector('[data-ag-orch-icon-slot="1"]');
+          if (staleSlot) staleSlot.remove();
+          const staleImg = trig.querySelector('[data-ag-orch-icon="1"]');
+          if (staleImg) staleImg.remove();
+          const peerTitle = findPeerModelTitleEl(trig);
+          if (peerTitle) {
+            const spec = extractBrandIconSpecFromPeer(trig, peerTitle);
+            if (spec) cachedTriggerBrandSpec = spec;
+          }
+          continue;
+        }
+        // 当前胶囊选中的是 Orchestrator：若宿主胶囊对其他模型本来有左侧品牌图标（或胶囊内有裂图），则同步补齐
+        const leading = collectLeadingGraphics(trig, orchTitle);
+        const hasBroken = leading.some(isBrokenRasterImg);
+        if (cachedTriggerBrandSpec || hasBroken) {
+          ensureOrchestratorIconOnRow(trig, orchTitle, cachedTriggerBrandSpec, null);
+        }
+      }
+    }
+
+    function isAppShellRootForOrch(el) {
+      if (!el || el.nodeType !== 1) return false;
+      const id = (el.getAttribute && el.getAttribute('id')) || '';
+      if (id && ORCH_APP_ROOT_ID_RE.test(id)) return true;
+      if (el.classList && el.classList.contains('monaco-workbench')) return true;
+      if (el.tagName === 'MAIN') return true;
+      return false;
+    }
+
+    function isEligibleModelMenuSurface(el) {
+      if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement) return false;
+      if (isAppShellRootForOrch(el)) return false;
+      if (el.closest && el.closest(ORCH_HEAVY_ANC_SEL)) return false;
+      if (el.querySelector && el.querySelector(ORCH_HEAVY_DESC_SEL)) return false;
+      return true;
+    }
+
+    function observeMenuRootForOrchIcon(el) {
+      if (!el || el.nodeType !== 1 || !el.isConnected) return;
+      if (!isEligibleModelMenuSurface(el)) return;
+      if (orchSubtreeObs && !orchObservedRoots.has(el)) {
+        orchObservedRoots.add(el);
+        try {
+          orchSubtreeObs.observe(el, ORCH_SUBTREE_OBS_OPTS);
+        } catch (e) {}
+      }
+      syncModelMenuContainer(el);
+    }
+
+    function inspectPortalNodeForOrchIcon(n) {
+      if (!n || n.nodeType !== 1 || !n.isConnected || isAppShellRootForOrch(n)) return;
+      if (n.closest && n.closest(ORCH_HEAVY_ANC_SEL)) return;
+      if (n.matches && n.matches(MODEL_MENU_CONTAINER_SEL) && isEligibleModelMenuSurface(n)) {
+        observeMenuRootForOrchIcon(n);
+        return;
+      }
+      if (
+        n.parentElement === document.body &&
+        n.tagName !== 'SCRIPT' &&
+        n.tagName !== 'STYLE' &&
+        n.tagName !== 'LINK' &&
+        !(n.querySelector && n.querySelector(ORCH_HEAVY_DESC_SEL)) &&
+        orchPortalObs &&
+        !orchShallowPortalSet.has(n)
+      ) {
+        orchShallowPortalSet.add(n);
+        try {
+          orchPortalObs.observe(n, { childList: true, subtree: false });
+        } catch (e) {}
+      }
+      if (n.querySelectorAll) {
+        const subMenus = n.querySelectorAll(MODEL_MENU_CONTAINER_SEL) || [];
+        for (let k = 0; k < subMenus.length; k++) {
+          observeMenuRootForOrchIcon(subMenus[k]);
+        }
+      }
+    }
+
+    function scanAllModelSurfacesForOrchIcon() {
+      if (!document.body || typeof document.body.querySelectorAll !== 'function') return;
+      syncModelSelectorTriggers();
+      const menus = document.body.querySelectorAll(MODEL_MENU_CONTAINER_SEL) || [];
+      for (let i = 0; i < menus.length; i++) {
+        observeMenuRootForOrchIcon(menus[i]);
+      }
+      const triggers = document.body.querySelectorAll('[data-testid="model-selector-trigger"]') || [];
+      for (let i = 0; i < triggers.length; i++) {
+        const trig = triggers[i];
+        if (trig.closest && trig.closest(ORCH_HEAVY_ANC_SEL)) continue;
+        if (orchSubtreeObs && !orchObservedRoots.has(trig)) {
+          orchObservedRoots.add(trig);
+          try {
+            orchSubtreeObs.observe(trig, ORCH_SUBTREE_OBS_OPTS);
+          } catch (e) {}
+        }
+      }
+    }
+
+    function scheduleOrchIconScan() {
+      if (orchRafId !== null) return;
+      const sched = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
+      orchRafId = sched(() => {
+        orchRafId = null;
+        scanAllModelSurfacesForOrchIcon();
+      });
+    }
+
+    function teardownOrchestratorIconGuard() {
+      if (orchRafId !== null) {
+        try {
+          if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(orchRafId);
+          else clearTimeout(orchRafId);
+        } catch (e) {}
+        orchRafId = null;
+      }
+      if (orchPortalObs) {
+        try {
+          orchPortalObs.disconnect();
+        } catch (e) {}
+        orchPortalObs = null;
+      }
+      if (orchSubtreeObs) {
+        try {
+          orchSubtreeObs.disconnect();
+        } catch (e) {}
+        orchSubtreeObs = null;
+      }
+      orchObservedRoots = new WeakSet();
+      orchShallowPortalSet = new WeakSet();
+      try {
+        document.removeEventListener('pointerdown', scheduleOrchIconScan, true);
+        document.removeEventListener('click', scheduleOrchIconScan, true);
+      } catch (e) {}
+      if (document.body && document.body.querySelectorAll) {
+        document.body.querySelectorAll('[data-ag-orch-icon-slot="1"]').forEach((el) => el.remove());
+        document.body.querySelectorAll('[data-ag-orch-icon="1"]').forEach((el) => el.remove());
+        document.body.querySelectorAll('[data-ag-orch-filled-slot="1"]').forEach((el) => {
+          el.removeAttribute('data-ag-orch-filled-slot');
+          el.style.removeProperty('display');
+          el.style.removeProperty('align-items');
+          el.style.removeProperty('justify-content');
+        });
+        document.body.querySelectorAll('[data-ag-orch-hidden-broken="1"]').forEach((el) => {
+          el.removeAttribute('data-ag-orch-hidden-broken');
+          el.style.removeProperty('display');
+        });
+      }
+    }
+
+    function startOrchestratorIconGuard() {
+      if (!document.body || typeof MutationObserver === 'undefined') return;
+      if (!orchSubtreeObs) {
+        orchSubtreeObs = new MutationObserver(() => {
+          scheduleOrchIconScan();
+        });
+      }
+      if (!orchPortalObs) {
+        orchPortalObs = new MutationObserver((mutations) => {
+          for (let i = 0; i < mutations.length; i++) {
+            const m = mutations[i];
+            if (m.type !== 'childList' || !m.addedNodes) continue;
+            for (let j = 0; j < m.addedNodes.length; j++) {
+              const n = m.addedNodes[j];
+              if (n && n.nodeType === 1) {
+                inspectPortalNodeForOrchIcon(n);
+              }
+            }
+          }
+        });
+        try {
+          orchPortalObs.observe(document.body, { childList: true, subtree: false });
+        } catch (e) {}
+      }
+      try {
+        document.addEventListener('pointerdown', scheduleOrchIconScan, true);
+        document.addEventListener('click', scheduleOrchIconScan, true);
+      } catch (e) {}
+      scanAllModelSurfacesForOrchIcon();
+    }
+
+    window.__ag_orch_icon_cleanup = teardownOrchestratorIconGuard;
+    window.__ag_sync_orchestrator_icons = scanAllModelSurfacesForOrchIcon;
+    if (Array.isArray(window.__ag_cleanup_fns)) {
+      window.__ag_cleanup_fns.push(teardownOrchestratorIconGuard);
+    }
+
+    if (document.body) {
+      startOrchestratorIconGuard();
+    } else if (typeof window.addEventListener === 'function') {
+      window.addEventListener('DOMContentLoaded', startOrchestratorIconGuard, { once: true });
+    }
+  }
+
