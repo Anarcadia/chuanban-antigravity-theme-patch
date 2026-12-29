@@ -708,6 +708,12 @@
         if (!widthPx && attrW >= 10 && attrW <= 32) widthPx = attrW;
         if (!heightPx && attrH >= 10 && attrH <= 32) heightPx = attrH;
       }
+      if ((!widthPx || !heightPx) && refIcon.style) {
+        const sw = parseFloat(refIcon.style.width || '');
+        const sh = parseFloat(refIcon.style.height || '');
+        if (!widthPx && sw >= 10 && sw <= 32) widthPx = sw;
+        if (!heightPx && sh >= 10 && sh <= 32) heightPx = sh;
+      }
       const rawIconClass = (refIcon.getAttribute('class') || '').trim();
       const parentSlot = refIcon.parentElement;
       const hasDedicatedSlot = Boolean(
@@ -726,6 +732,7 @@
         }
       }
       let stepsUpFromTitleToLca = 1;
+      let iconBranchIndex = -1;
       {
         const iconAncestors = new Set();
         let a = refIcon;
@@ -743,6 +750,15 @@
         if (steps >= 1 && steps <= 6) {
           stepsUpFromTitleToLca = steps;
         }
+        if (curT && iconAncestors.has(curT)) {
+          let iconBranch = refIcon;
+          while (iconBranch && iconBranch.parentElement && iconBranch.parentElement !== curT) {
+            iconBranch = iconBranch.parentElement;
+          }
+          if (iconBranch && iconBranch.parentElement === curT && curT.children) {
+            iconBranchIndex = Array.prototype.indexOf.call(curT.children, iconBranch);
+          }
+        }
       }
       return {
         widthPx: widthPx || (rawIconClass ? 0 : 16),
@@ -753,7 +769,8 @@
         slotClass: hasDedicatedSlot ? (parentSlot.getAttribute('class') || '').trim() : '',
         marginRight,
         uncheckedLeadingCount,
-        stepsUpFromTitleToLca
+        stepsUpFromTitleToLca,
+        iconBranchIndex
       };
     }
 
@@ -831,6 +848,88 @@
       return { container: rowEl, beforeBranch: branch };
     }
 
+    function readIconBoxPx(el) {
+      let w = 0;
+      let h = 0;
+      if (!el || el.nodeType !== 1) return { w, h };
+      if (typeof window.getComputedStyle === 'function') {
+        try {
+          const cs = window.getComputedStyle(el);
+          const cw = parseFloat((cs && cs.width) || '');
+          const ch = parseFloat((cs && cs.height) || '');
+          if (Number.isFinite(cw) && cw > 0) w = Math.round(cw * 100) / 100;
+          if (Number.isFinite(ch) && ch > 0) h = Math.round(ch * 100) / 100;
+        } catch (e) {}
+      }
+      if ((!w || !h) && el.style) {
+        const sw = parseFloat(el.style.width || '');
+        const sh = parseFloat(el.style.height || '');
+        if (!w && Number.isFinite(sw) && sw > 0) w = sw;
+        if (!h && Number.isFinite(sh) && sh > 0) h = sh;
+      }
+      if (!w || !h) {
+        const cls = (el.getAttribute && el.getAttribute('class')) || '';
+        const mw = cls.match(/(?:^|\s)w-(\d+(?:\.\d+)?|\[\d+(?:\.\d+)?px\])(?:\s|$)/);
+        const mh = cls.match(/(?:^|\s)h-(\d+(?:\.\d+)?|\[\d+(?:\.\d+)?px\])(?:\s|$)/);
+        const parseTw = (m) => {
+          if (!m) return 0;
+          if (m[1].startsWith('[')) return parseFloat(m[1].slice(1));
+          return parseFloat(m[1]) * 4;
+        };
+        if (!w && mw) w = parseTw(mw);
+        if (!h && mh) h = parseTw(mh);
+      }
+      return { w, h };
+    }
+
+    function isNativeIconPlaceholderSlot(prevSib, container, peerSpec, uncheckedPeer) {
+      if (!prevSib || prevSib.nodeType !== 1 || !peerSpec) return false;
+      const tag = prevSib.tagName ? prevSib.tagName.toUpperCase() : '';
+      if (tag !== 'SPAN' && tag !== 'DIV' && tag !== 'I') return false;
+      if (prevSib.children && prevSib.children.length > 0) return false;
+      if ((prevSib.textContent || '').trim()) return false;
+      // 绝不把单选/多选状态指示器槽（含 data-state / indicator / check / radio 语义）误当成品牌图标空占位
+      if (
+        prevSib.hasAttribute &&
+        (prevSib.hasAttribute('data-state') ||
+          prevSib.hasAttribute('aria-checked') ||
+          prevSib.hasAttribute('aria-selected'))
+      ) {
+        return false;
+      }
+      const prevClass = (prevSib.getAttribute && prevSib.getAttribute('class')) || '';
+      const prevTestId = (prevSib.getAttribute && prevSib.getAttribute('data-testid')) || '';
+      if (/\b(?:indicator|check|checkmark|radio)\b/i.test(prevClass + ' ' + prevTestId)) {
+        return false;
+      }
+      // 槽位索引对齐校验：前驱空节点必须与兄弟模型行品牌图标在 LCA 中处于相同子索引（杜绝误塞进品牌图标之前的 radio 对勾槽）
+      const prevIndex = container && container.children ? Array.prototype.indexOf.call(container.children, prevSib) : -1;
+      if (peerSpec.iconBranchIndex >= 0 && prevIndex >= 0 && prevIndex !== peerSpec.iconBranchIndex) {
+        return false;
+      }
+      if (
+        uncheckedPeer &&
+        prevSib === container.firstElementChild &&
+        uncheckedPeer.firstElementChild &&
+        uncheckedPeer.firstElementChild.children.length === 0 &&
+        !(uncheckedPeer.firstElementChild.textContent || '').trim()
+      ) {
+        return false;
+      }
+      // 情况 1：兄弟模型行本身有专用图标包裹槽 -> 类名一致即可复用
+      if (peerSpec.hasDedicatedSlot) {
+        return !peerSpec.slotClass || prevClass.trim() === peerSpec.slotClass;
+      }
+      // 情况 2：兄弟模型行直接裸放 <img>/<svg>（如 Antigravity 2.43.1 `model-selector-icon`），
+      // 编排器行则用等尺寸空 <span>（如 `<span class="inline-block shrink-0" style="width:14px;height:14px">`）占位对齐文字
+      const box = readIconBoxPx(prevSib);
+      if (box.w < 10 || box.w > 32 || box.h < 10 || box.h > 32) return false;
+      if (Math.abs(box.w - box.h) > 4) return false;
+      const targetW = peerSpec.widthPx > 0 ? peerSpec.widthPx : 16;
+      const targetH = peerSpec.heightPx > 0 ? peerSpec.heightPx : 16;
+      return Math.abs(box.w - targetW) <= 4 && Math.abs(box.h - targetH) <= 4;
+    }
+
     function ensureOrchestratorIconOnRow(orchRow, orchTitleEl, peerSpec, uncheckedPeer) {
       if (!orchRow || !orchTitleEl) return;
       if (orchRow.querySelector && orchRow.querySelector('[data-ag-orch-icon="1"]')) return;
@@ -884,23 +983,9 @@
       const { container, beforeBranch } = findTitleRowFlexParent(orchRow, orchTitleEl, peerSpec);
       if (!container) return;
 
-      // 形态 A：仅当兄弟模型行明确具有专用品牌图标槽位且当前前驱空节点类名与之一致时才复用空槽，杜绝误塞进 radio 对勾槽
+      // 形态 A：复用原生品牌图标空占位槽（支持专用包裹槽，以及 Antigravity 2.43.1 原生 14x14 空占位 <span>，同时防误塞 radio 对勾槽）
       const prevSib = beforeBranch ? beforeBranch.previousElementSibling : null;
-      if (
-        prevSib &&
-        peerSpec &&
-        peerSpec.hasDedicatedSlot &&
-        (!peerSpec.slotClass || prevSib.className === peerSpec.slotClass) &&
-        prevSib.children.length === 0 &&
-        !(prevSib.textContent || '').trim() &&
-        !(
-          uncheckedPeer &&
-          prevSib === container.firstElementChild &&
-          uncheckedPeer.firstElementChild &&
-          uncheckedPeer.firstElementChild.children.length === 0 &&
-          !(uncheckedPeer.firstElementChild.textContent || '').trim()
-        )
-      ) {
+      if (isNativeIconPlaceholderSlot(prevSib, container, peerSpec, uncheckedPeer)) {
         const slotImg = createOrchestratorIconImg(peerSpec, true);
         slotImg.style.margin = 'auto';
         if (prevSib.style && !prevSib.style.display) {

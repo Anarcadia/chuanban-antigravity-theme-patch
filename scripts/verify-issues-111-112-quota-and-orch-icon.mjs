@@ -1023,6 +1023,159 @@ function createMiniDom(initialLang = 'zh-CN') {
     'Must auto-yield and inject 0 duplicate icons when host natively provides an Orchestrator icon'
   );
 
+  // Real Antigravity 2.43.1 DOM Regression:
+  // Peers render bare `<img data-testid="model-selector-icon">` (hasDedicatedSlot === false),
+  // while Orchestrator rows (submenu & direct leaf "Orchestrator (Neon)/(Carbon)") reserve an empty
+  // `<span class="inline-block shrink-0" style="width:14px;height:14px"></span>` spacer before the title.
+  // Must reuse that native spacer in-place (keeping child count === 2) instead of inserting a duplicate sibling!
+  const real2431Menu = document.createElement('div');
+  real2431Menu.setAttribute('role', 'menu');
+
+  const realPeerRow = document.createElement('div');
+  realPeerRow.setAttribute('role', 'menuitem');
+  realPeerRow.setAttribute('data-testid', 'model-selector-effort-group-row');
+  const realPeerFlex = document.createElement('span');
+  realPeerFlex.className = 'flex items-center gap-1.5 min-w-0 flex-1 truncate';
+  const realPeerImg = document.createElement('img');
+  realPeerImg.setAttribute('data-testid', 'model-selector-icon');
+  realPeerImg.className = 'shrink-0 object-contain select-none';
+  realPeerImg.style.width = '14px';
+  realPeerImg.style.height = '14px';
+  realPeerImg.src = 'assets/gemini.svg';
+  const realPeerLbl = document.createElement('span');
+  realPeerLbl.textContent = 'Gemini Carbon';
+  realPeerFlex.appendChild(realPeerImg);
+  realPeerFlex.appendChild(realPeerLbl);
+  realPeerRow.appendChild(realPeerFlex);
+
+  const realOrchRow = document.createElement('div');
+  realOrchRow.setAttribute('role', 'menuitem');
+  realOrchRow.setAttribute('data-testid', 'model-selector-orchestrator');
+  const realOrchFlex = document.createElement('span');
+  realOrchFlex.className = 'flex items-center gap-1.5 min-w-0 flex-1 truncate';
+  const realOrchSpacer = document.createElement('span');
+  realOrchSpacer.className = 'inline-block shrink-0';
+  realOrchSpacer.style.width = '14px';
+  realOrchSpacer.style.height = '14px';
+  const realOrchLbl = document.createElement('span');
+  realOrchLbl.textContent = 'Orchestrator (Neon)';
+  realOrchFlex.appendChild(realOrchSpacer);
+  realOrchFlex.appendChild(realOrchLbl);
+  realOrchRow.appendChild(realOrchFlex);
+
+  real2431Menu.appendChild(realPeerRow);
+  real2431Menu.appendChild(realOrchRow);
+  document.body.appendChild(real2431Menu);
+  flushObservers();
+  await new Promise((r) => setTimeout(r, 10));
+
+  assert.equal(
+    realOrchFlex.children.length,
+    2,
+    '2.43.1 regression: must reuse native 14x14 spacer span in-place rather than inserting a 3rd sibling that shifts icon right'
+  );
+  assert.equal(realOrchSpacer.children.length, 1, '2.43.1 regression: native 14x14 spacer span must contain the injected icon');
+  assert.equal(
+    realOrchSpacer.children[0].getAttribute('data-ag-orch-icon'),
+    '1',
+    '2.43.1 regression: injected <img> must sit directly inside native spacer span'
+  );
+  assert.equal(realOrchSpacer.getAttribute('data-ag-orch-filled-slot'), '1');
+  assert.equal(realOrchSpacer.style.display, 'inline-flex');
+
+  // Adversarial Negative Guard (Opus audit):
+  // 1) Left radio-check slot at index 0 MUST NOT be hijacked even when no unchecked peer exists;
+  // 2) Thin non-icon spacer (4x14) MUST NOT be hijacked.
+  const advMenu = document.createElement('div');
+  advMenu.setAttribute('role', 'menu');
+  const checkedPeer = document.createElement('div');
+  checkedPeer.setAttribute('role', 'menuitemradio');
+  checkedPeer.setAttribute('aria-checked', 'true');
+  const peerCheckSlot = document.createElement('span');
+  peerCheckSlot.className = 'slot-a';
+  peerCheckSlot.style.width = '14px';
+  peerCheckSlot.style.height = '14px';
+  const peerCheckSvg = document.createElement('svg');
+  peerCheckSvg.appendChild(document.createElement('path'));
+  peerCheckSlot.appendChild(peerCheckSvg);
+  const checkedPeerImg = document.createElement('img');
+  checkedPeerImg.style.width = '14px';
+  checkedPeerImg.style.height = '14px';
+  checkedPeerImg.src = 'assets/claude.svg';
+  const checkedPeerLbl = document.createElement('span');
+  checkedPeerLbl.textContent = 'Claude Opus 5.5';
+  checkedPeer.appendChild(peerCheckSlot);
+  checkedPeer.appendChild(checkedPeerImg);
+  checkedPeer.appendChild(checkedPeerLbl);
+
+  const orchRadioRow = document.createElement('div');
+  orchRadioRow.setAttribute('role', 'menuitemradio');
+  orchRadioRow.setAttribute('aria-checked', 'false');
+  const orchCheckSlot = document.createElement('span');
+  orchCheckSlot.className = 'slot-a';
+  orchCheckSlot.style.width = '14px';
+  orchCheckSlot.style.height = '14px';
+  const orchRadioLbl = document.createElement('span');
+  orchRadioLbl.textContent = 'Orchestrator (Carbon)';
+  orchRadioRow.appendChild(orchCheckSlot);
+  orchRadioRow.appendChild(orchRadioLbl);
+
+  advMenu.appendChild(checkedPeer);
+  advMenu.appendChild(orchRadioRow);
+  document.body.appendChild(advMenu);
+  flushObservers();
+  await new Promise((r) => setTimeout(r, 10));
+
+  assert.equal(
+    orchCheckSlot.children.length,
+    0,
+    'Opus guard: empty left radio-check slot (index 0 vs peer icon index 1) MUST NOT be hijacked for Orchestrator icon'
+  );
+  assert.equal(
+    orchRadioRow.children.length,
+    3,
+    'Opus guard: Orchestrator icon must be inserted between radio-check slot and title'
+  );
+  assert.equal(orchRadioRow.children[1].getAttribute('data-ag-orch-icon'), '1');
+
+  const thinMenu = document.createElement('div');
+  thinMenu.setAttribute('role', 'menu');
+  const thinPeer = document.createElement('div');
+  thinPeer.setAttribute('role', 'menuitem');
+  const thinPeerImg = document.createElement('img');
+  thinPeerImg.style.width = '14px';
+  thinPeerImg.style.height = '14px';
+  thinPeerImg.src = 'assets/gemini.svg';
+  const thinPeerLbl = document.createElement('span');
+  thinPeerLbl.textContent = 'Gemini Hydrogen';
+  thinPeer.appendChild(thinPeerImg);
+  thinPeer.appendChild(thinPeerLbl);
+
+  const thinOrch = document.createElement('div');
+  thinOrch.setAttribute('role', 'menuitem');
+  const thinSpacer = document.createElement('span');
+  thinSpacer.style.width = '4px';
+  thinSpacer.style.height = '14px';
+  const thinOrchLbl = document.createElement('span');
+  thinOrchLbl.textContent = 'Orchestrator';
+  thinOrch.appendChild(thinSpacer);
+  thinOrch.appendChild(thinOrchLbl);
+  thinMenu.appendChild(thinPeer);
+  thinMenu.appendChild(thinOrch);
+  document.body.appendChild(thinMenu);
+  flushObservers();
+  await new Promise((r) => setTimeout(r, 10));
+
+  assert.equal(thinSpacer.children.length, 0, 'Opus guard: thin 4x14 non-icon spacer MUST NOT be hijacked');
+  assert.equal(thinOrch.querySelectorAll('[data-ag-orch-icon="1"]').length, 1);
+
+  // Verify cleanup cleanly restores reused 2.43.1 native spacer without losing native inline width/height!
+  mockWin.__ag_orch_icon_cleanup();
+  assert.equal(realOrchSpacer.children.length, 0, 'Cleanup must remove injected icon from reused 2.43.1 spacer');
+  assert.equal(realOrchSpacer.hasAttribute('data-ag-orch-filled-slot'), false);
+  assert.equal(realOrchSpacer.style.width, '14px', 'Cleanup must preserve native spacer width');
+  assert.equal(realOrchSpacer.style.height, '14px', 'Cleanup must preserve native spacer height');
+
   // Verify EN Global Lightweight Edition (`chuanban-antigravity-theme/core/runtime.js`) ALSO backfills Orchestrator 3-color icon!
   const enDom = createMiniDom('en');
   const enWin = {

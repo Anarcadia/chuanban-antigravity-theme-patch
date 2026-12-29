@@ -4,6 +4,17 @@
 
 ---
 
+## [v6.5.2] - 2026-12-30
+
+> **适用版本**：Antigravity **`2.43.1+` / `2.43.0+` / `2.42.0+` / `2.41.3+` / `2.40.x` / Insiders** 及 `2.39.0+` ~ `2.34.0+`（macOS × Windows 11 × Linux · 修复 `v6.5.1` 中模型选择菜单 `Orchestrator / 编排器` 三原色图标因跳过 Antigravity 原生 `14×14` 空占位 `<span>` 导致的整体右移错位回归，实机验收 `0.0px` 像素级齐平）
+
+### Fixed (Orchestrator Icon Native Spacer Reuse & 0.0px Alignment)
+- **修复 `Orchestrator / 编排器` 模型行图标与文字整体向右错位一格的回归问题**（中英双仓共享 · `src/runtime/03-host-guards.js`）：
+  - **根因**：Antigravity `2.43.1` 客户端在 `Gemini` / `Claude` 模型行直接裸放 `<img data-testid="model-selector-icon">`（无外层专用槽，`peerSpec.hasDedicatedSlot === false`），而在 `Orchestrator`（含子菜单行及独立 `Orchestrator (Neon)/(Carbon)` 叶子行）标题前保留了一个等尺寸空占位 `<span class="inline-block shrink-0" style="width: 14px; height: 14px;"></span>`。`v6.5.1` 收紧形态 A 空槽复用条件时强制要求 `hasDedicatedSlot === true`，导致跳过该原生空占位并在其后额外插入补丁 `<img>`，使图标落到原本文字对齐列、文字再右移 `20px`。
+  - **修复与防误塞加固**：在 `extractBrandIconSpecFromPeer` 同步记录兄弟品牌图标在 LCA 容器中的子索引 `iconBranchIndex` 与行内尺寸兜底，新增 `readIconBoxPx` 与 `isNativeIconPlaceholderSlot`——当兄弟行为裸图标时，精准识别位于同一槽位索引、无 `data-state` / `indicator` / `check` / `radio` 语义且尺寸匹配（`10–32px` 近似正方形、与兄弟图标差值 `≤ 4px`）的原生空占位 `<span>` 并原地填入三原色矢量图标，同时通过槽位索引校验与非图标细占位过滤彻底杜绝误塞左侧 radio 对勾槽；热重载与卸载 100% 原样还原原生行内尺寸且零残留，并补齐真机 `2.43.1` DOM 与对抗负例回归测试。
+
+---
+
 ## [v6.5.1] - 2026-12-29
 
 > **适用版本**：Antigravity **`2.43.1+` / `2.43.0+` / `2.42.0+` / `2.41.3+` / `2.40.x` / Insiders** 及 `2.39.0+` ~ `2.34.0+`（macOS × Windows 11 × Linux · Windows 非 ASCII/中文路径「在浏览器中打开」Unicode 修复 [Fixes #112]、原生简体中文下模型选择器 `Orchestrator` 与用量限额 `Weekly limit` / `5h limit` 定点微创汉化兜底 [Fixes #111]、模型菜单 `Orchestrator` 官方三原色纯矢量图标像素级补齐，经 Claude Opus 5.5 High 独立对抗审计加固与实机验收闭环）
