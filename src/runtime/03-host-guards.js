@@ -541,8 +541,26 @@
     const MODEL_MENU_CONTAINER_SEL =
       '[role="menu"], [role="listbox"], [data-radix-menu-content], [data-select-popup], [data-radix-popper-content-wrapper]';
     const MODEL_ROW_ITEM_SEL = '[role="menuitemradio"], [role="menuitem"], [role="option"]';
-    const ORCH_HEAVY_ANC_SEL =
-      '[data-testid="conversation-view"], [data-markdown-root], .monaco-editor, .monaco-diff-editor, .xterm, .pdf-sdk-root, [data-mention-menu]';
+    const ORCH_CONTENT_ANC_SEL =
+      '[data-markdown-root], .monaco-editor, .monaco-diff-editor, .xterm, .pdf-sdk-root, [data-mention-menu]';
+    const ORCH_HEAVY_ANC_SEL = `[data-testid="conversation-view"], ${ORCH_CONTENT_ANC_SEL}`;
+    const DEFAULT_TRIGGER_ORCH_SPEC = {
+      widthPx: 14,
+      heightPx: 14,
+      iconClass: 'shrink-0 object-contain select-none',
+      hasDedicatedSlot: false,
+      slotClass: '',
+      marginRight: '',
+      uncheckedLeadingCount: 0,
+      stepsUpFromTitleToLca: 1,
+      iconBranchIndex: 0
+    };
+
+    function triggerSupportsLeadingIcon(trig) {
+      if (!trig || !trig.getAttribute) return false;
+      const cls = trig.getAttribute('class') || '';
+      return /\[&:has\(>\[data-icon\]:first-child\)\]/.test(cls);
+    }
     const ORCH_HEAVY_DESC_SEL =
       '#root, #app, .monaco-workbench, .agy-home, [data-testid="conversation-view"], [id="antigravity.agentSidePanelInputBox"], [data-markdown-root], .monaco-editor, .monaco-diff-editor, .xterm, .pdf-sdk-root';
     const ORCH_APP_ROOT_ID_RE = /^(?:root|app|workbench)$/i;
@@ -1091,8 +1109,9 @@
         // 当前胶囊选中的是 Orchestrator：若宿主胶囊对其他模型本来有左侧品牌图标（或胶囊内有裂图），则同步补齐
         const leading = collectLeadingGraphics(trig, orchTitle);
         const hasBroken = leading.some(isBrokenRasterImg);
-        if (cachedTriggerBrandSpec || hasBroken) {
-          ensureOrchestratorIconOnRow(trig, orchTitle, cachedTriggerBrandSpec, null);
+        const triggerSpec = cachedTriggerBrandSpec || (triggerSupportsLeadingIcon(trig) ? DEFAULT_TRIGGER_ORCH_SPEC : null);
+        if (triggerSpec || hasBroken) {
+          ensureOrchestratorIconOnRow(trig, orchTitle, triggerSpec, null);
         }
       }
     }
@@ -1165,7 +1184,7 @@
       const triggers = document.body.querySelectorAll('[data-testid="model-selector-trigger"]') || [];
       for (let i = 0; i < triggers.length; i++) {
         const trig = triggers[i];
-        if (trig.closest && trig.closest(ORCH_HEAVY_ANC_SEL)) continue;
+        if (trig.closest && trig.closest(ORCH_CONTENT_ANC_SEL)) continue;
         if (orchSubtreeObs && !orchObservedRoots.has(trig)) {
           orchObservedRoots.add(trig);
           try {
@@ -1209,6 +1228,9 @@
       try {
         document.removeEventListener('pointerdown', scheduleOrchIconScan, true);
         document.removeEventListener('click', scheduleOrchIconScan, true);
+        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+          window.removeEventListener('popstate', scheduleOrchIconScan);
+        }
       } catch (e) {}
       if (document.body && document.body.querySelectorAll) {
         document.body.querySelectorAll('[data-ag-orch-icon-slot="1"]').forEach((el) => el.remove());
@@ -1253,6 +1275,9 @@
       try {
         document.addEventListener('pointerdown', scheduleOrchIconScan, true);
         document.addEventListener('click', scheduleOrchIconScan, true);
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+          window.addEventListener('popstate', scheduleOrchIconScan);
+        }
       } catch (e) {}
       scanAllModelSurfacesForOrchIcon();
     }
