@@ -1176,6 +1176,179 @@ function createMiniDom(initialLang = 'zh-CN') {
   assert.equal(realOrchSpacer.style.width, '14px', 'Cleanup must preserve native spacer width');
   assert.equal(realOrchSpacer.style.height, '14px', 'Cleanup must preserve native spacer height');
 
+  // Regression: Native zh-CN model-selector hover tooltips (`[role="tooltip"]` + bare Floating UI portal),
+  // Hydrogen / dynamic model description templates, server-side Chinese pass-through, `byEn` override,
+  // plugin tooltip & mention-menu isolation, zero conversation-view observer overhead, Polish OFF restore & cleanup.
+  {
+    const ttDom = createMiniDom('zh-CN');
+    const tDoc = ttDom.document;
+    const origAdd = tDoc.addEventListener.bind(tDoc);
+    const origRemove = tDoc.removeEventListener.bind(tDoc);
+    const pointeroverListeners = new Set();
+    tDoc.addEventListener = (ev, fn, opts) => {
+      if (ev === 'pointerover') pointeroverListeners.add(fn);
+      return origAdd(ev, fn, opts);
+    };
+    tDoc.removeEventListener = (ev, fn, opts) => {
+      if (ev === 'pointerover') pointeroverListeners.delete(fn);
+      return origRemove(ev, fn, opts);
+    };
+
+    const tConvView = tDoc.createElement('div');
+    tConvView.setAttribute('data-testid', 'conversation-view');
+    const tChatMsg = tDoc.createElement('p');
+    tChatMsg.textContent = 'For most deep reasoning and complex problems';
+    tConvView.appendChild(tChatMsg);
+    tDoc.body.appendChild(tConvView);
+
+    const tWin = {
+      ...mockWin,
+      document: tDoc,
+      MutationObserver: ttDom.MockMutationObserver,
+      NodeFilter: ttDom.NodeFilter
+    };
+    tWin.window = tWin;
+    tWin.self = tWin;
+    tWin.top = tWin;
+    tWin.globalThis = tWin;
+
+    const ttBoot = {
+      ...bootPayload,
+      i18nCustomSlot: {
+        customEntryCount: 2,
+        parseErrors: [],
+        packLayer: { terms: {}, byZh: {}, byEn: {} },
+        overrideLayer: {
+          terms: {},
+          byZh: {},
+          byEn: {
+            'For your hardest, long-horizon tasks': '自定义：超难长周期任务',
+            'The original Gemini 4 model for advanced workflows': 'The original Gemini 4 model for advanced workflows'
+          }
+        }
+      }
+    };
+
+    vm.runInContext(
+      cnRuntimeTemplate.replace('})(__AG_BOOT_PAYLOAD__);', () => `})(${JSON.stringify(ttBoot)});`),
+      vm.createContext(tWin),
+      { filename: 'runtime.cn.tooltip-portal.js' }
+    );
+    await new Promise((r) => setTimeout(r, 20));
+
+    assert.equal(tWin.__ag_i18n_dom_scanning_active, false, 'Full-body DOM observer must stay suspended');
+    assert.equal(tWin.__ag_i18n_targeted_polish_active, true, 'Targeted polish overlay must be active');
+    assert.ok(pointeroverListeners.size >= 1, 'Targeted polish must bind pointerover for hover tooltip portals');
+
+    // 1. `[role="tooltip"]` portal with existing dictionary entry (Neon)
+    const roleTt = tDoc.createElement('div');
+    roleTt.setAttribute('role', 'tooltip');
+    roleTt.textContent = 'For most deep reasoning and complex problems';
+    tDoc.body.appendChild(roleTt);
+
+    // 2. Bare Floating UI portal child (without `role="tooltip"`) for Hydrogen
+    const floatPortal = tDoc.createElement('div');
+    floatPortal.setAttribute('data-floating-ui-portal', '');
+    tDoc.body.appendChild(floatPortal);
+    ttDom.flushObservers();
+    const bareFloatTt = tDoc.createElement('div');
+    bareFloatTt.textContent = 'The precursor to Helium for speed and efficiency';
+    floatPortal.appendChild(bareFloatTt);
+
+    // 3. Dynamic model description templates
+    const dynPrecursorTt = tDoc.createElement('div');
+    dynPrecursorTt.setAttribute('role', 'tooltip');
+    dynPrecursorTt.textContent = 'The precursor to Argon for speed and efficiency';
+    tDoc.body.appendChild(dynPrecursorTt);
+
+    const dynBetterTt = tDoc.createElement('div');
+    dynBetterTt.setAttribute('role', 'tooltip');
+    dynBetterTt.textContent = 'Use Helium for better quality with lower quota usage.';
+    tDoc.body.appendChild(dynBetterTt);
+
+    // 4. Server-side Chinese pass-through
+    const zhNativeTt = tDoc.createElement('div');
+    zhNativeTt.setAttribute('role', 'tooltip');
+    zhNativeTt.textContent = '适用于大多数深度推理与复杂问题';
+    tDoc.body.appendChild(zhNativeTt);
+
+    // 5. `user/i18n.override.json` `byEn` custom Chinese & explicit English lock
+    const ovrZhTt = tDoc.createElement('div');
+    ovrZhTt.setAttribute('role', 'tooltip');
+    ovrZhTt.textContent = 'For your hardest, long-horizon tasks';
+    tDoc.body.appendChild(ovrZhTt);
+
+    const ovrEnLockTt = tDoc.createElement('div');
+    ovrEnLockTt.setAttribute('role', 'tooltip');
+    ovrEnLockTt.textContent = 'The original Gemini 4 model for advanced workflows';
+    tDoc.body.appendChild(ovrEnLockTt);
+
+    // 6. Strictly excluded surfaces: plugin tooltip, `[data-ag-plugin-ui]`, and `[data-mention-menu]`
+    const pluginTt = tDoc.createElement('div');
+    pluginTt.setAttribute('id', 'ag-live-metrics-tooltip');
+    pluginTt.textContent = 'For most deep reasoning and complex problems';
+    tDoc.body.appendChild(pluginTt);
+
+    const customPluginAttrTt = tDoc.createElement('div');
+    customPluginAttrTt.setAttribute('role', 'tooltip');
+    customPluginAttrTt.setAttribute('data-ag-plugin-ui', '1');
+    customPluginAttrTt.textContent = 'For most deep reasoning and complex problems';
+    tDoc.body.appendChild(customPluginAttrTt);
+
+    const mentionMenuPortal = tDoc.createElement('div');
+    const mentionInner = tDoc.createElement('div');
+    mentionInner.setAttribute('data-mention-menu', '1');
+    mentionInner.textContent = 'For most deep reasoning and complex problems';
+    mentionMenuPortal.appendChild(mentionInner);
+    tDoc.body.appendChild(mentionMenuPortal);
+
+    ttDom.flushObservers();
+    await new Promise((r) => setTimeout(r, 20));
+
+    assert.equal(roleTt.textContent, '适用于大多数深度推理与复杂问题', 'Neon role=tooltip must translate');
+    assert.equal(bareFloatTt.textContent, 'Helium 的前代高速高效模型', 'Floating UI Hydrogen tooltip must translate');
+    assert.equal(dynPrecursorTt.textContent, 'Argon 的前代高速高效模型', 'Dynamic precursor template must translate');
+    assert.equal(
+      dynBetterTt.textContent,
+      '建议改用 Helium，效果更好且配额消耗更低。',
+      'Dynamic use-better template must translate'
+    );
+    assert.equal(zhNativeTt.textContent, '适用于大多数深度推理与复杂问题', 'Server-side Chinese tooltip must stay intact');
+    assert.equal(ovrZhTt.textContent, '自定义：超难长周期任务', 'byEn custom Chinese override must apply on tooltips');
+    assert.equal(
+      ovrEnLockTt.textContent,
+      'The original Gemini 4 model for advanced workflows',
+      'byEn explicit English lock must keep English on tooltips'
+    );
+    assert.equal(pluginTt.textContent, 'For most deep reasoning and complex problems', 'Plugin tooltip ID must be skipped');
+    assert.equal(
+      customPluginAttrTt.textContent,
+      'For most deep reasoning and complex problems',
+      '[data-ag-plugin-ui] tooltip must be skipped'
+    );
+    assert.equal(
+      mentionInner.textContent,
+      'For most deep reasoning and complex problems',
+      '[data-mention-menu] portal must be skipped'
+    );
+    assert.equal(
+      tChatMsg.textContent,
+      'For most deep reasoning and complex problems',
+      'Conversation prose must remain untouched'
+    );
+
+    // 7. Polish OFF restores original English strings; cleanup detaches pointerover listener
+    tWin.__ag_set_i18n_polish_fn(false, true);
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(roleTt.textContent, 'For most deep reasoning and complex problems', 'Polish OFF must restore role=tooltip');
+    assert.equal(
+      bareFloatTt.textContent,
+      'The precursor to Helium for speed and efficiency',
+      'Polish OFF must restore bare Floating UI tooltip'
+    );
+    assert.equal(pointeroverListeners.size, 0, 'stopTargetedPolishOverlay must remove pointerover listener');
+  }
+
   // Verify EN Global Lightweight Edition (`chuanban-antigravity-theme/core/runtime.js`) ALSO backfills Orchestrator 3-color icon!
   const enDom = createMiniDom('en');
   const enWin = {
