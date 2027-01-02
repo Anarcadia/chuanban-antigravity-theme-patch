@@ -4,6 +4,20 @@
 
 ---
 
+## [v6.5.3] - 2027-01-02
+
+> **适用版本**：Antigravity **`2.43.1+` / `2.43.0+` / `2.42.0+` / `2.41.3+` / `2.40.x` / Insiders** 及 `2.39.0+` ~ `2.34.0+`（macOS × Windows 11 × Linux · 合并社区 PR [#113](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/pull/113) `@ghang` 与 PR [#115](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/pull/115) `@lris-xxx`：修复对话页 `/c/...` 嵌套模型胶囊漏翻与冷启动缺少编排器三原色图标，补齐原生中文模型选择器悬浮提示气泡汉化与动态模型描述规则，并完成胶囊原生间距对齐与顶层浮层安全边界加固）
+
+### Fixed (Conversation-Page Orchestrator Pill, Cold-Boot Icon & Model Hover Tooltips)
+- **修复对话页（`/c/...`）底部模型胶囊漏翻与冷启动缺少编排器三原色图标**（PR [#113](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/pull/113) by `@ghang`，中英双仓共享 `src/runtime/03-host-guards.js` + 中文仓 `src/runtime/07-i18n-engine.js`）：
+  - **根因**：Antigravity `2.43.1` 在具体聊天会话页（`/c/...`）将底部输入框与模型选择按钮（`[data-testid="model-selector-trigger"]`）嵌套于 `[data-testid="conversation-view"]` 内，导致旧版隔离墙将底部胶囊一并跳过；同时冷启动默认选中 `Orchestrator` 且尚未采样兄弟模型图标时，因 `cachedTriggerBrandSpec` 为空未渲染三原色图标。
+  - **修复与合入微调**：拆分 `TARGETED_POLISH_CONTENT_ANC_SEL` / `ORCH_CONTENT_ANC_SEL`，仅对叶子按钮 `[data-testid="model-selector-trigger"]` 精准放行（聊天流式正文区继续保持 0 监听 0 回调）；新增 `DEFAULT_TRIGGER_ORCH_SPEC`（`14×14`）冷启动兜底与 `popstate` 路由切换监听成对清理；合入时为底部胶囊前置图标补齐 `data-icon=""` 属性，激活官方原生 `[&:has(>[data-icon]:first-child)]:pl-1.5` 紧凑圆角左边距，与 `Gemini` / `Claude` 视觉留白 1:1 齐平。
+- **补齐原生简体中文下模型选择器悬浮提示气泡（Tooltip）汉化与 `Hydrogen`/动态模型描述规则**（PR [#115](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/pull/115) by `@lris-xxx`，`src/i18n/base-zh-CN.json` + `src/runtime/07-i18n-engine.js`）：
+  - **新增词条与动态规则**：词典扩充至 `4,647` 条（新增 `"The precursor to Helium for speed and efficiency"` → `"Helium 的前代高速高效模型"`），并在 `dictLookup()` 之后新增两条全英文锚定动态句式规则（`RE_PRECURSOR_MODEL_SPEED` / `RE_USE_MODEL_FOR_BETTER`），完整保留 `user/i18n.override.json` 自定义词典与英文锁最高优先级。
+  - **悬浮浮层定点观察与安全边界收紧**：扩展 `TARGETED_POLISH_PORTAL_SEL` 覆盖 `[role="tooltip"]` / `[data-slot="tooltip-content"]` / `[data-slot="tooltip-popup"]` / `[data-slot="tooltip-positioner"]` 及 `[data-floating-ui-portal]` / `[data-base-ui-portal]` 浮层，并新增限定于模型菜单域的 `pointerover` 成对监听；合入时将直接挂载于 `document.body` 下的裸浮层判定收紧为必须具备真实浮动定位或 Tooltip 属性信号，并显式排除 `role="status"` / `alert` / `aria-live` 通知条与插件自有气泡，避免误伤其他顶层浮层。
+
+---
+
 ## [v6.5.2] - 2026-12-30
 
 > **适用版本**：Antigravity **`2.43.1+` / `2.43.0+` / `2.42.0+` / `2.41.3+` / `2.40.x` / Insiders** 及 `2.39.0+` ~ `2.34.0+`（macOS × Windows 11 × Linux · 修复 `v6.5.1` 中模型选择菜单 `Orchestrator / 编排器` 三原色图标因跳过 Antigravity 原生 `14×14` 空占位 `<span>` 导致的整体右移错位回归，实机验收 `0.0px` 像素级齐平）
