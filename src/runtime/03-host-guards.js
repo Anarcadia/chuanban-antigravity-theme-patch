@@ -983,12 +983,16 @@
       }
 
       const iconImg = createOrchestratorIconImg(peerSpec);
+      const wantsLeadingDataIcon = triggerSupportsLeadingIcon(orchRow);
 
       // 形态 B：存在加载失败的 0 宽高原生 <img>，原位隐藏并替换
       if (brokenImgs.length > 0) {
         const broken = brokenImgs[brokenImgs.length - 1];
         if (!iconImg.className && broken.className) {
           iconImg.className = broken.className;
+        }
+        if (broken.hasAttribute && broken.hasAttribute('data-icon')) {
+          iconImg.setAttribute('data-icon', broken.getAttribute('data-icon') || '');
         }
         broken.setAttribute('data-ag-orch-hidden-broken', '1');
         broken.style.display = 'none';
@@ -1021,6 +1025,9 @@
         const slot = document.createElement(peerSpec.slotTag || 'span');
         slot.setAttribute('data-ag-orch-icon-slot', '1');
         slot.setAttribute('aria-hidden', 'true');
+        if (wantsLeadingDataIcon && container === orchRow) {
+          slot.setAttribute('data-icon', '');
+        }
         if (peerSpec.slotClass) {
           slot.className = peerSpec.slotClass;
         } else {
@@ -1032,6 +1039,9 @@
         slot.appendChild(iconImg);
         container.insertBefore(slot, beforeBranch || container.firstChild);
       } else {
+        if (wantsLeadingDataIcon && container === orchRow) {
+          iconImg.setAttribute('data-icon', '');
+        }
         if (!peerSpec || (!peerSpec.slotClass && !peerSpec.iconClass && !peerSpec.marginRight)) {
           iconImg.style.marginInlineEnd = '6px';
         }
