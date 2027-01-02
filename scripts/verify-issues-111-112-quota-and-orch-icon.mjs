@@ -1176,6 +1176,127 @@ function createMiniDom(initialLang = 'zh-CN') {
   assert.equal(realOrchSpacer.style.width, '14px', 'Cleanup must preserve native spacer width');
   assert.equal(realOrchSpacer.style.height, '14px', 'Cleanup must preserve native spacer height');
 
+  // Real Antigravity 2.43.1 Conversation Page (`/c/...`) Cold-Boot Regression:
+  // On conversation pages, the composer (`agent-input-box` -> `#antigravity.agentSidePanelInputBox` ->
+  // `model-selector-trigger`) is nested INSIDE `[data-testid="conversation-view"]`.
+  // Verify targeted native zh-CN polish + cold-boot Orchestrator 3-color icon work WITHOUT prior peer sampling,
+  // while sibling chat messages stay untouched and streaming tokens trigger 0 non-body subtree callbacks.
+  {
+    const convDom = createMiniDom('zh-CN');
+    const cDoc = convDom.document;
+    const cConvView = cDoc.createElement('div');
+    cConvView.setAttribute('data-testid', 'conversation-view');
+    const cChatMsg = cDoc.createElement('p');
+    cChatMsg.textContent = 'Orchestrator';
+    cConvView.appendChild(cChatMsg);
+
+    const cInputBox = cDoc.createElement('div');
+    cInputBox.setAttribute('data-testid', 'agent-input-box');
+    const cComposer = cDoc.createElement('div');
+    cComposer.setAttribute('id', 'antigravity.agentSidePanelInputBox');
+    const cTrigger = cDoc.createElement('button');
+    cTrigger.setAttribute('data-testid', 'model-selector-trigger');
+    cTrigger.className = 'flex items-center h-7 gap-1 rounded-full pl-2 [&:has(>[data-icon]:first-child)]:pl-1.5 pr-1';
+    const cTrigLabel = cDoc.createElement('span');
+    cTrigLabel.setAttribute('data-testid', 'model-selector-trigger-label');
+    const cTrigNameNode = cDoc.createTextNode('Orchestrator');
+    const cTrigSuffix = cDoc.createElement('span');
+    cTrigSuffix.className = 'opacity-70';
+    cTrigSuffix.textContent = ' Gemini Neon 高';
+    cTrigLabel.appendChild(cTrigNameNode);
+    cTrigLabel.appendChild(cTrigSuffix);
+    cTrigger.appendChild(cTrigLabel);
+    cComposer.appendChild(cTrigger);
+    cInputBox.appendChild(cComposer);
+    cConvView.appendChild(cInputBox);
+    cDoc.body.appendChild(cConvView);
+
+    const cWin = {
+      ...mockWin,
+      document: cDoc,
+      MutationObserver: convDom.MockMutationObserver,
+      NodeFilter: convDom.NodeFilter,
+      // Use async rAF so scheduleOrchIconScan() doesn't overwrite orchRafId with 1 after synchronous callback completion
+      requestAnimationFrame: (fn) => {
+        queueMicrotask(fn);
+        return 1;
+      }
+    };
+    cWin.window = cWin;
+    cWin.self = cWin;
+    cWin.top = cWin;
+    cWin.globalThis = cWin;
+
+    vm.runInContext(
+      cnRuntimeTemplate.replace('})(__AG_BOOT_PAYLOAD__);', () => `})(${JSON.stringify(bootPayload)});`),
+      vm.createContext(cWin),
+      { filename: 'runtime.cn.v652.conv-nested.js' }
+    );
+    await new Promise((r) => setTimeout(r, 20));
+
+    // 1. Trigger translates while sibling chat message stays untouched
+    assert.equal(cWin.__ag_i18n_dom_scanning_active, false, 'Full-body DOM observer must stay suspended on /c/...');
+    assert.equal(cWin.__ag_i18n_targeted_polish_active, true, 'Targeted polish must stay active on /c/...');
+    assert.equal(
+      cTrigLabel.textContent,
+      '编排器 Gemini Neon 高',
+      '2.43.1 conv-nested model-selector-trigger must translate Orchestrator -> 编排器'
+    );
+    assert.equal(cChatMsg.textContent, 'Orchestrator', 'Sibling chat prose inside conversation-view MUST NOT be translated');
+
+    // 2. Cold-boot 3-color Orchestrator SVG icon mounts immediately without prior peer-model sampling
+    const cColdIcons = cTrigger.querySelectorAll('[data-ag-orch-icon="1"]');
+    assert.equal(cColdIcons.length, 1, '2.43.1 conv-nested trigger must mount cold-boot Orchestrator icon');
+    assert.equal(cColdIcons[0].style.width, '14px');
+    assert.equal(cColdIcons[0].style.height, '14px');
+    assert.equal(cColdIcons[0].className, 'shrink-0 object-contain select-none');
+    assert.equal(cColdIcons[0].style.marginInlineEnd || '', '', 'Must not add extra marginInlineEnd on gap-1 trigger');
+
+    // 3. Streaming 20 tokens inside conversation-view triggers 0 non-body subtree observer callbacks
+    convDom.flushObservers();
+    for (let tok = 0; tok < 20; tok++) {
+      const span = cDoc.createElement('span');
+      span.textContent = `Orchestrator token ${tok}`;
+      cConvView.appendChild(span);
+      span.firstChild.nodeValue = `Orchestrator token ${tok} streamed`;
+    }
+    const cStreamCallbacks = convDom.flushObservers((obs) =>
+      obs.registrations.some(
+        (r) => Boolean(r.opts?.subtree) && r.target !== cDoc.body && r.target !== cDoc.documentElement
+      )
+    );
+    assert.equal(
+      cStreamCallbacks,
+      0,
+      '2.43.1 conv-nested trigger observation MUST NOT fire on sibling conversation-view streaming tokens'
+    );
+
+    // 4. In-place switch from Orchestrator -> Gemini Carbon clears data-ag-model-key & removes icon
+    cTrigNameNode.nodeValue = 'Gemini Carbon';
+    convDom.flushObservers();
+    await new Promise((r) => setTimeout(r, 15));
+    assert.equal(cTrigLabel.hasAttribute('data-ag-model-key'), false, 'Switching to Gemini Carbon must clear data-ag-model-key');
+    assert.equal(cTrigger.querySelectorAll('[data-ag-orch-icon="1"]').length, 0, 'Switching to Gemini Carbon must remove orch icon');
+
+    // 5. In-place switch back to Orchestrator re-translates and restores icon
+    cTrigNameNode.nodeValue = 'Orchestrator';
+    convDom.flushObservers();
+    await new Promise((r) => setTimeout(r, 15));
+    assert.equal(cTrigLabel.textContent, '编排器 Gemini Neon 高', 'Switching back to Orchestrator must re-translate');
+    assert.equal(cTrigger.querySelectorAll('[data-ag-orch-icon="1"]').length, 1, 'Switching back to Orchestrator must restore orch icon');
+
+    // 6. Polish OFF restores English cleanly; teardown leaves 0 residual icon DOM
+    cWin.__ag_set_i18n_polish_fn(false, true);
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(
+      cTrigLabel.textContent,
+      'Orchestrator Gemini Neon 高',
+      'Polish OFF must restore conversation-nested trigger to official English string'
+    );
+    cWin.__ag_orch_icon_cleanup();
+    assert.equal(cTrigger.querySelectorAll('[data-ag-orch-icon="1"]').length, 0, 'Cleanup must leave 0 residual icon DOM on trigger');
+  }
+
   // Verify EN Global Lightweight Edition (`chuanban-antigravity-theme/core/runtime.js`) ALSO backfills Orchestrator 3-color icon!
   const enDom = createMiniDom('en');
   const enWin = {

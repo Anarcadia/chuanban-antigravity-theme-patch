@@ -4279,9 +4279,17 @@
       '[data-radix-popper-content-wrapper], [data-radix-menu-content], [data-select-popup], [role="menu"], [role="listbox"]';
     const TARGETED_POLISH_HEAVY_DESC_SEL =
       '#root, #app, .monaco-workbench, .agy-home, [data-testid="conversation-view"], [id="antigravity.agentSidePanelInputBox"], [data-markdown-root], .monaco-editor, .monaco-diff-editor, .xterm, .pdf-sdk-root';
-    const TARGETED_POLISH_HEAVY_ANC_SEL =
-      '[data-testid="conversation-view"], [data-markdown-root], .monaco-editor, .monaco-diff-editor, .xterm, .pdf-sdk-root, [data-mention-menu]';
+    const TARGETED_POLISH_CONTENT_ANC_SEL =
+      '[data-markdown-root], .monaco-editor, .monaco-diff-editor, .xterm, .pdf-sdk-root, [data-mention-menu]';
+    const TARGETED_POLISH_HEAVY_ANC_SEL = `[data-testid="conversation-view"], ${TARGETED_POLISH_CONTENT_ANC_SEL}`;
     const TARGETED_APP_ROOT_TAG_OR_ID_RE = /^(?:root|app|workbench)$/i;
+
+    function isDisallowedTargetedAncestor(el, allowInsideConversationView = false) {
+      if (!el) return false;
+      if (isPdfSubtree(el)) return true;
+      const ancSel = allowInsideConversationView ? TARGETED_POLISH_CONTENT_ANC_SEL : TARGETED_POLISH_HEAVY_ANC_SEL;
+      return Boolean(el.closest && el.closest(ancSel));
+    }
 
     let targetedBodyPortalObs = null;
     let targetedSubtreeObs = null;
@@ -4305,7 +4313,10 @@
         const n = nodes[i];
         if (!n || !n.isConnected) continue;
         const probeEl = n.nodeType === 3 ? n.parentElement : n;
-        if (probeEl && (isPdfSubtree(probeEl) || (probeEl.closest && probeEl.closest(TARGETED_POLISH_HEAVY_ANC_SEL)))) {
+        const inModelTrigger = Boolean(
+          probeEl && probeEl.closest && probeEl.closest('[data-testid="model-selector-trigger"]')
+        );
+        if (probeEl && isDisallowedTargetedAncestor(probeEl, inModelTrigger)) {
           continue;
         }
         try {
@@ -4340,11 +4351,12 @@
       if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement) return false;
       if (isAppWorkbenchRootEl(el) || isPdfSubtree(el)) return false;
       if (el.matches && el.matches(TARGETED_POLISH_TRIGGER_SEL)) {
-        if (el.closest && el.closest(TARGETED_POLISH_HEAVY_ANC_SEL)) return false;
+        const allowInsideConversationView = Boolean(el.matches('[data-testid="model-selector-trigger"]'));
+        if (isDisallowedTargetedAncestor(el, allowInsideConversationView)) return false;
         return true;
       }
       if (el.matches && el.matches(TARGETED_POLISH_PORTAL_SEL)) {
-        if (el.closest && el.closest(TARGETED_POLISH_HEAVY_ANC_SEL)) return false;
+        if (isDisallowedTargetedAncestor(el, false)) return false;
         if (el.querySelector && el.querySelector(TARGETED_POLISH_HEAVY_DESC_SEL)) return false;
         return true;
       }
@@ -4450,6 +4462,9 @@
         try {
           document.removeEventListener('pointerdown', onTargetedUserInteraction, true);
           document.removeEventListener('click', onTargetedUserInteraction, true);
+          if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+            window.removeEventListener('popstate', onTargetedUserInteraction);
+          }
         } catch (e) {}
         targetedInteractionBound = false;
       }
@@ -4530,6 +4545,9 @@
         try {
           document.addEventListener('pointerdown', onTargetedUserInteraction, true);
           document.addEventListener('click', onTargetedUserInteraction, true);
+          if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+            window.addEventListener('popstate', onTargetedUserInteraction);
+          }
           targetedInteractionBound = true;
         } catch (e) {}
       }
